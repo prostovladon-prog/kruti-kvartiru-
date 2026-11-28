@@ -56,4 +56,32 @@ setInterval(()=>{try{ping();slide();const o=$$("tkbox");if(o&&TKS){const t=o.que
 /* после действий — быстрее обновить счёт */
 {const _a=act;act=async function(name){const r=await _a.apply(this,arguments);if(r&&TKS&&phase()===1&&TKS.act&&(TKS.act[name]||["rk_get","rk_act","kn_duel"].includes(name)))setTimeout(()=>ping(true),400);return r}}
 if(new URLSearchParams(location.search).get("tk")){const t=setInterval(()=>{if(typeof S==="undefined"||!S||!ONLINE||$$("boot")||!TKS)return;clearInterval(t);setTimeout(open,400)},500)}
+/* 🎟 большой блок гонки на главной — на месте прошлого конкурса (после «Испытания») */
+const HCSS=`#tkh{position:relative;overflow:hidden;border-radius:22px;margin:12px 0;padding:14px;color:#fff;background:linear-gradient(160deg,#ff3d8b 0%,#b02ad0 40%,#3a148a 75%,#160a3e 100%);box-shadow:0 0 0 3px #ffd23a,0 0 28px rgba(255,61,139,.5),0 8px 0 #0b0f22}
+#tkh:before{content:"";position:absolute;inset:-40%;background:conic-gradient(from 0deg,transparent 0 20deg,rgba(255,255,255,.1) 20deg 30deg,transparent 30deg 70deg,rgba(255,255,255,.08) 70deg 80deg,transparent 80deg 130deg,rgba(255,255,255,.1) 130deg 140deg,transparent 140deg);animation:tkhr 24s linear infinite;pointer-events:none}
+@keyframes tkhr{to{transform:rotate(360deg)}}#tkh>*{position:relative}
+.tkh-top{display:flex;align-items:center;gap:10px}.tkh-l{flex:1}
+.tkh-tag{display:inline-block;background:#0b0f22;color:#ffd23a;font-weight:900;font-size:11px;letter-spacing:2px;padding:5px 10px;border-radius:20px;border:2px solid #ffd23a}
+.tkh-h{font-weight:900;font-size:30px;line-height:1;margin:8px 0 4px;text-shadow:0 3px 0 #0b0f22,0 0 18px rgba(255,210,58,.6)}.tkh-h i{font-style:normal;color:#ffd23a}
+.tkh-sub{font-weight:800;font-size:13px;color:#ffe2f2}
+.tkh-tk{font-size:64px;line-height:1;filter:drop-shadow(0 6px 0 #0b0f22) drop-shadow(0 0 16px #ffd23a);animation:tkhb 2s ease-in-out infinite}@keyframes tkhb{50%{transform:rotate(-10deg) scale(1.08)}}
+.tkh-tm{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}.tkh-tm b{background:#0b0f22;color:#ffd23a;border:2px solid rgba(255,210,58,.6);border-radius:10px;padding:5px 10px;font-weight:900;font-size:15px}
+.tkh-me{display:grid;grid-template-columns:1fr 1fr;gap:8px}.tkh-me div{background:rgba(11,15,34,.55);border:2px solid rgba(255,255,255,.18);border-radius:14px;padding:8px;text-align:center}.tkh-me b{display:block;font-size:26px;font-weight:900;color:#ffd23a}.tkh-me small{font-size:11px;font-weight:800;opacity:.85}
+.tkh-pz{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0}.tkh-pz div{background:rgba(255,255,255,.12);border-radius:12px;padding:6px 4px;text-align:center;font-size:11px;font-weight:800;line-height:1.2}.tkh-pz em{display:block;font-style:normal;font-size:20px}
+.tkh-ld{background:rgba(11,15,34,.5);border-radius:14px;padding:6px 10px;font-size:13px;font-weight:800}.tkh-ld div{display:flex;justify-content:space-between;padding:3px 0}.tkh-ld .me{color:#ffd23a}
+.tkh-b{display:block;width:100%;margin-top:8px;border:0;border-radius:14px;padding:12px;font:inherit;font-weight:900;font-size:16px;color:#1a0e00;background:linear-gradient(135deg,#ffd23a,#ff9a1a);box-shadow:0 5px 0 #8a4a00}
+.tkh-b.r{background:rgba(255,255,255,.14);color:#fff;box-shadow:none;font-size:14px;padding:9px}`;
+function hero(){const sec=$$("sec-spin");let b=$$("tkh");if(!sec||!TKS||!shown()){if(b)b.remove();return}
+ if(!$$("tkh-css")){const c=document.createElement("style");c.id="tkh-css";c.textContent=HCSS;document.head.appendChild(c)}
+ if(!b){b=document.createElement("div");b.id="tkh";const a=$$("chal");if(a&&a.parentNode)a.after(b);else sec.appendChild(b)}
+ const T=TKS,st=phase(),tm=st===0?"старт через "+tkT(T.start-NOW()):st===1?"до финиша "+tkT(T.end-NOW()):"гонка завершена";
+ const top=(T.top||[]).slice(0,3);
+ b.innerHTML=`<div class="tkh-top"><div class="tkh-l"><span class="tkh-tag">🎟 ИДЁТ СЕЙЧАС</span><div class="tkh-h">ГОНКА<br><i>КУПОНОВ</i></div><div class="tkh-sub">Играй — копи купоны — забирай призы</div></div><div class="tkh-tk">🎟</div></div>
+ <div class="tkh-tm"><b id="tkh-tm">⏳ ${tm}</b></div>
+ <div class="tkh-me"><div><b>${T.n}</b><small>твоих купонов</small></div><div><b>${T.rank?"#"+T.rank:"—"}</b><small>место из ${T.cnt}</small></div></div>
+ <div class="tkh-pz">${(T.prizes||[]).slice(0,3).map((p,i)=>`<div><em>${medal[i]}</em>${E(p)}</div>`).join("")}</div>
+ ${top.length?`<div class="tkh-ld">${top.map((x,i)=>`<div class="${x.me?"me":""}"><span>${medal[i]} ${E(String(x.name).slice(0,16))}</span><b>${x.n} 🎟</b></div>`).join("")}</div>`:""}
+ <button type="button" class="tkh-b" id="tkh-go">${st===2?"🏆 Смотреть победителей":"🎟 Открыть гонку"}</button><button type="button" class="tkh-b r" id="tkh-ru">📖 Правила — как получать купоны</button>`;
+ $$("tkh-go").onclick=()=>open();$$("tkh-ru").onclick=()=>{try{rules()}catch(e){open()}}}
+setInterval(()=>{try{const t=$$("tkh-tm");if(!$$("tkh")||(TKS&&$$("tkh").dataset.s!==String(TKS.n)+"|"+TKS.rank)){hero();const h=$$("tkh");if(h&&TKS)h.dataset.s=String(TKS.n)+"|"+TKS.rank}else if(t&&TKS){const st=phase();t.textContent="⏳ "+(st===0?"старт через "+tkT(TKS.start-NOW()):st===1?"до финиша "+tkT(TKS.end-NOW()):"гонка завершена")}}catch(e){}},1000);
 })();
