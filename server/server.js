@@ -647,10 +647,10 @@ async function towerTourReady(env,me){
    Вечерний турнир на 30 мест (минимум 20): play-in, сетка на вылет, 3 раунда в бою.
    В каждом бою игрок выбирает стойку и отвечает на загадку — это даёт бонус к силе. */
 const ARN={
-  id:"arena-20261128",
-  regOpen:Date.UTC(2026,10,28,2,0),     // 28.11 05:00 Minsk — запись открыта сразу
-  open:Date.UTC(2026,10,28,17,30),      // 28.11 20:30 Minsk — старт турнира
-  regClose:Date.UTC(2026,10,28,17,45),  // 28.11 20:45 Minsk
+  id:"arena-20261129",
+  regOpen:Date.UTC(2026,10,28,21,0),    // 29.11 00:00 Minsk — запись открыта сразу
+  open:Date.UTC(2026,10,29,17,30),      // 29.11 20:30 Minsk — старт турнира
+  regClose:Date.UTC(2026,10,29,17,45),  // 29.11 20:45 Minsk
   max:30,min:1,gap:45e3,len:7*60e3,
   prizes:[
     {p:1,st:200,vip:7,keys:3,txt:"200 ⭐ + VIP 7 дней + 3 ключа + титул и рамка «Чемпион Арены» + 30 🎴"},
@@ -968,13 +968,14 @@ async function arnTick(env){
 function arnPosts(){
   const url="https://t.me/VoinyEpohBot?startapp=arena",btn="⚔️ Участвовать";
   return [
-    {id:"arena-20261128-0900",at:Date.UTC(2026,10,28,6),window:45*60e3,photo:"event-assets/arena-2026-11-28.jpg",btn,url,
+    {id:"arena-20261129-1000",at:Date.UTC(2026,10,29,7),window:45*60e3,photo:"event-assets/arena-2026-11-29.jpg",btn,url,
      chan:"⚔️ ЗАПИСЬ НА АРЕНУ ОТКРЫТА!\n\nСегодня в 20:30 по Минску — турнир на 30 мест. Записывайся прямо сейчас, пока есть места.\n\nЖми «Участвовать», выбери 3 карты (или доверь подбор игре) и подтверди отряд. До старта состав можно менять.\n\n🥇 200 ⭐ + VIP 7 дней + 3 ключа + титул «Чемпион Арены»\n🥈 100 ⭐ + VIP 3 дня · 🥉 50 ⭐\n\n👉 @VoinyEpohBot",
      dm:"⚔️ Запись на Арену открыта!\n\nСегодня в 20:30 по Минску — турнир на 30 мест. Победителю 200 ⭐ + VIP 7 дней + 3 ключа.\n\nЗаймёшь место заранее? 👇"},
-    {id:"arena-20261128-1600",at:Date.UTC(2026,10,28,13),window:45*60e3,photo:"event-assets/arena-2026-11-28-day.jpg",btn,url,
-     chan:"🛡 ГОТОВ ЛИ ТВОЙ ОТРЯД?\n\nДо Арены 4,5 часа. В бою решают три вещи: порядок карт, стойка (Натиск, Стена или Обман) и загадка — верный ответ даёт +25% к урону.\n\nЕщё не записался? Жми «Участвовать» — места разбирают 👇\n\n⏰ Старт в 20:30 по Минску."},
-    {id:"arena-20261128-2020",at:Date.UTC(2026,10,28,17,20),window:10*60e3,photo:"event-assets/arena-2026-11-28-reminder.jpg",btn,url,
-     chan:"⏰ ДО АРЕНЫ 10 МИНУТ!\n\nПроверь отряд: какие три карты и в каком порядке пойдут в бой. Есть свободное место? Жми «Участвовать» и подтверждай!\n\nВ 20:30 по Минску соберём сетку, если все 30 мест заняты. Иначе запись продлится до 20:45.\n\n🥇 Победителю — 200 ⭐, VIP на 7 дней и 3 ключа."}
+    {id:"arena-20261129-1600",at:Date.UTC(2026,10,29,13),window:45*60e3,photo:"event-assets/arena-2026-11-29-day.jpg",btn,url,
+     chan:"🏟 МЕСТА НА АРЕНУ РАЗБИРАЮТ!\n\nДо старта 4,5 часа. В бою решают три вещи: порядок карт, стойка (Натиск, Стена или Обман) и загадка — верный ответ даёт +25% к урону.\n\nЕщё не записался? Жми «Участвовать» 👇\n\n⏰ Старт в 20:30 по Минску."},
+    {id:"arena-20261129-2020",at:Date.UTC(2026,10,29,17,20),window:10*60e3,photo:"event-assets/arena-2026-11-29-reminder.jpg",btn,url,
+     chan:"⏰ ДО АРЕНЫ 10 МИНУТ!\n\nПроверь отряд: какие три карты и в каком порядке пойдут в бой. Есть свободное место? Жми «Участвовать» и подтверждай!\n\nВ 20:30 по Минску соберём сетку, если все 30 мест заняты. Иначе запись продлится до 20:45.\n\n🥇 Победителю — 200 ⭐, VIP на 7 дней и 3 ключа.",
+     dm:"⏰ До Арены 10 минут!\n\nПроверь отряд и подтверди участие — в 20:30 по Минску собираем сетку. Победителю 200 ⭐ 👇"}
   ];
 }
 let arnPostBusy=0;
@@ -1270,7 +1271,7 @@ async function doAction0(env,me,name,p,extra){try{await xhLoad(env)}catch(e){}le
     const st=JSON.parse(u.state||"{}");st.cash=u.cash;try{ctx.dcLive=DCS.some(X=>dcOn(X.h))}catch(e){}if(extra)Object.assign(ctx,extra);
     st.vipUntil=u.vip_until||0;st.vipT=u.vip_t||0;st.golemUntil=u.golem_until||0;ctx.admin=isAdmin(env,me.id);ctx.noRare=env.NO_RARE==="1";ctx.luck=ctx.admin&&(st.luckUntil||0)>ctx.now;ctx.pioneer=!!u.pioneer;ctx.nick=!!u.nick;ctx.created=u.created||Date.now();
     const gift=u.gift_spins||0;st.spins=(st.spins??0)+gift;   // прокрутки за приглашённых друзей
-    if(name==="dg_hatch")ctx.dgFr=await dgFriends(env,me.id);if(name==="dsp_roll"){await xhLoad(env,1);const C=[];for(const X of DCS)if(dcOn(X.h)&&!(X.lk&&Date.now()<X.lk)&&(await dcLeft(env,0,X.h)).spin>0)C.push(X);if(!C.length)fail("Карту дня уже забрали или её время закончилось — Особый прокрут сохранён");const X=C[Math.floor(Math.random()*C.length)];ctx.dayH=X.h;ctx.dayCh=dcChance(X);if(C.every(D=>repeatDaySpin(dayEdition(D.h))))ctx.dayCh*=C.length}
+    if(name==="dg_hatch")ctx.dgFr=await dgFriends(env,me.id);if(name==="dsp_roll"){await xhLoad(env,1);const C=[];for(const X of DCS)if(dcOn(X.h)&&!(X.lk&&Date.now()<X.lk)&&(await dcLeft(env,0,X.h)).spin>0)C.push(X);if(!C.length)fail("Карту дня уже забрали или её время закончилось — Особый прокрут сохранён");const X=C[Math.floor(Math.random()*C.length)];ctx.dayH=X.h;ctx.dayCh=dcChance(X);if(ctx.dayCh===1&&X.gAt){const g=await env.DB.prepare("INSERT OR IGNORE INTO kv(k,v) VALUES(?,?)").bind("dc:g:"+X.h+":"+X.at,JSON.stringify({uid:me.id,t:Date.now()})).run();if(!(g.meta&&g.meta.changes))ctx.dayCh=repeatDaySpin(dayEdition(X.h))?.000001:(X.ch||DSP.ch)}if(C.every(D=>repeatDaySpin(dayEdition(D.h))))ctx.dayCh*=C.length}
     const before=new Map(cards.map(c=>[c.id,JSON.stringify(c)]));
     const birthdayAction=birthdayActions.has(name),comebackAction=comebackActions.has(name);
     const out=comebackAction?{cards,res:comebackReward(name,st,p,ctx)}:birthdayAction?{cards,res:await birthdayReward(env,name,st,p,ctx.now)}:
@@ -3035,11 +3036,13 @@ const DC_PLAN={"2026-11-14":[{n:"Кощей",e:"Сказки Руси",d:"Бес
   /* 24.11: Домовой — с момента обновления сервера до 00:00 Минска (21:00 UTC), 2 экземпляра, 4999⭐ */
   "2026-11-24":[{n:"Домовой",e:"Сказки Руси",d:"Хозяин за печью. Дом бережёт.",o:{p:[8,8,7,8,9],sn:"777787",sn2:"777788",hue:20},from:18.55,to:21,stars:4999,ch:DSP.ch}],
   /* 28.11: Аид снова — 18:00–23:59 (Минск) = 15–20.98 UTC; в 23.11 его никто не выбил (шанс был почти нулевой) — теперь обычный шанс Особого прокрута */
-  "2026-11-28":[{n:"Аид",e:"Подземное царство",d:"Владыка подземного царства. Тёмное пламя сопровождает его.",o:{hair:"long",hairc:"#14101c",helm:"crownhell",weapon:"bident",armor:"plate",cape:"#1a0a24",beard:"#14101c",x:["flames"],glow:"#9f6bff",fierce:1,hue:270,skinc:"#b9b2c9",sn:"666667",sn2:"666676"},from:15,to:20.98,stars:4111,ch:DSP.ch}]};
+  "2026-11-28":[{n:"Аид",e:"Подземное царство",d:"Владыка подземного царства. Тёмное пламя сопровождает его.",o:{hair:"long",hairc:"#14101c",helm:"crownhell",weapon:"bident",armor:"plate",cape:"#1a0a24",beard:"#14101c",x:["flames"],glow:"#9f6bff",fierce:1,hue:270,skinc:"#b9b2c9",sn:"666667",sn2:"666676"},from:15,to:20.98,stars:4111,ch:DSP.ch,more:[["2026-11-29",15,20.98,1]]}]};
 let DCS=[];
 async function xhLoad(env,force){if(!force&&Date.now()-XHT<15e3)return;XHT=Date.now();try{XH=(await kvGet(env,"xh"))||{}}catch(e){XH={}}try{DC=await kvGet(env,"dc")}catch(e){DC=null}
-  DCS=[];let k=0;Object.keys(DC_PLAN).sort().forEach(d=>{for(const P of [].concat(DC_PLAN[d])){const h=DAY_SLOTS[k++];if(h==null)return;XH[h]={...P,on:1};const [y,m,dd]=d.split("-").map(Number),at=Date.UTC(y,m-1,dd)+(P.from!=null?P.from:16)*36e5,until=Date.UTC(y,m-1,dd)+(P.to!=null?P.to:20)*36e5;
-    if(!P.disabled&&Date.now()>=at-20*36e5&&Date.now()<until+36e5)DCS.push({h,at,until,stars:P.stars||SHOP.daycard.stars,so:P.spinOnly?1:0,ns:P.noSpin?1:0,rp:0,ch:P.ch||DSP.ch,lk:P.lock?at+P.lock*36e5:0,one:P.one?1:0,guarantee:P.guarantee?1:0})}});if(DCS.length)DC=DCS[0];else if(DC&&!XH[DC.h]?.disabled)DCS=[DC];else DC=null;
+  DCS=[];let k=0;Object.keys(DC_PLAN).sort().forEach(d0=>{for(const P0 of [].concat(DC_PLAN[d0])){const h=DAY_SLOTS[k++];if(h==null)return;XH[h]={...P0,on:1};let d=d0,P=P0;
+    if(P0.more){const W=[[d0,P0.from,P0.to,P0.guarantee]].concat(P0.more),nt=Date.now(),wu=w=>{const [y,m,dd]=w[0].split("-").map(Number);return Date.UTC(y,m-1,dd)+w[2]*36e5};const w=W.find(x=>nt<wu(x)+36e5)||W[W.length-1];d=w[0];P={...P0,from:w[1],to:w[2],guarantee:w[3]}}
+    const [y,m,dd]=d.split("-").map(Number),at=Date.UTC(y,m-1,dd)+(P.from!=null?P.from:16)*36e5,until=Date.UTC(y,m-1,dd)+(P.to!=null?P.to:20)*36e5;
+    if(!P.disabled&&Date.now()>=at-20*36e5&&Date.now()<until+36e5)DCS.push({h,at,until,stars:P.stars||SHOP.daycard.stars,so:P.spinOnly?1:0,ns:P.noSpin?1:0,rp:0,ch:P.ch||DSP.ch,lk:P.lock?at+P.lock*36e5:0,one:P.one?1:0,guarantee:P.guarantee?1:0,gAt:P.guarantee?until-36e5+(5+(Math.floor(until/6e4)*7919)%41)*6e4:0})}});if(DCS.length)DC=DCS[0];else if(DC&&!XH[DC.h]?.disabled)DCS=[DC];else DC=null;
   xhApply(XH)}
 const dcOf=h=>DCS.find(x=>x.h===h)||null,dcOn=h=>{const X=h!=null?dcOf(h):DC;return !!(X&&Date.now()>=X.at&&Date.now()<X.until)};
 async function dcLeft(env,except,h){const X=h!=null?dcOf(h):DC;if(!X)return {buy:0,spin:0};const sold=((await env.DB.prepare("SELECT COUNT(*) AS n FROM payments WHERE item='daycard' AND created>=? AND id<>? AND COALESCE(json_extract(p,'$.h'),?)=? AND (status IN ('paid','done') OR (status='new' AND created>?))").bind(X.at-36e5,except||0,DCS[0]?DCS[0].h:X.h,X.h,Date.now()-PAY_HOLD).first())||{}).n||0;
@@ -3062,6 +3065,7 @@ async function dcLeft(env,except,h){const X=h!=null?dcOf(h):DC;if(!X)return {buy
 /* шанс Особого прокрута — постоянный весь вечер (раньше рос к концу, и карту забирали те, кто просто ждал) */
 function dcChance(X){
   const now=Date.now();
+  if(X.gAt&&now>=X.gAt&&now<X.until)return 1;
   if(repeatDaySpin(dayEdition(X.h)))return .000001;
   if(dayEdition(X.h)===ZEUS_DAY&&now>=X.until-36e5&&now<X.until)return .006;
   return X.guarantee&&now>=X.until-36e5?1:X.ch||DSP.ch;
@@ -4600,10 +4604,32 @@ const DCAID={id:"dc_aid_2811",at:Date.UTC(2026,10,28,15,0),photo:"event-assets/d
 const ARP1={id:"arn_1126_16",at:Date.UTC(2026,10,26,13,0),photo:"assets/post-knight.png",btn:"🏟 Записаться на Арену",link:"",
  chan:"🏟 СЕГОДНЯ В 20:30 — АРЕНА!\n\nЗапись уже открыта — жми «Участвую» заранее, мест 30!\n\n👉 @VoinyEpohBot",dm:"🏟 Сегодня в 20:30 Арена! Запишись заранее — мест 30 👇"};
 const ARP2=Object.assign({},ARP1,{id:"arn_1126_20",at:Date.UTC(2026,10,26,17,0),chan:"⏰ Через 30 минут АРЕНА!\n\nЕщё не записался? Жми «Участвую» прямо сейчас 👇\n\n👉 @VoinyEpohBot",dm:"⏰ Через 30 минут Арена! Успей записаться 👇"});
+/* 29.11: викторины — ответ на вопрос и есть промокод (первые N), пост «Аид вернулся» в 18:00 */
+const QZ_TXT=(n,q,h,mx)=>"🧠 ВИКТОРИНА №"+n+"\n\n"+q+"\n💡 Подсказка: "+h+"\n\n🔑 Ответ — это и есть промокод! Вводи его в игре: ☰ Ещё → 🎟 Промокод.\n🎴 20 прокруток + 💰 5 000 монет — первым "+mx+", кто ответит верно.\n\nКод работает до 23:59 по Минску. Время пошло ⏳ 👉 @VoinyEpohBot";
+const QZ29=[
+ {id:"qz29_1",on:true,at:Date.UTC(2026,10,29,8,30),code:"ФЕРМОПИЛЫ",mx:50,photo:"event-assets/quiz-2026-11-29-1.jpg",btn:"🎟 Ввести ответ",url:"https://t.me/VoinyEpohBot?startapp=promo",
+  chan:QZ_TXT(1,"Как называется ущелье, где 300 спартанцев держали огромную армию Ксеркса?","одно слово, 480 год до н.э.",50),
+  dm:"🧠 Викторина в канале!\n\nКак называется ущелье, где 300 спартанцев держали армию Ксеркса?\n\nОтвет — это промокод на 🎴 20 прокруток + 💰 5 000. Только первые 50! Вводи в игре 👇"},
+ {id:"qz29_2",on:true,at:Date.UTC(2026,10,29,10,30),code:"ВАЛЬХАЛЛА",mx:50,photo:"event-assets/quiz-2026-11-29-2.jpg",btn:"🎟 Ввести ответ",url:"https://t.me/VoinyEpohBot?startapp=promo",
+  chan:QZ_TXT(2,"Куда, по легендам, попадают павшие в бою викинги?","чертог Одина, одно слово",50),
+  dm:"🧠 Викторина №2!\n\nКуда, по легендам, попадают павшие в бою викинги?\n\nОтвет — промокод на 🎴 20 прокруток + 💰 5 000 для первых 50 👇"},
+ {id:"qz29_3",on:true,at:Date.UTC(2026,10,29,14,0),code:"ДВУЗУБЕЦ",mx:50,photo:"event-assets/quiz-2026-11-29-3.jpg",btn:"🎟 Ввести ответ",url:"https://t.me/VoinyEpohBot?startapp=promo",
+  chan:QZ_TXT(3,"Как называется оружие Аида — копьё с двумя зубцами?","в 18:00 Аид вернётся картой дня 💀",50)},
+ {id:"qz29_4",on:true,at:Date.UTC(2026,10,29,18,15),code:"КОЛИЗЕЙ",mx:30,photo:"event-assets/quiz-2026-11-29-4.jpg",btn:"🎟 Ввести ответ",url:"https://t.me/VoinyEpohBot?startapp=promo",
+  chan:QZ_TXT(4,"Где в Древнем Риме сражались гладиаторы? Самая знаменитая арена мира.","одно слово, стоит в Риме до сих пор",30)}];
+const QZ_UNTIL=Date.UTC(2026,10,29,20,59);
+const DCAID2={id:"dc_aid_2911",at:Date.UTC(2026,10,29,15,0),photo:"event-assets/daycard-aid-2026-11-29.jpg",btn:"💀 Забрать Аида",link:"",
+ chan:"💀 АИД ВЕРНУЛСЯ — КАРТА ДНЯ!\n\nВладыка подземного царства снова в игре. Его до сих пор никто не забрал — может, сегодня повезёт именно тебе?\n\n🃏 Мифическая «Ошибка печати» с номером из шестёрок\n⚔️ Атака 560 · 🛡 570 · 🔥 580\n\n⭐ Купить за 4111 звёзд — 1 экземпляр\n🎰 Или лови шанс в Особом прокруте — их дают за задания карты дня\n\n⏰ Только сегодня с 18:00 до 23:59 по Минску!\n\n👉 @VoinyEpohBot",
+ dm:"💀 Аид вернулся — карта дня!\n\nМифическая «Ошибка печати» с номером из шестёрок. Купить за 4111 ⭐ или поймать в Особом прокруте.\n\n⏰ Сегодня с 18:00 до 23:59 по Минску 👇"};
+async function qz29Tick(env){const now=Date.now();
+  for(const Q of QZ29){if(!Q.on||now<Q.at||now>Q.at+3*36e5)continue;
+    await env.DB.prepare("INSERT INTO promo(code,sp,cash,mx,until,created,off,x2,bon,bmin,st) VALUES(?,20,5000,?,?,?,0,0,0,0,0) ON CONFLICT(code) DO NOTHING").bind(promoKey(Q.code),Q.mx,QZ_UNTIL,now).run();
+    await blastRun(env,Q)}
+  if(now>=DCAID2.at&&now<DCAID2.at+3*36e5)await blastRun(env,DCAID2)}
 let kn26Busy=false;async function kn26Tick(env){if(kn26Busy)return;kn26Busy=true;const now=Date.now();
  try{for(const B of [KNP1,KNP2,ARP1,ARP2])if(now>=B.at&&now<B.at+3*36e5)await blastRun(env,B);
   for(const R of [KN_REACT,R28A,R28B])if(R.on&&now>=R.at&&now<R.until){await blastRun(env,R);const st=await kvGet(env,"blast:"+R.id);if(st&&st.mid&&(st.rc||0)>=R.goal&&st.rev!==1)await reactionCodePost(env,R,st)}
-  if(now>=HUNT2.at&&now<HUNT2.until)await blastRun(env,HUNTP2);if(now>=DCAID.at&&now<DCAID.at+3*36e5)await blastRun(env,DCAID)}finally{kn26Busy=false}}
+  if(now>=HUNT2.at&&now<HUNT2.until)await blastRun(env,HUNTP2);if(now>=DCAID.at&&now<DCAID.at+3*36e5)await blastRun(env,DCAID);await qz29Tick(env)}finally{kn26Busy=false}}
 let towerReactBusy=false;
 async function towerReactTick(env){
   const now=Date.now();

@@ -1362,3 +1362,6 @@ async function sdNew(n){if(SD.st==="opening")return;if(SD.auto)SD.next=Date.now(
   const o=$("sdscr");o.classList.add("shake");try{sfx.spin&&sfx.spin()}catch(e){}
   setTimeout(()=>{o.classList.remove("shake");SD.st="open";sdDraw();try{sfx.fanfare()}catch(e){}try{burst(2)}catch(e){}},1800);
   SD.poll=setInterval(async()=>{if(SD.st!=="open")return;const g=await act("live_sd_get",{code:SD.code});if(g&&g.by_uid){SD.win=g.name||"игрок";SD.st="won";clearInterval(SD.poll);sdDraw();try{sfx.fanfare()}catch(e){}try{burst(5)}catch(e){}}else if(g&&g.gone){clearInterval(SD.poll);SD.st="idle";sdDraw()}},2000)}
+
+/* ссылка ?startapp=promo — сразу окно промокода (викторины в канале) */
+{const q=new URLSearchParams(location.search).get("startapp")||(()=>{try{return tg&&tg.initDataUnsafe&&tg.initDataUnsafe.start_param||INITP.get("start_param")}catch(e){return ""}})();if(q==="promo"){const t=setInterval(()=>{if(!S||$("boot"))return;clearInterval(t);setTimeout(promoOpen,1200)},400)}}
