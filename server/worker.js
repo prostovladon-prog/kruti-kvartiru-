@@ -2134,8 +2134,9 @@ async function checkInit(initData,token){
 let schemaOk=false;
 /* Миграции базы. На бесплатном тарифе Cloudflare одно обращение может сделать не больше 50 запросов к базе,
    поэтому сначала смотрим, что уже есть (2 запроса), и выполняем только недостающее. Номер версии хранится в kv. */
-const SCHEMA_V=87;const NEWB_MS=3*864e5;
+const SCHEMA_V=88;const NEWB_MS=3*864e5;
 const MIGRATIONS=[
+ "UPDATE cards SET nick='Хранитель Башни' WHERE how='tower_keeper' AND nick IS NULL",
  "CREATE TABLE IF NOT EXISTS recruit_entries (event TEXT NOT NULL,uid INTEGER NOT NULL,inviter INTEGER NOT NULL,opened_at INTEGER NOT NULL,checked_at INTEGER NOT NULL DEFAULT 0,qualified_at INTEGER NOT NULL DEFAULT 0,qualified INTEGER NOT NULL DEFAULT 0,reason TEXT NOT NULL DEFAULT 'pending',retry_at INTEGER NOT NULL DEFAULT 0,PRIMARY KEY(event,uid))",
  "CREATE TABLE IF NOT EXISTS recruit_awards (event TEXT NOT NULL,place INTEGER NOT NULL,uid INTEGER NOT NULL,n INTEGER NOT NULL,spins INTEGER NOT NULL,paid INTEGER NOT NULL DEFAULT 0,PRIMARY KEY(event,place),UNIQUE(event,uid))",
 "CREATE TABLE IF NOT EXISTS birthday_quiz (event TEXT NOT NULL,uid INTEGER NOT NULL,started INTEGER NOT NULL,deadline INTEGER NOT NULL,items TEXT NOT NULL,answers TEXT NOT NULL DEFAULT '[]',score INTEGER NOT NULL DEFAULT 0,done INTEGER NOT NULL DEFAULT 0,paid INTEGER NOT NULL DEFAULT 0,PRIMARY KEY(event,uid))","ALTER TABLE users ADD COLUMN ref INTEGER","ALTER TABLE users ADD COLUMN refs INTEGER NOT NULL DEFAULT 0","ALTER TABLE users ADD COLUMN gift_spins INTEGER NOT NULL DEFAULT 0",
@@ -3366,7 +3367,8 @@ async function birthdayReward(env,name,st,p,now){
 }
 
 /* ---------- обычное действие: правила считают, сервер записывает всё одной пачкой ---------- */
-async function doAction(env,me,name,p,extra){try{await xhLoad(env)}catch(e){}let recruitProof;
+async function doAction(env,me,name,p,extra){const __r=await doAction0(env,me,name,p,extra);if(__r&&(name==="tower_shop"||name==="tower_grant")){try{const n=(await env.DB.prepare("UPDATE cards SET nick='Хранитель Башни' WHERE owner=? AND how='tower_keeper' AND nick IS NULL").bind(me.id).run());if(n&&n.meta&&n.meta.changes&&__r.S&&Array.isArray(__r.S.cards))for(const c of __r.S.cards)if(!c.nick&&c.cust&&__r.res&&__r.res.card&&c.sn===__r.res.card.sn)c.nick="Хранитель Башни"}catch(e){}}return __r}
+async function doAction0(env,me,name,p,extra){try{await xhLoad(env)}catch(e){}let recruitProof;
   for(let attempt=0;attempt<8;attempt++){
     if(attempt)await new Promise(r=>setTimeout(r,Math.random()*40*attempt));  // кто-то менял игрока одновременно: ждём и пробуем снова
     const {u,cards}=await loadUser(env,me),ctx=await makeCtx(env,env.TEST==="1");try{hhKingSet(await kingDec(env))}catch(e){}

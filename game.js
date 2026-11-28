@@ -1069,7 +1069,7 @@ function fillFace(root,c){
   q(".finish").textContent=compFin(c)||(F.dia&&DIA[c.h]?"💎 "+DIA[c.h].n+" "+c.no+"/"+DIA[c.h].run:F.k+(HEROES[c.h]&&HEROES[c.h][4].sale?" · № "+c.no:F.run===Infinity?"":" "+c.no+"/"+F.run));
   const sn=c.sn||"482913",cl=classify(sn),se=q(".foot .sn");
   se.innerHTML="<small>№</small>"+fmtSn(sn);se.classList.toggle("nice",!!cl);
-  const rb=q(".ribbon");rb.hidden=!cl&&!c.cust;if(c.cust)rb.textContent="✍️ Именной номер";else if(cl)rb.textContent=cl.k+", ×"+cl.m;
+  const rb=q(".ribbon");rb.hidden=!cl&&!c.cust;if(c.cust)rb.textContent=c.nick==="Хранитель Башни"?"🏰 Хранитель Башни":"✍️ Именной номер";else if(cl)rb.textContent=cl.k+", ×"+cl.m;
   q(".foot b").textContent=fmt(c.v);
   const art=q(".art");
   {let nb=art&&art.querySelector(".ownnick");if(H[4].nick){if(!nb){nb=document.createElement("div");nb.className="ownnick";art.appendChild(nb)}nb.textContent="👑 "+H[4].nick}else if(nb)nb.remove()}
@@ -1245,7 +1245,7 @@ function renderCol(){
   if(!S.cards.length){box.className="list";box.innerHTML='<div class="empty-msg">Тут пока пусто. Открой первую карточку на вкладке «Крутить»</div>';return}
   const pw=c=>[0,1,2,3,4].reduce((a,i)=>a+(c.stats?eff(c,i):0),0),tier=c=>HEROES[c.h][2];
   const cmp={v:(a,b)=>b.v-a.v,r:(a,b)=>tier(b)-tier(a)||b.v-a.v,f:(a,b)=>b.f-a.f||b.v-a.v,n:(a,b)=>(b.created||0)-(a.created||0)||String(b.id).localeCompare(String(a.id)),p:(a,b)=>pw(b)-pw(a)}[colSort];
-  const NEWT=Date.now()-864e5,isNew=c=>(c.created||0)>NEWT,fq=(colQ||"").toLowerCase(),fl=[...S.cards].filter(c=>{if(fq&&!HEROES[c.h][0].toLowerCase().includes(fq))return false;const F=colF;
+  const NEWT=Date.now()-864e5,isNew=c=>(c.created||0)>NEWT,fq=(colQ||"").toLowerCase(),fl=[...S.cards].filter(c=>{if(fq&&!HEROES[c.h][0].toLowerCase().includes(fq)&&!String(c.nick||"").toLowerCase().includes(fq))return false;const F=colF;
     return F==="all"||(F==="new"&&isNew(c))||(F[0]==="r"&&F.length===2&&tier(c)===+F[1])||(F==="err"&&(c.f===4||c.f===8))||(F==="gem"&&((S.gsock||{})[c.id]||[]).length)});
   {const n=$("cf-n");if(n)n.textContent=fl.length===S.cards.length?"":"Показано "+fl.length+" из "+S.cards.length}
   if(!fl.length){box.className="list";box.innerHTML='<div class="empty-msg">Под фильтр ничего не подошло</div>';return}
