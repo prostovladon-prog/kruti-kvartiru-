@@ -1,5 +1,6 @@
 /* 🎓 Обучение 2.0: 14 экранов с живыми мини-сценами → обязательный ник → обязательные канал и чат */
 const TUT=[
+ {k:"vid",t:"Гайд за 1 минуту",d:"Посмотри короткое видео — покажем на экране, куда жать и как стать сильнее. Или листай дальше.",c:"#ffd23a"},
  {k:"spin",t:"Крути карточки",d:"Жми «Крутить» — выпадет случайный воин из 7 эпох. Каждая карта — коллекционная и только твоя.",c:"#ffb020"},
  {k:"rar",t:"Редкость решает",d:"Обычный → Редкий → Эпический → Легендарный → Мифический. Чем реже воин — тем он сильнее и дороже.",c:"#bf5af2",go:()=>encOpen("how")},
  {k:"fin",t:"Отделки и тираж",d:"Блестящая, Голограмма, Золотая, Ошибка печати. Тираж ограничен: выбили — таких больше не будет никогда.",c:"#ff2e63",go:()=>encOpen("all")},
@@ -17,6 +18,7 @@ const TUT=[
 let TUTI=0,TUTM=false;
 const tutP=(h,cls)=>'<div class="tu-c '+(cls||"")+'">'+portrait(h,null,1)+'</div>';
 function tutScene(k){const H=[19,20,11,64,26,22];switch(k){
+ case "vid":return '<button type="button" class="tu-vid" id="tu-vp"><img src="assets/guide/gaid.jpg" alt=""><i class="tu-vpl">▶</i><b class="tu-vt">1:19</b><span class="tu-vrib">📘 ГАЙД</span></button>';
  case "spin":return '<div class="tu-flip"><div class="tu-back">?</div><div class="tu-front">'+portrait(20,null,1)+'<b>Самурай</b></div></div><div class="tu-burst"></div>';
  case "rar":return '<div class="tu-row">'+[0,1,2,3,4].map(r=>'<div class="tu-r" style="--c:'+HT[r].c+';--d:'+r*.25+'s">'+portrait([11,19,20,26,64][r],null,1)+'<small>'+HT[r].k+'</small></div>').join("")+'</div>';
  case "fin":return '<div class="tu-fin">'+tutP(64,"")+'<div class="tu-fl"></div></div><div class="tu-cnt"><span>Золотая</span><b>осталось <i>3</i> из 10</b></div>';
@@ -35,8 +37,9 @@ function tutDraw(){const o=$("tut"),T=TUT[TUTI],n=TUT.length;
  o.innerHTML='<div class="tu-top">'+(TUTI?'<button type="button" id="tu-bk">‹ Назад</button>':'<span></span>')+'<button type="button" id="tu-sk">'+(TUTM?"Закрыть":S?.community?.required?"К подпискам":"Пропустить")+'</button></div>'+
   '<div class="tu-stage" style="--c:'+T.c+'"><div class="tu-glow"></div><div class="tu-sc" data-k="'+T.k+'">'+tutScene(T.k)+'</div></div>'+
   '<div class="tu-txt"><h2>'+T.t+'</h2><p>'+T.d+'</p><div class="tu-pg"><i style="width:'+((TUTI+1)/n*100)+'%"></i></div><small>'+(TUTI+1)+' из '+n+'</small>'+
-  '<button type="button" class="tu-next" id="tu-nx">'+(TUTI===n-1?(TUTM?"Готово":S?.community?.required?"Вступить в сообщество":"Придумать ник ✍️"):"Дальше")+'</button>'+(TUTM&&T.go?'<button type="button" class="tu-open" id="tu-op">Открыть: '+T.t+'</button>':'')+'</div>';
+  (T.k==="vid"?'<button type="button" class="tu-next tu-vbtn" id="tu-vb">▶ Смотреть гайд</button>':'')+'<button type="button" class="tu-next'+(T.k==="vid"?' tu-sec':'')+'" id="tu-nx">'+(TUTI===n-1?(TUTM?"Готово":S?.community?.required?"Вступить в сообщество":"Придумать ник ✍️"):"Дальше")+'</button>'+(TUTM&&T.go?'<button type="button" class="tu-open" id="tu-op">Открыть: '+T.t+'</button>':'')+'</div>';
  hap("light");$("tu-nx").onclick=()=>{if(TUTI<n-1){TUTI++;tutDraw()}else tutDone()};$("tu-sk").onclick=tutDone;if($("tu-bk"))$("tu-bk").onclick=()=>{TUTI--;tutDraw()};
+ if($("tu-vp"))$("tu-vp").onclick=$("tu-vb").onclick=()=>gvOpen(()=>{if(TUTI<n-1){TUTI++;tutDraw()}});
  if($("tu-op"))$("tu-op").onclick=()=>{const g=T.go;tutClose();g()};
  let sx=null;o.ontouchstart=e=>{sx=e.touches[0].clientX};o.ontouchend=e=>{if(sx==null)return;const dx=e.changedTouches[0].clientX-sx;sx=null;if(dx<-60&&TUTI<n-1){TUTI++;tutDraw()}else if(dx>60&&TUTI>0){TUTI--;tutDraw()}}}
 function tutClose(){const o=$("tut");if(o)o.remove()}
@@ -77,3 +80,14 @@ function chatGate(){if(S&&S.community)return;if(!S||!ONLINE||S.chatGot||!S.subGo
  $("ch-ck").onclick=async()=>{$("ch-ck").disabled=true;let em="";const _t=toast;toast=m=>{em=String(m||"")};let r=null;try{r=await act("chat_check")}finally{toast=_t}$("ch-ck").disabled=false;if(!r){chatGate.fails=(chatGate.fails||0)+1;$("ch-er").textContent=em||"Пока не видно тебя в чате — вступи и нажми ещё раз";return}
    o.remove();S.chatGot=1;sfx.fanfare();burst(5);hapN("success");renderAll();toast("🎉 Добро пожаловать в чат! +5 🎴 прокруток")}}
 setInterval(()=>{try{chatGate()}catch(e){}},3000);
+
+/* 🎬 гайд-видео на весь экран */
+function gvOpen(next){let o=document.getElementById("gvd");if(o)o.remove();o=document.createElement("div");o.id="gvd";
+ o.innerHTML='<div class="gv-box"><video id="gv-v" src="assets/guide/gaid.mp4" poster="assets/guide/gaid.jpg" playsinline controls autoplay preload="auto"></video><button type="button" class="gv-x" id="gv-x">✕</button><div class="gv-end" id="gv-end" hidden><b>🎉 Теперь ты знаешь всё!</b><button type="button" class="tu-next" id="gv-go">Дальше ➜</button><button type="button" class="gv-re" id="gv-re">↻ Посмотреть ещё раз</button></div></div>';
+ document.body.appendChild(o);const v=document.getElementById("gv-v"),close=()=>{try{v.pause()}catch(e){}o.remove()};
+ try{const p=v.play();if(p&&p.catch)p.catch(()=>{})}catch(e){}try{hap("medium")}catch(e){}
+ o.ontouchstart=o.ontouchend=e=>e.stopPropagation();
+ document.getElementById("gv-x").onclick=close;
+ v.onended=()=>{document.getElementById("gv-end").hidden=false;try{hapN("success")}catch(e){}};
+ document.getElementById("gv-re").onclick=()=>{document.getElementById("gv-end").hidden=true;v.currentTime=0;v.play()};
+ document.getElementById("gv-go").onclick=()=>{close();if(next)next()}}
