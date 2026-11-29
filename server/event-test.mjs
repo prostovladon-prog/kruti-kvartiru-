@@ -546,6 +546,35 @@ sec("Зимний старт параллельно с купонами");
   } finally { globalThis.fetch = originalFetch; }
 }
 
+sec("Промокод ×3 к пополнению");
+{
+  const uid = 913575;
+  await call(uid,"sync");
+  ok(!(await call(uid,"pcode_set",{code:"ТЕСТХ3",x2:450,xmul:3})).ok,"создавать ×3 может только админ");
+  ok((await call(ADMIN,"pcode_set",{code:"ТЕСТХ3",x2:450,xmul:3})).ok,"админ создаёт ×3 с лимитом бонуса");
+  ok((await call(ADMIN,"pcode_set",{code:"ТЕСТХ2",x2:600})).ok,"старый формат создаёт ×2");
+  const used=await call(uid,"promo_use",{code:"ТЕСТХ3"});
+  await call(uid,"promo_use",{code:"ТЕСТХ2"});
+  ok(used.res?.xmul===3 && !(await call(uid,"promo_use",{code:"ТЕСТХ3"})).ok,"×3 активируется один раз");
+  env.PAY_SIM="1";
+  try {
+    const buy=async n=>{
+      const invoice=(await call(uid,"invoice",{item:"bal",n})).res;
+      const paid=(await call(uid,"pay_sim",{pid:invoice.pid})).res;
+      return [invoice.pid,paid];
+    };
+    const balance=()=>db.prepare("SELECT star_bal FROM users WHERE id=?").get(uid).star_bal;
+    const before=balance();
+    const [pid,first]=await buy(300);
+    ok(first?.status==="done" && first.res.b===450 && balance()-before===750,"выбирается лучший код и применяется лимит ×3",first);
+    await call(uid,"pay_sim",{pid});
+    ok(balance()-before===750,"повтор подтверждения платежа не начисляет звёзды");
+    const [,second]=await buy(300);
+    const [,third]=await buy(300);
+    ok(second?.res.b===300 && third?.res.b===0 && balance()-before===1650,"следом применяется старый ×2, затем обычное пополнение");
+  } finally { delete env.PAY_SIM; }
+}
+
 Date.now = realNow;
 console.log(`\n${fails === 0 ? "✅ ИВЕНТ РАБОТАЕТ" : "❌ ЕСТЬ ОШИБКИ"}: провалов ${fails}`);
 process.exit(fails ? 1 : 0);
