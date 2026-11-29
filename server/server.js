@@ -5146,7 +5146,7 @@ async function sonReleaseTick(env){const now=Date.now(),at=Date.UTC(2026,10,22,1
 }
 
 export default {
-  async tick(env){await ensureSchema(env);if(await maintenance(env))return;epochRiftPostTick(env).catch(e=>console.error("epoch rift post",e));try{await evAnnounce(env)}catch(e){console.error('evpost',e)}try{await towerLaunchTick(env)}catch(e){console.error('tower launch',e)}try{await friendContestPostsTick(env)}catch(e){console.error('friend contest posts',e)}try{await arnTick(env)}catch(e){console.error('arena',e)}try{await arnPostsTick(env)}catch(e){console.error('arena posts',e)}try{await towerReactTick(env)}catch(e){console.error('tower reactions',e)}try{await evRewardTick(env)}catch(e){console.error('evreward',e)}try{await evSettle(env)}catch(e){console.error('evsettle',e)}try{await comebackTick(env)}catch(e){console.error("comeback",e)}try{await riftReleaseTick(env)}catch(e){console.error("rift release",e)}try{await relicReleaseTick(env)}catch(e){console.error("relic release",e)}try{await sonReleaseTick(env)}catch(e){console.error("son release",e)}try{await recruitComms(env)}catch(e){console.error("recruit media",e)}try{await recruitTick(env)}catch(e){console.error("recruit",e)}try{await birthdayQuizTick(env)}catch(e){console.error("birthday quiz",e)}try{await birthdayPrintTick(env)}catch(e){console.error("birthday prints",e)}try{await birthdayMediaTick(env)}catch(e){console.error("birthday media",e)}try{await admGrants(env)}catch(e){console.error("grants",e)}try{await catSnFix(env)}catch(e){console.error("catsn",e)}try{await blast2Tick(env)}catch(e){console.error("blast2",e)}/* fire30Tick was removed; reaction updates are handled by fire30React. */try{await dcAnnTick(env)}catch(e){console.error("dca",e)}try{await dcLiveTick(env)}catch(e){console.error("dcl",e)}try{await fun18Tick(env)}catch(e){console.error("f18",e)}try{await react4Tick(env)}catch(e){console.error("react4",e)}try{await upd18Tick(env)}catch(e){console.error("u18",e)}try{await p200nTick(env)}catch(e){console.error("p2n",e)}try{await abnTick(env)}catch(e){console.error("abn",e)}try{if(!(await kvGet(env,"drfix1811"))){await kvSet(env,"drfix1811",1);const L=(await env.DB.prepare("SELECT id,stats FROM cards WHERE h=104").all()).results;const M=[1,.86,.86,.72,.79];for(const c of L){const st=JSON.parse(c.stats).map((v,i)=>Math.round(v*M[i]));await env.DB.prepare("UPDATE cards SET stats=? WHERE id=?").bind(JSON.stringify(st),c.id).run()}console.log("drfix: Дракула ослаблен",L.length)}}catch(e){console.error("drfix",e)}try{const k=Math.floor(Date.now()/6e5);if(k!==mapFixK){mapFixK=k;const r=await env.DB.prepare("UPDATE cards SET away=0,dest=NULL WHERE dest LIKE 'map:%' AND NOT EXISTS(SELECT 1 FROM map_reg r WHERE r.card=cards.id)").run();if(r.meta&&r.meta.changes)console.log("mapfix: освобождено карточек",r.meta.changes)}}catch(e){console.error("mapfix",e)}try{await st3xTick(env)}catch(e){console.error("st3x",e)}try{await pmFixTick(env)}catch(e){console.error("pmfix",e)}try{await vcBlastTick(env)}catch(e){console.error("vcb",e)}try{await vcCancel(env)}catch(e){console.error("vcc",e)}try{await casBlastTick(env)}catch(e){console.error("casb",e)}try{await k2000Tick(env)}catch(e){console.error("k2000",e)}try{await p250Tick(env)}catch(e){console.error("p250",e)}try{await p150Tick(env)}catch(e){console.error("p150",e)}try{await trackSeed(env)}catch(e){console.error("trk",e)}try{await nochSeed(env)}catch(e){console.error("noch",e)}try{await banOnce(env)}catch(e){console.error("ban",e)}try{await d2Tick(env)}catch(e){console.error("d2",e)}try{await f3Tick(env)}catch(e){console.error("f3",e)}try{await koloTick(env)}catch(e){console.error("kolo",e)}try{await pollSeed(env)}catch(e){console.error("pollseed",e)}try{await upTick(env)}catch(e){console.error("upv",e)}try{await up2Tick(env)}catch(e){console.error("upv2",e)}try{await n2Tick(env)}catch(e){console.error("n2",e)}try{await kotNerf(env)}catch(e){console.error("kot",e)}try{await cwTick(env)}catch(e){console.error("cw",e)}try{await p300Tick(env)}catch(e){console.error("p300",e)}try{await ftAuto(env)}catch(e){console.error("ftauto",e)}try{await profileContestTick(env)}catch(e){console.error("profile contest",e)}try{await tkFinish(env)}catch(e){console.error("tkfin",e)}try{await lotTick(env)}catch(e){console.error("lot",e)}try{await blastLotTick(env)}catch(e){console.error("blot",e)}try{await chPostOnce(env)}catch(e){console.error("chpost",e)}try{await p200Tick(env)}catch(e){console.error("p200",e)}try{await dgaWeekTick(env)}catch(e){console.error("dgaw",e)}try{await kingTick(env)}catch(e){console.error("king",e)}try{await ref3Tick(env)}catch(e){console.error("ref3",e)}try{await dmBlast(env)}catch(e){console.error("dmb",e)}await tourTick(env);try{await chalTick(env)}catch(e){console.error("chal",e)}try{await fixTsar(env)}catch(e){console.error("fix",e)}try{await resendWinners(env)}catch(e){console.error("rsw",e)}try{await payTick(env)}catch(e){console.error("pay",e)}try{await lotBlast(env)}catch(e){console.error("blast",e)}try{await updBlast(env)}catch(e){console.error("upd",e)}try{await cbTick(env)}catch(e){console.error("cb",e)}try{await clanWeekTick(env)}catch(e){console.error("clanw",e)}try{await dtopTick(env)}catch(e){console.error("dtop",e)}try{await rkTick(env);await rkSeasonTick(env)}catch(e){console.error("rk",e)}try{await aucTick(env)}catch(e){console.error("auc",e)}try{await ttkTick(env)}catch(e){console.error("ttk",e)}try{await kn26Tick(env)}catch(e){console.error("kn26",e)}try{await knHonorWeekTick(env)}catch(e){console.error("knhon",e)}try{await keeperFixTick(env)}catch(e){console.error("keeperfix",e)}},
+  async tick(env){await ensureSchema(env);if(await maintenance(env))return;epochRiftPostTick(env).catch(e=>console.error("epoch rift post",e));epochRiftRaceTick(env).catch(e=>console.error("epoch rift race",e));try{await evAnnounce(env)}catch(e){console.error('evpost',e)}try{await towerLaunchTick(env)}catch(e){console.error('tower launch',e)}try{await friendContestPostsTick(env)}catch(e){console.error('friend contest posts',e)}try{await arnTick(env)}catch(e){console.error('arena',e)}try{await arnPostsTick(env)}catch(e){console.error('arena posts',e)}try{await towerReactTick(env)}catch(e){console.error('tower reactions',e)}try{await evRewardTick(env)}catch(e){console.error('evreward',e)}try{await evSettle(env)}catch(e){console.error('evsettle',e)}try{await comebackTick(env)}catch(e){console.error("comeback",e)}try{await riftReleaseTick(env)}catch(e){console.error("rift release",e)}try{await relicReleaseTick(env)}catch(e){console.error("relic release",e)}try{await sonReleaseTick(env)}catch(e){console.error("son release",e)}try{await recruitComms(env)}catch(e){console.error("recruit media",e)}try{await recruitTick(env)}catch(e){console.error("recruit",e)}try{await birthdayQuizTick(env)}catch(e){console.error("birthday quiz",e)}try{await birthdayPrintTick(env)}catch(e){console.error("birthday prints",e)}try{await birthdayMediaTick(env)}catch(e){console.error("birthday media",e)}try{await admGrants(env)}catch(e){console.error("grants",e)}try{await catSnFix(env)}catch(e){console.error("catsn",e)}try{await blast2Tick(env)}catch(e){console.error("blast2",e)}/* fire30Tick was removed; reaction updates are handled by fire30React. */try{await dcAnnTick(env)}catch(e){console.error("dca",e)}try{await dcLiveTick(env)}catch(e){console.error("dcl",e)}try{await fun18Tick(env)}catch(e){console.error("f18",e)}try{await react4Tick(env)}catch(e){console.error("react4",e)}try{await upd18Tick(env)}catch(e){console.error("u18",e)}try{await p200nTick(env)}catch(e){console.error("p2n",e)}try{await abnTick(env)}catch(e){console.error("abn",e)}try{if(!(await kvGet(env,"drfix1811"))){await kvSet(env,"drfix1811",1);const L=(await env.DB.prepare("SELECT id,stats FROM cards WHERE h=104").all()).results;const M=[1,.86,.86,.72,.79];for(const c of L){const st=JSON.parse(c.stats).map((v,i)=>Math.round(v*M[i]));await env.DB.prepare("UPDATE cards SET stats=? WHERE id=?").bind(JSON.stringify(st),c.id).run()}console.log("drfix: Дракула ослаблен",L.length)}}catch(e){console.error("drfix",e)}try{const k=Math.floor(Date.now()/6e5);if(k!==mapFixK){mapFixK=k;const r=await env.DB.prepare("UPDATE cards SET away=0,dest=NULL WHERE dest LIKE 'map:%' AND NOT EXISTS(SELECT 1 FROM map_reg r WHERE r.card=cards.id)").run();if(r.meta&&r.meta.changes)console.log("mapfix: освобождено карточек",r.meta.changes)}}catch(e){console.error("mapfix",e)}try{await st3xTick(env)}catch(e){console.error("st3x",e)}try{await pmFixTick(env)}catch(e){console.error("pmfix",e)}try{await vcBlastTick(env)}catch(e){console.error("vcb",e)}try{await vcCancel(env)}catch(e){console.error("vcc",e)}try{await casBlastTick(env)}catch(e){console.error("casb",e)}try{await k2000Tick(env)}catch(e){console.error("k2000",e)}try{await p250Tick(env)}catch(e){console.error("p250",e)}try{await p150Tick(env)}catch(e){console.error("p150",e)}try{await trackSeed(env)}catch(e){console.error("trk",e)}try{await nochSeed(env)}catch(e){console.error("noch",e)}try{await banOnce(env)}catch(e){console.error("ban",e)}try{await d2Tick(env)}catch(e){console.error("d2",e)}try{await f3Tick(env)}catch(e){console.error("f3",e)}try{await koloTick(env)}catch(e){console.error("kolo",e)}try{await pollSeed(env)}catch(e){console.error("pollseed",e)}try{await upTick(env)}catch(e){console.error("upv",e)}try{await up2Tick(env)}catch(e){console.error("upv2",e)}try{await n2Tick(env)}catch(e){console.error("n2",e)}try{await kotNerf(env)}catch(e){console.error("kot",e)}try{await cwTick(env)}catch(e){console.error("cw",e)}try{await p300Tick(env)}catch(e){console.error("p300",e)}try{await ftAuto(env)}catch(e){console.error("ftauto",e)}try{await profileContestTick(env)}catch(e){console.error("profile contest",e)}try{await tkFinish(env)}catch(e){console.error("tkfin",e)}try{await lotTick(env)}catch(e){console.error("lot",e)}try{await blastLotTick(env)}catch(e){console.error("blot",e)}try{await chPostOnce(env)}catch(e){console.error("chpost",e)}try{await p200Tick(env)}catch(e){console.error("p200",e)}try{await dgaWeekTick(env)}catch(e){console.error("dgaw",e)}try{await kingTick(env)}catch(e){console.error("king",e)}try{await ref3Tick(env)}catch(e){console.error("ref3",e)}try{await dmBlast(env)}catch(e){console.error("dmb",e)}await tourTick(env);try{await chalTick(env)}catch(e){console.error("chal",e)}try{await fixTsar(env)}catch(e){console.error("fix",e)}try{await resendWinners(env)}catch(e){console.error("rsw",e)}try{await payTick(env)}catch(e){console.error("pay",e)}try{await lotBlast(env)}catch(e){console.error("blast",e)}try{await updBlast(env)}catch(e){console.error("upd",e)}try{await cbTick(env)}catch(e){console.error("cb",e)}try{await clanWeekTick(env)}catch(e){console.error("clanw",e)}try{await dtopTick(env)}catch(e){console.error("dtop",e)}try{await rkTick(env);await rkSeasonTick(env)}catch(e){console.error("rk",e)}try{await aucTick(env)}catch(e){console.error("auc",e)}try{await ttkTick(env)}catch(e){console.error("ttk",e)}try{await kn26Tick(env)}catch(e){console.error("kn26",e)}try{await knHonorWeekTick(env)}catch(e){console.error("knhon",e)}try{await keeperFixTick(env)}catch(e){console.error("keeperfix",e)}},
   async scheduled(event,env,ctx){ctx.waitUntil(reminders(env).catch(e=>console.error("reminders",e)))},
   async fetch(req,env){try{const resp=await handle(req,env);try{await tkAfter(req,env,resp)}catch(e){console.error("tk",e)}return resp}catch(e){console.error("fatal "+String(e&&e.stack||e).replace(/data:text\/javascript;base64,[A-Za-z0-9+\/=]+/g,"worker.js").slice(0,700));return J({ok:false,err:"Сервер перегружен, попробуй через минуту"},503)}}
 };
@@ -5228,8 +5228,10 @@ async function epochRiftRefs(env, run) {
   return +(r?.n || 0);
 }
 function epochRiftAdvance(run, now, period) {
-  if (run.stage === 6) { run.finished = now; return; }
+  run.stageAt = {...run.stageAt};
+  if (run.stage === 6) { run.finished = now; run.stageAt[7] = now; return; }
   run.stage++;
+  run.stageAt[run.stage] = now;
   run.tasks = [0,0,0];
   run.next = run.start + (period + 1) * EPOCH_RIFT.dayMs;
   if (run.stage === 6) run.finalAt = now;
@@ -5239,6 +5241,89 @@ function epochRiftGoals(run) {
   const team = Math.max(1, Object.keys(run.votes).length);
   const base = Math.ceil(team * (1.6 + run.stage * 0.12));
   return run.stage >= 3 && run.stage <= 5 ? [base+1,base+2,base+3] : [base,base,base];
+}
+
+
+/* 🏆 Гонка кланов «Раскола эпох»: кто дальше прошёл. Честная гонка — призы только кланам без платной помощи. */
+const ER_RACE = {
+  id:"er-race-1",
+  mid:Date.UTC(2026,11,6,17,0),     // 06.12 20:00 Минск — промежуточная таблица в канал
+  end:Date.UTC(2026,11,13,19,0),    // 13.12 22:00 Минск — итоги и призы
+  prizes:[["legend","royal"],["royal"],["warrior","small"]]
+};
+function epochRiftScore(run) {
+  if (run.finished) return 7;
+  const goals = epochRiftGoals(run), sum = goals.reduce((a, b) => a + b, 0) || 1;
+  return run.stage + Math.min(.99, run.tasks.reduce((a, b, i) => a + Math.min(b, goals[i]), 0) / sum);
+}
+let erTopCache = null;
+async function epochRiftTop(env, fresh) {
+  const now = Date.now();
+  if (!fresh && erTopCache && now - erTopCache.t < 60000) return erTopCache.list;
+  const rows = (await env.DB.prepare("SELECT k,v FROM kv WHERE k>=? AND k<?").bind("epoch-rift:run:1:", "epoch-rift:run:1;").all()).results || [];
+  const list = [];
+  for (const r of rows) {
+    let run; try { run = JSON.parse(r.v); } catch (e) { continue; }
+    if (!run?.go && now < run.start + EPOCH_RIFT.dayMs) continue;     // ещё выбирают путь
+    if (run.start > ER_RACE.end) continue;
+    const clan = +r.k.split(":").pop();
+    const score = epochRiftScore(run);
+    const at = run.finished || run.stageAt?.[run.stage] || run.go || run.start + EPOCH_RIFT.dayMs;
+    list.push({clan, score, at, stage:run.stage, finished:!!run.finished, assisted:!!run.assisted,
+      route:epochRiftVote(run.votes, 3).winner, team:run.roster.length, run});
+  }
+  list.sort((a, b) => b.score - a.score || a.at - b.at || a.clan - b.clan);
+  if (list.length) {
+    const ids = list.slice(0, 60).map(x => x.clan);
+    const names = (await env.DB.prepare("SELECT id,name FROM clans WHERE id IN (" + ids.map(() => "?").join(",") + ")").bind(...ids).all()).results || [];
+    for (const x of list) x.name = names.find(n => n.id === x.clan)?.name || "Клан №" + x.clan;
+  }
+  erTopCache = {t:now, list};
+  return list;
+}
+async function epochRiftTopView(env, clan) {
+  const list = await epochRiftTop(env), out = x => ({clan:x.clan, name:x.name, stage:x.stage, finished:x.finished, score:Math.floor(x.score * 100) / 100,
+    pct:Math.round((x.score - Math.floor(x.score)) * 100), assisted:x.assisted, route:x.route, team:x.team, me:x.clan === clan});
+  const i = list.findIndex(x => x.clan === clan);
+  let fair = 0; const fairPlace = {}; for (const x of list) if (!x.assisted) fairPlace[x.clan] = ++fair;
+  return {list:list.slice(0, 20).map(x => ({...out(x), place:fairPlace[x.clan] || 0})), mine:i >= 0 ? {...out(list[i]), pos:i + 1, place:fairPlace[clan] || 0} : null,
+    total:list.length, end:ER_RACE.end, mid:ER_RACE.mid, prizes:ER_RACE.prizes.map(a => a.map(k => SHOP[k].n)), min:EPOCH_RIFT.minimum};
+}
+async function kvClaim(env, k) {
+  const r = await env.DB.prepare("INSERT OR IGNORE INTO kv(k,v) VALUES(?,?)").bind(k, JSON.stringify({t:Date.now()})).run();
+  return r.meta.changes === 1;
+}
+const ER_STAGE_IC = ["🔭","🎒","🌉","🚩","💎","🐉","👑","🏁"];
+function epochRiftTopText(list, n) {
+  return list.slice(0, n).map((x, i) => (["🥇","🥈","🥉"][i] || (i + 1) + ".") + " «" + x.name + "» — " +
+    (x.finished ? "🏁 поход пройден" : ER_STAGE_IC[x.stage] + " " + EPOCH_RIFT.stages[x.stage])).join("\n");
+}
+async function epochRiftRaceTick(env) {
+  const now = Date.now();
+  if (now < ER_RACE.mid) return;
+  const ch = env.CHANNEL || CHANNEL;
+  if (now < ER_RACE.mid + 6 * 36e5 && await kvClaim(env, ER_RACE.id + ":mid")) {
+    const fair = (await epochRiftTop(env, true)).filter(x => !x.assisted);
+    if (fair.length) await tgApi(env, "sendPhoto", {chat_id:ch, photo:PAGE + "event-assets/epoch-rift-first.png?v=1",
+      caption:"🏆 ГОНКА КЛАНОВ · РАСКОЛ ЭПОХ\n\nНеделя до финиша! Вот кто сейчас впереди:\n\n" + epochRiftTopText(fair, 5) +
+        "\n\n13 декабря в 22:00 по Минску лучшие три клана получат сундуки — каждому участнику с вкладом от " + EPOCH_RIFT.minimum + " очков.\n🥇 Легендарный + Королевский · 🥈 Королевский · 🥉 Сундук воина + Малый\n\nВсё решают задания и подкрепление 👉 @VoinyEpohBot",
+      reply_markup:{inline_keyboard:[[{text:"⚔️ В поход",url:"https://t.me/VoinyEpohBot?startapp=rift"}]]}});
+  }
+  if (now < ER_RACE.end || !(await kvClaim(env, ER_RACE.id + ":end"))) return;
+  const fair = (await epochRiftTop(env, true)).filter(x => !x.assisted && x.score > 0);
+  for (let i = 0; i < Math.min(3, fair.length); i++) {
+    const x = fair[i];
+    for (const uid of x.run.roster) {
+      if ((x.run.players[uid]?.total || 0) < EPOCH_RIFT.minimum) continue;
+      for (const item of ER_RACE.prizes[i]) {
+        try { await doAction(env, {id:uid}, "prize_add", {item, pid:ER_RACE.id + ":" + item + ":" + uid, src:"Гонка кланов · Раскол эпох"}, {grant:true}); } catch (e) { console.error("er race prize", e?.message); }
+      }
+      notify(env, uid, "🏆 Гонка кланов «Раскола эпох» завершена! Твой клан «" + x.name + "» — " + (i + 1) + " место. Сундуки уже в призах 🎁", "🎁 Забрать", "https://t.me/VoinyEpohBot?startapp").catch(() => {});
+    }
+  }
+  if (fair.length) await tgApi(env, "sendPhoto", {chat_id:ch, photo:PAGE + "event-assets/epoch-rift-first.png?v=1",
+    caption:"🏁 ИТОГИ ГОНКИ КЛАНОВ · РАСКОЛ ЭПОХ\n\n" + epochRiftTopText(fair, 10) + "\n\nПризы выданы всем участникам трёх лучших кланов с вкладом от " + EPOCH_RIFT.minimum + " очков. Спасибо всем, кто шёл в поход! ⚔️\n\n👉 @VoinyEpohBot",
+    reply_markup:{inline_keyboard:[[{text:"⚔️ Открыть игру",url:"https://t.me/VoinyEpohBot?startapp"}]]}});
 }
 
 let epochRiftPostBusy = false;
@@ -6942,6 +7027,7 @@ async function handle(req,env){{
         return J({ok:true,res:{code,rows}})}
       if(a==="stats"){if(!isAdmin(env,me.id))fail("Нет доступа");const R=await adminStats(env);try{R.adNow=await adNow(env)}catch(e){console.error("adNow",e)}return J({ok:true,res:R,S:await stateFor(env,me)})}
       if(a==="sync")return J({ok:true,res:{},S:await stateFor(env,me)});
+      if(a==="er_top"){const u=await env.DB.prepare("SELECT clan FROM users WHERE id=?").bind(me.id).first();return J({ok:true,res:await epochRiftTopView(env,u?.clan||0)})}
       if(a==="er_sponsor_view"){
         const clan = (await env.DB.prepare("SELECT clan FROM users WHERE id=?").bind(me.id).first())?.clan;
         return J({ok:true,res:await epochRiftSponsorView(env,me.id,clan)});

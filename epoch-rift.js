@@ -90,6 +90,29 @@
     </div>`;
   }
 
+  let topData = null, topAt = 0;
+  async function loadTop() {
+    if (topData && Date.now() - topAt < 30000) return;
+    try { topData = ONLINE ? await act("er_top", {}, 12000) : null; topAt = Date.now(); } catch (e) {}
+    if (view === "top") paint();
+  }
+  function topPanel() {
+    const T = topData;
+    if (!T) return `<div class="er-panel er-empty">Загружаем гонку кланов…</div>`;
+    const ic = ["🔭","🎒","🌉","🚩","💎","🐉","👑"];
+    const row = x => `<div class="er-tr ${x.me ? "me" : ""} ${x.assisted ? "aid" : ""}"><span class="er-pl">${x.assisted ? "🛡" : ["🥇","🥈","🥉"][x.place - 1] || x.place}</span>
+      <div class="er-mn"><div><b>${esc(x.name)}</b>${x.me ? " <small>· твой клан</small>" : ""}</div>
+      <small>${x.finished ? "🏁 Поход пройден" : ic[x.stage] + " " + config.stages[x.stage] + " · " + x.pct + "%"} · ${x.team} в составе${x.assisted ? " · с платной помощью, вне призов" : ""}</small>
+      <div class="er-bar"><i style="width:${Math.min(100, x.score / 7 * 100)}%"></i></div></div></div>`;
+    return `<div class="er-panel er-top"><h3>🏆 Гонка кланов</h3>
+      <div class="er-wait">Финиш через <b data-er-until="${T.end}">${left(T.end - Date.now())}</b> · 13 декабря, 22:00 по Минску</div>
+      <div class="er-pzr">${T.prizes.map((p, i) => `<div class="er-pzc p${i}"><span>${["🥇","🥈","🥉"][i]}</span><small>${p.map(esc).join(" + ")}</small></div>`).join("")}</div>
+      <p class="er-note">Сундуки получает каждый участник клана с вкладом от ${T.min} очков. Решает, кто дальше прошёл; при равенстве — кто раньше.</p>
+      ${T.mine ? `<div class="er-mine-row">${row(T.mine)}</div>` : ""}
+      ${T.list.length ? T.list.map(row).join("") : '<p class="er-note">Пока ни один клан не вышел в поход. Будьте первыми!</p>'}
+      ${T.total > T.list.length ? `<p class="er-note">Всего кланов в походе: ${T.total}</p>` : ""}</div>`;
+  }
+
   function paint() {
     const d = current;
     const route = config.routes[d?.route?.winner ?? 0];
@@ -99,7 +122,9 @@
     let body = "";
     if (view === "rules") body = rules();
     else if (view === "sponsor") body = sponsorPanel();
+    else if (view === "top") body = topPanel();
     else if (!d) body = `<div class="er-panel er-empty">Не удалось загрузить поход. ${button("refresh","↻ Повторить")}</div>`;
+    else if (view === "top") body = topPanel();
     else if (phase === "noclan") body = `<div class="er-panel er-empty"><div class="er-big">🛡</div><b>Поход идёт кланами</b><p>Вступи в клан или создай свой — и веди его через Раскол эпох.</p>${button("clan","🛡 Открыть кланы")}</div>`;
     else if (view === "members") {
       const members = [...d.members].sort((a,b) => b.total - a.total), max = Math.max(1, ...members.map(x => x.total));
@@ -146,8 +171,8 @@
         <div class="er-ht"><small>КЛАНОВЫЙ ПОХОД · ${config.days} ДНЕЙ</small><h2>РАСКОЛ ЭПОХ</h2>
         ${phaseText[phase] ? `<div class="er-chip"><i class="er-dot ${["work","route"].includes(phase) ? "live" : ""}"></i>${phaseText[phase]}${timed ? (phase === "work" ? " · ещё " : " · ") + `<b data-er-until="${d.until}">${left(d.until - Date.now())}</b>` : ""}</div>` : ""}</div></div>
       ${d?.pioneer ? '<div class="er-pio">🚩 Ваш клан — Первооткрыватели эпох!</div>' : ""}
-      ${d && d.phase !== "noclan" && view !== "rules" ? stageMap(d) : ""}
-      <div class="er-tabs">${[["route","🗺 Поход"],["members","👥 Вклад"],["final","🏆 Финал"],["sponsor","🛡 Помощь"]].map(([key,label]) => button("view",label,key)).join("")}</div>
+      ${d && d.phase !== "noclan" && !["rules","top"].includes(view) ? stageMap(d) : ""}
+      <div class="er-tabs">${[["route","🗺 Поход"],["members","👥 Вклад"],["top","🏆 Топ"],["final","🎁 Финал"],["sponsor","🛡 Помощь"]].map(([key,label]) => button("view",label,key)).join("")}</div>
       ${body}`;
     for (const tab of root.querySelectorAll('.er-tabs [data-er="view"]')) tab.setAttribute("aria-pressed", String(tab.dataset.key === view));
     const on = root.querySelector(".er-node.on"); if (on) try { on.scrollIntoView({block:"nearest", inline:"center"}); } catch (e) {}
@@ -183,6 +208,7 @@
       view = key;
       paint();
       if (view === "sponsor") await window.refreshEpochRiftSponsor();
+      if (view === "top") await loadTop();
       return;
     }
     if (er === "sponsorRefresh") return window.refreshEpochRiftSponsor();

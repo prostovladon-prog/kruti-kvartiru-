@@ -3809,8 +3809,8 @@ body:has(#sec-spin:not([hidden]) #chal[data-birthday]:not([hidden]))::after{
 .er-node.on i{background:#2a1a5a;border-color:#ffd23f;filter:none;opacity:1;box-shadow:0 0 0 5px rgba(255,210,63,.25),0 0 18px #ffd23f;animation:erPl 1.6s ease-in-out infinite}@keyframes erPl{50%{transform:scale(1.1)}}
 .er-node.on small,.er-node.ok small{opacity:1;color:#ffd23f}
 .er-link{flex:1 0 14px;height:4px;margin-top:20px;border-radius:2px;background:#3d3266}
-.er-tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;background:#120c2a;padding:4px;border-radius:16px;border:2px solid #2d2456}
-.er-tabs .er-button{border:0;background:none;color:#cfc6ff;min-height:38px;border-radius:12px;font-weight:800;font-size:12px;padding:4px}
+.er-tabs{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;background:#120c2a;padding:4px;border-radius:16px;border:2px solid #2d2456}
+.er-tabs .er-button{border:0;background:none;color:#cfc6ff;min-height:40px;border-radius:12px;font-weight:800;font-size:11px;padding:3px 2px;line-height:1.1}
 .er-tabs .er-button[aria-pressed="true"]{background:linear-gradient(135deg,#ffd23f,#ffaa1a);color:#2a1200;box-shadow:0 3px 0 #8a5200}
 .er-panel{background:linear-gradient(180deg,#1c1440,#120c2a);border:2px solid #3a2d6a;border-radius:20px;padding:14px;box-shadow:0 6px 0 #0a0620}
 .er-panel h3{margin:0 0 10px;color:#ffd23f;font-size:17px;font-weight:900}.er-panel h3:not(:first-child){margin-top:16px}
@@ -3851,5 +3851,9 @@ body:has(#sec-spin:not([hidden]) #chal[data-birthday]:not([hidden]))::after{
 .er-two{display:grid;grid-template-columns:1fr 1fr;gap:8px}.er-two .er-button small{display:block;font-size:11px;opacity:.8}
 .er-prz{display:grid;gap:8px}.er-pz{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:14px;background:#0b0820;border:2px solid #3a2d6a}.er-pz span{font-size:22px}.er-pz b{flex:1;font-size:13px}.er-pz small{font-size:12px;opacity:.7}
 .er-pz.can{border-color:#ffd23f;box-shadow:0 0 14px rgba(255,210,63,.4)}.er-pz.got{border-color:#2fd06a}.er-pz .er-button{min-height:36px;font-size:13px}
+.er-pzr{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:10px 0 4px}.er-pzc{text-align:center;border-radius:14px;padding:8px 4px;background:#0b0820;border:2px solid #3a2d6a}.er-pzc span{display:block;font-size:26px}.er-pzc small{font-size:10.5px;font-weight:800;line-height:1.2;display:block}
+.er-pzc.p0{border-color:#ffd23f;box-shadow:0 0 14px rgba(255,210,63,.4)}.er-pzc.p1{border-color:#c9d4ff}.er-pzc.p2{border-color:#d88a4a}
+.er-tr{display:flex;align-items:center;gap:10px;padding:9px 4px;border-top:1px solid #ffffff12}.er-tr.me{background:rgba(255,210,63,.12);border-radius:12px}.er-tr.aid{opacity:.6}.er-tr .er-mn small{font-size:11px;opacity:.85}
+.er-mine-row{border:2px solid #ffd23f;border-radius:14px;margin:8px 0;padding:0 4px}.er-mine-row .er-tr{border:0}
 .er-empty{text-align:center}.er-big{font-size:52px}.er-empty b{font-size:17px}
 .er-job .er-button{margin-top:8px;width:100%}.er-stages,.er-rules ol{padding-left:20px;font-size:13px;line-height:1.5}.er-rules li{margin-bottom:8px}
