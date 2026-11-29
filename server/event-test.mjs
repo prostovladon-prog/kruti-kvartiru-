@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 import path from "node:path";
 
 const dir = path.dirname(fileURLToPath(import.meta.url));
-const {default:worker, epochRiftPostTick, preCheckout, GOLD_COMP, HEROES, BASE, rollHalf, RIFT, doAction} = await import("data:text/javascript;base64," + Buffer.from(readFileSync(path.join(dir, "worker.js"), "utf8") + "\nexport {epochRiftPostTick, preCheckout, GOLD_COMP, HEROES, BASE, rollHalf, RIFT, doAction};").toString("base64"));
+const {default:worker, epochRiftPostTick, preCheckout, GOLD_COMP, HEROES, BASE, rollHalf, RIFT, doAction, tkAct, upd29Tick} = await import("data:text/javascript;base64," + Buffer.from(readFileSync(path.join(dir, "worker.js"), "utf8") + "\nexport {epochRiftPostTick, preCheckout, GOLD_COMP, HEROES, BASE, rollHalf, RIFT, doAction, tkAct, upd29Tick};").toString("base64"));
 
 const db = new DatabaseSync(":memory:");
 db.exec(readFileSync(path.join(dir, "schema.sql"), "utf8"));
@@ -516,6 +516,34 @@ sec("Золотая серия: сундуки, 30 пар и тираж");
   ok(left.f===3 && left.part===1 && first.f===3 && first.part===2 && first.no===1,"Малый и Королевский сундуки выдают золотые части");
   ok(combined.ok && full?.f===3 && full?.no===1 && full?.sn===first.sn,"сборка сохраняет номер и отделку правой части",combined.err);
   ok(second.h===first.h && second.f===3 && second.no>first.no,"собранная золотая карта продолжает занимать номер тиража");
+}
+
+sec("Зимний старт параллельно с купонами");
+{
+  const uid = 913574;
+  let now = Date.UTC(2026,10,29,15,20);
+  Date.now = () => now;
+  await call(uid,"sync");
+  await tkAct(env,uid,"duel",2,"winter-test",now);
+  const both = (await call(uid,"tk_ping")).res;
+  ok(both.id === "tk20261128" && both.n === 2 && both.winter?.id === "wb2026" && both.winter.n === 2,
+    "одно действие начисляет купоны и снежинки на разные счета");
+  now = Date.UTC(2026,10,29,19,1);
+  const after = (await call(uid,"tk_ping")).res;
+  ok(after.id === "wb2026" && after.n === 2,"после финиша купонов клиент получает зимний счёт");
+  const requests = [];
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async (url,opts) => {
+    requests.push([url,JSON.parse(opts.body)]);
+    return Response.json({ok:true,result:{message_id:42}});
+  };
+  try {
+    await upd29Tick({...env,NOTIFY_TEST:true});
+    await upd29Tick({...env,NOTIFY_TEST:true});
+    ok(requests.length === 1 && requests[0][0].endsWith("/sendPhoto") &&
+      requests[0][1].photo.includes("winter-launch-now.jpg"),
+      "стартовый пост отправляется один раз и содержит второе фото");
+  } finally { globalThis.fetch = originalFetch; }
 }
 
 Date.now = realNow;

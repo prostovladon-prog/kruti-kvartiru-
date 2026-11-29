@@ -1,4 +1,4 @@
-/* ❄️ Зимняя Битва Эпох (29.11 22:00 → 31.12 23:59 по Минску).
+/* ❄️ Зимняя Битва Эпох (29.11 18:00 → 31.12 23:59 по Минску).
    Данные приходят из tk_ping (race.js шлёт событие "tkdata"). Главный экран не двигаем: плитка в «Сейчас важно»,
    слайд в карусели, баннер в «Ещё», большой блок под «Испытанием», окно ивента и полные правила. */
 (function () {
@@ -23,7 +23,8 @@ function stepInfo() {
   const done = P.filter(s => s.got).length;
   return {can, next, done};
 }
-window.addEventListener("tkdata", e => { const was = W; W = e.detail; off = W.now - Date.now(); try { nowSig = ""; } catch (x) {}
+window.addEventListener("tkdata", e => { const was = W; W = e.detail.winter || e.detail; off = W.now - Date.now(); try { nowSig = ""; } catch (x) {}
+  document.documentElement.classList.toggle("winter-live", !!live());
   if (W && W.wb) { hero(); slide(); if ($$("wbbox") && !$$("wbbox").dataset.busy) open(); }
   if (was && W && was.wb && W.wb && W.wb.dm && !was.wb.dm && typeof toast === "function") toast("🎅 Дед Мороз выбит! Хозяин — " + W.wb.dm.name); });
 
@@ -115,7 +116,7 @@ function rules() {
   const sec = (t, b) => `<div class="wb-sec"><b>${t}</b>${b}</div>`, p = t => `<p>${t}</p>`;
   const how = (W.how || []).map(h => `<div><i>${h[0]}</i><span><b>${E(h[1])}</b><br><small>${E(h[2]).replace(/купон(ов|а|ы)?/g, "снежинк$1").replace(/снежинкы/g, "снежинки").replace(/снежинкову?/g, "снежинок")}</small></span></div>`).join("");
   sh.innerHTML = `<div class="box nickbox wbbox wb-rl" id="wbrules"><small class="wb-k">❄️ ЗИМНЯЯ БИТВА ЭПОХ</small><h3>📖 Правила</h3>
-    ${sec("⏰ Когда", p("С <b>29 ноября 22:00</b> до <b>31 декабря 23:59</b> по Минску. Всё время — по Минску (UTC+3)."))}
+    ${sec("⏰ Когда", p("С <b>29 ноября 18:00</b> до <b>31 декабря 23:59</b> по Минску. Всё время — по Минску (UTC+3)."))}
     ${sec("❄️ Что такое снежинки", p("Снежинки — валюта ивента. Их дают почти за всё, что ты делаешь в игре: прокрутки, бои, Башню, рыцаря, дракона, задания «Раскола эпох», Арену, голосования за серии и просто за время в игре. Снежинки нельзя купить за звёзды и нельзя потратить — они только копятся и открывают награды."))}
     ${sec("🎯 Как получать снежинки", `<div class="wb-how">${how}</div>`)}
     ${sec("📉 Без лимитов, но с умом", p("У каждого действия есть полная цена в день (×1). После неё снежинки идут вдвое медленнее (×½), потом — вчетверо (×¼). В 00:00 по Минску всё снова ×1. Поэтому выгоднее заходить каждый день и играть разнообразно. Свой текущий множитель смотри в окне ивента в блоке «Твои снежинки сегодня»."))}
@@ -137,11 +138,11 @@ window.wbOpen = open; window.wbRules = rules;
 
 /* плитка в ленте «Сейчас важно» */
 if (typeof nowItems === "function") { const ni = nowItems; nowItems = function () { const L = ni.apply(this, arguments); try { if (shown()) { const I = stepInfo();
-  L.unshift({k:"wb", ic:"❄️", t:"Зимняя Битва Эпох", s:live() ? fmt(W.n) + " ❄️ · " + (I.can.length ? "🎁 есть награда!" : "ступень " + I.done + "/31") : NOW() < W.start ? "старт в 22:00" : "итоги", c:"#2a8aff,#0a1a6a", hot:live() && I.can.length > 0}); } } catch (e) {} return L; }; }
+  L.unshift({k:"wb", ic:"❄️", t:"Зимняя Битва Эпох", s:live() ? fmt(W.n) + " ❄️ · " + (I.can.length ? "🎁 есть награда!" : "ступень " + I.done + "/31") : NOW() < W.start ? "старт в 18:00" : "итоги", c:"#2a8aff,#0a1a6a", hot:live() && I.can.length > 0}); } } catch (e) {} return L; }; }
 /* слайд в верхней карусели */
 try { if (typeof EVENT_BARS !== "undefined" && !EVENT_BARS.includes("wb-slide")) EVENT_BARS.push("wb-slide"); } catch (e) {}
 function slide() { const sp = $$("sec-spin"); if (!sp) return; let b = $$("wb-slide"); if (!shown()) { if (b) { b.remove(); try { evCar(); } catch (e) {} } return; }
-  const I = stepInfo(), txt = `<i>❄️</i><span><b>${live() ? "Зимняя Битва: у тебя " + fmt(W.n) + " ❄️" : "Зимняя Битва Эпох"}</b><small>${live() ? (I.can.length ? "🎁 награда ждёт · " : "ступень " + I.done + "/31 · ") + "до НГ " + T(W.end - NOW()) : "старт 29.11 в 22:00"}</small></span><em>›</em>`;
+  const I = stepInfo(), txt = `<i>❄️</i><span><b>${live() ? "Зимняя Битва: у тебя " + fmt(W.n) + " ❄️" : "Зимняя Битва Эпох"}</b><small>${live() ? (I.can.length ? "🎁 награда ждёт · " : "ступень " + I.done + "/31 · ") + "до НГ " + T(W.end - NOW()) : "старт 29.11 в 18:00"}</small></span><em>›</em>`;
   if (!b) { b = document.createElement("button"); b.type = "button"; b.id = "wb-slide"; b.className = "lot-bar"; b.style.background = "linear-gradient(135deg,#2a8aff,#14286a)"; b.onclick = () => open(); sp.appendChild(b); b.innerHTML = txt; try { evCar(); } catch (e) {} return; }
   if (b.innerHTML !== txt) b.innerHTML = txt; }
 /* большой блок на главной (на месте гонки купонов) */
