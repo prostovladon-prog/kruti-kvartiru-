@@ -3868,6 +3868,8 @@ body:has(#sec-spin:not([hidden]) #chal[data-birthday]:not([hidden]))::after{
 @keyframes nyAur{50%{background-position:100% 50%}}
 [data-frame=ny_frost]{--edge:repeating-linear-gradient(45deg,#ffffff 0 3px,#bfe8ff 3px 9px);box-shadow:6px 6px 0 var(--ink),0 0 16px #bfe8ff}
 
-:root.winter-live{background:#0a172b url("assets/winter-game-background.webp") center center/cover no-repeat fixed}
+:root.winter-live{background:#a91d2b}
+:root.winter-live::before{content:"";position:fixed;inset:0;pointer-events:none;background:url("assets/winter-game-background-red.webp") center/cover no-repeat}
+@media(max-aspect-ratio:2/3){:root.winter-live::before{background-size:100% 100%}}
 :root.winter-live body{background:transparent}
 :root.winter-live body::after{opacity:0}
