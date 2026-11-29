@@ -281,6 +281,30 @@ const HEROES=[
   ["Страж Сумеречных Врат","Башня испытаний",4,"Стоит на границе сумерек. За его спиной — врата, из которых никто не возвращался.",{"towerChamp":1,"one":1,"helm":"winged","weapon":"spear","armor":"mail","beardL":"#d8e0e9","cape":"#263d63","hue":220,"glow":"#7ad8ff","p":[9,8,7,8,8]}],
   ["Владыка Башни","Башня испытаний",4,"Последний этаж — его трон. Победитель турнира получает право подняться.",{"towerChamp":1,"one":1,"helm":"crownhell","weapon":"bident","armor":"plate","cape":"#1a0a24","beard":"#14101c","x":["flames"],"glow":"#9f6bff","fierce":1,"hue":270,"skinc":"#b9b2c9","p":[9,9,7,9,9]}],
 ];
+/* Золотые составные воины из сундуков. Новые записи идут после прежних ID. */
+const GOLD_COMP_F=3, GOLD_COMP_RATE=.2, GOLD_COMP_FIRST=HEROES.length;
+const GOLD_COMP_NAMES=[
+  "Один","Арес","Индра","Дурга","Кали",
+  "Хель","Гермес","Осирис","Сет","Исида",
+  "Аматэрасу","Шива","Велес","Мардук","Кернунн",
+  "Беовульф","Кухулин","Гавейн","Роланд","Миямото Мусаси",
+  "Рагнар Лодброк","Боудикка","Влад Цепеш","Харальд Суровый","Зенобия"
+];
+const GOLD_COMP_PIRATES=[
+  ["Чёрная Борода","Карибы",4,"Капитан с горящими фитилями в бороде.",{"pirate":1,"patch":1,"coins":1,"helm":"musket","beard":"#141018","weapon":"saber","armor":"cloth","cape":"#1a0a1a","fierce":1,"hue":0,"glow":"#ff4a3a","p":[8,7,5,7,7]}],
+  ["Энн Бонни","Карибы",4,"Ирландская пиратка с саблей и характером.",{"pirate":1,"parrot":1,"earring":1,"female":1,"hair":"long","hairc":"#8a2a1a","helm":"band","weapon":"saber","armor":"cloth","cape":"#7a1a2a","fierce":1,"hue":350,"p":[7,6,8,7,7]}],
+  ["Чжэн И","Южные моря",4,"Имя, связанное с легендами о великом пиратском флоте Южных морей.",{"pirate":1,"parrot":1,"earring":1,"female":1,"hair":"long","hairc":"#12121a","helm":"jingasa","weapon":"saber","armor":"lam","cape":"#0a4a4a","gold":1,"hue":160,"p":[8,7,7,8,8]}],
+  ["Капитан Кидд","Индийский океан",4,"С его именем связывают легенды о спрятанных кладах.",{"pirate":1,"patch":1,"coins":1,"helm":"musket","beard":"#5a3a1a","weapon":"musket","armor":"cloth","cape":"#1a2a5a","hue":220,"p":[7,6,6,6,7]}],
+  ["Бартоломью Робертс","Атлантика",4,"Капитан по прозвищу Чёрный Барт.",{"pirate":1,"parrot":1,"earring":1,"helm":"musket","beard":"#2a1a10","weapon":"saber","armor":"plate","cape":"#7a0a1a","fierce":1,"hue":10,"p":[8,7,6,7,8]}]
+];
+for(const H of [...GOLD_COMP_NAMES.map(name=>HEROES.find(h=>h[0]===name&&h[4].myth26)),...GOLD_COMP_PIRATES]){
+  const [name,era,tier,description,art]=H;
+  const {base,myth26,...look}=art;
+  HEROES.push([name,era,tier,description,{...look,comp:1,goldComp:1}]);
+}
+const GOLD_COMP=HEROES.slice(GOLD_COMP_FIRST).map((_,i)=>GOLD_COMP_FIRST+i);
+const compFinish=h=>HEROES[h]?.[4].goldComp?GOLD_COMP_F:0;
+
 const COLLAB=HEROES.findIndex(H=>H[4].collab), isCollab=c=>!!(c&&HEROES[c.h]&&HEROES[c.h][4].collab);
 const NBASE=32;          // первые 32 воина + новые с флагом base — это альбом и прокрутки
 const isBase=h=>h<NBASE||!!(HEROES[h]&&HEROES[h][4].base), BASE=HEROES.map((H,i)=>i).filter(isBase), baseNo=h=>BASE.indexOf(h)+1;
@@ -291,6 +315,7 @@ const MYTH_WEIGHT=(()=>{const all=HEROES.filter((H,i)=>(isBase(i)||H[4].dgc)&&H[
 const DUO=HEROES.map((H,i)=>i).filter(i=>HEROES[i][4].duo), isDuo=h=>!!(HEROES[h]&&HEROES[h][4].duo), DUO_F=7, DUO_RUN=2;
 const DUO_PAIRS=(()=>{const m={};DUO.forEach(h=>{const k=HEROES[h][4].pair;(m[k]=m[k]||[]).push(h)});return Object.keys(m).map(k=>({n:k,h:m[k]}))})();
 const COMP=HEROES.map((H,i)=>i).filter(i=>HEROES[i][4].comp), isComp=h=>!!(HEROES[h]&&HEROES[h][4].comp);
+const COMMON_COMP=COMP.filter(h=>!HEROES[h][4].rift&&!HEROES[h][4].goldComp);
 const DON=HEROES.map((H,i)=>i).filter(i=>HEROES[i][4].don&&!HEROES[i][4].one&&!HEROES[i][4].sale), ONE=HEROES.map((H,i)=>i).filter(i=>HEROES[i][4].one&&!HEROES[i][4].towerChamp);
 /* Тор (ошибка печати, 1 из 1) — главный трофей игры: падает только из прокрутки, шанс 1 на миллион. В сундуках и в «Любой карточке» его нет */
 const THOR=HEROES.findIndex(H=>H[0]==="Тор"), THOR_P=.000001;
@@ -468,7 +493,41 @@ const ERAS=[{k:"mid",n:"Средневековье",ic:"⚔️",h:[0,1,2,3,6,8,1
  {k:"jap",n:"Япония",ic:"🏯",h:[9,18,20,21,30],sp:40,cash:10000},{k:"nor",n:"Север и Степь",ic:"🪓",h:[11,14,16,26],sp:15,cash:1500},{k:"myth",n:"Мифы и легенды",ic:"🐉",h:[23,25,28,29,31],sp:40,cash:10000},
  {k:"troy",n:"Троя и Эллада",ic:"🐴",h:[46,49,50,51,52,54,56,57,58,59],sp:40,cash:12000},{k:"emp",n:"Великие империи",ic:"👑",h:[47,48,53,55,60,61,62,63,64,65],sp:50,cash:15000}];
 /* кланы: до 10 человек, общий босс недели (3 удара в день на игрока), таблица кланов */
-const CLAN={max:30,rewardMin:10,rewardDay:100000,cost:5000,hits:3,hp:30000,grow:1.5,chest:{sp:10,cash:500},week:[20,12,6],boss:[["Змей Горыныч",32],["Кракен",34],["Цербер",35],["Левиафан",37],["Химера",36]]};
+const EPOCH_RIFT_SPONSOR = [
+  {id:"scout",name:"Приказ разведчиков",stars:499,kind:"assault",power:1,desc:"Каждый рыцарь может один раз помочь текущему заданию. Лимит помощи — четверть цели."},
+  {id:"supply",name:"Походный обоз",stars:699,kind:"convoy",power:1,desc:"По 1 дополнительной попытке каждому до конца текущих суток и этапа."},
+  {id:"assault",name:"Боевой приказ",stars:899,kind:"assault",power:2,desc:"Каждый рыцарь может один раз помочь текущему заданию. Лимит помощи — четверть цели."},
+  {id:"convoy",name:"Второй обоз",stars:1099,kind:"convoy",power:2,desc:"По 2 дополнительные попытки каждому до конца текущих суток и этапа."},
+  {id:"key",name:"Ключ хранителя",stars:1599,kind:"cache",power:1,desc:"Открывает три дополнительных задания для клана. Награда — 30 прокруток и 300 000 монет каждому участнику тайника."},
+  {id:"seal",name:"Императорская печать",stars:1999,kind:"cache",power:2,desc:"Открывает усиленный тайник с тремя более сложными заданиями. Награда — 50 прокруток и 500 000 монет каждому участнику тайника."}
+];
+
+const EPOCH_RIFT = {
+  dayMs: 864e5,
+  days: 14,
+  actions: 6,
+  minimum: 12,
+  sponsor: EPOCH_RIFT_SPONSOR,
+  routes: [
+    {name: "Крепость", icon: "🏰", jobs: ["Разведать стены", "Починить осадные орудия", "Сразиться с гарнизоном"]},
+    {name: "Затопленный город", icon: "🌊", jobs: ["Отыскать ключи", "Восстановить переправу", "Одолеть стражу"]},
+    {name: "Степной курган", icon: "🏔️", jobs: ["Расшифровать метки", "Укрепить лагерь", "Отразить набег"]}
+  ],
+  stageJobs: [
+    null,
+    ["Наметить путь отступления", "Собрать походные припасы", "Защитить обоз"],
+    ["Определить безопасный проход", "Оборудовать переправу", "Прикрыть переправу"],
+    ["Найти уязвимый проход", "Укрепить захваченный рубеж", "Занять рубеж"],
+    ["Расшифровать метки реликвии", "Собрать печать", "Защитить реликвию"],
+    ["Изучить тактику стража", "Подготовить заслон", "Одолеть стража реликвии"],
+    ["Прочитать знаки хранилища", "Восстановить механизм печати", "Одержать победу над хранителем"]
+  ],
+  stages: ["Разведка", "Подготовка", "Переправа", "Захват рубежа", "Поиск реликвии", "Страж реликвии", "Тайное хранилище"],
+  parts: [[0, 4], [1, 2], [3, 5]],
+  prizes: {personal: "small", stage2:"warrior", stage4:"general", clan: "royal", elite: "legend"}
+};
+
+const CLAN={max:40,rewardMin:10,rewardDay:100000,cost:5000,hits:3,hp:30000,grow:1.5,chest:{sp:10,cash:500},week:[20,12,6],boss:[["Змей Горыныч",32],["Кракен",34],["Цербер",35],["Левиафан",37],["Химера",36]]};
 const clanHp=(n,lvl)=>Math.round(CLAN.hp*Math.max(2,n)*Math.pow(CLAN.grow,lvl-1));
 function clanDmg(cards){const top=(cards||[]).filter(c=>!away(c)&&!c.part&&!FIN[c.f].excl).map(c=>eff(c,0)).sort((a,b)=>b-a).slice(0,3);
   let d=top.reduce((a,v)=>a+v*(1.6+Math.random()*.8),0);const crit=Math.random()<.18;if(crit)d*=2.5;return {dmg:Math.max(10,Math.round(d)),crit}}
@@ -688,6 +747,7 @@ function priceOf(h,f,no,sn,top,part){const [a,b]=HT[HEROES[h][2]].b;let v=(a+Mat
   if(FIN[f].run!==Infinity&&no===1)v*=3;const cl=classify(sn);if(cl)v*=cl.m;if(top)v*=2;return Math.round(v*100)/100}
 function makeCard(ctx,h,f,preset){
   if(HEROES[h][4].rift)fail("Стражи Разлома собираются только из двух половинок");
+  if(HEROES[h][4].goldComp)fail("Золотые составные воины собираются только из двух половинок");
   if(HEROES[h][4].relic&&f!==RELIC_F)fail("Герои Забытых Эпох бывают только мегаредкими");
   if(f===RELIC_F&&!HEROES[h][4].relic)fail("Эта отделка принадлежит Забытым Эпохам");
   if(FIN[f].run!==Infinity&&!HEROES[h][4].sale&&!(preset&&preset.force)&&ctx.issuedOf(h,f)>=FIN[f].run)fail("Тираж этой отделки закончился");
@@ -702,10 +762,21 @@ function makeHalf(ctx,h,part,f){
   if(!no)fail("Правые половинки воина «"+HEROES[h][0]+"» закончились");
   const sn=genNumber(ctx,f),B=cardBody(h,f);
   return {id:ctx.newId(),h,f,no,sn,part,hue:B.hue,stats:B.stats,v:priceOf(h,f,no,sn,B.top,part),xp:0,wins:0,stars:0,frame:null,away:0,dest:null,listed:0,listPrice:0}}
-function rollHalf(ctx,rightP,candidates){const all=candidates||COMP.filter(h=>!HEROES[h][4].rift);let part=Math.random()<rightP?2:1,pool=all;
-  if(part===2){pool=all.filter(h=>ctx.compLeft(h)>0);if(!pool.length){part=1;pool=all}}
-  const h=pool[Math.floor(Math.random()*pool.length)],f=Math.random()<HALF_P.err&&!ctx.compErr(h,part)?4:0;
-  return makeHalf(ctx,h,part,f)}
+function rollHalf(ctx,rightP,candidates,fromChest=false){
+  const regular=candidates||COMMON_COMP;
+  const gold=fromChest&&!candidates?GOLD_COMP:[];
+  let part=Math.random()<rightP?2:1, pool=regular, goldPool=gold;
+  if(part===2){
+    pool=regular.filter(h=>ctx.compLeft(h)>0);
+    goldPool=gold.filter(h=>ctx.compLeft(h)>0);
+    if(!pool.length&&!goldPool.length){part=1;pool=regular;goldPool=gold}
+  }
+  const golden=goldPool.length>0&&(!pool.length||Math.random()<GOLD_COMP_RATE);
+  if(golden)pool=goldPool;
+  const h=pool[Math.floor(Math.random()*pool.length)];
+  const f=golden?GOLD_COMP_F:Math.random()<HALF_P.err&&!ctx.compErr(h,part)?4:0;
+  return makeHalf(ctx,h,part,f)
+}
 /* воин нужной редкости (только обычные 32), отделка выпадает как обычно */
 function rollTier(ctx,tier,extra){const pool=HEROES.map((H,i)=>i).filter(i=>(isBase(i)||HEROES[i][4].dgc)&&HEROES[i][2]===tier).concat(extra||[]),h=pool[Math.floor(Math.random()*pool.length)];
   let f=pick(FIN.map(x=>x.w));if(FIN[f].dia)f=0;f=finCap(ctx,f,h);while(f>0&&ctx.issuedOf(h,f)>=FIN[f].run)f--;return makeCard(ctx,h,f)}
@@ -720,6 +791,8 @@ const ONE_P={legend:.005,mythic:.02}, DON_P={legend:.04}, SPIN_P={don:.0002,one:
    Лимита на человека нет: редкость держится общим тиражом (300 правых половинок на воина, 30 мифических сундуков в месяц на всю игру).
    Отделки и номера в сундуках выпадают с обычными шансами, ничего не подкручено. */
 const SHOP={
+  er_cache:{n:"Припасы хранителя",noBuy:true,sp:30,cash:300000,d:["30 прокруток","300 000 монет"]},
+  er_cache_royal:{n:"Припасы императорского тайника",noBuy:true,sp:50,cash:500000,d:["50 прокруток","500 000 монет"]},
  newbie:{n:"Подарок новичку",stars:25,sp:10,guar:1,once:1,d:["🎴 <b>10</b> прокруток","💎 гарантированный <b>эпик</b>"]},
  small:{n:"Малый сундук",stars:50,sp:10,halves:1,rightP:HALF_P.right,d:["🎴 <b>10</b> прокруток","🧩 <b>1</b> половинка составного воина","шанс правой: <b>15%</b>"]},
  royal:{n:"Королевский сундук",stars:250,sp:60,halves:6,rightP:HALF_P.right,right1:1,d:["🎴 <b>60</b> прокруток","🧩 <b>6</b> половинок","минимум <b>1 правая</b> гарантированно"]},
@@ -760,6 +833,7 @@ const CHESTS=["newbie","small","luckbox","promo","royal","riftchest","warrior","
 function makeAny(ctx,h,f){if(!HEROES[h]||!FIN[f]||FIN[f].excl||FIN[f].dia||HEROES[h][4].collab||HEROES[h][4].sale||HEROES[h][4].towerChamp)fail("Такой карточки нет");const W=HEROES[h][4];
   if(W.relic)fail("Конкретного героя Забытых Эпох нельзя купить: только случайное выпадение");
   if(W.rift)fail("Стражи Разлома собираются только из двух половинок");
+  if(W.goldComp)fail("Золотая серия доступна в сундуках с половинками");
   if(h===THOR)fail("Тора нельзя купить — его можно только выбить в прокрутке");
   if(W.one){if(f!==4)fail("Легенды 1 из 1 бывают только «Ошибкой печати»");return rollOne(ctx,h)}
   if(W.duo){if(f!==DUO_F)fail("Близнецы бывают только с отделкой «Близнец»");return rollDuo(ctx,h)}
@@ -1429,8 +1503,8 @@ const ACTIONS={
   assemble(G){const {st,ctx}=G;const h=G.p.h|0;if(!isComp(h))fail("Это не составной воин");
     const L=G.cards.filter(c=>c.h===h&&c.part===1&&!away(c)),R=G.cards.filter(c=>c.h===h&&c.part===2&&!away(c));
     if(!L.length||!R.length)fail("Нужны свободные левая и правая половинки воина «"+HEROES[h][0]+"»");
-    let l=L.find(c=>c.f===4),r=R.find(c=>c.f===4),f=4;if(!(l&&r)||ctx.compErr(h,0)){l=L.find(c=>c.f===0);r=R.find(c=>c.f===0);f=0}
-    if(!l||!r)fail("«Ошибка печати» собирается только со второй половинкой «Ошибки печати»");
+    let l=L.find(c=>c.f===4),r=R.find(c=>c.f===4),f=4;if(!(l&&r)||ctx.compErr(h,0)){f=compFinish(h);l=L.find(c=>c.f===f);r=R.find(c=>c.f===f)}
+    if(!l||!r)fail("Нужны две половинки одной отделки");
     const no=f===4?1:r.no,B=cardBody(h,f);if(f===4)ctx.compErrTake(h,0);
     const card={id:ctx.newId(),h,f,no,sn:r.sn,part:0,hue:r.hue,stats:B.stats,v:priceOf(h,f,no,r.sn,B.top,0),xp:Math.max(l.xp||0,r.xp||0),wins:0,stars:0,frame:null,away:0,dest:null,listed:0,listPrice:0};
     burn(G,[l.id,r.id]);if(ctx.takeSn)ctx.takeSn(r.sn);card.how="build";G.cards.push(card);noteCard(st,card);st.built=(st.built||0)+1;return {card}},
@@ -1448,14 +1522,16 @@ const ACTIONS={
     delete st.myst;return {got:R.n,ic:R.ic}},
   /* 🎁 призовые сундуки: сервер кладёт их в очередь, игрок открывает сам при входе в игру */
   prize_add(G){if(!G.ctx.grant)fail("Неизвестное действие");const {st,p}=G;if(!SHOP[p.item])fail("Нет такого товара");st.prz=st.prz||[];st.pays=st.pays||[];
-    if(st.pays.includes(p.pid)||st.prz.some(x=>x.pid===p.pid))return {dup:1};st.prz.push({k:p.item,pid:p.pid,src:String(p.src||"Приз").slice(0,60),at:G.ctx.now});return {n:st.prz.length}},
+    if(st.pays.includes(p.pid)||st.prz.some(x=>x.pid===p.pid)||st.erCacheClaimed===p.pid)return {dup:1};
+    if(/^er-cache:1$/.test(p.pid))st.erCacheClaimed=p.pid;
+    st.prz.push({k:p.item,pid:p.pid,src:String(p.src||"Приз").slice(0,60),at:G.ctx.now});return {n:st.prz.length}},
   prize_open(G){const {st}=G,L=st.prz||[],i=Math.max(0,G.p.i|0),x=L[i];if(!x)fail("Сундук уже открыт");L.splice(i,1);if(!L.length)delete st.prz;
     G.p={item:x.k,pid:x.pid};const was=G.ctx.grant;G.ctx.grant=true;try{const r=ACTIONS.grant(G)||{};r.item=x.k;r.src=x.src;return r}finally{G.ctx.grant=was}},
   grant(G){if(!G.ctx.grant)fail("Неизвестное действие");const {st,ctx,p}=G,I=SHOP[p.item];if(!I)fail("Нет такого товара");
     st.pays=st.pays||[];if(st.pays.includes(p.pid))return {dup:1};
     const got=[],add=c=>{c.how=c.how||"chest";G.cards.push(c);noteCard(st,c);got.push(c)};   // купленное кладётся сверх лимита коллекции
     if(I.sp)st.spins+=I.sp;if(I.guar)st.guar=(st.guar||0)+I.guar;if(I.once)st.newbie=1;if(I.luckH)st.luckU=Math.max(st.luckU||0,ctx.now)+I.luckH*36e5;if(I.horn)st.warXD=today(ctx.now);
-    for(let i=0;i<(I.halves||0);i++)add(rollHalf(ctx,i===0&&I.right1?1:I.rightP,I.riftChest?RIFT:undefined));
+    for(let i=0;i<(I.halves||0);i++)add(rollHalf(ctx,i===0&&I.right1?1:I.rightP,I.riftChest?RIFT:undefined,true));
     if(I.any)add(makeAny(ctx,p.h|0,p.f|0));
     if(I.kolo)add(makeCard(ctx,KOLO,4));
     if(I.errq){let pool=[];for(const t of [3,2])if(!pool.length)pool=HEROES.map((H,i)=>i).filter(i=>isBase(i)&&HEROES[i][2]===t&&!HEROES[i][4].sale&&ctx.issuedOf(i,4)<1);

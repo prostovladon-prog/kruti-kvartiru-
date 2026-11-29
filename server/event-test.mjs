@@ -1,4 +1,4 @@
-﻿// Серверные тесты ивента «Поколение Эпох» на встроенном SQLite.
+// Серверные тесты ивента «Поколение Эпох» на встроенном SQLite.
 // Запуск: python tools/build_worker.py && node server/event-test.mjs
 import { DatabaseSync } from "node:sqlite";
 import { readFileSync } from "node:fs";
@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 import path from "node:path";
 
 const dir = path.dirname(fileURLToPath(import.meta.url));
-const worker = (await import("data:text/javascript;base64," + Buffer.from(readFileSync(path.join(dir, "worker.js"))).toString("base64"))).default;
+const {default:worker, epochRiftPostTick, preCheckout, GOLD_COMP, HEROES, BASE, rollHalf, RIFT, doAction} = await import("data:text/javascript;base64," + Buffer.from(readFileSync(path.join(dir, "worker.js"), "utf8") + "\nexport {epochRiftPostTick, preCheckout, GOLD_COMP, HEROES, BASE, rollHalf, RIFT, doAction};").toString("base64"));
 
 const db = new DatabaseSync(":memory:");
 db.exec(readFileSync(path.join(dir, "schema.sql"), "utf8"));
@@ -264,6 +264,237 @@ sec("7. Клан: динамический лимит, приглашение и
   for (let n = 2; n <= 12; n++) await call(ADMIN, "ev_admin", { op: "close", n });
   const complete = await call(ADMIN, "ev_hit", { n: 1, cards: cards.slice(0, 3) });
   ok(!complete.ok && complete.err === "Все узлы закрыты", "закрытый Поход не возвращает игрока к первому узлу", complete.err);
+}
+
+sec("Раскол эпох: рыцарь, этапы, ограничения и сундуки");
+{
+  const uid = 912567;
+  const late = 912568;
+  const start = Date.UTC(2026, 10, 29, 7);
+  const dayMs = 864e5;
+  let now = start;
+  Date.now = () => now;
+  await call(uid, "sync");
+  await call(late, "sync");
+  ok((await call(uid, "er_state")).res.phase === "noclan", "до вступления в клан поход закрыт");
+  db.prepare("UPDATE users SET clan=777 WHERE id=?").run(uid);
+  ok((await call(uid, "er_vote", {choice:1})).ok, "первый голос открывает поход");
+  db.prepare("UPDATE users SET clan=777 WHERE id=?").run(late);
+  ok(!(await call(late, "er_vote", {choice:0})).ok, "опоздавший участник не меняет маршрут");
+  now += dayMs;
+  let run = (await call(uid, "er_state")).res;
+  ok(run.phase === "work" && run.route.winner === 1, "поход открывается через сутки на выбранном маршруте");
+  const work = (r, job) => call(uid, "er_work", {job,stage:r.stage,period:r.period,used:r.used});
+  ok(!(await work(run, 0)).ok, "без рыцаря задания закрыты");
+  await call(uid, "kn_get");
+  const first = await work(run, 0);
+  const repeated = await work(run, 0);
+  run = (await call(uid, "er_state")).res;
+  ok(first.ok && run.total === 2 && !repeated.ok, "стартовая экипировка даёт бонус, повтор не списывает попытку");
+
+  for (let stage = 0; stage < 7; stage++) {
+    while (run.stage === stage && run.phase === "work") {
+      if (run.used >= 6) {
+        ok(!(await work(run, 0)).ok, "сервер отклоняет седьмую попытку");
+        now += dayMs;
+        run = (await call(uid, "er_state")).res;
+        continue;
+      }
+      const job = run.tasks.findIndex((points,i) => points < run.goals[i]);
+      const result = await work(run, job);
+      if (!result.ok) { ok(false, "задание на этапе " + stage, result); break; }
+      run = (await call(uid, "er_state")).res;
+    }
+    if (stage < 5) {
+      ok(run.stage === stage + 1 && run.phase === "wait", "следующий этап закрыт до новых суток");
+      now = run.until;
+    } else if (stage === 5) {
+      ok(run.phase === "final" && run.pioneer && run.claim.clan, "шестой этап открывает финал, отметку и Королевский сундук");
+      ok((await call(uid, "er_final", {choice:1})).ok, "голос открывает маршрут в хранилище");
+      now = run.until;
+    }
+    run = (await call(uid, "er_state")).res;
+  }
+  ok(run.phase === "done" && run.claim.elite && run.claim.personal, "закрытие хранилища открывает все положенные призы");
+  for (const kind of ["personal","stage2","stage4","clan","elite"]) {
+    ok((await call(uid, "er_claim", {kind})).ok, "приз помещён в инвентарь: " + kind);
+    await call(uid, "er_claim", {kind});
+  }
+  const prizes = JSON.parse(db.prepare("SELECT state FROM users WHERE id=?").get(uid).state).prz || [];
+  const riftPrizes = prizes.filter(prize => prize.pid.startsWith("epoch-rift:"));
+  ok(riftPrizes.map(prize => prize.k).join(",") === "small,warrior,general,royal,legend", "дубликаты сундуков исключены");
+  const raceKey = "epoch-rift:post:1:0:1:0";
+  const later = 912569;
+  await call(later, "sync");
+  db.prepare("UPDATE users SET clan=778 WHERE id=?").run(later);
+  await call(later, "kn_get");
+  await call(later, "er_vote", {choice:1});
+  now += dayMs;
+  const laterRun = (await call(later, "er_state")).res;
+  ok((await call(later, "er_work", {job:0,stage:0,period:laterRun.period,used:0})).ok, "другой клан закрыл то же задание");
+  const race = JSON.parse(db.prepare("SELECT v FROM kv WHERE k=?").get(raceKey).v);
+  ok(race.clan === 777, "первенство закрепляется за одним кланом");
+  const postKeys = db.prepare("SELECT k FROM kv WHERE k LIKE 'epoch-rift:post:1:%'").all();
+  ok(postKeys.length === 21, "каждое первое закрытие создаёт одну запись на публикацию");
+
+  const originalFetch = globalThis.fetch;
+  const sent = [];
+  globalThis.fetch = async (url, options) => {
+    sent.push({url, ...JSON.parse(options.body)});
+    return Response.json(sent.length === 1 ? {ok:false,parameters:{retry_after:60}} : {ok:true,result:{message_id:45}});
+  };
+  try {
+    // Изолируем одну запись очереди и проверяем реальное тело запроса Telegram.
+    db.prepare("DELETE FROM kv WHERE k LIKE 'epoch-rift:post:1:%' AND k<>?").run(raceKey);
+    const channel = {DB,BOT_TOKEN:"123:TEST",CHANNEL:"@test_rift_channel"};
+    await epochRiftPostTick(channel);
+    now += 120000;
+    await epochRiftPostTick(channel);
+    now += 60000;
+    await epochRiftPostTick(channel);
+    const announcement = sent.at(-1);
+    ok(sent.length === 2 && announcement.url.endsWith("/sendPhoto") &&
+       announcement.chat_id === "@test_rift_channel" &&
+       announcement.photo.includes("epoch-rift-first.png") &&
+       announcement.caption.includes("Отыскать ключи"),
+       "пост с фото повторяется после ошибки и снимается с очереди после успеха", sent);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+}
+
+sec("Раскол эпох: платные приказы, обозы и тайник");
+{
+  const donor = 913570, member = 913571, late = 913572, clan = 779;
+  const dayMs = 864e5;
+  let now = Date.now();
+  Date.now = () => now;
+  const key = "epoch-rift:run:1:" + clan;
+  const state = async uid => (await call(uid, "er_state")).res;
+  const work = (uid, r, job, mode="work") => call(uid,"er_work",{job,stage:r.stage,period:r.period,used:r.used,mode});
+  await call(donor,"sync");
+  await call(member,"sync");
+  await call(late,"sync");
+  db.prepare("UPDATE users SET clan=? WHERE id IN (?,?)").run(clan,donor,member);
+  await call(donor,"kn_get");
+  await call(member,"kn_get");
+  env.PAY_SIM = "1";
+  try {
+    const buy = (offer,uid=donor) => call(uid,"invoice",{item:"er_sponsor",offer});
+    ok(!(await buy("convoy")).ok,"счёт без похода отклоняется");
+    await call(donor,"er_vote",{choice:0});
+    db.prepare("UPDATE users SET clan=? WHERE id=?").run(clan,late);
+    now += dayMs;
+    ok(!(await buy("convoy",late)).ok,"наблюдатель вне состава похода не может купить помощь");
+    for (const [id,price] of Object.entries({scout:499,supply:699,assault:899,convoy:1099})) {
+      const invoice = await buy(id);
+      ok(invoice.ok && invoice.res.stars === price,"цена " + id);
+    }
+    const convoy = (await buy("convoy")).res;
+    const duplicate = (await buy("supply")).res;
+    ok((await state(member)).limit === 6,"неоплаченный счёт не меняет попытки");
+    ok((await call(donor,"pay_sim",{pid:convoy.pid})).res.status === "done","оплата открывает обоз");
+    ok((await state(member)).limit === 8,"обоз даёт две попытки соклановцу");
+    const originalFetch = globalThis.fetch;
+    let checkoutAnswer;
+    globalThis.fetch = async (url, options) => {
+      checkoutAnswer=JSON.parse(options.body);
+      return Response.json({ok:true});
+    };
+    try {
+      await preCheckout(env,{id:"stale",from:{id:donor},invoice_payload:"p"+duplicate.pid,currency:"XTR",total_amount:699});
+      ok(checkoutAnswer?.ok === false,"устаревший счёт отклоняется ещё до списания");
+    } finally { globalThis.fetch=originalFetch; }
+    ok((await call(donor,"pay_sim",{pid:duplicate.pid})).res.status === "refund","второй платёж за этап возвращается");
+    ok((await call(donor,"er_sponsor_view")).res.leaders[0]?.stars === 1099,"в топ идёт только применённая помощь");
+    ok(!(await buy("assault")).ok,"вторая помощь на этапе недоступна");
+    now += dayMs;
+    ok((await state(member)).limit === 6,"обоз истекает в конце суток");
+
+    const get = () => JSON.parse(db.prepare("SELECT v FROM kv WHERE k=?").get(key).v);
+    const set = v => db.prepare("UPDATE kv SET v=? WHERE k=?").run(JSON.stringify(v),key);
+    set({...get(),stage:3,tasks:[0,0,0]});
+    let r = await state(member);
+    ok(r.locks[1] && r.locks[2] && !(await work(member,r,1)).ok,"поздний этап блокирует задание до половины предыдущего");
+    for (const [id,price] of Object.entries({key:1599,seal:1999})) {
+      const invoice = await buy(id);
+      ok(invoice.ok && invoice.res.stars === price,"цена " + id);
+    }
+    const assault = (await buy("assault")).res;
+    await call(donor,"pay_sim",{pid:assault.pid});
+    r = await state(member);
+    ok(r.aid?.available && (await work(member,r,0,"assault")).ok,"приказ открывает вылазку для соклановца");
+    r = await state(member);
+    ok(r.used === 0 && !r.aid?.available && !(await work(member,r,0,"assault")).ok,"вылазка не тратит обычную попытку и не повторяется");
+    while (r.tasks[0] < r.goals[0]) { await work(member,r,0); r=await state(member); }
+    ok(!r.locks[1] && r.locks[2],"разведка открывает подготовку, бой ждёт своей очереди");
+    ok(!db.prepare("SELECT 1 FROM kv WHERE k=?").get("epoch-rift:post:1:3:0"),
+       "за этап с платной помощью пост о первенстве не ставится в очередь");
+
+    const cacheInvoice = (await buy("seal")).res;
+    await call(donor,"pay_sim",{pid:cacheInvoice.pid});
+    ok(!(await buy("key")).ok,"второй тайник в одном походе недоступен");
+    r=await state(member);
+    ok(r.cache?.active && r.cache.goal === 4 && r.cache.used === 0,"печать открывает отдельный тайник");
+    const main = JSON.stringify(r.tasks);
+    while (!r.cache.done) {
+      if (r.cache.used === 3) now += dayMs;
+      r=await state(member);
+      const job=r.cache.tasks.findIndex(n=>n<r.cache.goal);
+      const action=await call(member,"er_cache",{job,period:r.period,used:r.cache.used});
+      if (!action.ok) { ok(false,"прохождение тайника",action); break; }
+      r=await state(member);
+    }
+    ok(JSON.stringify(r.tasks) === main && r.cache.claim,"тайник не меняет основной прогресс");
+    ok(!(await call(donor,"er_claim",{kind:"cache"})).ok,"покупателю нужен собственный вклад в тайник");
+    ok((await call(member,"er_claim",{kind:"cache"})).ok,"участник тайника получает приз");
+    await call(member,"er_claim",{kind:"cache"});
+    const memberState=JSON.parse(db.prepare("SELECT state FROM users WHERE id=?").get(member).state);
+    ok(memberState.prz.filter(x=>x.k==="er_cache_royal").length===1,"приз тайника выдаётся один раз");
+  } finally {
+    delete env.PAY_SIM;
+  }
+}
+
+sec("Золотая серия: сундуки, 30 пар и тираж");
+{
+  const uid = 913573, me = {id:uid,name:"Тест"};
+  await call(uid,"sync");
+  ok(GOLD_COMP.length === 30 && new Set(GOLD_COMP.map(h=>HEROES[h][0])).size === 30,"в серверном каталоге ровно 30 новых героев");
+  ok(GOLD_COMP.every(h=>!BASE.includes(h)),"серия не смешивается с обычным альбомом и карточными сундуками");
+  const originalRandom = Math.random;
+  const fakeContext = {
+    compLeft:()=>300,compSlot:()=>1,compErr:()=>false,compErrTake:()=>{},
+    newId:()=>1,snFree:()=>true,takeSn:()=>{}
+  };
+  const withRoll = async (values, callback) => {
+    let cursor=0;
+    Math.random=()=>cursor<values.length ? values[cursor++] : originalRandom();
+    try { return await callback(); } finally { Math.random=originalRandom; }
+  };
+  for (let i=0;i<GOLD_COMP.length;i++) {
+    const goldIndex=(i+.5)/GOLD_COMP.length;
+    const left=await withRoll([.9,0,goldIndex],()=>rollHalf(fakeContext,.15,undefined,true));
+    const right=await withRoll([0,0,goldIndex],()=>rollHalf(fakeContext,.15,undefined,true));
+    ok(left.h === GOLD_COMP[i] && right.h === left.h && left.part === 1 && right.part === 2 && left.f === 3 && right.f === 3,
+      "обе золотые части доступны: " + HEROES[GOLD_COMP[i]][0]);
+  }
+  const ordinary=await withRoll([0,0,0,.9],()=>rollHalf(fakeContext,.15));
+  const rift=await withRoll([0,0,.9],()=>rollHalf(fakeContext,.15,RIFT,true));
+  ok(!GOLD_COMP.includes(ordinary.h) && RIFT.includes(rift.h),"прокрутки и Сундук Разлома используют свои наборы");
+  const exhausted={...fakeContext,compLeft:h=>GOLD_COMP.includes(h)?0:300};
+  const fallback=await withRoll([0,0,.9],()=>rollHalf(exhausted,1,undefined,true));
+  ok(fallback.part === 2 && !GOLD_COMP.includes(fallback.h),"после исчерпания золотого тиража гарант выбирает старую правую часть");
+
+  const open = (item,pid,roll) => withRoll(roll,()=>doAction(env,me,"grant",{item,pid},{grant:true}));
+  const left=(await open("small","gold-test-left",[.9,0,0])).res.cards[0];
+  const first=(await open("royal","gold-test-right1",[0,0,0])).res.cards[0];
+  const combined=await call(uid,"assemble",{h:GOLD_COMP[0]});
+  const full=combined.res?.card;
+  const second=(await open("royal","gold-test-right2",[0,0,0])).res.cards[0];
+  ok(left.f===3 && left.part===1 && first.f===3 && first.part===2 && first.no===1,"Малый и Королевский сундуки выдают золотые части");
+  ok(combined.ok && full?.f===3 && full?.no===1 && full?.sn===first.sn,"сборка сохраняет номер и отделку правой части",combined.err);
+  ok(second.h===first.h && second.f===3 && second.no>first.no,"собранная золотая карта продолжает занимать номер тиража");
 }
 
 Date.now = realNow;

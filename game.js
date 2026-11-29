@@ -720,6 +720,34 @@ function riftPortrait(kind,u){
  return `<svg viewBox="0 0 200 200" class="pt" aria-hidden="true"><defs><linearGradient id="rb${u}" x2="0" y2="1"><stop stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient><radialGradient id="rg${u}"><stop stop-color="${a}" stop-opacity=".5"/><stop offset="1" stop-color="${a}" stop-opacity="0"/></radialGradient></defs><circle cx="100" cy="108" r="90" fill="url(#rg${u})"/><g stroke="#0d1030" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">${art}</g><g fill="${c}" opacity=".85"><path d="M22 31 l3-8 3 8 8 3-8 3-3 8-3-8-8-3Z M173 151 l2-6 2 6 6 2-6 2-2 6-2-6-6-2Z"/><circle cx="163" cy="94" r="2"/><circle cx="35" cy="157" r="2"/></g></svg>`;
 }
 
+function pirateDetails(W){
+  let fx = '';
+  if (W.patch) {
+    fx += '<g class="pirate-patch">' +
+      '<path d="M104 88 Q111 82.5 118 88 Q111 93.5 104 88 Z" fill="#0a0a12" stroke="#07040f" stroke-width="2"/>' +
+      '<path d="M104 88 L71 78 M118 88 L142 80" fill="none" stroke="#0a0a12" stroke-width="3.2" stroke-linecap="round"/>' +
+      '</g>';
+  }
+  if (W.earring) {
+    fx += '<circle cx="130" cy="105" r="3.4" fill="#ffd23f" stroke="#07040f" stroke-width="1.6"/>';
+  }
+  if (W.parrot) {
+    fx += '<g class="pirate-parrot" transform="translate(38 148)">' +
+      '<path d="M0 0 C-8 -10 2 -20 12 -16 C20 -12 18 0 10 6 C4 10 -4 8 0 0Z" fill="#2fbf6a" stroke="#07040f" stroke-width="2.5"/>' +
+      '<path d="M10 -14 C16 -18 22 -14 20 -8 C18 -4 14 -4 12 -8Z" fill="#ff3b30" stroke="#07040f" stroke-width="1.8"/>' +
+      '<circle cx="8" cy="-12" r="1.6" fill="#07040f"/>' +
+      '<path d="M2 4 C-2 12 -8 14 -12 12" fill="none" stroke="#2fbf6a" stroke-width="4" stroke-linecap="round"/>' +
+      '</g>';
+  }
+  if (W.coins) {
+    fx += '<path d="M78 148 Q100 160 122 148" fill="none" stroke="#e8b33a" stroke-width="3" stroke-dasharray="2 3"/>' +
+      [84, 94, 104, 114].map(x =>
+        '<circle cx="' + x + '" cy="' + (152 + Math.abs(104 - x) * .1).toFixed(1) +
+        '" r="3" fill="#ffd23f" stroke="#07040f" stroke-width="1"/>'
+      ).join('');
+  }
+  return fx;
+}
 function portrait(h,c,mini){
   if(HEROES[h][4].rift)return riftPortrait(HEROES[h][4].rift,"rift"+h+"_"+(++portrait.n));
   if(HEROES[h][4].relic)return relicPortrait(HEROES[h][4].relic,"relic"+h+"_"+(++portrait.n));
@@ -918,7 +946,7 @@ function portrait(h,c,mini){
   if(X.includes("cestus")){const f=(x)=>`<circle cx="${x}" cy="186" r="15" fill="${SKF}" ${st}/><path d="M${x-14} 182 L${x+14} 178 M${x-14} 192 L${x+14} 188" stroke="#7a4a24" stroke-width="5"/>`;o+=f(48)+f(152)}
   if(X.includes("wolf"))o+=`<path d="M142 206 L144 172 L136 152 L150 162 Q164 154 178 162 L192 152 L184 172 L186 206 Z" fill="#6c6c7a" ${st}/><path d="M152 182 Q164 196 176 182 Q170 176 164 178 Q158 176 152 182 Z" fill="#9c9ca8" ${st} stroke-width="2.2"/><circle cx="155" cy="172" r="2.6" fill="#ffd60a"/><circle cx="173" cy="172" r="2.6" fill="#ffd60a"/><path d="M160 186 L164 190 L168 186 Z" fill="#1a1a1a"/>`;
   if(X.includes("waves"))o+=`<path d="M0 206 V188 Q16 176 32 188 T64 188 T96 188 T128 188 T160 188 T200 188 V206 Z" fill="#1f7ad6" ${st}/><path d="M6 194 Q20 186 30 194 M70 194 Q84 186 94 194 M134 194 Q148 186 158 194" fill="none" stroke="#bfe3ff" stroke-width="2.6"/>`;
-  return `<svg viewBox="0 0 200 200" class="pt" aria-hidden="true"><defs>${defs}</defs><g stroke-width="3.6">${o}</g></svg>`;
+  return `<svg viewBox="0 0 200 200" class="pt" aria-hidden="true"><defs>${defs}</defs><g stroke-width="3.6">${o}</g>${W.pirate?pirateDetails(W):""}</svg>`;
 }
 
 portrait.n=0;
@@ -980,8 +1008,9 @@ const HALF_CLIP=["","polygon(0 0,52% 0,47% 9%,54% 18%,46% 28%,53% 38%,45% 49%,54
 const SEAM_D="M156 0 L141 38 L162 76 L138 118 L159 160 L135 206 L162 252 L138 298 L159 344 L141 386 L153 420";
 const SEAM='<svg class="seam" viewBox="0 0 300 420" preserveAspectRatio="none" aria-hidden="true"><path d="'+SEAM_D+'" fill="none" stroke="#ffd23f" stroke-width="6" stroke-linejoin="round"/><path d="'+SEAM_D+'" fill="none" stroke="#fff6c8" stroke-width="2"/></svg>';
 function compFin(c){if(!isComp(c.h))return "";const err=c.f===4;
-  if(c.part)return (err?"Ошибка · ":"")+PART_K[c.part]+(err?" 1/1":c.part===2?" · "+c.no+"/"+compRun(c.h):"");
-  return err?"Ошибка печати 1/1":"Составной "+c.no+"/"+compRun(c.h)}
+  const gold=HEROES[c.h][4].goldComp?"Золото · ":"";
+  if(c.part)return (err?"Ошибка · ":gold)+PART_K[c.part]+(err?" 1/1":c.part===2?" · "+c.no+"/"+compRun(c.h):"");
+  return err?"Ошибка печати 1/1":gold+"Составной "+c.no+"/"+compRun(c.h)}
 /* 💎 Алмазная серия: дефект печати (класс dia-…) + спрятанный бриллиант */
 const DIA_GEM='<svg viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="dgm" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e8ffff"/><stop offset=".5" stop-color="#5ad8ff"/><stop offset="1" stop-color="#2a6aff"/></linearGradient></defs><path d="M20 30 L35 12 L65 12 L80 30 L50 90Z" fill="url(#dgm)" stroke="#0d1030" stroke-width="5" stroke-linejoin="round"/><path d="M20 30 L80 30 M35 12 L42 30 L50 90 L58 30 L65 12" fill="none" stroke="#0d1030" stroke-width="3.5" stroke-linejoin="round"/><path d="M38 16 L44 28" stroke="#fff" stroke-width="5" stroke-linecap="round"/></svg>';
 function diaFace(root,c){[...root.classList].filter(x=>x.startsWith("dia-")).forEach(x=>root.classList.remove(x));root.querySelectorAll(".diam,.dxtra").forEach(e=>e.remove());
@@ -2495,13 +2524,13 @@ async function renderTop(force){loadDtop(force);renderAdmin();$("my-nick").textC
 document.querySelectorAll("#top-seg button").forEach(b=>b.onclick=()=>{tpView=b.dataset.v;renderTop()});
 
 /* ---------- вкладки ---------- */
-const SUBS={cards:[["col","🗂 Мои"],["album","📖 Альбом"],["castle","🏰 Замок"],["craft","⚒ Крафт"]],fight:[["duel","⚔️ Бой"],["conq","🗺 Карта"],["camp","🎯 Лагерь"]],prof:[["prof","👤 Профиль"],["pass","🎖 Пропуск"],["top","🏆 Топ"]]};
-const GRP={col:"cards",album:"cards",castle:"cards",craft:"cards",duel:"fight",camp:"fight",conq:"fight",prof:"prof",pass:"prof",top:"prof"},lastSub={};
+const SUBS={cards:[["col","🗂 Мои"],["album","📖 Альбом"],["castle","🏰 Замок"],["craft","⚒ Крафт"]],fight:[["duel","⚔️ Бой"],["epoch-rift","⚔️ Раскол эпох"],["camp","🎯 Лагерь"]],prof:[["prof","👤 Профиль"],["pass","🎖 Пропуск"],["top","🏆 Топ"]]};
+const GRP={col:"cards",album:"cards",castle:"cards",craft:"cards",duel:"fight",camp:"fight",conq:"fight","epoch-rift":"fight",prof:"prof",pass:"prof",top:"prof"},lastSub={};
 function drawSub(t){document.querySelectorAll(".subnav").forEach(e=>e.remove());const g=GRP[t];if(!g)return;const d=document.createElement("div");d.className="subnav";
   d.innerHTML=SUBS[g].map(([k,n])=>'<button type="button" data-sub="'+k+'" aria-pressed="'+(k===t)+'">'+n+'</button>').join("");$("sec-"+t).prepend(d);
   d.onclick=e=>{const b=e.target.closest("[data-sub]");if(!b||b.dataset.sub===t)return;goSub(b.dataset.sub)}}
-function goSub(k){if(k==="camp")openCamp();else if(k==="prof")openShelf();else if(k==="clan")openClan();else if(k==="conq")openConq();else if(k==="pass")openPass();else setTab(k)}
-function setTab(t){if(t!=="col"&&colPick){colPick=false;colSel.clear();colBar()}if(t!=="camp"&&$("sec-camp")&&!$("sec-camp").hidden)campFlush();["spin","duel","album","castle","craft","shop","col","top","camp","gold","cas","prof","clan","conq","pass","quest","odds","dragon"].forEach(k=>{const e=$("sec-"+k);if(e)e.hidden=k!==t});
+function goSub(k){if(k==="camp")openCamp();else if(k==="prof")openShelf();else if(k==="clan")openClan();else if(k==="conq")openConq();else if(k==="epoch-rift")window.openEpochRift();else if(k==="pass")openPass();else setTab(k)}
+function setTab(t){if(t!=="col"&&colPick){colPick=false;colSel.clear();colBar()}if(t!=="camp"&&$("sec-camp")&&!$("sec-camp").hidden)campFlush();["spin","duel","album","castle","craft","shop","col","top","camp","gold","cas","prof","clan","conq","epoch-rift","pass","quest","odds","dragon"].forEach(k=>{const e=$("sec-"+k);if(e)e.hidden=k!==t});
   const grp=GRP[t]||t,nv=["cas","gold","prof","quest","odds"].includes(grp)?"more":grp;["spin","cards","fight","clan","dragon","shop","more"].forEach(n=>{const b=$("tab-"+n);if(b)b.setAttribute("aria-selected",n===nv)});if(GRP[t])lastSub[grp]=t;drawSub(t);renderAll();scrollTo(0,0)}
 $("tab-spin").onclick=()=>setTab("spin");$("tab-gold").onclick=()=>openGold("chest");$("fchest").onclick=()=>openGold("chest");$("tab-cards").onclick=()=>setTab(lastSub.cards||"col");$("tab-fight").onclick=()=>goSub(lastSub.fight||"duel");$("tab-cas").onclick=()=>{if(typeof openCas==="function"&&ONLINE)openCas("rc");else setTab("cas")};$("tab-shop").onclick=()=>setTab("shop");$("tab-clan").onclick=()=>{try{menuClose()}catch(e){}goSub("clan")};$("tab-prof").onclick=()=>goSub(lastSub.prof||"prof");
 let lastRu=-1;function updCash(){if(!S)return;const e=$("cash");e.textContent=fmtC(S.cash).replace(/ 🪙$/,"");e.title=fmt(S.cash);try{const V=campView(),r=$("cash-r");r.textContent=fmtK(V.runes);r.title=fmtN(V.runes)+" рун";if(lastRu>=0&&V.runes>lastRu){r.classList.remove("cash-pop");void r.offsetWidth;r.classList.add("cash-pop")}lastRu=V.runes;$("camp-dot").hidden=!(V.en>=V.mx*.99||V.sq>=campSqRate(V.C)*SQ_HOURS*.99&&V.C.lv.sq)}catch(x){}}
@@ -2527,8 +2556,8 @@ async function loadGold(){const r=await act("shop");if(r){goldData=r;renderGold(
 function fxName(el,prefix,name,uid){el.textContent=prefix||"";const tk=S&&S.ttl&&uid!=null&&S.ttl[uid];if(tk&&TITLES[tk])el.insertAdjacentHTML("beforeend",'<span class="ttlb'+(TITLES[tk].stars?" ttls":"")+(tk==="author"?" ttla":"")+'" data-ttl="'+tk+'">'+TITLES[tk].ic+" "+TITLES[tk].n+'</span> ');const s=document.createElement("span");s.textContent=name;const fx=S&&S.nfx&&uid!=null&&S.nfx[uid];if(fx)s.className="nfx nfx-"+fx;el.appendChild(s);
   if(S&&S.king&&uid!=null&&S.king==uid)el.insertAdjacentHTML("beforeend",' <span class="kingb">👑 Король Эпох</span>');return el}
 function compHave(h){const L=S.cards.filter(c=>c.h===h&&c.part===1),R=S.cards.filter(c=>c.h===h&&c.part===2),F=S.cards.filter(c=>c.h===h&&!c.part);
-  const fr=x=>x.filter(c=>!away(c));const ok=fr(L).some(c=>c.f===0)&&fr(R).some(c=>c.f===0)||fr(L).some(c=>c.f===4)&&fr(R).some(c=>c.f===4);return {L,R,F,ok}}
-const demoComp=(h,o)=>Object.assign({id:"g"+h+"_"+(o&&o.part||0),h,f:0,no:17,sn:"482913",hue:HEROES[h][4].hue,v:0,stats:HEROES[h][4].p.map(k=>440+k*18),xp:0,wins:0,stars:0,part:0},o||{});
+  const fr=x=>x.filter(c=>!away(c));const basic=compFinish(h);const ok=fr(L).some(c=>c.f===basic)&&fr(R).some(c=>c.f===basic)||fr(L).some(c=>c.f===4)&&fr(R).some(c=>c.f===4);return {L,R,F,ok}}
+const demoComp=(h,o)=>Object.assign({id:"g"+h+"_"+(o&&o.part||0),h,f:compFinish(h),no:17,sn:"482913",hue:HEROES[h][4].hue,v:0,stats:HEROES[h][4].p.map(k=>440+k*18),xp:0,wins:0,stars:0,part:0},o||{});
 const escH=t=>String(t).replace(/[&<>"]/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[ch]));
 const demoOne=(h,f)=>({id:"o"+h,h,f:f==null?4:f,no:1,sn:HEROES[h][4].sn||"318274",hue:HEROES[h][4].hue,v:0,stats:HEROES[h][4].p.map(k=>440+k*18),xp:0,wins:0,stars:0,part:0});
 /* прокрутки кончились: самый горячий момент предложить сундук (не чаще раза в 20 минут) */
@@ -2552,7 +2581,7 @@ function renderGold(){const B=$("gold-body");if(!B||!S)return;document.querySele
     v+=offer("promo","НОВЫЙ · ДРУГУ")+offer("luckbox","НОВЫЙ");v+='<div class="fanbox"><div class="fan-hd">👑 ДЛЯ САМЫХ ПРЕДАННЫХ ФАНАТОВ</div><div class="fan-row"><div class="fan-pv">'+miniSlot({id:"fanpv",h:139,f:9,no:1,sn:"000001",hue:45,v:5000000,stats:[1000,1000,1000,1000,1000],xp:0,wins:0,stars:5})+'</div><div class="fan-tx"><b>Набор фаната</b><ul><li>🎁 Секретный подарок лично от создателя — админ напишет тебе</li><li>👑 Карта «Все Воины Эпох» с подписью создателя — твой номер, навсегда</li><li>📣 Пост о тебе в канале</li></ul></div></div><button type="button" class="fan-go" id="fan-go">Стать фанатом · 20 000 ⭐</button></div>';
 if(!isDiaU(S.uid)||S.diaT)v+=offer("diap","💎 НОВОЕ");if(!isDiaU(S.uid)||S.diaT)v+=offer("dia30",S.diaT?"до "+new Date(S.diaT).toLocaleDateString("ru-RU"):"ПРОБНЫЙ");
   v+=offer("myst",S.myst?"ЖДЁТ ВЫБОРА":"1 В ДЕНЬ");if(!S.shelfX)v+=offer("shelfx","НАВСЕГДА");v+=offer("clad","1 ЧАС");v+='<div class="motto-buy"><b>💬 Фраза в профиле · 150 ⭐</b><small>Её видят все, кто открыл твою витрину</small><input type="text" id="motto-in" maxlength="60" placeholder="Например: Король эпох здесь 👑"><button type="button" class="craftbtn" id="motto-go">Купить · 150 ⭐</button></div>';v+='<button type="button" class="gbx-ad" id="gbx-ad">'+(typeof gemSVG==="function"?gemSVG("f",4,52):"💎")+'<span><b>💎 Сундуки гемов — НОВОЕ</b><small>100 · 250 · 500 ⭐ · гемы до 4 ур. (+15% к силе)</small></span></button>';
-    v+='<div class="ghd">🧩 Сундуки с половинками</div>';
+    v+='<div class="ghd">🧩 Сундуки с половинками</div><p class="gnote">30 золотых воинов — боги, легендарные воины и пираты. Их половинки выпадают в Малом и Королевском сундуках. Шанс золотой серии — 20% среди половинок нужной стороны, пока обе серии доступны. По 300 правых половинок на героя. Две золотые части одного героя образуют целую карту.</p>';
     if(!S.newbie)v+=offer("newbie","1 раз · −50%");
     v+=offer("small")+offer("royal","ВЫГОДНО ×2")+offer("riftchest","НОВЫЙ · РЕДКАЯ СБОРКА");
     v+='<div class="ghd">🃏 Сундуки с карточками</div><p class="gnote">Обычные воины альбома. Все 10 героев «Забытых Эпох» доступны и как редкий бонус из карточных сундуков. Обычные награды и гарант сохраняются. Половинки составных воинов здесь не выпадают.</p>';
@@ -2565,9 +2594,9 @@ if(!isDiaU(S.uid)||S.diaT)v+=offer("diap","💎 НОВОЕ");if(!isDiaU(S.uid)||
   if(goldTab==="comp"){
     v+='<div class="cmphow"><div class="cmpx">'+miniSlot(demoComp(32,{part:1}))+'</div><b>+</b><div class="cmpx">'+miniSlot(demoComp(32,{part:2}))+'</div><b>=</b><div class="cmpx full">'+miniSlot(demoComp(32))+'</div></div><p class="gnote">Собери левую и правую половинку одного воина — и соедини в целую карточку. У прежних воинов — 300 правых частей. У новых «Стражей Разлома» — 50, а шанс правой части 10%. В обычных открытиях шанс серии до 0,05%, правая часть 10%; в Сундуке Разлома — три части, правая 1% на каждую. Оба источника используют общий тираж. Гарантированные награды не заменяются. Лишние половинки продавай на рынке.</p>';
     COMP.forEach(h=>{const H=compHave(h),x=(D.comp||{})[h]||{l:0,r:0,full:0,e:[0,0,0]},left=Math.max(0,compRun(h)-x.r-x.full);
-      v+=`<div class="cmpr"><div class="cmpm">${miniSlot(H.F[0]||demoComp(h))}</div><div class="cmpt"><h4>${HEROES[h][0]}</h4>${HEROES[h][4].rift?'<b class="cln">✨ Стражи Разлома · только из прокруток</b>':""}<small>${HEROES[h][3]}</small>
+      v+=`<div class="cmpr"><div class="cmpm">${miniSlot(H.F[0]||demoComp(h))}</div><div class="cmpt"><h4>${HEROES[h][0]}</h4>${HEROES[h][4].rift?'<b class="cln">✨ Стражи Разлома · из Сундука Разлома и прокруток</b>':HEROES[h][4].goldComp?'<b class="cln">🟡 Золотая серия · Малый и Королевский сундуки</b>':""}<small>${HEROES[h][3]}</small>
         <div class="cmph"><span class="${H.L.length?"y":""}">◧ левая ×${H.L.length}</span><span class="${H.R.length?"y":""}">◨ правая ×${H.R.length}</span>${H.F.length?'<span class="y">✦ собрано ×'+H.F.length+'</span>':""}</div>
-        <div class="cmpl">правых осталось в мире: <b>${goldData?left+" / "+compRun(h):"…"}</b>${goldData?' · ошибки: '+(x.e[1]?"◧ ✗":"◧ свободна")+" "+(x.e[2]?"◨ ✗":"◨ свободна"):""}</div>
+        <div class="cmpl">правых осталось в мире: <b>${goldData?left+" / "+compRun(h):"…"}</b>${goldData&&!HEROES[h][4].goldComp?' · ошибки: '+(x.e[1]?"◧ ✗":"◧ свободна")+" "+(x.e[2]?"◨ ✗":"◨ свободна"):""}</div>
         <button type="button" class="craftbtn cmpgo" data-asm="${h}"${H.ok?"":" disabled"}>${H.ok?"🧩 Собрать":"Нужна пара половинок"}</button>${!H.ok&&(H.L.length||H.R.length)&&typeof compWhy==="function"?'<small class="cmp-why">'+escH(compWhy(h))+'</small>':""}</div></div>`});
     v+='<button type="button" class="linkbtn" data-goto="chest">🧩 Сундуки с половинками →</button>'}
   if(goldTab==="flex"){
@@ -2586,7 +2615,7 @@ if(!isDiaU(S.uid)||S.diaT)v+=offer("diap","💎 НОВОЕ");if(!isDiaU(S.uid)||
     B.querySelectorAll(".fxn span").forEach(e=>e.textContent=myName());$("num-pick").onclick=()=>pickCard("Какой карточке поставить свой номер?",c=>numBuy(c));$("any-go").onclick=anyPick}}
 /* «любая карточка»: сначала воин, потом отделка */
 function anyPick(){const m=$("modal"),sh=$("msheet");sh.innerHTML="";m.hidden=false;
-  const hs=HEROES.map((H,i)=>i).filter(i=>!HEROES[i][4].collab&&!HEROES[i][4].hid&&!HEROES[i][4].relic&&!HEROES[i][4].rift&&!HEROES[i][4].day&&![ZEUS_DAY.name,HADES_DAY.name].includes(HEROES[i][0])).sort((a,b)=>(HEROES[b][4].one?2:HEROES[b][4].don||HEROES[b][4].comp?1:0)-(HEROES[a][4].one?2:HEROES[a][4].don||HEROES[a][4].comp?1:0)||HEROES[b][2]-HEROES[a][2]);
+  const hs=HEROES.map((H,i)=>i).filter(i=>!HEROES[i][4].collab&&!HEROES[i][4].hid&&!HEROES[i][4].relic&&!HEROES[i][4].rift&&!HEROES[i][4].goldComp&&!HEROES[i][4].day&&![ZEUS_DAY.name,HADES_DAY.name].includes(HEROES[i][0])).sort((a,b)=>(HEROES[b][4].one?2:HEROES[b][4].don||HEROES[b][4].comp?1:0)-(HEROES[a][4].one?2:HEROES[a][4].don||HEROES[a][4].comp?1:0)||HEROES[b][2]-HEROES[a][2]);
   sh.innerHTML='<div class="box nickbox"><h3>🃏 Выбери воина</h3><div class="pkg">'+hs.map(h=>'<button type="button" class="pki" data-h="'+h+'">'+miniSlot(demoOne(h,HEROES[h][4].one?4:0))+'</button>').join("")+'</div><button type="button" class="ghost" id="pk-x">Отмена</button></div>';
   $("pk-x").onclick=closeModal;sh.querySelector(".pkg").onclick=e=>{const b=e.target.closest("[data-h]");if(!b)return;const h=+b.dataset.h,W=HEROES[h][4];
     if(W.one)return anyConfirm(h,4);if(W.comp)return anyConfirm(h,0);
@@ -2626,6 +2655,7 @@ function payShow(r){renderAll();loadGold();if(r.status==="refund"){toast("↩️
   if(I&&I.manual){const m=$("modal"),sh=$("msheet");sh.innerHTML="";m.hidden=false;sh.innerHTML='<div class="box nickbox"><h3>👑 Ого! Ты правда купил!</h3><p>Это была шутка… но мы держим слово. Напиши <b>@voinyepohbotadmn</b>: какого героя нарисовать и какой номер поставить. Карточка будет только у тебя.</p><button type="button" class="craftbtn" id="cu-ok">Написать @voinyepohbotadmn</button></div>';
     $("cu-ok").onclick=()=>{closeModal();try{tg.openTelegramLink("https://t.me/voinyepohbotadmn")}catch(e){open("https://t.me/voinyepohbotadmn")}};return}
   if(I)return showGrant(R,I.any?"🎁 Карточка твоя!":"🎁 "+I.n+" открыт!");
+  if(r.item==="er_sponsor"){toast("🛡 Клану открыта помощь «"+R.name+"»");window.refreshEpochRiftSponsor?.();return}
   if(r.item==="num"){toast("✍️ Готово! Новый номер "+fmtSn(R.sn));const c=S.cards.find(x=>x.id===R.card);if(c)openCardView(c,{mine:true});return}
   if(r.item==="fx"){toast("✨ Ник «"+NFX[R.fx]+"» включён!");goldTab="flex";renderGold()}
   if(r.item==="title")return flexDone(R.k);if(r.item==="sday")return flexDay(R.d)}

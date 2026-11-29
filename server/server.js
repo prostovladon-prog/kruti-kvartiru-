@@ -386,7 +386,7 @@ async function makeCtx(env,test){
   const cnt={},max={},gaps={},taken=new Set();let seq=0;
   // только ограниченные отделки (f>0): индекс cards_fhn читает лишь их, а не все карточки игры
   const cerr=new Set();
-  for(const r of (await env.DB.prepare("SELECT h,f,part,COUNT(*) AS n,MAX(no) AS m FROM cards WHERE f>0 GROUP BY f,h,part").all()).results){
+  for(const r of (await env.DB.prepare("SELECT h,f,part,COUNT(*) AS n,MAX(no) AS m FROM cards WHERE f>0 AND NOT(h BETWEEN ? AND ?) GROUP BY f,h,part").bind(GOLD_COMP_FIRST,GOLD_COMP_FIRST+GOLD_COMP.length-1).all()).results){
     if(isComp(r.h)&&r.f===4){cerr.add(r.h+"-"+(r.part||0));continue}   // «ошибки» составных воинов: по одной на часть
     const k=r.h+"-"+r.f;cnt[k]=(cnt[k]||0)+r.n;max[k]=Math.max(max[k]||0,r.m);
     if(r.f>0&&r.m>=FIN[r.f].run&&r.n<FIN[r.f].run){   // тираж был выпущен целиком, но часть вернулась: ищем свободные места
@@ -396,11 +396,22 @@ async function makeCtx(env,test){
   const zeusNumbers=[...ZEUS_DAY.snBuy,...ZEUS_DAY.snSpin,...HADES_DAY.snBuy,...HADES_DAY.snSpin];
   for(const {sn} of (await env.DB.prepare("SELECT sn FROM cards WHERE sn IN ("+zeusNumbers.map(()=>"?").join(",")+")").bind(...zeusNumbers).all()).results)nice.add(sn);
   // места тиража составных воинов (1..300): их занимают правые половинки и собранные карточки
-  const slots={},usedS={};for(const h of COMP)usedS[h]=new Set();
-  for(const r of (await env.DB.prepare("SELECT h,no FROM cards WHERE f=0 AND h>=? AND no<=?").bind(NBASE,HALF_RUN).all()).results)if(usedS[r.h])usedS[r.h].add(r.no);
-  for(const h of COMP){slots[h]=[];for(let i=1;i<=compRun(h);i++)if(!usedS[h].has(i))slots[h].push(i)}
+  const usedS={}, slotNext={};
+  for(const h of COMP)usedS[h]=new Set();
+  for(const r of (await env.DB.prepare(
+    "SELECT h,f,no FROM cards WHERE f=0 AND h>=? AND no BETWEEN 1 AND ? UNION ALL " +
+    "SELECT h,f,no FROM cards WHERE f=? AND h BETWEEN ? AND ? AND no BETWEEN 1 AND ?"
+  ).bind(NBASE,HALF_RUN,GOLD_COMP_F,GOLD_COMP_FIRST,GOLD_COMP_FIRST+GOLD_COMP.length-1,HALF_RUN).all()).results){
+    if(usedS[r.h]&&r.f===compFinish(r.h)&&r.no<=compRun(r.h))usedS[r.h].add(r.no);
+  }
   return {now:Date.now(),test,events:[],
-    compLeft:h=>slots[h].length,compSlot:h=>slots[h].length?slots[h].shift():0,
+    compLeft:h=>compRun(h)-usedS[h].size,
+    compSlot:h=>{
+      let n=slotNext[h]||1;
+      while(n<=compRun(h)&&usedS[h].has(n))n++;
+      if(n>compRun(h))return 0;
+      usedS[h].add(n);slotNext[h]=n+1;return n
+    },
     compErr:(h,part)=>cerr.has(h+"-"+part),compErrTake:(h,part)=>cerr.add(h+"-"+part),
     issuedOf:(h,f)=>FIN[f].run===Infinity?(max[h+"-"+f]||0):(cnt[h+"-"+f]||0),
     issuedFin:f=>{let n=0;const e="-"+f;for(const k in cnt)if(k.endsWith(e))n+=cnt[k];return n},
@@ -3088,6 +3099,7 @@ async function dcApi(env,me,a,p){await xhLoad(env,1);
   fail("Неизвестное действие")}
 const GAME_GIFT={min:1};
 async function payItem(env,uid,p,except){const item=String(p.item||""),I=SHOP[item];
+  if(item==="er_sponsor")return epochRiftSponsorItem(env,uid,p,except);
   if(item==="kncos"){const k=String(p.k||""),C=KN_COS[k];if(!C)fail("Нет такого товара");let to=Math.floor(+p.to||0)||uid;
    if(!+p.to&&p.nick){const r=await env.DB.prepare("SELECT id FROM users WHERE nick_key=?").bind(nickKey(String(p.nick).trim().replace(/^@/,""))).first();if(!r)fail("Игрок с таким ником не найден");to=r.id}
    if(to!==uid&&!(await env.DB.prepare("SELECT 1 FROM users WHERE id=?").bind(to).first()))fail("Игрок не найден");
@@ -3105,7 +3117,7 @@ async function payItem(env,uid,p,except){const item=String(p.item||""),I=SHOP[it
     let dcH=null,dcSt=0;if(I.dayc){await xhLoad(env,1);dcH=p.h!=null&&dcOf(+p.h)?+p.h:(DC?DC.h:null);const X=dcOf(dcH)||DC;if(!X||!dcOn(dcH))fail("Карта дня сейчас не продаётся — смотри время в окне «Карта дня»");if(X.so)fail("Эту карту нельзя купить — только выбить в Особом прокруте!");dcSt=X.stars||I.stars;if((await dcLeft(env,except,dcH)).buy<=0)fail("Экземпляр за звёзды уже купили. Остался шанс в Особом прокруте!");}
     if(I.twins&&((await env.DB.prepare("SELECT COUNT(*) AS n FROM cards WHERE f=?").bind(DUO_F).first())||{}).n>=DUO.length*DUO_RUN)fail("Все Близнецы уже разобраны игроками");
     let data={},title=I.n;
-    if(I.any){const h=p.h|0,f=p.f|0,H=HEROES[h];if(!H||!FIN[f]||FIN[f].excl||FIN[f].dia||H[4].collab)fail("Такой карточки нет");if([ZEUS_DAY.name,HADES_DAY.name].includes(H[0])||H[4].day)fail("Этот воин недоступен в «Понте»");if(H[4].relic)fail("Конкретного героя Забытых Эпох нельзя купить: только случайное выпадение");if(H[4].rift)fail("Стражей Разлома собирают из половинок, купить целиком нельзя");if(h===THOR)fail("Тора нельзя купить — его можно только выбить в прокрутке");
+    if(I.any){const h=p.h|0,f=p.f|0,H=HEROES[h];if(!H||!FIN[f]||FIN[f].excl||FIN[f].dia||H[4].collab)fail("Такой карточки нет");if([ZEUS_DAY.name,HADES_DAY.name].includes(H[0])||H[4].day||H[4].goldComp)fail("Этот воин недоступен в «Понте»");if(H[4].relic)fail("Конкретного героя Забытых Эпох нельзя купить: только случайное выпадение");if(H[4].rift)fail("Стражей Разлома собирают из половинок, купить целиком нельзя");if(h===THOR)fail("Тора нельзя купить — его можно только выбить в прокрутке");
       if(H[4].one&&f!==4)fail("Легенды 1 из 1 бывают только «Ошибкой печати»");if(H[4].comp&&f!==0)fail("Составного воина можно взять только обычной отделки");
       const f2=H[4].comp?0:f,n=((await env.DB.prepare(H[4].comp?"SELECT COUNT(*) AS n FROM cards WHERE h=? AND f=0 AND no<=?":"SELECT COUNT(*) AS n FROM cards WHERE h=? AND f=?").bind(h,H[4].comp?HALF_RUN:f2).first())||{}).n||0;
       const run=H[4].one?1:H[4].comp?HALF_RUN:FIN[f2].run;if(n>=run)fail("Тираж «"+H[0]+"» ("+FIN[f2].k.toLowerCase()+") уже закончился. Выбери другую");
@@ -3221,7 +3233,8 @@ async function payRefund(env,P,msg){
   else if(!/^sim/.test(String(P.charge||"")))await tgApi(env,"refundStarPayment",{user_id:P.uid,telegram_payment_charge_id:P.charge});
   await env.DB.prepare("UPDATE payments SET status='refund',res=? WHERE id=?").bind(JSON.stringify({err:msg}),P.id).run();
   await notify(env,P.uid,"↩️ "+msg+"\n\nЗвёзды ("+P.stars+" ⭐) вернулись "+(bal?"на игровой баланс.":"на твой счёт."),"🏪 Сокровищница",PAGE+"?shop=1")}
-async function payApply(env,pid){const P=await env.DB.prepare("SELECT * FROM payments WHERE id=?").bind(pid).first();if(!P||P.status!=="paid")return;
+async function payApply(env,pid){const P=await env.DB.prepare("SELECT * FROM payments WHERE id=?").bind(pid).first();if(!P||!["paid","er_refund"].includes(P.status))return;
+  if(P.item==="er_sponsor")return epochRiftPayApply(env,P);
   if(P.item==="game_gift"){
     const res={n:P.stars};
     const done=await env.DB.prepare("UPDATE payments SET status='done',res=? WHERE id=? AND status='paid'").bind(JSON.stringify(res),P.id).run();
@@ -3366,7 +3379,7 @@ async function payApply(env,pid){const P=await env.DB.prepare("SELECT * FROM pay
   await notify(env,P.uid,msg,"🎴 Открыть игру")}
 /* оплата прошла, а выдача упала (сервер перезапускался): добиваем раз в 5 секунд. И один раз включаем платежи в вебхуке бота */
 async function payTick(env){
-  for(const r of (await env.DB.prepare("SELECT id FROM payments WHERE status='paid' AND paid<? LIMIT 3").bind(Date.now()-20e3).all()).results)await payApply(env,r.id);
+  for(const r of (await env.DB.prepare("SELECT id FROM payments WHERE status IN ('paid','er_refund') AND paid<? LIMIT 3").bind(Date.now()-20e3).all()).results){try{await payApply(env,r.id)}catch(e){console.error("payment retry",r.id,e.message)}}
   if(!env.BOT_TOKEN||env.DEV==="1"||await cached("hookpay",600e3,()=>kvGet(env,"hook_pay_v3")))return;
   const w=await tgApi(env,"getWebhookInfo",{});if(!w.ok||!w.result||!w.result.url)return;
   const r=await tgApi(env,"setWebhook",{url:w.result.url,secret_token:await hookSecret(env),allowed_updates:["message","pre_checkout_query","message_reaction_count"]});
@@ -5133,7 +5146,7 @@ async function sonReleaseTick(env){const now=Date.now(),at=Date.UTC(2026,10,22,1
 }
 
 export default {
-  async tick(env){await ensureSchema(env);if(await maintenance(env))return;try{await evAnnounce(env)}catch(e){console.error('evpost',e)}try{await towerLaunchTick(env)}catch(e){console.error('tower launch',e)}try{await friendContestPostsTick(env)}catch(e){console.error('friend contest posts',e)}try{await arnTick(env)}catch(e){console.error('arena',e)}try{await arnPostsTick(env)}catch(e){console.error('arena posts',e)}try{await towerReactTick(env)}catch(e){console.error('tower reactions',e)}try{await evRewardTick(env)}catch(e){console.error('evreward',e)}try{await evSettle(env)}catch(e){console.error('evsettle',e)}try{await comebackTick(env)}catch(e){console.error("comeback",e)}try{await riftReleaseTick(env)}catch(e){console.error("rift release",e)}try{await relicReleaseTick(env)}catch(e){console.error("relic release",e)}try{await sonReleaseTick(env)}catch(e){console.error("son release",e)}try{await recruitComms(env)}catch(e){console.error("recruit media",e)}try{await recruitTick(env)}catch(e){console.error("recruit",e)}try{await birthdayQuizTick(env)}catch(e){console.error("birthday quiz",e)}try{await birthdayPrintTick(env)}catch(e){console.error("birthday prints",e)}try{await birthdayMediaTick(env)}catch(e){console.error("birthday media",e)}try{await admGrants(env)}catch(e){console.error("grants",e)}try{await catSnFix(env)}catch(e){console.error("catsn",e)}try{await blast2Tick(env)}catch(e){console.error("blast2",e)}/* fire30Tick was removed; reaction updates are handled by fire30React. */try{await dcAnnTick(env)}catch(e){console.error("dca",e)}try{await dcLiveTick(env)}catch(e){console.error("dcl",e)}try{await fun18Tick(env)}catch(e){console.error("f18",e)}try{await react4Tick(env)}catch(e){console.error("react4",e)}try{await upd18Tick(env)}catch(e){console.error("u18",e)}try{await p200nTick(env)}catch(e){console.error("p2n",e)}try{await abnTick(env)}catch(e){console.error("abn",e)}try{if(!(await kvGet(env,"drfix1811"))){await kvSet(env,"drfix1811",1);const L=(await env.DB.prepare("SELECT id,stats FROM cards WHERE h=104").all()).results;const M=[1,.86,.86,.72,.79];for(const c of L){const st=JSON.parse(c.stats).map((v,i)=>Math.round(v*M[i]));await env.DB.prepare("UPDATE cards SET stats=? WHERE id=?").bind(JSON.stringify(st),c.id).run()}console.log("drfix: Дракула ослаблен",L.length)}}catch(e){console.error("drfix",e)}try{const k=Math.floor(Date.now()/6e5);if(k!==mapFixK){mapFixK=k;const r=await env.DB.prepare("UPDATE cards SET away=0,dest=NULL WHERE dest LIKE 'map:%' AND NOT EXISTS(SELECT 1 FROM map_reg r WHERE r.card=cards.id)").run();if(r.meta&&r.meta.changes)console.log("mapfix: освобождено карточек",r.meta.changes)}}catch(e){console.error("mapfix",e)}try{await st3xTick(env)}catch(e){console.error("st3x",e)}try{await pmFixTick(env)}catch(e){console.error("pmfix",e)}try{await vcBlastTick(env)}catch(e){console.error("vcb",e)}try{await vcCancel(env)}catch(e){console.error("vcc",e)}try{await casBlastTick(env)}catch(e){console.error("casb",e)}try{await k2000Tick(env)}catch(e){console.error("k2000",e)}try{await p250Tick(env)}catch(e){console.error("p250",e)}try{await p150Tick(env)}catch(e){console.error("p150",e)}try{await trackSeed(env)}catch(e){console.error("trk",e)}try{await nochSeed(env)}catch(e){console.error("noch",e)}try{await banOnce(env)}catch(e){console.error("ban",e)}try{await d2Tick(env)}catch(e){console.error("d2",e)}try{await f3Tick(env)}catch(e){console.error("f3",e)}try{await koloTick(env)}catch(e){console.error("kolo",e)}try{await pollSeed(env)}catch(e){console.error("pollseed",e)}try{await upTick(env)}catch(e){console.error("upv",e)}try{await up2Tick(env)}catch(e){console.error("upv2",e)}try{await n2Tick(env)}catch(e){console.error("n2",e)}try{await kotNerf(env)}catch(e){console.error("kot",e)}try{await cwTick(env)}catch(e){console.error("cw",e)}try{await p300Tick(env)}catch(e){console.error("p300",e)}try{await ftAuto(env)}catch(e){console.error("ftauto",e)}try{await profileContestTick(env)}catch(e){console.error("profile contest",e)}try{await tkFinish(env)}catch(e){console.error("tkfin",e)}try{await lotTick(env)}catch(e){console.error("lot",e)}try{await blastLotTick(env)}catch(e){console.error("blot",e)}try{await chPostOnce(env)}catch(e){console.error("chpost",e)}try{await p200Tick(env)}catch(e){console.error("p200",e)}try{await dgaWeekTick(env)}catch(e){console.error("dgaw",e)}try{await kingTick(env)}catch(e){console.error("king",e)}try{await ref3Tick(env)}catch(e){console.error("ref3",e)}try{await dmBlast(env)}catch(e){console.error("dmb",e)}await tourTick(env);try{await chalTick(env)}catch(e){console.error("chal",e)}try{await fixTsar(env)}catch(e){console.error("fix",e)}try{await resendWinners(env)}catch(e){console.error("rsw",e)}try{await payTick(env)}catch(e){console.error("pay",e)}try{await lotBlast(env)}catch(e){console.error("blast",e)}try{await updBlast(env)}catch(e){console.error("upd",e)}try{await cbTick(env)}catch(e){console.error("cb",e)}try{await clanWeekTick(env)}catch(e){console.error("clanw",e)}try{await dtopTick(env)}catch(e){console.error("dtop",e)}try{await rkTick(env);await rkSeasonTick(env)}catch(e){console.error("rk",e)}try{await aucTick(env)}catch(e){console.error("auc",e)}try{await ttkTick(env)}catch(e){console.error("ttk",e)}try{await kn26Tick(env)}catch(e){console.error("kn26",e)}try{await knHonorWeekTick(env)}catch(e){console.error("knhon",e)}try{await keeperFixTick(env)}catch(e){console.error("keeperfix",e)}},
+  async tick(env){await ensureSchema(env);if(await maintenance(env))return;epochRiftPostTick(env).catch(e=>console.error("epoch rift post",e));try{await evAnnounce(env)}catch(e){console.error('evpost',e)}try{await towerLaunchTick(env)}catch(e){console.error('tower launch',e)}try{await friendContestPostsTick(env)}catch(e){console.error('friend contest posts',e)}try{await arnTick(env)}catch(e){console.error('arena',e)}try{await arnPostsTick(env)}catch(e){console.error('arena posts',e)}try{await towerReactTick(env)}catch(e){console.error('tower reactions',e)}try{await evRewardTick(env)}catch(e){console.error('evreward',e)}try{await evSettle(env)}catch(e){console.error('evsettle',e)}try{await comebackTick(env)}catch(e){console.error("comeback",e)}try{await riftReleaseTick(env)}catch(e){console.error("rift release",e)}try{await relicReleaseTick(env)}catch(e){console.error("relic release",e)}try{await sonReleaseTick(env)}catch(e){console.error("son release",e)}try{await recruitComms(env)}catch(e){console.error("recruit media",e)}try{await recruitTick(env)}catch(e){console.error("recruit",e)}try{await birthdayQuizTick(env)}catch(e){console.error("birthday quiz",e)}try{await birthdayPrintTick(env)}catch(e){console.error("birthday prints",e)}try{await birthdayMediaTick(env)}catch(e){console.error("birthday media",e)}try{await admGrants(env)}catch(e){console.error("grants",e)}try{await catSnFix(env)}catch(e){console.error("catsn",e)}try{await blast2Tick(env)}catch(e){console.error("blast2",e)}/* fire30Tick was removed; reaction updates are handled by fire30React. */try{await dcAnnTick(env)}catch(e){console.error("dca",e)}try{await dcLiveTick(env)}catch(e){console.error("dcl",e)}try{await fun18Tick(env)}catch(e){console.error("f18",e)}try{await react4Tick(env)}catch(e){console.error("react4",e)}try{await upd18Tick(env)}catch(e){console.error("u18",e)}try{await p200nTick(env)}catch(e){console.error("p2n",e)}try{await abnTick(env)}catch(e){console.error("abn",e)}try{if(!(await kvGet(env,"drfix1811"))){await kvSet(env,"drfix1811",1);const L=(await env.DB.prepare("SELECT id,stats FROM cards WHERE h=104").all()).results;const M=[1,.86,.86,.72,.79];for(const c of L){const st=JSON.parse(c.stats).map((v,i)=>Math.round(v*M[i]));await env.DB.prepare("UPDATE cards SET stats=? WHERE id=?").bind(JSON.stringify(st),c.id).run()}console.log("drfix: Дракула ослаблен",L.length)}}catch(e){console.error("drfix",e)}try{const k=Math.floor(Date.now()/6e5);if(k!==mapFixK){mapFixK=k;const r=await env.DB.prepare("UPDATE cards SET away=0,dest=NULL WHERE dest LIKE 'map:%' AND NOT EXISTS(SELECT 1 FROM map_reg r WHERE r.card=cards.id)").run();if(r.meta&&r.meta.changes)console.log("mapfix: освобождено карточек",r.meta.changes)}}catch(e){console.error("mapfix",e)}try{await st3xTick(env)}catch(e){console.error("st3x",e)}try{await pmFixTick(env)}catch(e){console.error("pmfix",e)}try{await vcBlastTick(env)}catch(e){console.error("vcb",e)}try{await vcCancel(env)}catch(e){console.error("vcc",e)}try{await casBlastTick(env)}catch(e){console.error("casb",e)}try{await k2000Tick(env)}catch(e){console.error("k2000",e)}try{await p250Tick(env)}catch(e){console.error("p250",e)}try{await p150Tick(env)}catch(e){console.error("p150",e)}try{await trackSeed(env)}catch(e){console.error("trk",e)}try{await nochSeed(env)}catch(e){console.error("noch",e)}try{await banOnce(env)}catch(e){console.error("ban",e)}try{await d2Tick(env)}catch(e){console.error("d2",e)}try{await f3Tick(env)}catch(e){console.error("f3",e)}try{await koloTick(env)}catch(e){console.error("kolo",e)}try{await pollSeed(env)}catch(e){console.error("pollseed",e)}try{await upTick(env)}catch(e){console.error("upv",e)}try{await up2Tick(env)}catch(e){console.error("upv2",e)}try{await n2Tick(env)}catch(e){console.error("n2",e)}try{await kotNerf(env)}catch(e){console.error("kot",e)}try{await cwTick(env)}catch(e){console.error("cw",e)}try{await p300Tick(env)}catch(e){console.error("p300",e)}try{await ftAuto(env)}catch(e){console.error("ftauto",e)}try{await profileContestTick(env)}catch(e){console.error("profile contest",e)}try{await tkFinish(env)}catch(e){console.error("tkfin",e)}try{await lotTick(env)}catch(e){console.error("lot",e)}try{await blastLotTick(env)}catch(e){console.error("blot",e)}try{await chPostOnce(env)}catch(e){console.error("chpost",e)}try{await p200Tick(env)}catch(e){console.error("p200",e)}try{await dgaWeekTick(env)}catch(e){console.error("dgaw",e)}try{await kingTick(env)}catch(e){console.error("king",e)}try{await ref3Tick(env)}catch(e){console.error("ref3",e)}try{await dmBlast(env)}catch(e){console.error("dmb",e)}await tourTick(env);try{await chalTick(env)}catch(e){console.error("chal",e)}try{await fixTsar(env)}catch(e){console.error("fix",e)}try{await resendWinners(env)}catch(e){console.error("rsw",e)}try{await payTick(env)}catch(e){console.error("pay",e)}try{await lotBlast(env)}catch(e){console.error("blast",e)}try{await updBlast(env)}catch(e){console.error("upd",e)}try{await cbTick(env)}catch(e){console.error("cb",e)}try{await clanWeekTick(env)}catch(e){console.error("clanw",e)}try{await dtopTick(env)}catch(e){console.error("dtop",e)}try{await rkTick(env);await rkSeasonTick(env)}catch(e){console.error("rk",e)}try{await aucTick(env)}catch(e){console.error("auc",e)}try{await ttkTick(env)}catch(e){console.error("ttk",e)}try{await kn26Tick(env)}catch(e){console.error("kn26",e)}try{await knHonorWeekTick(env)}catch(e){console.error("knhon",e)}try{await keeperFixTick(env)}catch(e){console.error("keeperfix",e)}},
   async scheduled(event,env,ctx){ctx.waitUntil(reminders(env).catch(e=>console.error("reminders",e)))},
   async fetch(req,env){try{const resp=await handle(req,env);try{await tkAfter(req,env,resp)}catch(e){console.error("tk",e)}return resp}catch(e){console.error("fatal "+String(e&&e.stack||e).replace(/data:text\/javascript;base64,[A-Za-z0-9+\/=]+/g,"worker.js").slice(0,700));return J({ok:false,err:"Сервер перегружен, попробуй через минуту"},503)}}
 };
@@ -5185,6 +5198,322 @@ async function evAnnounce(env) {
     const ok = await chanSend(env, { chan: CHANNEL }, { text: EV_POST.text, photo: 1 }, EV_POST.img);
     if (ok) await kvSet(env, "ev_posted:" + EV.id, 1);
   } catch (e) { console.error("evpost", e); }
+}
+
+function epochRiftVote(votes, options) {
+  const counts = Array(options).fill(0);
+  for (const vote of Object.values(votes)) counts[vote]++;
+  return {counts, winner: counts.indexOf(Math.max(...counts))};
+}
+
+function epochRiftFinalUntil(run) {
+  return Math.min(run.finalAt + EPOCH_RIFT.dayMs, run.start + EPOCH_RIFT.days * EPOCH_RIFT.dayMs);
+}
+
+function epochRiftPhase(run, now) {
+  if (!run) return "signup";
+  if (now < run.start + EPOCH_RIFT.dayMs) return "route";
+  if (run.finished) return "done";
+  if (run.finalAt && now >= epochRiftFinalUntil(run) && !epochRiftVote(run.finalVotes, 2).winner) return "done";
+  if (now >= run.start + EPOCH_RIFT.days * EPOCH_RIFT.dayMs) return "ended";
+  if (run.finalAt && now < epochRiftFinalUntil(run)) return "final";
+  return now < run.next ? "wait" : "work";
+}
+
+function epochRiftGoals(run) {
+  const team = Math.max(1, Object.keys(run.votes).length);
+  const base = Math.ceil(team * (1.6 + run.stage * 0.12));
+  return run.stage >= 3 && run.stage <= 5 ? [base+1,base+2,base+3] : [base,base,base];
+}
+
+let epochRiftPostBusy = false;
+let epochRiftPostAfter = 0;
+
+async function epochRiftPostTick(env) {
+  const now = Date.now();
+  if (!env.BOT_TOKEN || env.DEV === "1" || epochRiftPostBusy || now < epochRiftPostAfter) return;
+  epochRiftPostBusy = true;
+  epochRiftPostAfter = now + 60000;
+  try {
+    const row = await env.DB.prepare(
+      "SELECT k,v FROM kv WHERE k>=? AND k<? AND json_extract(v,'$.next')<=? ORDER BY json_extract(v,'$.next'),k LIMIT 1"
+    ).bind("epoch-rift:post:1:", "epoch-rift:post:1;", now).first();
+    if (!row) return;
+    const post = JSON.parse(row.v);
+    const lease = JSON.stringify({...post, next:now + 120000});
+    const leased = await env.DB.prepare("UPDATE kv SET v=? WHERE k=? AND v=?").bind(lease, row.k, row.v).run();
+    if (!leased.meta.changes) return;
+    const route = EPOCH_RIFT.routes[post.route];
+    const name = (await env.DB.prepare("SELECT name FROM clans WHERE id=?").bind(post.clan).first())?.name || "Клан №" + post.clan;
+    const job = (EPOCH_RIFT.stageJobs[post.stage] || route.jobs)[post.job];
+    const response = await tgApi(env, "sendPhoto", {
+      chat_id:env.CHANNEL || CHANNEL,
+      photo:PAGE + "event-assets/epoch-rift-first.png?v=1",
+      caption:"🏆 РАСКОЛ ЭПОХ\n\nКлан «" + name + "» первым закрыл задание «" + job + "»!\n" +
+        "Маршрут — " + route.name + "\nЭтап — " + EPOCH_RIFT.stages[post.stage],
+      reply_markup:{inline_keyboard:[[{text:"⚔️ Открыть игру",url:"https://t.me/VoinyEpohBot?startapp"}]]}
+    });
+    const attempts = (post.attempts || 0) + 1;
+    const value = response.ok ? {...post,next:null,message:response.result?.message_id} :
+      {...post,attempts,next:now + Math.max(60000 * Math.min(30, 2 ** Math.min(attempts, 5)), (+response.parameters?.retry_after || 0) * 1000)};
+    await env.DB.prepare("UPDATE kv SET v=? WHERE k=? AND v=?").bind(JSON.stringify(value), row.k, lease).run();
+  } finally {
+    epochRiftPostBusy = false;
+  }
+}
+
+function epochRiftEarned(run, player) {
+  const total = player?.total || 0, stages = player?.stages || 0;
+  return {
+    personal:total >= EPOCH_RIFT.minimum,
+    stage2:run?.stage >= 2 && !!(stages & (1 << 1)),
+    stage4:run?.stage >= 4 && !!(stages & (1 << 3)),
+    clan:total >= EPOCH_RIFT.minimum && !!run?.finalAt,
+    elite:total >= EPOCH_RIFT.minimum && !!run?.finished && !!player?.elite
+  };
+}
+
+function epochRiftLocks(run) {
+  if (run.stage < 3 || run.stage > 5) return [false,false,false];
+  const goals = epochRiftGoals(run);
+  return [false,run.tasks[0] < Math.ceil(goals[0] / 2),run.tasks[1] < Math.ceil(goals[1] / 2)];
+}
+
+function epochRiftOfferScope(run, offer, now, job) {
+  if (!run) return null;
+  const phase = epochRiftPhase(run, now);
+  const period = Math.floor((now - run.start) / EPOCH_RIFT.dayMs);
+  if (offer.kind === "cache") {
+    return !run.cache && run.stage >= 3 && period < EPOCH_RIFT.days && phase !== "ended" ? {stage:null,period:null,job:null} : null;
+  }
+  if (phase !== "work" || run.stage > 5 || run.aids?.[run.stage]) return null;
+  const goals = epochRiftGoals(run), locks = epochRiftLocks(run);
+  const target = offer.kind === "assault" ? job ?? run.tasks.findIndex((n,i) => !locks[i] && n < goals[i]) : null;
+  if (target !== null && (![0,1,2].includes(target) || locks[target] || run.tasks[target] >= goals[target])) return null;
+  return {stage:run.stage,period:offer.kind === "convoy" ? period : null,job:target};
+}
+
+async function epochRiftSponsorItem(env, uid, p, except) {
+  const offer = EPOCH_RIFT.sponsor.find(x => x.id === p.offer);
+  if (!offer) fail("Такой помощи нет");
+  const clan = (await env.DB.prepare("SELECT clan FROM users WHERE id=?").bind(uid).first())?.clan;
+  const run = clan && await kvGet(env,"epoch-rift:run:1:" + clan);
+  const scope = epochRiftOfferScope(run,offer,Date.now(),except ? p.job : undefined);
+  if (!run?.roster.includes(uid) || !scope || (except && (p.clan !== clan || p.stage !== scope.stage || p.period !== scope.period || p.job !== scope.job))) {
+    fail("Условия похода изменились. Обнови экран и открой новый счёт");
+  }
+  const route = EPOCH_RIFT.routes[epochRiftVote(run.votes,3).winner];
+  const objective = scope.job === null ? "" : " Задание: " + (EPOCH_RIFT.stageJobs[run.stage] || route.jobs)[scope.job] + ".";
+  return {item:"er_sponsor",title:offer.name,stars:offer.stars,desc:offer.desc + objective,data:{offer:offer.id,clan,...scope}};
+}
+
+async function epochRiftPayApply(env, P) {
+  const data = JSON.parse(P.p);
+  if (P.status === "er_refund") {
+    if (!/^sim/.test(P.charge || "")) {
+      const result = await tgApi(env,"refundStarPayment",{user_id:P.uid,telegram_payment_charge_id:P.charge});
+      if (!result.ok && !/CHARGE_ALREADY_REFUNDED/i.test(result.description || "")) throw Error("Telegram не подтвердил возврат клановой помощи");
+    }
+    await env.DB.prepare("UPDATE payments SET status='refund',res=? WHERE id=? AND status='er_refund'")
+      .bind(JSON.stringify({err:"Условия похода изменились"}),P.id).run();
+    return;
+  }
+  const offer = EPOCH_RIFT.sponsor.find(x => x.id === data.offer);
+  const key = "epoch-rift:run:1:" + data.clan;
+  const row = await env.DB.prepare("SELECT v FROM kv WHERE k=?").bind(key).first();
+  const run = row && JSON.parse(row.v);
+  const scope = offer && epochRiftOfferScope(run,offer,Date.now(),data.job);
+  const aid = {id:offer?.id,uid:P.uid,period:data.period,job:data.job};
+  if (!scope || !run.roster.includes(P.uid) || scope.stage !== data.stage || scope.period !== data.period || scope.job !== data.job) {
+    const change = await env.DB.prepare("UPDATE payments SET status='er_refund' WHERE id=? AND status='paid'").bind(P.id).run();
+    if (change.meta.changes) await epochRiftPayApply(env,{...P,status:"er_refund"});
+    return;
+  }
+  if (offer.kind === "cache") {
+    const goal = Math.max(3, Math.ceil(Object.keys(run.votes).length * (offer.power === 2 ? 4 : 3)));
+    run.cache = {...aid,goal,tasks:[0,0,0]};
+  } else {
+    (run.aids ||= {})[run.stage] = aid;
+    run.assisted = true;
+  }
+  const [written] = await env.DB.batch([
+    env.DB.prepare("UPDATE kv SET v=? WHERE k=? AND v=? AND EXISTS(SELECT 1 FROM payments WHERE id=? AND status='paid') AND EXISTS(SELECT 1 FROM users WHERE id=? AND clan=?)")
+      .bind(JSON.stringify(run),key,row.v,P.id,P.uid,data.clan),
+    env.DB.prepare("UPDATE payments SET status='done',res=? WHERE id=? AND status='paid' AND changes()=1")
+      .bind(JSON.stringify({name:offer.name}),P.id)
+  ]);
+  if (!written.meta.changes) {
+    const current = await env.DB.prepare("SELECT status FROM payments WHERE id=?").bind(P.id).first();
+    if (current?.status === "paid") {
+      const member = await env.DB.prepare("SELECT clan FROM users WHERE id=?").bind(P.uid).first();
+      if (member?.clan !== data.clan) {
+        const changed = await env.DB.prepare("UPDATE payments SET status='er_refund' WHERE id=? AND status='paid'").bind(P.id).run();
+        if (changed.meta.changes) await epochRiftPayApply(env,{...P,status:"er_refund"});
+      } else throw Error("Клановый поход обновлён, оплата будет обработана повторно");
+    }
+  }
+  delete topCache.donors;
+}
+
+async function epochRiftSponsorView(env, uid, clan) {
+  const run = clan && await kvGet(env,"epoch-rift:run:1:" + clan);
+  const now = Date.now();
+  const offers = run?.roster.includes(uid) ? EPOCH_RIFT.sponsor
+    .filter(offer => epochRiftOfferScope(run,offer,now)).map(offer => offer.id) : [];
+  const leaders = clan ? (await env.DB.prepare(
+    "SELECT COALESCE(u.nick,u.name) AS name,SUM(p.stars) AS stars FROM payments p JOIN users u ON u.id=p.uid " +
+    "WHERE p.item='er_sponsor' AND p.status='done' AND json_extract(p.p,'$.clan')=? GROUP BY p.uid ORDER BY stars DESC,p.uid LIMIT 5"
+  ).bind(clan).all()).results : [];
+  return {offers,leaders};
+}
+
+async function epochRiftApi(env, me, action, p) {
+  const now = Date.now(), dayMs = EPOCH_RIFT.dayMs;
+  const clan = (await env.DB.prepare("SELECT clan FROM users WHERE id=?").bind(me.id).first())?.clan;
+  if (!clan) {
+    if (action === "er_state") return {phase:"noclan"};
+    fail("Вступи в клан, чтобы участвовать");
+  }
+  const key = "epoch-rift:run:1:" + clan;
+  const enrollment = "epoch-rift:member:1:" + me.id;
+  const row = await env.DB.prepare("SELECT v FROM kv WHERE k=?").bind(key).first();
+  const run = row ? JSON.parse(row.v) : null;
+  const phase = epochRiftPhase(run, now);
+  const members = (await env.DB.prepare("SELECT id,COALESCE(nick,name) AS name FROM users WHERE clan=? ORDER BY id").bind(clan).all()).results;
+  const player = run?.players[me.id];
+  const otherClan = await kvGet(env, enrollment);
+  const eligible = (!run || run.roster.includes(me.id)) && (!otherClan || otherClan === clan);
+  const period = run ? Math.floor((now - run.start) / dayMs) : 0;
+  const used = player?.period === period ? player.used : 0;
+  const total = player?.total || 0;
+  const earned = epochRiftEarned(run, player);
+  const aid = run?.aids?.[run.stage];
+  const aidOffer = EPOCH_RIFT.sponsor.find(offer => offer.id === aid?.id);
+  const limit = EPOCH_RIFT.actions + (aidOffer?.kind === "convoy" && aid.period === period ? aidOffer.power : 0);
+  const cache = run?.cache;
+  const cacheUsed = player?.cachePeriod === period ? player.cacheUsed : 0;
+  const cacheActive = cache && !cache.done && period < EPOCH_RIFT.days;
+
+  if (action === "er_state") {
+    const knight = await env.DB.prepare("SELECT pow,look FROM kn_users WHERE uid=?").bind(me.id).first();
+    const prizes = player?.prizes || {};
+    const helper = aid ? await nameOf(env,aid.uid) : "";
+    const keeper = cache ? await nameOf(env,cache.uid) : "";
+    const leader = run?.finalAt && !run.assisted ? await env.DB.prepare(
+      "SELECT k FROM kv WHERE k >= ? AND k < ? AND json_extract(v,'$.finalAt') IS NOT NULL AND COALESCE(json_extract(v,'$.assisted'),0)=0 ORDER BY json_extract(v,'$.finalAt'),k LIMIT 1"
+    ).bind("epoch-rift:run:1:", "epoch-rift:run:1;").first() : null;
+    return {
+      phase, eligible, now, finished:!!run?.finished, pioneer:leader?.k === key, stage:run?.stage || 0, period, used, total,
+      limit, locks:run ? epochRiftLocks(run) : [], assisted:!!run?.assisted,
+      aid:aid ? {name:aidOffer.name,helper,job:aid.job,kind:aidOffer.kind,
+        available:phase === "work" && aidOffer.kind === "assault" && !player?.assaulted?.[run.stage] &&
+          (aid.used || 0) < Math.ceil(epochRiftGoals(run)[aid.job] / 4) &&
+          run.tasks[aid.job] < epochRiftGoals(run)[aid.job]} : null,
+      cache:cache ? {goal:cache.goal,tasks:cache.tasks,done:!!cache.done,keeper,used:cacheUsed,
+        active:!!cacheActive,claim:!!cache.done && !!player?.cachePoints && !prizes.cache} : null,
+      pow:knight?.pow || 0, tasks:run?.tasks || [0,0,0], goals:run ? epochRiftGoals(run) : [],
+      route:run ? epochRiftVote(run.votes, 3) : null, vote:run?.votes[me.id] ?? -1,
+      final:run ? epochRiftVote(run.finalVotes, 2) : null, finalVote:run?.finalVotes[me.id] ?? -1,
+      until:run ? (phase === "route" ? run.start + dayMs : phase === "final" ? epochRiftFinalUntil(run) : phase === "wait" ? run.next : run.start + EPOCH_RIFT.days * dayMs) : null,
+      members:members.map(member => ({name:member.name, me:member.id === me.id, total:run?.players[member.id]?.total || 0, eligible:!run || run.roster.includes(member.id)})),
+      claim:Object.fromEntries(Object.entries(earned).map(([kind, available]) => [kind, available && !prizes[kind]])),
+      prizes
+    };
+  }
+
+  if (!eligible) fail("Ты не записан в состав этого похода");
+  if (action === "er_claim") {
+    const kind = p.kind;
+    const item = kind === "cache" && cache?.done && player?.cachePoints ?
+      (cache.id === "seal" ? "er_cache_royal" : "er_cache") : earned[kind] ? EPOCH_RIFT.prizes[kind] : null;
+    if (!item) fail("Награда пока недоступна");
+    if (!player.prizes?.[kind]) {
+      await doAction(env, me, "prize_add", {
+        item, pid:kind === "cache" ? "er-cache:1" : "epoch-rift:1:" + kind + ":" + me.id, src:"Раскол эпох"
+      }, {grant:true});
+      player.prizes = {...player.prizes, [kind]:true};
+      // Если параллельно приняли другой вклад, повторная заявка безопасна благодаря pid.
+      await env.DB.prepare("UPDATE kv SET v=? WHERE k=? AND v=?").bind(JSON.stringify(run), key, row.v).run();
+    }
+    return {ok:1};
+  }
+
+  let next = run, post;
+  if (action === "er_vote") {
+    if (phase !== "signup" && phase !== "route") fail("Голосование завершено");
+    if (![0,1,2].includes(p.choice)) fail("Выбери маршрут");
+    next ||= {start:now, roster:members.map(x => x.id), votes:{}, finalVotes:{}, players:{}, stage:0, tasks:[0,0,0], next:0};
+    next.votes[me.id] = p.choice;
+  } else if (action === "er_final") {
+    if (phase !== "final" || total < 1) fail("Голосуют участники, которые помогали в походе");
+    if (![0,1].includes(p.choice)) fail("Выбери решение");
+    run.finalVotes[me.id] = p.choice;
+  } else if (action === "er_cache") {
+    if (!cacheActive || p.period !== period || p.used !== cacheUsed || cacheUsed >= 3) fail("Попытки тайника изменились. Обнови экран");
+    const job = p.job;
+    if (![0,1,2].includes(job) || cache.tasks[job] >= cache.goal) fail("Задание тайника уже закрыто");
+    const knight = await env.DB.prepare("SELECT pow,look FROM kn_users WHERE uid=?").bind(me.id).first();
+    if (!knight || knight.pow <= 0) fail("Открой рыцаря и надень экипировку");
+    const look = JSON.parse(knight.look || "[]");
+    const [a,b] = EPOCH_RIFT.parts[job];
+    const points = Math.min(cache.goal - cache.tasks[job],1 + Number(!!look[a] && !!look[b]));
+    cache.tasks[job] += points;
+    cache.done = cache.tasks.every(n => n >= cache.goal);
+    run.players[me.id] = {...player,cachePeriod:period,cacheUsed:cacheUsed+1,cachePoints:(player?.cachePoints || 0) + points};
+  } else if (action === "er_work") {
+    if (phase !== "work" || p.stage !== run.stage || p.period !== period || p.used !== used) fail("Поход изменился. Обнови экран");
+    const assault = p.mode === "assault";
+    if (!assault && used >= limit) fail("Попытки на этот день закончились");
+    const job = p.job;
+    if (![0,1,2].includes(job)) fail("Выбери задание");
+    const goals = epochRiftGoals(run);
+    if (run.tasks[job] >= goals[job]) fail("Задание уже выполнено");
+    if (epochRiftLocks(run)[job]) fail("Сначала продвинь предыдущее задание до половины");
+    const remainingAid = assault ? Math.ceil(goals[job] / 4) - (aid?.used || 0) : 0;
+    if (assault && (aidOffer?.kind !== "assault" || aid.job !== job || player?.assaulted?.[run.stage] || remainingAid <= 0)) {
+      fail("Штурм недоступен или уже выполнен");
+    }
+    const knight = await env.DB.prepare("SELECT pow,look FROM kn_users WHERE uid=?").bind(me.id).first();
+    if (!knight || knight.pow <= 0) fail("Открой рыцаря и надень экипировку");
+    const look = JSON.parse(knight.look || "[]");
+    const [a,b] = EPOCH_RIFT.parts[job];
+    const gain = 1 + Number(knight.pow >= 180) + Number(Boolean(look[a] && look[b]));
+    const points = Math.min(assault ? Math.min(aidOffer.power,remainingAid) : gain, goals[job] - run.tasks[job]);
+    if (assault) aid.used = (aid.used || 0) + points;
+    run.tasks[job] += points;
+    run.players[me.id] = {...player, period, used:used + Number(!assault), total:total + points,
+      assaulted:assault ? {...player?.assaulted,[run.stage]:true} : player?.assaulted,
+      stages:(player?.stages || 0) | 1 << run.stage, elite:(player?.elite || 0) + (run.stage === 6 ? points : 0)};
+    if (!run.assisted && run.tasks[job] === goals[job]) post = {clan, stage:run.stage, job, route:epochRiftVote(run.votes, 3).winner, next:now};
+    if (run.tasks.every((n, i) => n >= goals[i])) {
+      if (run.stage === 6) run.finished = now;
+      else {
+        run.stage++;
+        run.tasks = [0,0,0];
+        run.next = run.start + (period + 1) * dayMs;
+        if (run.stage === 6) run.finalAt = now;
+      }
+    }
+  } else fail("Неизвестное действие");
+
+  await env.DB.prepare("INSERT OR IGNORE INTO kv(k,v) SELECT ?,? WHERE EXISTS(SELECT 1 FROM users WHERE id=? AND clan=?)")
+    .bind(enrollment, JSON.stringify(clan), me.id, clan).run();
+  if (await kvGet(env, enrollment) !== clan) fail("Ты записан в другой клановый поход");
+  const write = row
+    ? env.DB.prepare("UPDATE kv SET v=? WHERE k=? AND v=? AND EXISTS(SELECT 1 FROM users WHERE id=? AND clan=?)")
+        .bind(JSON.stringify(next), key, row.v, me.id, clan)
+    : env.DB.prepare("INSERT OR IGNORE INTO kv(k,v) SELECT ?,? WHERE EXISTS(SELECT 1 FROM users WHERE id=? AND clan=?)")
+        .bind(key, JSON.stringify(next), me.id, clan);
+  let result;
+  if (post) {
+    // Задание первого этапа зависит от маршрута. Остальные задания общие для всех.
+    const postKey = "epoch-rift:post:1:" + post.stage + ":" + (post.stage === 0 ? post.route + ":" : "") + post.job;
+    [result] = await env.DB.batch([write, env.DB.prepare(
+      "INSERT OR IGNORE INTO kv(k,v) SELECT ?,? WHERE changes()=1"
+    ).bind(postKey, JSON.stringify(post))]);
+  } else result = await write.run();
+  if (result.meta.changes !== 1) fail("Соклановец только что обновил поход. Обнови экран и повтори");
+  return {ok:1};
 }
 
 /* ================= ИВЕНТ «ПОКОЛЕНИЕ ЭПОХ» ================= */
@@ -6498,7 +6827,7 @@ async function handle(req,env){{
       if(a==="sub_reward"||a==="pvp_result"||a==="tour_prize"||a==="grant"||a==="season_prize"||a==="trader_take"||a==="trader_give"||a==="auc_win"||a==="cas_comp")fail("Неизвестное действие");
       if(a==="shop")return J({ok:true,res:await shopInfo(env,me)});
       if(a==="invoice")return J({ok:true,res:await invoice(env,me,p)});
-      if(a==="pay_bal"){if(p.item==="bal"||p.item==="support"||p.item==="game_gift")fail("Это можно оплатить только звёздами Telegram");const I=await payItem(env,me.id,p),now=Date.now();
+      if(a==="pay_bal"){if(p.item==="bal"||p.item==="support"||p.item==="game_gift"||p.item==="er_sponsor")fail("Это можно оплатить только звёздами Telegram");const I=await payItem(env,me.id,p),now=Date.now();
         const r=await env.DB.prepare("UPDATE users SET star_bal=star_bal-? WHERE id=? AND star_bal>=?").bind(I.stars,me.id,I.stars).run();
         if(r.meta.changes!==1){const u=await env.DB.prepare("SELECT star_bal FROM users WHERE id=?").bind(me.id).first();fail("На игровом балансе "+((u&&u.star_bal)||0)+" ⭐, а нужно "+I.stars+" ⭐")}
         const row=await env.DB.prepare("INSERT INTO payments(uid,item,p,stars,status,month,created,charge,paid) VALUES(?,?,?,?,'paid',?,?,'bal',?) RETURNING id").bind(me.id,I.item,JSON.stringify(I.data||{}),I.stars,monthOf(now),now,now).first();
@@ -6578,6 +6907,11 @@ async function handle(req,env){{
         return J({ok:true,res:{code,rows}})}
       if(a==="stats"){if(!isAdmin(env,me.id))fail("Нет доступа");const R=await adminStats(env);try{R.adNow=await adNow(env)}catch(e){console.error("adNow",e)}return J({ok:true,res:R,S:await stateFor(env,me)})}
       if(a==="sync")return J({ok:true,res:{},S:await stateFor(env,me)});
+      if(a==="er_sponsor_view"){
+        const clan = (await env.DB.prepare("SELECT clan FROM users WHERE id=?").bind(me.id).first())?.clan;
+        return J({ok:true,res:await epochRiftSponsorView(env,me.id,clan)});
+      }
+      if(/^er_(state|vote|work|cache|final|claim)$/.test(a))return J({ok:true,res:await epochRiftApi(env,me,a,p),S:a==="er_claim"?await stateFor(env,me):undefined});
       if(a==="ev_state")return J({ok:true,res:await evState(env,me),S:await stateFor(env,me)});
       if(a==="ev_contrib"){const r=await evContrib(env,me,p);return J({ok:true,res:r,S:await stateFor(env,me)})}
       if(a==="ev_hit"){const r=await evHit(env,me,p);return J({ok:true,res:r,S:await stateFor(env,me)})}

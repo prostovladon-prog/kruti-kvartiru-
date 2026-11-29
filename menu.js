@@ -839,7 +839,7 @@ function compWhy(h){const H=compHave(h),n=HEROES[h][0];if(H.ok)return "";if(!H.L
   const fl=H.L.filter(c=>!away(c)),fr=H.R.filter(c=>!away(c));
   const tip=c=>c.listed?" — сними её с продажи на рынке, и сразу соберёшь":c.lock?" — дождись конца боя":String(c.dest||"").startsWith("map:")?" — уведи её из региона на карте, и сразу соберёшь":" — дождись, когда вернётся, и сразу соберёшь";
   if(!fl.length)return "Левая половинка "+compBusy(H.L[0])+tip(H.L[0]);if(!fr.length)return "Правая половинка "+compBusy(H.R[0])+tip(H.R[0]);
-  return "Отделка не совпадает: «Ошибка печати» собирается только со второй «Ошибкой печати», обычная — с обычной"}
+  return "Отделка не совпадает: левая и правая половинки должны быть одной отделки"}
 async function compGo(h){const why=compWhy(h);if(why){hapN("error");toast("🧩 "+why);return false}const r=await act("assemble",{h});if(!r)return false;sfx.coin();burst(4);hapN("success");try{renderGold()}catch(e){}showGrant({cards:[r.card]},"🧩 Воин собран!");return true}
 {const _cm=cardMenu;cardMenu=function(c){_cm.apply(this,arguments);if(!c.part)return;const b=$("cm-view");if(!b)return;const why=compWhy(c.h);
   b.textContent=why?"🧩 Как собрать воина":"🧩 Соединить половинки";if(why)b.insertAdjacentHTML("afterend",'<p class="cln cmp-why">'+escH(why)+'</p>');
@@ -1165,7 +1165,7 @@ if(new URLSearchParams(location.search).get("hof")){const t=setInterval(()=>{if(
 /* ===================== 🎵 МУЗЫКА: своя (без авторских прав), своя тема у каждого раздела, плавный переход ===================== */
 const MUS={el:null,cur:"",vol:.32,on:(()=>{try{return localStorage.getItem("we-mus")!=="0"}catch(e){return true}})(),ok:false,fade:0};
 function musTrack(){const vis=id=>{const e=$(id);return !!(e&&!e.hidden)},m=$("mapscr");if(m&&!m.hidden)return typeof mapView==="undefined"?"map":mapView==="d"?"dragon":mapView==="a"?"ally":"map";
-  if(document.querySelector(".rkm:not([hidden])")||vis("sec-duel")||vis("sec-conq"))return "battle";
+  if(document.querySelector(".rkm:not([hidden])")||vis("sec-duel")||vis("sec-conq")||vis("sec-epoch-rift"))return "battle";
   if(vis("sec-cas"))return "casino";if(vis("sec-dragon"))return "dragon";if(vis("sec-camp"))return "camp";return "main"}
 function musPlay(k){if(!MUS.ok||!MUS.on||document.hidden||muted){if(MUS.el&&!MUS.el.paused){MUS.el.pause()}return}
   if(MUS.cur===k&&MUS.el&&!MUS.el.paused)return;const old=MUS.el,og=MUS.g;MUS.cur=k;const a=new Audio("assets/music/"+k+".mp3");a.loop=true;a.preload="auto";a.crossOrigin="anonymous";MUS.el=a;
