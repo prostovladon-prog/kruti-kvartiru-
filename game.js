@@ -135,6 +135,36 @@ const DETAILED={
  ${[0,1,2,3,4,5,6].map(i=>`<path d="M${26+i*25} ${24+(i%3)*24} l3 7 l7 3 l-7 3 l-3 7 l-3 -7 l-7 -3 l7 -3z" fill="#fff6c8"><animate attributeName="opacity" values="0;1;0" dur="1.5s" begin="${i*.21}s" repeatCount="indefinite"/></path>`).join("")}
 </svg>`},
  /* 🧙‍♀️ Баба Яга — анимированная: ступа парит, из неё выглядывает голова */
+ "Дед Мороз":u=>{let sn="";for(let i=0;i<16;i++){const x=(i*37+11)%200,d=(3+i%5*.7).toFixed(1);sn+=`<g opacity="${i%3?.85:.55}"><path d="M0 -${i%2?3:4.5}V${i%2?3:4.5}M-${i%2?2.6:3.9} -${i%2?1.5:2.2}L${i%2?2.6:3.9} ${i%2?1.5:2.2}M-${i%2?2.6:3.9} ${i%2?1.5:2.2}L${i%2?2.6:3.9} -${i%2?1.5:2.2}" stroke="#fff" stroke-width="1.1" stroke-linecap="round"/><animateMotion path="M${x} -10 Q${x+10} 100 ${x-6} 215" dur="${d}s" begin="-${(i*.37%3).toFixed(2)}s" repeatCount="indefinite"/></g>`}
+  return `<svg viewBox="0 0 200 200" class="pt" aria-hidden="true"><defs>
+  <linearGradient id="dmsk${u}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#06103a"/><stop offset=".55" stop-color="#16358a"/><stop offset="1" stop-color="#5fa8e8"/></linearGradient>
+  <linearGradient id="dmcoat${u}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e0283a"/><stop offset="1" stop-color="#8a0a1e"/></linearGradient>
+  <radialGradient id="dmface${u}"><stop offset="0" stop-color="#ffd9c2"/><stop offset="1" stop-color="#f0a88a"/></radialGradient>
+  <radialGradient id="dmglow${u}"><stop offset="0" stop-color="#ffffff"/><stop offset=".4" stop-color="#bff3ff"/><stop offset="1" stop-color="#bff3ff" stop-opacity="0"/></radialGradient>
+  <linearGradient id="dmbeard${u}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#d6e6f5"/></linearGradient></defs>
+  <rect width="200" height="200" fill="url(#dmsk${u})"/>
+  <path d="M0 40 Q60 10 120 30 T200 20 V0 H0Z" fill="#3dffaa" opacity=".12"><animate attributeName="opacity" values=".06;.2;.06" dur="5s" repeatCount="indefinite"/></path>
+  <path d="M0 175 Q50 160 100 172 T200 166 V200 H0Z" fill="#eaf6ff"/><path d="M0 186 Q60 176 120 186 T200 182 V200 H0Z" fill="#cfe6fa"/>
+  <g stroke="#07040f" stroke-width="3" stroke-linejoin="round">
+   <path d="M38 200 Q40 140 100 128 Q160 140 162 200Z" fill="url(#dmcoat${u})"/>
+   <path d="M96 130 L104 130 L106 200 L94 200Z" fill="#fff"/>
+   <path d="M38 200 Q42 150 70 138 L74 146 Q52 158 50 200Z" fill="#fff" opacity=".95"/><path d="M162 200 Q158 150 130 138 L126 146 Q148 158 150 200Z" fill="#fff" opacity=".95"/>
+   <g><animateTransform attributeName="transform" type="rotate" values="-3 158 150;3 158 150;-3 158 150" dur="3.2s" repeatCount="indefinite"/>
+    <path d="M158 196 L166 40" stroke="#c8a04a" stroke-width="6" stroke-linecap="round"/><path d="M158 196 L166 40" stroke="#fff3c4" stroke-width="2" stroke-linecap="round"/>
+    <circle cx="166" cy="36" r="22" fill="url(#dmglow${u})" stroke="none"><animate attributeName="r" values="18;24;18" dur="2s" repeatCount="indefinite"/></circle>
+    <path d="M166 22V50M154 29L178 43M154 43L178 29" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/><circle cx="166" cy="36" r="4" fill="#bff3ff"/>
+   </g>
+   <circle cx="100" cy="92" r="30" fill="url(#dmface${u})"/>
+   <circle cx="84" cy="100" r="7" fill="#ff8a9a" opacity=".7" stroke="none"/><circle cx="116" cy="100" r="7" fill="#ff8a9a" opacity=".7" stroke="none"/>
+   <path d="M70 96 Q66 150 100 168 Q134 150 130 96 Q122 112 112 110 Q106 120 100 116 Q94 120 88 110 Q78 112 70 96Z" fill="url(#dmbeard${u})"/>
+   <path d="M86 106 Q93 100 100 106 Q107 100 114 106 Q107 112 100 108 Q93 112 86 106Z" fill="#fff"/>
+   <circle cx="100" cy="98" r="6" fill="#ff9aa6"/>
+   <path d="M82 86 Q88 82 94 86" fill="none" stroke-width="3.6"/><path d="M106 86 Q112 82 118 86" fill="none" stroke-width="3.6"/>
+   <path d="M80 80 Q88 74 96 80" fill="#fff" stroke-width="2"/><path d="M104 80 Q112 74 120 80" fill="#fff" stroke-width="2"/>
+   <path d="M64 74 Q64 30 100 26 Q140 28 138 74Z" fill="url(#dmcoat${u})"/>
+   <path d="M60 74 Q100 62 142 74 L142 86 Q100 74 60 86Z" fill="#fff"/>
+   <g stroke="none" fill="#bff3ff"><circle cx="84" cy="48" r="2.5"/><circle cx="112" cy="42" r="2"/><circle cx="98" cy="56" r="1.8"/><circle cx="124" cy="58" r="2.2"/></g>
+  </g>${sn}</svg>`},
  "Баба Яга в ступе":u=>{const R='dur="3s" repeatCount="indefinite"';let st="";for(let i=0;i<12;i++)st+=`<circle cx="${(i*41+9)%200}" cy="${(i*29+6)%120}" r="${i%3?.9:1.6}" fill="#fff"><animate attributeName="opacity" values=".2;1;.2" dur="${1.3+i%4*.5}s" repeatCount="indefinite"/></circle>`;
   let tr="";for(let i=0;i<7;i++)tr+=`<circle r="${5-i*.5}" fill="${i%2?"#c86aff":"#ffd23f"}" opacity="${.9-i*.1}"><animateMotion path="M210 40 Q120 70 90 110 Q70 140 -20 150" dur="3s" begin="${(-i*.12).toFixed(2)}s" repeatCount="indefinite"/></circle>`;
   return `<svg viewBox="0 0 200 200" class="pt" aria-hidden="true"><defs>
@@ -2540,7 +2570,7 @@ function renderAll(){if(!S)return;updCash();{const on=!ONLINE||!!S.shopOn;$("gol
 
 /* ---------- СОКРОВИЩНИЦА: сундуки, составные воины и понт за ⭐ Telegram Stars ---------- */
 let goldTab="chest",goldData=null,goldBusy=false;
-const CHEST_COL={riftchest:["#96f3ff","#35215f","#c17dff"],build:["#ffd9a0","#5a3a12","#ffb347"],cash1:["#fff3b0","#7a5a08","#ffd23f"],cash2:["#ffe680","#8a5a00","#ffc400"],cash3:["#fff6c8","#6a3a00","#ffdf5a"],arch:["#d6e4ff","#2a3a6a","#8ab4ff"],night:["#b8b8ff","#141040","#6a5aff"],duelb:["#ffb0b0","#5a0a14","#ff4a5a"],collb:["#c8ffe8","#0a4a3a","#3de0b0"],goldb:["#fff2a0","#8a6000","#ffcc33"],clanb:["#c8d8ff","#1a2a6a","#4a8aff"],roul:["#ffc8f8","#5a0a4a","#ff4ad8"],dia30:["#d8f6ff","#2a4a9a","#7ae0ff"],shelfx:["#ffe9c8","#6a3a10","#ffb84a"],clad:["#c8e8ff","#1a3a6a","#5ab4ff"],myst:["#f0c8ff","#4a1a6a","#c45aff"],diap:["#d8f6ff","#1a3a8a","#5ad8ff"],luckbox:["#b8ffcf","#0d5c3a","#3ddc84"],promo:["#ffc8f0","#7a1a5a","#ff5ad0"],general:["#ffb38a","#6a1a0a","#ff6a3a"],empire:["#ffe9a8","#4a1a8a","#ffd23f"],newbie:["#7ee89a","#0d5c2a","#34c759"],small:["#7cc8ff","#0b3c8c","#0a84ff"],royal:["#ffd27a","#8a3a08","#ff9f0a"],warrior:["#ff8a8a","#7a0f12","#ff3b30"],legend:["#e0a8ff","#4a1478","#bf5af2"],mythic:["#fff1a8","#b8580b","#ffd60a"],twins:["#9ff7ff","#3a1a8a","#7cf7ff"]};
+const CHEST_COL={ny1:["#ffffff","#2a6ad0","#bff3ff"],ny2:["#e8fbff","#1a4a8a","#5ad0ff"],ny3:["#ffe14d","#0f5a2a","#ff3b4a"],ny4:["#3dffaa","#061a3a","#7a5aff"],ny5:["#d6e4ff","#1a2a5a","#8ab4ff"],ny6:["#ffffff","#3a7ad0","#ffffff"],ny7:["#ffd9a0","#5a2a12","#bff3ff"],ny8:["#fff6c8","#1a3a8a","#ffd23f"],ny9:["#ff5a6a","#6a0a1a","#ffffff"],ny10:["#bff3ff","#06102e","#ffffff"],riftchest:["#96f3ff","#35215f","#c17dff"],build:["#ffd9a0","#5a3a12","#ffb347"],cash1:["#fff3b0","#7a5a08","#ffd23f"],cash2:["#ffe680","#8a5a00","#ffc400"],cash3:["#fff6c8","#6a3a00","#ffdf5a"],arch:["#d6e4ff","#2a3a6a","#8ab4ff"],night:["#b8b8ff","#141040","#6a5aff"],duelb:["#ffb0b0","#5a0a14","#ff4a5a"],collb:["#c8ffe8","#0a4a3a","#3de0b0"],goldb:["#fff2a0","#8a6000","#ffcc33"],clanb:["#c8d8ff","#1a2a6a","#4a8aff"],roul:["#ffc8f8","#5a0a4a","#ff4ad8"],dia30:["#d8f6ff","#2a4a9a","#7ae0ff"],shelfx:["#ffe9c8","#6a3a10","#ffb84a"],clad:["#c8e8ff","#1a3a6a","#5ab4ff"],myst:["#f0c8ff","#4a1a6a","#c45aff"],diap:["#d8f6ff","#1a3a8a","#5ad8ff"],luckbox:["#b8ffcf","#0d5c3a","#3ddc84"],promo:["#ffc8f0","#7a1a5a","#ff5ad0"],general:["#ffb38a","#6a1a0a","#ff6a3a"],empire:["#ffe9a8","#4a1a8a","#ffd23f"],newbie:["#7ee89a","#0d5c2a","#34c759"],small:["#7cc8ff","#0b3c8c","#0a84ff"],royal:["#ffd27a","#8a3a08","#ff9f0a"],warrior:["#ff8a8a","#7a0f12","#ff3b30"],legend:["#e0a8ff","#4a1478","#bf5af2"],mythic:["#fff1a8","#b8580b","#ffd60a"],twins:["#9ff7ff","#3a1a8a","#7cf7ff"]};
 let chestN=0;
 function chestSVG(k,s){const [c1,c2,gl]=CHEST_COL[k],id="ch"+(++chestN);return `<svg viewBox="0 0 120 100" class="chsvg" style="width:${s}px;height:${s*100/120}px;filter:drop-shadow(0 0 14px ${gl})" aria-hidden="true"><defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c1}"/><stop offset="1" stop-color="${c2}"/></linearGradient></defs>
   <ellipse cx="60" cy="94" rx="46" ry="5" fill="#000" opacity=".4"/><path d="M14 40 Q60 0 106 40Z" fill="#fff6c8" opacity=".9" style="filter:blur(6px)"/>
@@ -2573,6 +2603,8 @@ function renderGold(){const B=$("gold-body");if(!B||!S)return;document.querySele
     return `<div class="of${left===0?" sold":""}" style="--fr:linear-gradient(145deg,${c1},${gl} 30%,${c2} 60%,${c1} 85%,${c2});--gl:${gl}">${tag?'<span class="tag">'+tag+'</span>':""}<div class="in">${chestSVG(k,96)}<div><h4>${I.n}</h4><ul>${I.d.concat(relicChest(I)?["✨ Бонус из «Забытых Эпох»: <b>0,001%</b> за каждую полную карту сундука, сверх обычных наград"]:[]).map(x=>"<li>"+x+"</li>").join("")}</ul>${left!=null?'<div class="mleft">'+(k==="riftchest"?'Обычных правых осталось в мире: <b>'+left+' из '+(RIFT.length*50)+'</b>':k==="twins"?'Близнецов осталось в мире: <b>'+left+' из '+DUO.length*DUO_RUN+'</b>':'осталось в этом месяце: <b>'+left+' из '+I.month+'</b>')+'</div>':""}<button type="button" class="buy" data-buy="${k}"${left===0?" disabled":""}>${left===0?"раскуплено":"⭐ "+I.stars}</button></div></div></div>`};
   if(goldTab==="chest"){
     {const hh=new Date(Date.now()+3*36e5).getUTCHours(),nt=hh>=22||hh<2;
+    if(Date.now()<Date.UTC(2026,11,31,21)){v+='<div class="ghd">🎄 Новогодние наборы · до 31 декабря</div><p class="gnote">Только зимой: монеты, уровни замка, эксклюзивные зимние рамки для карт и титулы, которые больше никогда не будут продаваться. Без случайностей — получаешь ровно то, что написано.</p>';
+      v+=offer("ny1","❄️ ЗИМА")+offer("ny2","🧊 ЗИМА")+offer("ny3","🎄 ТИТУЛ")+offer("ny4","🌌 ТИТУЛ")+offer("ny5","🏰 +2 УР.")+offer("ny6","⛄ ×1,5")+offer("ny7","🦌 +3 УР.")+offer("ny8","👑 ВСЕ РАМКИ")+offer("ny9","🎅 ХИТ")+offer("ny10","❄️ ЛЕГЕНДА · ×2")}
     v+='<div class="ghd">🏰 Новинки: замок и казна</div><p class="gnote">Монеты — на замок, рынок и «Золотой брак». Архитектор сразу поднимает замок на уровень.</p>';
     v+=offer("build","НОВЫЙ · 🏰")+offer("arch","НОВЫЙ · +1 УР.")+offer("cash1","КАЗНА")+offer("cash2","×1,5")+offer("cash3","×2 · ВЫГОДНО");
     v+='<div class="ghd">✨ Особые сундуки</div>';

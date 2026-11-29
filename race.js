@@ -7,11 +7,11 @@ const E=t=>String(t==null?"":t).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">
 const tkT=ms=>{ms=Math.max(0,ms);const d=Math.floor(ms/864e5),h=Math.floor(ms%864e5/36e5),m=Math.floor(ms%36e5/6e4),s=Math.floor(ms%6e4/1e3);return (d?d+" д ":"")+(d||h?h+" ч ":"")+(d?"":m+" мин ")+(d||h?"":s+" с")};
 const NOW=()=>Date.now()+(TKS?TKS.off:0);
 const phase=()=>{if(!TKS)return -1;const n=NOW();return n<TKS.start?0:n<TKS.end?1:2};
-const shown=()=>TKS&&NOW()<TKS.end+864e5;
+const shown=()=>TKS&&!TKS.wb&&NOW()<TKS.end+864e5;
 async function ping(force){if(typeof S==="undefined"||!S||!ONLINE||document.hidden)return;const now=Date.now();if(!force&&now-tkPingAt<30e3)return;tkPingAt=now;
   try{const r=await fetch(API_URL.replace(/\/$/,"")+"/api",{method:"POST",headers:{"Content-Type":"application/json","X-Init-Data":INIT||"","X-Dev-User":DEV_USER||""},body:JSON.stringify({a:"tk_ping",p:{act:now-tkActT<3*6e4?1:0}})});const j=await r.json();
-    if(j.ok){const was=TKS?TKS.n:-1;TKS=j.res;TKS.off=TKS.now-Date.now();if(was>=0&&TKS.n>was&&phase()===1)fl(TKS.n-was);try{nowSig=""}catch(e){}if($$("tkbox"))open()}}catch(e){}}
-function fl(d){const e=document.createElement("div");e.className="tk-fl";e.textContent="+"+d+" 🎟";document.body.appendChild(e);setTimeout(()=>e.remove(),1600)}
+    if(j.ok){const was=TKS?TKS.n:-1;TKS=j.res;TKS.off=TKS.now-Date.now();try{window.TKS_=TKS;window.dispatchEvent(new CustomEvent("tkdata",{detail:TKS}))}catch(e){}if(was>=0&&TKS.n>was&&phase()===1)fl(TKS.n-was,TKS.wb?"❄️":"🎟");try{nowSig=""}catch(e){}if($$("tkbox"))open()}}catch(e){}}
+function fl(d,ic){const e=document.createElement("div");e.className="tk-fl";e.textContent="+"+d+" "+(ic||"🎟");document.body.appendChild(e);setTimeout(()=>e.remove(),1600)}
 const medal=["🥇","🥈","🥉"];
 const rateTxt=r=>r===1?"×1":r===.5?"×½":r===.25?"×¼":"лимит дня";
 function open(){const T=TKS;if(!T)return;const m=$$("modal"),sh=$$("msheet");m.hidden=false;const now=NOW(),st=phase();
@@ -40,7 +40,7 @@ function rules(){const T=TKS;if(!T)return;const m=$$("modal"),sh=$$("msheet");m.
    sec("❓ Частые вопросы",p("<b>Победа и поражение дают разное?</b> Нет, одинаково — важно играть.<br><b>VIP даёт больше купонов?</b> Нет, у всех одинаково.<br><b>Купоны сгорают?</b> Нет, всё за два дня суммируется.<br><b>Не начислился купон?</b> Подожди до 30 секунд — счёт обновляется. Если действие было после лимита дня (×0), купона нет.<br><b>Где моё место?</b> В окне гонки: «место из …»."))+
    '<button type="button" class="craftbtn" id="tk-back">← К гонке</button><button type="button" class="ghost" id="tk-x2">Закрыть</button></div>';
   $$("tk-back").onclick=open;$$("tk-x2").onclick=closeModal}
-window.tkOpen=open;
+window.tkOpen=open;window.tkPing=ping;
 /* плитка в ленте «Сейчас важно» — лента над карточкой, листается вбок, карточку не двигает */
 if(typeof nowItems==="function"){const ni=nowItems;nowItems=function(){const L=ni.apply(this,arguments);try{if(shown()){const st=phase();L.unshift({k:"tk",ic:"🎟",t:"Гонка купонов",s:st===0?"старт 28.11 в 08:00":st===1?TKS.n+" 🎟 · "+(TKS.rank?"место #"+TKS.rank:"начни играть"):"итоги гонки",c:"#d02a89,#5a1a9a",hot:st===1,em:st===1&&TKS.rank&&TKS.rank<=3?medal[TKS.rank-1]:""})}}catch(e){}return L}}
 /* слайд в верхней карусели (лотерея / голосование) — листается, карточку не двигает */

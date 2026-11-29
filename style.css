@@ -3857,3 +3857,13 @@ body:has(#sec-spin:not([hidden]) #chal[data-birthday]:not([hidden]))::after{
 .er-mine-row{border:2px solid #ffd23f;border-radius:14px;margin:8px 0;padding:0 4px}.er-mine-row .er-tr{border:0}
 .er-empty{text-align:center}.er-big{font-size:52px}.er-empty b{font-size:17px}
 .er-job .er-button{margin-top:8px;width:100%}.er-stages,.er-rules ol{padding-left:20px;font-size:13px;line-height:1.5}.er-rules li{margin-bottom:8px}
+
+/* ❄️ зимние рамки карт */
+[data-frame=ny_snow]{--edge:radial-gradient(#fff 1.4px,transparent 2px) 0 0/10px 10px,linear-gradient(135deg,#dff4ff,#7fc8ff 50%,#eaf8ff);box-shadow:6px 6px 0 var(--ink),0 0 18px rgba(191,243,255,.8)}
+[data-frame=ny_ice]{--edge:linear-gradient(135deg,#e8fbff,#5ad0ff 30%,#ffffff 50%,#2a8ad0 70%,#bff3ff);background-size:200% 200%;animation:nyIce 3s ease-in-out infinite;box-shadow:6px 6px 0 var(--ink),0 0 20px #5ad0ff}
+@keyframes nyIce{50%{background-position:100% 100%}}
+[data-frame=ny_garland]{--edge:radial-gradient(circle,#ff3b4a 2.5px,transparent 3.5px) 0 0/18px 18px,radial-gradient(circle,#ffd23f 2.5px,transparent 3.5px) 9px 9px/18px 18px,linear-gradient(135deg,#0f5a2a,#1f8a45);animation:nyGar 1.2s steps(2) infinite;box-shadow:6px 6px 0 var(--ink),0 0 16px rgba(255,210,63,.6)}
+@keyframes nyGar{50%{filter:hue-rotate(40deg) brightness(1.25)}}
+[data-frame=ny_aurora]{--edge:linear-gradient(135deg,#061a3a,#3dffaa 30%,#7a5aff 55%,#3dd0ff 75%,#061a3a);background-size:300% 300%;animation:nyAur 4s ease-in-out infinite;box-shadow:6px 6px 0 var(--ink),0 0 22px rgba(61,255,170,.6)}
+@keyframes nyAur{50%{background-position:100% 50%}}
+[data-frame=ny_frost]{--edge:repeating-linear-gradient(45deg,#ffffff 0 3px,#bfe8ff 3px 9px);box-shadow:6px 6px 0 var(--ink),0 0 16px #bfe8ff}

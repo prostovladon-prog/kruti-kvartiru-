@@ -304,6 +304,11 @@ for(const H of [...GOLD_COMP_NAMES.map(name=>HEROES.find(h=>h[0]===name&&h[4].my
 }
 const GOLD_COMP=HEROES.slice(GOLD_COMP_FIRST).map((_,i)=>GOLD_COMP_FIRST+i);
 const compFinish=h=>HEROES[h]?.[4].goldComp?GOLD_COMP_F:0;
+/* ❄️ Новогодние карты (декабрь 2026). Индексы постоянные — новые записи только в конец. */
+HEROES.push(["Дед Мороз","Новогодние легенды",4,"Хозяин зимы. Приходит раз в год — и только к одному воину на всём свете.",{one:1,own:1,ny:1,sn:"311231",hue:200,glow:"#bff3ff",p:[9,8,8,9,9]}]);
+const DEDM=HEROES.length-1;
+HEROES.push(["Снегурочка","Новогодние легенды",4,"Внучка Деда Мороза. Достаётся только тем, кто прошёл всю Зимнюю Битву Эпох.",{own:1,ny:1,female:1,hair:"long",hairc:"#f3e6c4",helm:"diadem",armor:"cloth",cape:"#7fd0ff",weapon:"staff",hue:195,glow:"#cdf4ff",p:[8,7,8,8,9]}]);
+const SNEG=HEROES.length-1;
 
 const COLLAB=HEROES.findIndex(H=>H[4].collab), isCollab=c=>!!(c&&HEROES[c.h]&&HEROES[c.h][4].collab);
 const NBASE=32;          // первые 32 воина + новые с флагом base — это альбом и прокрутки
@@ -536,7 +541,13 @@ const FRAMES={bronze:{k:"Бронзовая",cost:100,bg:"linear-gradient(135deg
   fire:{k:"Огненная",cost:1000,bg:"linear-gradient(180deg,#ffe14d,#ff7a1a 45%,#d0141f)"},night:{k:"Звёздная ночь",cost:2000,bg:"radial-gradient(#fff 1px,transparent 1.6px) 0 0/10px 10px,linear-gradient(135deg,#0d1030,#3b2a8c)"},
   rainbow:{k:"Радужная",cost:4000,bg:"conic-gradient(#ff5f6d,#ffc371,#47e891,#3ab0ff,#c56bff,#ff5f6d)"},
   season:{k:"Сезонная",cost:0,only:"season",bg:"conic-gradient(from 30deg,#3aa0ff,#bf5af2,#ff3b6b,#ffd23f,#34c759,#3aa0ff)"},
-  pioneer:{k:"Первопроходец",cost:0,only:"pioneer",bg:"linear-gradient(135deg,#14110a,#ffd60a 30%,#fff6c8 50%,#ffd60a 70%,#14110a)"}};   // только для первых 100 игроков
+  pioneer:{k:"Первопроходец",cost:0,only:"pioneer",bg:"linear-gradient(135deg,#14110a,#ffd60a 30%,#fff6c8 50%,#ffd60a 70%,#14110a)"},
+  /* ❄️ зимние рамки — только из новогодних наборов (декабрь 2026) */
+  ny_snow:{k:"Снежная",cost:0,only:"ny_snow",bg:"radial-gradient(#fff 1.2px,transparent 1.8px) 0 0/9px 9px,linear-gradient(135deg,#dff4ff,#7fc8ff 50%,#eaf8ff)"},
+  ny_ice:{k:"Ледяная",cost:0,only:"ny_ice",bg:"linear-gradient(135deg,#e8fbff,#5ad0ff 30%,#ffffff 50%,#2a8ad0 70%,#bff3ff)"},
+  ny_garland:{k:"Гирлянда",cost:0,only:"ny_garland",bg:"radial-gradient(circle,#ff3b4a 2px,transparent 3px) 0 0/16px 16px,radial-gradient(circle,#ffd23f 2px,transparent 3px) 8px 8px/16px 16px,linear-gradient(135deg,#0f5a2a,#1f8a45)"},
+  ny_aurora:{k:"Северное сияние",cost:0,only:"ny_aurora",bg:"linear-gradient(135deg,#061a3a,#3dffaa 30%,#7a5aff 55%,#3dd0ff 75%,#061a3a)"},
+  ny_frost:{k:"Морозный узор",cost:0,only:"ny_frost",bg:"repeating-linear-gradient(45deg,#ffffff 0 3px,#bfe8ff 3px 9px),linear-gradient(135deg,#fff,#8fd8ff)"}};   // только для первых 100 игроков
 const PIONEERS=100, PIONEER_SPINS=20;
 
 /* ---------- ник игрока: виден в топе, на рынке и в витрине ---------- */
@@ -791,6 +802,16 @@ const ONE_P={legend:.005,mythic:.02}, DON_P={legend:.04}, SPIN_P={don:.0002,one:
    Лимита на человека нет: редкость держится общим тиражом (300 правых половинок на воина, 30 мифических сундуков в месяц на всю игру).
    Отделки и номера в сундуках выпадают с обычными шансами, ничего не подкручено. */
 const SHOP={
+ ny1:{n:"Снежинка",nyb:1,stars:99,cash:4e5,frames:["ny_snow"],d:["🪙 <b>400 000</b> монет","❄️ рамка для карт <b>«Снежная»</b> навсегда"]},
+ ny2:{n:"Ледяная казна",nyb:1,stars:249,cash:12e5,frames:["ny_ice"],d:["🪙 <b>1 200 000</b> монет","🧊 рамка <b>«Ледяная»</b>","выгоднее обычной казны"]},
+ ny3:{n:"Ёлка Империи",nyb:1,stars:399,cash:2e6,frames:["ny_garland"],title:"ny_tree",d:["🪙 <b>2 000 000</b> монет","🎄 титул <b>«Хранитель ёлки»</b>","🎄 рамка <b>«Гирлянда»</b> с огоньками"]},
+ ny4:{n:"Северное сияние",nyb:1,stars:599,cash:3e6,frames:["ny_aurora"],title:"ny_wind",d:["🪙 <b>3 000 000</b> монет","🌌 титул <b>«Северный ветер»</b>","🌌 рамка <b>«Северное сияние»</b>"]},
+ ny5:{n:"Ледяной замок",nyb:1,stars:799,cash:2e6,castle:2,title:"ny_lord",d:["🏰 замок <b>+2 уровня</b> сразу","🪙 <b>2 000 000</b> монет","🏰 титул <b>«Лорд льда»</b>"]},
+ ny6:{n:"Снеговик-богач",nyb:1,stars:999,cash:6e6,frames:["ny_frost","ny_snow"],d:["🪙 <b>6 000 000</b> монет","⛄ рамки <b>«Морозный узор»</b> и <b>«Снежная»</b>","в 1,5 раза выгоднее Королевской казны"]},
+ ny7:{n:"Упряжка",nyb:1,stars:1499,cash:5e6,castle:3,frames:["ny_aurora","ny_ice"],title:"ny_sled",d:["🏰 замок <b>+3 уровня</b>","🪙 <b>5 000 000</b> монет","🦌 титул <b>«Погонщик упряжки»</b>","🌌 рамки «Северное сияние» и «Ледяная»"]},
+ ny8:{n:"Снежный король",nyb:1,stars:1999,cash:12e6,frames:["ny_snow","ny_ice","ny_garland","ny_aurora","ny_frost"],title:"ny_king",d:["🪙 <b>12 000 000</b> монет","👑 титул <b>«Снежный король»</b>","❄️ <b>все 5</b> зимних рамок для карт"]},
+ ny9:{n:"Мешок Деда Мороза",nyb:1,stars:2999,cash:2e7,castle:3,frames:["ny_snow","ny_ice","ny_garland","ny_aurora","ny_frost"],title:"ny_friend",d:["🪙 <b>20 000 000</b> монет","🏰 замок <b>+3 уровня</b>","🎅 титул <b>«Друг Деда Мороза»</b>","❄️ все 5 зимних рамок"]},
+ ny10:{n:"Повелитель Зимы",nyb:1,stars:4999,cash:4e7,castle:5,frames:["ny_snow","ny_ice","ny_garland","ny_aurora","ny_frost"],title:"ny_lord2",d:["🪙 <b>40 000 000</b> монет — в 2 раза выгоднее казны","🏰 замок <b>+5 уровней</b>","❄️ титул <b>«Повелитель Зимы»</b> — самый редкий в игре","❄️ все 5 зимних рамок"]},
   er_cache:{n:"Припасы хранителя",noBuy:true,sp:30,cash:300000,d:["30 прокруток","300 000 монет"]},
   er_cache_royal:{n:"Припасы императорского тайника",noBuy:true,sp:50,cash:500000,d:["50 прокруток","500 000 монет"]},
  newbie:{n:"Подарок новичку",stars:25,sp:10,guar:1,once:1,d:["🎴 <b>10</b> прокруток","💎 гарантированный <b>эпик</b>"]},
@@ -835,6 +856,7 @@ function makeAny(ctx,h,f){if(!HEROES[h]||!FIN[f]||FIN[f].excl||FIN[f].dia||HEROE
   if(W.rift)fail("Стражи Разлома собираются только из двух половинок");
   if(W.goldComp)fail("Золотая серия доступна в сундуках с половинками");
   if(h===THOR)fail("Тора нельзя купить — его можно только выбить в прокрутке");
+  if(W.ny)fail("Новогодние карты нельзя купить — только выбить или заслужить в Зимней Битве Эпох");
   if(W.one){if(f!==4)fail("Легенды 1 из 1 бывают только «Ошибкой печати»");return rollOne(ctx,h)}
   if(W.duo){if(f!==DUO_F)fail("Близнецы бывают только с отделкой «Близнец»");return rollDuo(ctx,h)}
   if(f===DUO_F)fail("Отделка «Близнец» есть только у воинов-Близнецов");
@@ -1287,6 +1309,7 @@ const ACTIONS={
     const rr=ctx.noRare?1:Math.random();   // noRare — только для автотестов
     if(!ctx.noRare&&Math.random()<RELIC_P)c=rollRelic(ctx);
     if(!c&&!ctx.noRare&&Math.random()<THOR_P)try{c=rollOne(ctx,THOR)}catch(e){}   // Тор: один шанс на миллион
+    if(!c&&!ctx.noRare&&ctx.dmCh>0&&Math.random()<ctx.dmCh)try{c=rollOne(ctx,DEDM)}catch(e){}   // 🎅 Дед Мороз: зимой 1 на миллион
     if(c){}else if(rr<SPIN_P.one)try{c=rollOne(ctx)}catch(e){}   // легенда 1 из 1: один шанс на сто тысяч
     else if(rr<SPIN_P.one+SPIN_P.don)c=rollTier(ctx,-1,DON);   // богатырь
     else if(rr<SPIN_P.one+SPIN_P.don+SPIN_P.duo)c=rollDuo(ctx);   // Близнец: 2 на весь мир
@@ -1521,6 +1544,10 @@ const ACTIONS={
     if(R.gsh){const H=st.gsh||(st.gsh={f:0,w:0,e:0,a:0});["f","w","e","a"].forEach(e=>H[e]=(H[e]||0)+R.gsh)}
     delete st.myst;return {got:R.n,ic:R.ic}},
   /* 🎁 призовые сундуки: сервер кладёт их в очередь, игрок открывает сам при входе в игру */
+  wb_grant(G){if(!G.ctx.grant)fail("Неизвестное действие");const {st,p,ctx}=G;const sp=Math.max(0,p.sp|0),cash=Math.max(0,p.cash|0);
+    st.spins=(st.spins||0)+sp;st.cash=(st.cash||0)+cash;let card=null;
+    if(p.sneg){card=makeCard(ctx,SNEG,1);card.how="wb";G.cards.push(card);noteCard(st,card)}
+    return {sp,cash,card}},
   prize_add(G){if(!G.ctx.grant)fail("Неизвестное действие");const {st,p}=G;if(!SHOP[p.item])fail("Нет такого товара");st.prz=st.prz||[];st.pays=st.pays||[];
     if(st.pays.includes(p.pid)||st.prz.some(x=>x.pid===p.pid)||st.erCacheClaimed===p.pid)return {dup:1};
     if(/^er-cache:1$/.test(p.pid))st.erCacheClaimed=p.pid;
@@ -1544,6 +1571,10 @@ const ACTIONS={
     let gems=null;if(I.gbox){const B=GBOX[p.item],el=GEM.el[p.el]?p.el:"f";gems=[el+gboxLv(B.lv)];if(B.lv2)gems.push(el+gboxLv(B.lv2));gems.forEach(g=>gemAdd(st,g));const H=st.gsh||(st.gsh={f:0,w:0,e:0,a:0});H[el]=(H[el]||0)+B.sh}
     const plainH=i=>{const X=HEROES[i][4];return isBase(i)&&!X.one&&!X.comp&&!X.day&&!X.sale&&!X.collab};
     let note="";if(I.cash)earn(st,I.cash);
+    if(I.nyb){for(let i=0;i<(I.castle||0);i++){const L=st.castle|0;if(L<CASTLE.length){const g=castleReady(st,ctx.now);if(g)earn(st,g);st.castle=L+1;st.castleAt=ctx.now}else earn(st,3e6)}
+      st.frames=st.frames||[];for(const f of I.frames||[])if(!st.frames.includes(f))st.frames.push(f);
+      if(I.title){st.titles=st.titles||[];if(!st.titles.includes(I.title))st.titles.push(I.title);st.title=I.title}
+      note="❄️ "+I.n+": всё уже у тебя"+(I.frames&&I.frames.length?" · рамки — в «Лавке»":"")+(I.title?" · титул надет":"")}
     if(I.arch){const L=st.castle|0;if(L<CASTLE.length){const g=castleReady(st,ctx.now);if(g)earn(st,g);st.castle=L+1;st.castleAt=ctx.now;note="🏰 Замок вырос до «"+CASTLE[L].n+"»!"}else{earn(st,3e6);note="🏰 Замок уже максимальный — +3 000 000 🪙"}}
     if(I.duelx){const d=today(ctx.now);if(!st.dw||st.dw.d!==d)st.dw={d,m:{},sum:0};st.dw.sum=(st.dw.sum||0)-I.duelx}
     if(I.duelb){const el=GEM.el[p.el]?p.el:["f","w","e","a"][Math.floor(Math.random()*4)];gemAdd(st,el+"3");note="💎 Гем 3 ур. в инвентаре"}
@@ -1733,7 +1764,11 @@ function runAction(name,st,cards,ctx,p){const A=ACTIONS[name];if(!A)fail("Неи
 const TITLES={merchant:{n:"Купец",ic:"🪙",price:1e5},magnate:{n:"Магнат",ic:"💼",price:1e6},oligarch:{n:"Олигарх",ic:"🏦",price:1e7},tycoon:{n:"Повелитель золота",ic:"👑",price:1e8},season:{n:"Герой сезона",ic:"🎖",price:0,pass:1},
   immortal:{n:"Бессмертный",ic:"🔥",price:0,stars:300},emperor:{n:"Император",ic:"🏛",price:0,stars:700},author:{n:"Соавтор",ic:"✍️",price:0,stars:2000,month:3},
   patron:{n:"Меценат",ic:"❤️",price:0,sup:1},vstar:{n:"Звезда Эпох",ic:"🎬",price:0,ex:1},keeper:{n:"Хранитель эпох",ic:"🗺",price:0,ex:1,how:"собери все эпохи"},
-  firstmonth:{n:"С нами с первого месяца",ic:"🎂",price:0,ex:1,how:"подарок на день рождения игры"}};
+  firstmonth:{n:"С нами с первого месяца",ic:"🎂",price:0,ex:1,how:"подарок на день рождения игры"},
+  ny_tree:{n:"Хранитель ёлки",ic:"🎄",price:0,ex:1,how:"новогодний набор «Ёлка Империи»"},ny_wind:{n:"Северный ветер",ic:"🌌",price:0,ex:1,how:"новогодний набор «Северное сияние»"},
+  ny_lord:{n:"Лорд льда",ic:"🏰",price:0,ex:1,how:"новогодний набор «Ледяной замок»"},ny_sled:{n:"Погонщик упряжки",ic:"🦌",price:0,ex:1,how:"новогодний набор «Упряжка»"},
+  ny_king:{n:"Снежный король",ic:"👑",price:0,ex:1,how:"новогодний набор «Снежный король»"},ny_friend:{n:"Друг Деда Мороза",ic:"🎅",price:0,ex:1,how:"новогодний набор «Мешок Деда Мороза»"},
+  ny_lord2:{n:"Повелитель Зимы",ic:"❄️",price:0,ex:1,how:"новогодний набор «Повелитель Зимы»"}};
 /* 🎨 косметика за ⭐: анимация выпадения карточки и фон профиля (видят все, кто открывает твою витрину) */
 const DFX={storm:{n:"Гроза",ic:"⚡",stars:249},fire:{n:"Пламя",ic:"🔥",stars:249},stars:{n:"Звездопад",ic:"🌠",stars:249}};
 const PBG={space:{n:"Космос",ic:"🌌",stars:199},lava:{n:"Лава",ic:"🌋",stars:199},aurora:{n:"Северное сияние",ic:"🌈",stars:199},gold:{n:"Золото",ic:"💰",stars:299}};
