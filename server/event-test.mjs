@@ -281,8 +281,10 @@ sec("Раскол эпох: рыцарь, этапы, ограничения и 
   ok((await call(uid, "er_vote", {choice:1})).ok, "первый голос открывает поход");
   db.prepare("UPDATE users SET clan=777 WHERE id=?").run(late);
   ok(!(await call(late, "er_vote", {choice:0})).ok, "опоздавший участник не меняет маршрут");
-  now += dayMs;
   let run = (await call(uid, "er_state")).res;
+  ok(run.phase === "route" && run.quick.have === 1 && run.quick.need === Math.min(10, db.prepare("SELECT COUNT(*) n FROM users WHERE clan=777").get().n - 1), "пока мало голосов — ждём сутки или полный кворум");
+  now += dayMs;
+  run = (await call(uid, "er_state")).res;
   ok(run.phase === "work" && run.route.winner === 1, "поход открывается через сутки на выбранном маршруте");
   const work = (r, job) => call(uid, "er_work", {job,stage:r.stage,period:r.period,used:r.used});
   ok(!(await work(run, 0)).ok, "без рыцаря задания закрыты");
@@ -301,6 +303,13 @@ sec("Раскол эпох: рыцарь, этапы, ограничения и 
         continue;
       }
       const job = run.tasks.findIndex((points,i) => points < run.goals[i]);
+      if (job < 0 && run.gate) {
+        ok(run.gate.have === 0 && !(await call(uid, "er_gate")).ok, "без подкрепления «Переправа» не закрывается");
+        db.prepare("UPDATE users SET refs=refs+3 WHERE id=?").run(uid);
+        ok((await call(uid, "er_gate")).ok, "три новых игрока открывают следующий этап");
+        run = (await call(uid, "er_state")).res;
+        continue;
+      }
       const result = await work(run, job);
       if (!result.ok) { ok(false, "задание на этапе " + stage, result); break; }
       run = (await call(uid, "er_state")).res;
@@ -361,6 +370,19 @@ sec("Раскол эпох: рыцарь, этапы, ограничения и 
   } finally {
     globalThis.fetch = originalFetch;
   }
+}
+
+sec("Раскол эпох: 10 голосов — старт сразу");
+{
+  const ids = Array.from({length:11}, (_, i) => 915000 + i), clan = 790;
+  for (const id of ids) { await call(id, "sync"); }
+  db.prepare("UPDATE users SET clan=? WHERE id IN (" + ids.map(() => "?").join(",") + ")").run(clan, ...ids);
+  for (const id of ids.slice(0, 9)) await call(id, "er_vote", {choice:2});
+  ok((await call(ids[0], "er_state")).res.phase === "route", "9 голосов — ещё голосование");
+  await call(ids[9], "er_vote", {choice:2});
+  const r = (await call(ids[0], "er_state")).res;
+  ok(r.phase === "work" && r.route.winner === 2 && r.stage === 0, "10-й голос сразу запускает поход");
+  ok(!(await call(ids[10], "er_vote", {choice:0})).ok, "после старта голос уже не меняется");
 }
 
 sec("Раскол эпох: платные приказы, обозы и тайник");

@@ -7401,6 +7401,21 @@ function epochRiftPhase(run, now) {
   return now < run.next ? "wait" : "work";
 }
 
+const ER_QUICK = 10;                  // столько голосов — и поход стартует сразу, без ожидания суток
+const ER_INV = {stage:2, need:3};      // на «Переправе» клан должен привести 3 новых игроков
+async function epochRiftRefs(env, run) {
+  if (!run?.roster?.length) return 0;
+  const r = await env.DB.prepare("SELECT COALESCE(SUM(refs),0) AS n FROM users WHERE id IN (" + run.roster.map(() => "?").join(",") + ")").bind(...run.roster).first();
+  return +(r?.n || 0);
+}
+function epochRiftAdvance(run, now, period) {
+  if (run.stage === 6) { run.finished = now; return; }
+  run.stage++;
+  run.tasks = [0,0,0];
+  run.next = run.start + (period + 1) * EPOCH_RIFT.dayMs;
+  if (run.stage === 6) run.finalAt = now;
+}
+
 function epochRiftGoals(run) {
   const team = Math.max(1, Object.keys(run.votes).length);
   const base = Math.ceil(team * (1.6 + run.stage * 0.12));
@@ -7574,6 +7589,9 @@ async function epochRiftApi(env, me, action, p) {
   const cache = run?.cache;
   const cacheUsed = player?.cachePeriod === period ? player.cacheUsed : 0;
   const cacheActive = cache && !cache.done && period < EPOCH_RIFT.days;
+  const refsNow = run && (run.stage === ER_INV.stage - 1 || run.stage === ER_INV.stage) ? await epochRiftRefs(env, run) : 0;
+  const invHave = run && run.stage === ER_INV.stage ? Math.max(0, refsNow - (run.invBase ?? refsNow)) : 0;
+  const tasksDone = !!run && run.tasks.every((n, i) => n >= epochRiftGoals(run)[i]);
 
   if (action === "er_state") {
     const knight = await env.DB.prepare("SELECT pow,look FROM kn_users WHERE uid=?").bind(me.id).first();
@@ -7592,6 +7610,8 @@ async function epochRiftApi(env, me, action, p) {
           run.tasks[aid.job] < epochRiftGoals(run)[aid.job]} : null,
       cache:cache ? {goal:cache.goal,tasks:cache.tasks,done:!!cache.done,keeper,used:cacheUsed,
         active:!!cacheActive,claim:!!cache.done && !!player?.cachePoints && !prizes.cache} : null,
+      gate:run && run.stage === ER_INV.stage && !run.finalAt ? {need:ER_INV.need, have:Math.min(ER_INV.need, invHave), tasksDone} : null,
+      quick:{need:Math.max(1, Math.min(ER_QUICK, run ? run.roster.length : members.length)), have:run ? Object.keys(run.votes).length : 0},
       pow:knight?.pow || 0, tasks:run?.tasks || [0,0,0], goals:run ? epochRiftGoals(run) : [],
       route:run ? epochRiftVote(run.votes, 3) : null, vote:run?.votes[me.id] ?? -1,
       final:run ? epochRiftVote(run.finalVotes, 2) : null, finalVote:run?.finalVotes[me.id] ?? -1,
@@ -7619,12 +7639,22 @@ async function epochRiftApi(env, me, action, p) {
     return {ok:1};
   }
 
-  let next = run, post;
+  let next = run, post, started = false;
   if (action === "er_vote") {
     if (phase !== "signup" && phase !== "route") fail("Голосование завершено");
     if (![0,1,2].includes(p.choice)) fail("Выбери маршрут");
     next ||= {start:now, roster:members.map(x => x.id), votes:{}, finalVotes:{}, players:{}, stage:0, tasks:[0,0,0], next:0};
     next.votes[me.id] = p.choice;
+    const cnt = Object.keys(next.votes).length;
+    if (!next.go && (cnt >= ER_QUICK || cnt >= next.roster.length)) {
+      next.go = now;
+      next.start = now - dayMs;            // сутки голосования «прошли» — сразу первый этап
+      started = true;
+    }
+  } else if (action === "er_gate") {
+    if (phase !== "work" || run.stage !== ER_INV.stage || !tasksDone) fail("Сначала закройте задания этапа");
+    if (invHave < ER_INV.need) fail("Нужно ещё " + (ER_INV.need - invHave) + " новых воина в игре");
+    epochRiftAdvance(run, now, period);
   } else if (action === "er_final") {
     if (phase !== "final" || total < 1) fail("Голосуют участники, которые помогали в походе");
     if (![0,1].includes(p.choice)) fail("Выбери решение");
@@ -7666,13 +7696,12 @@ async function epochRiftApi(env, me, action, p) {
       assaulted:assault ? {...player?.assaulted,[run.stage]:true} : player?.assaulted,
       stages:(player?.stages || 0) | 1 << run.stage, elite:(player?.elite || 0) + (run.stage === 6 ? points : 0)};
     if (!run.assisted && run.tasks[job] === goals[job]) post = {clan, stage:run.stage, job, route:epochRiftVote(run.votes, 3).winner, next:now};
+    if (run.stage === ER_INV.stage && run.invBase == null) run.invBase = refsNow;
     if (run.tasks.every((n, i) => n >= goals[i])) {
-      if (run.stage === 6) run.finished = now;
-      else {
-        run.stage++;
-        run.tasks = [0,0,0];
-        run.next = run.start + (period + 1) * dayMs;
-        if (run.stage === 6) run.finalAt = now;
+      // На «Переправе» этап закрывается только когда клан привёл подкрепление
+      if (!(run.stage === ER_INV.stage && invHave < ER_INV.need)) {
+        epochRiftAdvance(run, now, period);
+        if (run.stage === ER_INV.stage) run.invBase = refsNow;
       }
     }
   } else fail("Неизвестное действие");
@@ -7694,6 +7723,12 @@ async function epochRiftApi(env, me, action, p) {
     ).bind(postKey, JSON.stringify(post))]);
   } else result = await write.run();
   if (result.meta.changes !== 1) fail("Соклановец только что обновил поход. Обнови экран и повтори");
+  if (started) {
+    const route = EPOCH_RIFT.routes[epochRiftVote(next.votes, 3).winner];
+    const who = await nameOf(env, me.id);
+    for (const uid of next.roster) if (uid !== me.id)
+      notify(env, uid, "⚔️ Раскол эпох: клан выбрал путь — " + route.icon + " " + route.name + "!\n\n" + who + " отдал решающий голос. Поход начался — первые задания уже открыты, выполняй их рыцарем вместе с кланом.", "⚔️ В поход", "https://t.me/VoinyEpohBot?startapp=rift").catch(() => {});
+  }
   return {ok:1};
 }
 
@@ -9092,7 +9127,7 @@ async function handle(req,env){{
         const clan = (await env.DB.prepare("SELECT clan FROM users WHERE id=?").bind(me.id).first())?.clan;
         return J({ok:true,res:await epochRiftSponsorView(env,me.id,clan)});
       }
-      if(/^er_(state|vote|work|cache|final|claim)$/.test(a))return J({ok:true,res:await epochRiftApi(env,me,a,p),S:a==="er_claim"?await stateFor(env,me):undefined});
+      if(/^er_(state|vote|work|cache|final|claim|gate)$/.test(a))return J({ok:true,res:await epochRiftApi(env,me,a,p),S:a==="er_claim"?await stateFor(env,me):undefined});
       if(a==="ev_state")return J({ok:true,res:await evState(env,me),S:await stateFor(env,me)});
       if(a==="ev_contrib"){const r=await evContrib(env,me,p);return J({ok:true,res:r,S:await stateFor(env,me)})}
       if(a==="ev_hit"){const r=await evHit(env,me,p);return J({ok:true,res:r,S:await stateFor(env,me)})}
