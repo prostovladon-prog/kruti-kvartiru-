@@ -1249,6 +1249,12 @@ const ACTIONS={
   dsp_roll(G){const {st,ctx}=G;if(ctx.dcLive===false)fail("Особые прокруты работают только пока идёт карта дня. Накопить заранее нельзя — заходи, когда она выйдет");if(!(st.dsp>0))fail("Нет Особых прокрутов. Выполняй задания: каждые "+DSP.per+" задания — 1 прокрут");st.dsp--;
     const h=ctx.dayH;if(h!=null&&h>=0&&Math.random()<(ctx.dayCh===1?1:(ctx.luck&&dayEdition(h)!==ZEUS_DAY&&!repeatDaySpin(dayEdition(h)))?0.2:(ctx.dayCh!=null?ctx.dayCh:DSP.ch))){const c=dayCardMake(ctx,h,"dspin");G.cards.push(c);noteCard(st,c);return {card:c,win:1}}
     return {empty:1,h:h!=null&&h>=0?h:null}},
+  hades_raffle(G){
+    const {st,ctx,p}=G;
+    if(!ctx.hadesRaffle||dayEdition(p.h)!==HADES_DAY)fail("Розыгрыш Аида недоступен");
+    const card=dayCardMake(ctx,p.h,"dspin");G.cards.push(card);noteCard(st,card);
+    return {card};
+  },
   zeus_raffle(G){
     const {st,ctx,p}=G;
     if(!ctx.zeusRaffle||dayEdition(p.h)!==ZEUS_DAY||ctx.now<ZEUS_DAY.end)fail("Розыгрыш недоступен");

@@ -1351,6 +1351,8 @@ async function doAction0(env,me,name,p,extra){try{await xhLoad(env)}catch(e){}le
     stm.push(...ins);
     for(const c of out.cards)if(typeof c.id==="string"&&(c.how==="dspin"||c.how==="dbuy")&&(dcOf(c.h)?.one||dayEdition(c.h)))
       stm.push(env.DB.prepare(`INSERT ${c.how==="dspin"&&repeatDaySpin(dayEdition(c.h))&&!ctx.zeusRaffle?"OR IGNORE ":""}INTO kv(k,v) SELECT ?,? WHERE ${guard}`).bind("dc:claimed:"+c.h+(dayEdition(c.h)?":"+c.how:""),JSON.stringify({how:c.how,uid:me.id,t:ctx.now,raffle:ctx.zeusRaffle?1:undefined,sn:ctx.zeusRaffle?c.sn:undefined}),me.id,nv));
+    if(ctx.hadesRaffle&&out.res?.card)stm.push(env.DB.prepare(`INSERT INTO kv(k,v) SELECT ?,? WHERE ${guard}`)
+      .bind(HADES_RAFFLE.award,JSON.stringify({uid:me.id,nick:me.name,sn:out.res.card.sn}),me.id,nv));
     if(ctx.recovery&&take)stm.push(env.DB.prepare(`INSERT INTO kv(k,v) SELECT ?,? WHERE ${guard}`).bind(ctx.recovery,JSON.stringify({t:ctx.now}),me.id,nv));
     if(take)stm.unshift(take);
     let rs;try{rs=await env.DB.batch(stm)}catch(e){if(/UNIQUE/i.test(String(e&&e.message||e)))continue;throw e}
@@ -5207,6 +5209,75 @@ async function zeusDayMailTick(env){
   try{await blastRun(env,ZEUS_DAY_MAIL)}finally{zeusDayMailBusy=false}
 }
 const ZEUS_ENTRY_PREFIX="zeus-day-20261123:spin:";
+const HADES_RAFFLE={
+  start:Date.UTC(2026,10,29,21),expires:Date.UTC(2026,10,30,2),length:600000,
+  key:"hades-20261129:raffle-start",draw:"hades-20261129:raffle-draw",award:"hades-20261129:raffle-award",entries:"hades-20261129:entry:"
+};
+let hadesTickBusy=false,hadesTickDone=false;
+async function hadesRaffleRound(env,now){
+  const R=HADES_RAFFLE;
+  if(now<R.start)return null;
+  const round=await kvGet(env,R.key);
+  if(round||now>=R.expires)return round;
+  await xhLoad(env,1);
+  const h=DAY_SLOTS.find(id=>dayEdition(id)===HADES_DAY);
+  if(h==null)return null;
+  const won=await env.DB.prepare("SELECT 1 FROM cards WHERE h=? AND how='dspin' AND created>=? AND created<? LIMIT 1")
+    .bind(h,Date.UTC(2026,10,29,15),R.start).first();
+  const claimed=await kvGet(env,"dc:claimed:"+h+":dspin");
+  const roundData=won||claimed?.t>=Date.UTC(2026,10,29,15)&&claimed.t<R.start ? {skipped:true} : {h,end:now+R.length};
+  await env.DB.prepare("INSERT OR IGNORE INTO kv(k,v) VALUES(?,?)").bind(R.key,JSON.stringify(roundData)).run();
+  return kvGet(env,R.key);
+}
+async function hadesRaffleApi(env,me,action,p){
+  const R=HADES_RAFFLE,now=Date.now(),round=await hadesRaffleRound(env,now);
+  if(action==="hades_join"){
+    if(!round?.end||now>=round.end)fail("Приём заявок завершён");
+    const user=await env.DB.prepare("SELECT nick,nick_key,banned FROM users WHERE id=?").bind(me.id).first();
+    const nick=String(p.nick||"").trim().replace(/^@/,"").replace(/\s+/g,"_");
+    if(!user?.nick||user.banned||!nick||nickKey(nick)!==user.nick_key)fail("Введи свой текущий ник в игре");
+    await env.DB.prepare("INSERT OR IGNORE INTO kv(k,v) VALUES(?,?)").bind(R.entries+me.id,JSON.stringify({nick:user.nick,at:now})).run();
+  }
+  if(!round?.end)return {now};
+  const [entry,award,draw]=await Promise.all([kvGet(env,R.entries+me.id),kvGet(env,R.award),kvGet(env,R.draw)]);
+  return {now,end:round.end,joined:!!entry,winner:award?.nick||null,empty:!!draw&&!draw.uid};
+}
+async function hadesRaffleTick(env){
+  if(hadesTickBusy||hadesTickDone||Date.now()<HADES_RAFFLE.start)return;
+  hadesTickBusy=true;
+  try{
+    const now=Date.now(),R=HADES_RAFFLE,round=await hadesRaffleRound(env,now);
+    if(!round?.end){if(round?.skipped||now>=R.expires)hadesTickDone=true;return}
+    const notifyOn=!!env.BOT_TOKEN&&env.DEV!=="1";
+    if(now<round.end){
+      if(!notifyOn)return;
+      const end=new Intl.DateTimeFormat("ru-RU",{timeZone:"Europe/Minsk",hour:"2-digit",minute:"2-digit",second:"2-digit"}).format(round.end);
+      const msg="🔥 Разыгрываем одного Аида — «Ошибка печати»!\n\nОткрой игру, найди плашку «Розыгрыш Аида» и введи свой игровой ник до "+end+" по Минску. Один аккаунт — одна заявка. Победителя определит игра сразу после закрытия приёма.";
+      await Promise.all([recruitSend(env,R.key+":channel",env.CHANNEL||CHANNEL,msg),recruitSend(env,R.key+":chat",env.CHAT||CHAT,msg)]);
+      return;
+    }
+    let draw=await kvGet(env,R.draw);
+    if(!draw){
+      const picked=await env.DB.prepare("SELECT u.id,u.nick FROM kv k JOIN users u ON u.id=CAST(substr(k.k,?) AS INTEGER) WHERE k.k LIKE ? AND u.banned=0 AND json_extract(k.v,'$.at')<? ORDER BY RANDOM() LIMIT 1")
+        .bind(R.entries.length+1,R.entries+"%",round.end).first();
+      await env.DB.prepare("INSERT OR IGNORE INTO kv(k,v) VALUES(?,?)").bind(R.draw,JSON.stringify(picked||{uid:0})).run();
+      draw=await kvGet(env,R.draw);
+    }
+    if(!draw?.id){hadesTickDone=true;return}
+    let award=await kvGet(env,R.award);
+    if(!award){
+      try{await doAction(env,{id:draw.id,name:draw.nick},"hades_raffle",{h:round.h},{hadesRaffle:true})}
+      catch(e){if(!await kvGet(env,R.award))throw e}
+      award=await kvGet(env,R.award);
+    }
+    if(!award)return;
+    if(!notifyOn){hadesTickDone=true;return}
+    const result="🔥 Аид достаётся игроку "+award.nick+"! Карта «Ошибка печати» №"+award.sn+" уже в коллекции победителя.";
+    const sent=await Promise.all([recruitSend(env,R.draw+":channel",env.CHANNEL||CHANNEL,result),recruitSend(env,R.draw+":chat",env.CHAT||CHAT,result)]);
+    hadesTickDone=sent.every(Boolean);
+  }finally{hadesTickBusy=false}
+}
+
 let zeusRaffleBusy=false;
 async function zeusRaffleTick(env){
   if(zeusRaffleBusy||Date.now()<ZEUS_DAY.end+5000)return;
@@ -5257,7 +5328,7 @@ async function sonReleaseTick(env){const now=Date.now(),at=Date.UTC(2026,10,22,1
 }
 
 export default {
-  async tick(env){await ensureSchema(env);if(await maintenance(env))return;epochRiftPostTick(env).catch(e=>console.error("epoch rift post",e));epochRiftRaceTick(env).catch(e=>console.error("epoch rift race",e));try{await evAnnounce(env)}catch(e){console.error('evpost',e)}try{await towerLaunchTick(env)}catch(e){console.error('tower launch',e)}try{await friendContestPostsTick(env)}catch(e){console.error('friend contest posts',e)}try{await arnTick(env)}catch(e){console.error('arena',e)}try{await arnPostsTick(env)}catch(e){console.error('arena posts',e)}try{await towerReactTick(env)}catch(e){console.error('tower reactions',e)}try{await evRewardTick(env)}catch(e){console.error('evreward',e)}try{await evSettle(env)}catch(e){console.error('evsettle',e)}try{await comebackTick(env)}catch(e){console.error("comeback",e)}try{await riftReleaseTick(env)}catch(e){console.error("rift release",e)}try{await relicReleaseTick(env)}catch(e){console.error("relic release",e)}try{await sonReleaseTick(env)}catch(e){console.error("son release",e)}try{await recruitComms(env)}catch(e){console.error("recruit media",e)}try{await recruitTick(env)}catch(e){console.error("recruit",e)}try{await birthdayQuizTick(env)}catch(e){console.error("birthday quiz",e)}try{await birthdayPrintTick(env)}catch(e){console.error("birthday prints",e)}try{await birthdayMediaTick(env)}catch(e){console.error("birthday media",e)}try{await admGrants(env)}catch(e){console.error("grants",e)}try{await catSnFix(env)}catch(e){console.error("catsn",e)}try{await blast2Tick(env)}catch(e){console.error("blast2",e)}/* fire30Tick was removed; reaction updates are handled by fire30React. */try{await dcAnnTick(env)}catch(e){console.error("dca",e)}try{await dcLiveTick(env)}catch(e){console.error("dcl",e)}try{await fun18Tick(env)}catch(e){console.error("f18",e)}try{await react4Tick(env)}catch(e){console.error("react4",e)}try{await upd18Tick(env)}catch(e){console.error("u18",e)}try{await p200nTick(env)}catch(e){console.error("p2n",e)}try{await abnTick(env)}catch(e){console.error("abn",e)}try{if(!(await kvGet(env,"drfix1811"))){await kvSet(env,"drfix1811",1);const L=(await env.DB.prepare("SELECT id,stats FROM cards WHERE h=104").all()).results;const M=[1,.86,.86,.72,.79];for(const c of L){const st=JSON.parse(c.stats).map((v,i)=>Math.round(v*M[i]));await env.DB.prepare("UPDATE cards SET stats=? WHERE id=?").bind(JSON.stringify(st),c.id).run()}console.log("drfix: Дракула ослаблен",L.length)}}catch(e){console.error("drfix",e)}try{const k=Math.floor(Date.now()/6e5);if(k!==mapFixK){mapFixK=k;const r=await env.DB.prepare("UPDATE cards SET away=0,dest=NULL WHERE dest LIKE 'map:%' AND NOT EXISTS(SELECT 1 FROM map_reg r WHERE r.card=cards.id)").run();if(r.meta&&r.meta.changes)console.log("mapfix: освобождено карточек",r.meta.changes)}}catch(e){console.error("mapfix",e)}try{await st3xTick(env)}catch(e){console.error("st3x",e)}try{await pmFixTick(env)}catch(e){console.error("pmfix",e)}try{await vcBlastTick(env)}catch(e){console.error("vcb",e)}try{await vcCancel(env)}catch(e){console.error("vcc",e)}try{await casBlastTick(env)}catch(e){console.error("casb",e)}try{await k2000Tick(env)}catch(e){console.error("k2000",e)}try{await p250Tick(env)}catch(e){console.error("p250",e)}try{await p150Tick(env)}catch(e){console.error("p150",e)}try{await trackSeed(env)}catch(e){console.error("trk",e)}try{await nochSeed(env)}catch(e){console.error("noch",e)}try{await banOnce(env)}catch(e){console.error("ban",e)}try{await d2Tick(env)}catch(e){console.error("d2",e)}try{await f3Tick(env)}catch(e){console.error("f3",e)}try{await koloTick(env)}catch(e){console.error("kolo",e)}try{await pollSeed(env)}catch(e){console.error("pollseed",e)}try{await upTick(env)}catch(e){console.error("upv",e)}try{await up2Tick(env)}catch(e){console.error("upv2",e)}try{await n2Tick(env)}catch(e){console.error("n2",e)}try{await kotNerf(env)}catch(e){console.error("kot",e)}try{await cwTick(env)}catch(e){console.error("cw",e)}try{await p300Tick(env)}catch(e){console.error("p300",e)}try{await ftAuto(env)}catch(e){console.error("ftauto",e)}try{await profileContestTick(env)}catch(e){console.error("profile contest",e)}try{await tkFinish(env,TK_OLD);await tkFinish(env,WBE)}catch(e){console.error("tkfin",e)}try{await lotTick(env)}catch(e){console.error("lot",e)}try{await blastLotTick(env)}catch(e){console.error("blot",e)}try{await chPostOnce(env)}catch(e){console.error("chpost",e)}try{await p200Tick(env)}catch(e){console.error("p200",e)}try{await dgaWeekTick(env)}catch(e){console.error("dgaw",e)}try{await kingTick(env)}catch(e){console.error("king",e)}try{await ref3Tick(env)}catch(e){console.error("ref3",e)}try{await dmBlast(env)}catch(e){console.error("dmb",e)}await tourTick(env);try{await chalTick(env)}catch(e){console.error("chal",e)}try{await fixTsar(env)}catch(e){console.error("fix",e)}try{await resendWinners(env)}catch(e){console.error("rsw",e)}try{await payTick(env)}catch(e){console.error("pay",e)}try{await lotBlast(env)}catch(e){console.error("blast",e)}try{await updBlast(env)}catch(e){console.error("upd",e)}try{await cbTick(env)}catch(e){console.error("cb",e)}try{await clanWeekTick(env)}catch(e){console.error("clanw",e)}try{await dtopTick(env)}catch(e){console.error("dtop",e)}try{await rkTick(env);await rkSeasonTick(env)}catch(e){console.error("rk",e)}try{await aucTick(env)}catch(e){console.error("auc",e)}try{await ttkTick(env)}catch(e){console.error("ttk",e)}try{await kn26Tick(env)}catch(e){console.error("kn26",e)}try{await knHonorWeekTick(env)}catch(e){console.error("knhon",e)}try{await keeperFixTick(env)}catch(e){console.error("keeperfix",e)}},
+  async tick(env){await ensureSchema(env);if(await maintenance(env))return;hadesRaffleTick(env).catch(e=>console.error("hades raffle",e));epochRiftPostTick(env).catch(e=>console.error("epoch rift post",e));epochRiftRaceTick(env).catch(e=>console.error("epoch rift race",e));try{await evAnnounce(env)}catch(e){console.error('evpost',e)}try{await towerLaunchTick(env)}catch(e){console.error('tower launch',e)}try{await friendContestPostsTick(env)}catch(e){console.error('friend contest posts',e)}try{await arnTick(env)}catch(e){console.error('arena',e)}try{await arnPostsTick(env)}catch(e){console.error('arena posts',e)}try{await towerReactTick(env)}catch(e){console.error('tower reactions',e)}try{await evRewardTick(env)}catch(e){console.error('evreward',e)}try{await evSettle(env)}catch(e){console.error('evsettle',e)}try{await comebackTick(env)}catch(e){console.error("comeback",e)}try{await riftReleaseTick(env)}catch(e){console.error("rift release",e)}try{await relicReleaseTick(env)}catch(e){console.error("relic release",e)}try{await sonReleaseTick(env)}catch(e){console.error("son release",e)}try{await recruitComms(env)}catch(e){console.error("recruit media",e)}try{await recruitTick(env)}catch(e){console.error("recruit",e)}try{await birthdayQuizTick(env)}catch(e){console.error("birthday quiz",e)}try{await birthdayPrintTick(env)}catch(e){console.error("birthday prints",e)}try{await birthdayMediaTick(env)}catch(e){console.error("birthday media",e)}try{await admGrants(env)}catch(e){console.error("grants",e)}try{await catSnFix(env)}catch(e){console.error("catsn",e)}try{await blast2Tick(env)}catch(e){console.error("blast2",e)}/* fire30Tick was removed; reaction updates are handled by fire30React. */try{await dcAnnTick(env)}catch(e){console.error("dca",e)}try{await dcLiveTick(env)}catch(e){console.error("dcl",e)}try{await fun18Tick(env)}catch(e){console.error("f18",e)}try{await react4Tick(env)}catch(e){console.error("react4",e)}try{await upd18Tick(env)}catch(e){console.error("u18",e)}try{await p200nTick(env)}catch(e){console.error("p2n",e)}try{await abnTick(env)}catch(e){console.error("abn",e)}try{if(!(await kvGet(env,"drfix1811"))){await kvSet(env,"drfix1811",1);const L=(await env.DB.prepare("SELECT id,stats FROM cards WHERE h=104").all()).results;const M=[1,.86,.86,.72,.79];for(const c of L){const st=JSON.parse(c.stats).map((v,i)=>Math.round(v*M[i]));await env.DB.prepare("UPDATE cards SET stats=? WHERE id=?").bind(JSON.stringify(st),c.id).run()}console.log("drfix: Дракула ослаблен",L.length)}}catch(e){console.error("drfix",e)}try{const k=Math.floor(Date.now()/6e5);if(k!==mapFixK){mapFixK=k;const r=await env.DB.prepare("UPDATE cards SET away=0,dest=NULL WHERE dest LIKE 'map:%' AND NOT EXISTS(SELECT 1 FROM map_reg r WHERE r.card=cards.id)").run();if(r.meta&&r.meta.changes)console.log("mapfix: освобождено карточек",r.meta.changes)}}catch(e){console.error("mapfix",e)}try{await st3xTick(env)}catch(e){console.error("st3x",e)}try{await pmFixTick(env)}catch(e){console.error("pmfix",e)}try{await vcBlastTick(env)}catch(e){console.error("vcb",e)}try{await vcCancel(env)}catch(e){console.error("vcc",e)}try{await casBlastTick(env)}catch(e){console.error("casb",e)}try{await k2000Tick(env)}catch(e){console.error("k2000",e)}try{await p250Tick(env)}catch(e){console.error("p250",e)}try{await p150Tick(env)}catch(e){console.error("p150",e)}try{await trackSeed(env)}catch(e){console.error("trk",e)}try{await nochSeed(env)}catch(e){console.error("noch",e)}try{await banOnce(env)}catch(e){console.error("ban",e)}try{await d2Tick(env)}catch(e){console.error("d2",e)}try{await f3Tick(env)}catch(e){console.error("f3",e)}try{await koloTick(env)}catch(e){console.error("kolo",e)}try{await pollSeed(env)}catch(e){console.error("pollseed",e)}try{await upTick(env)}catch(e){console.error("upv",e)}try{await up2Tick(env)}catch(e){console.error("upv2",e)}try{await n2Tick(env)}catch(e){console.error("n2",e)}try{await kotNerf(env)}catch(e){console.error("kot",e)}try{await cwTick(env)}catch(e){console.error("cw",e)}try{await p300Tick(env)}catch(e){console.error("p300",e)}try{await ftAuto(env)}catch(e){console.error("ftauto",e)}try{await profileContestTick(env)}catch(e){console.error("profile contest",e)}try{await tkFinish(env,TK_OLD);await tkFinish(env,WBE)}catch(e){console.error("tkfin",e)}try{await lotTick(env)}catch(e){console.error("lot",e)}try{await blastLotTick(env)}catch(e){console.error("blot",e)}try{await chPostOnce(env)}catch(e){console.error("chpost",e)}try{await p200Tick(env)}catch(e){console.error("p200",e)}try{await dgaWeekTick(env)}catch(e){console.error("dgaw",e)}try{await kingTick(env)}catch(e){console.error("king",e)}try{await ref3Tick(env)}catch(e){console.error("ref3",e)}try{await dmBlast(env)}catch(e){console.error("dmb",e)}await tourTick(env);try{await chalTick(env)}catch(e){console.error("chal",e)}try{await fixTsar(env)}catch(e){console.error("fix",e)}try{await resendWinners(env)}catch(e){console.error("rsw",e)}try{await payTick(env)}catch(e){console.error("pay",e)}try{await lotBlast(env)}catch(e){console.error("blast",e)}try{await updBlast(env)}catch(e){console.error("upd",e)}try{await cbTick(env)}catch(e){console.error("cb",e)}try{await clanWeekTick(env)}catch(e){console.error("clanw",e)}try{await dtopTick(env)}catch(e){console.error("dtop",e)}try{await rkTick(env);await rkSeasonTick(env)}catch(e){console.error("rk",e)}try{await aucTick(env)}catch(e){console.error("auc",e)}try{await ttkTick(env)}catch(e){console.error("ttk",e)}try{await kn26Tick(env)}catch(e){console.error("kn26",e)}try{await knHonorWeekTick(env)}catch(e){console.error("knhon",e)}try{await keeperFixTick(env)}catch(e){console.error("keeperfix",e)}},
   async scheduled(event,env,ctx){ctx.waitUntil(reminders(env).catch(e=>console.error("reminders",e)))},
   async fetch(req,env){try{const resp=await handle(req,env);try{await tkAfter(req,env,resp)}catch(e){console.error("tk",e)}return resp}catch(e){console.error("fatal "+String(e&&e.stack||e).replace(/data:text\/javascript;base64,[A-Za-z0-9+\/=]+/g,"worker.js").slice(0,700));return J({ok:false,err:"Сервер перегружен, попробуй через минуту"},503)}}
 };
@@ -7149,6 +7220,7 @@ async function handle(req,env){{
         return J({ok:true,res:{code,rows}})}
       if(a==="stats"){if(!isAdmin(env,me.id))fail("Нет доступа");const R=await adminStats(env);try{R.adNow=await adNow(env)}catch(e){console.error("adNow",e)}return J({ok:true,res:R,S:await stateFor(env,me)})}
       if(a==="sync")return J({ok:true,res:{},S:await stateFor(env,me)});
+      if(a==="hades_state"||a==="hades_join")return J({ok:true,res:await hadesRaffleApi(env,me,a,p)});
       if(a==="wb_claim"){const r=await wbClaim(env,me,p);return J({ok:true,res:r,S:await stateFor(env,me)})}
       if(a==="er_top"){const u=await env.DB.prepare("SELECT clan FROM users WHERE id=?").bind(me.id).first();return J({ok:true,res:await epochRiftTopView(env,u?.clan||0)})}
       if(a==="er_sponsor_view"){

@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 import path from "node:path";
 
 const dir = path.dirname(fileURLToPath(import.meta.url));
-const {default:worker, epochRiftPostTick, preCheckout, GOLD_COMP, HEROES, BASE, rollHalf, RIFT, doAction, tkAct, upd29Tick} = await import("data:text/javascript;base64," + Buffer.from(readFileSync(path.join(dir, "worker.js"), "utf8") + "\nexport {epochRiftPostTick, preCheckout, GOLD_COMP, HEROES, BASE, rollHalf, RIFT, doAction, tkAct, upd29Tick};").toString("base64"));
+const {default:worker, epochRiftPostTick, preCheckout, GOLD_COMP, HEROES, BASE, rollHalf, RIFT, doAction, tkAct, upd29Tick, hadesRaffleTick} = await import("data:text/javascript;base64," + Buffer.from(readFileSync(path.join(dir, "worker.js"), "utf8") + "\nexport {epochRiftPostTick, preCheckout, GOLD_COMP, HEROES, BASE, rollHalf, RIFT, doAction, tkAct, upd29Tick, hadesRaffleTick};").toString("base64"));
 
 const db = new DatabaseSync(":memory:");
 db.exec(readFileSync(path.join(dir, "schema.sql"), "utf8"));
@@ -587,6 +587,28 @@ sec("Обновление базы версии 88");
     db.prepare("SELECT xmul FROM promo_uses WHERE code=?").get("ТЕСТХ2")?.xmul===2 &&
     Number(db.prepare("SELECT v FROM kv WHERE k='schema_v'").get()?.v)===89,
     "миграция действующей базы добавляет обе колонки и сохраняет ×2",applied);
+}
+
+sec("Разовый розыгрыш Аида");
+{
+  let now=Date.UTC(2026,10,29,21,1);
+  Date.now=()=>now;
+  const uid=913576;
+  await call(uid,"sync");
+  db.prepare("UPDATE users SET nick=?,nick_key=? WHERE id=?").run("Рыцарь","рыцарь",uid);
+  const opened=await call(uid,"hades_state");
+  ok(opened.res?.end-now===600000,"приём открыт ровно на десять минут",opened);
+  ok(!(await call(uid,"hades_join",{nick:"Чужой"})).ok,"чужой ник отклоняется");
+  await call(uid,"hades_join",{nick:"Рыцарь"});
+  await call(uid,"hades_join",{nick:"Рыцарь"});
+  ok(db.prepare("SELECT COUNT(*) AS n FROM kv WHERE k LIKE 'hades-20261129:entry:%'").get().n===1,"одна заявка на аккаунт");
+  now+=600000;
+  ok(!(await call(uid,"hades_join",{nick:"Рыцарь"})).ok,"после таймера заявки закрыты");
+  await hadesRaffleTick(env);
+  await hadesRaffleTick(env);
+  const result=await call(uid,"hades_state");
+  ok(result.res?.winner==="Рыцарь" && db.prepare("SELECT COUNT(*) AS n FROM cards WHERE owner=? AND how='dspin'").get(uid).n===1,
+    "победитель получает ровно одну карту",result);
 }
 
 Date.now = realNow;
