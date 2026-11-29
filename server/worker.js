@@ -6920,9 +6920,9 @@ async function qz29Tick(env){const now=Date.now();
     await blastRun(env,Q)}
   if(now>=DCAID2.at&&now<DCAID2.at+3*36e5)await blastRun(env,DCAID2)}
 /* 29.11 22:05 Минск — большой пост о зимнем обновлении (канал + личка в боте) */
-const UPD29={id:"upd_winter_2911",at:Date.UTC(2026,10,29,19,5),photo:"event-assets/update-2026-11-29.jpg",btn:"❄️ Играть",url:"https://t.me/VoinyEpohBot?startapp=wb",
+const UPD29={id:"upd_winter_2911n",at:Date.UTC(2026,10,29,14,50),photo:"event-assets/update-2026-11-29.jpg",btn:"❄️ Играть",url:"https://t.me/VoinyEpohBot?startapp=wb",
  chan:"❄️ БОЛЬШОЕ ЗИМНЕЕ ОБНОВЛЕНИЕ!\n\n"+
- "🎄 ЗИМНЯЯ БИТВА ЭПОХ — до 31 декабря\n"+
+ "🎄 ЗИМНЯЯ БИТВА ЭПОХ — старт СЕГОДНЯ в 22:00 по Минску, до 31 декабря\n"+
  "❄️ Снежинки за всё: прокрутки, бои, Башню, рыцаря, дракона, Арену, походы и время в игре\n"+
  "🗓 Путь из 31 ступени — каждый день награда, на финише карта «Снегурочка»\n"+
  "🌍 Мировая цель — подарки всем\n"+
@@ -6933,8 +6933,10 @@ const UPD29={id:"upd_winter_2911",at:Date.UTC(2026,10,29,19,5),photo:"event-asse
  "⚔️ Новый «Раскол эпох»: карта похода, старт при 10 голосах, подкрепление и гонка кланов до 13.12\n\n"+
  "🎁 Новогодние наборы в Сокровищнице: зимние рамки и титулы\n\n"+
  "Все правила — в игре 👉 @VoinyEpohBot",
- dm:"❄️ Большое зимнее обновление!\n\n🎄 Зимняя Битва Эпох до 31.12: снежинки за всё, путь из 31 ступени и эксклюзивная «Снегурочка».\n🎅 Дед Мороз — «Ошибка печати» 1 из 1, шанс в каждой прокрутке.\n⚔️ Новый «Раскол эпох» и гонка кланов.\n\nЗаходи — первая ступень уже ждёт 👇"};
-async function upd29Tick(env){const now=Date.now();if(now>=UPD29.at&&now<UPD29.at+12*36e5)await blastRun(env,UPD29)}
+ dm:"❄️ Большое зимнее обновление!\n\n🎄 Зимняя Битва Эпох — старт сегодня в 22:00 по Минску, до 31.12: снежинки за всё, путь из 31 ступени и эксклюзивная «Снегурочка».\n🎅 Дед Мороз — «Ошибка печати» 1 из 1, шанс в каждой прокрутке.\n⚔️ Новый «Раскол эпох» и гонка кланов.\n\nНовый «Раскол эпох» и новогодние наборы уже в игре 👇"};
+const WBGO={id:"wb_start_2911",at:Date.UTC(2026,10,29,19,6),photo:"event-assets/update-2026-11-29.jpg",btn:"❄️ В бой",url:"https://t.me/VoinyEpohBot?startapp=wb",
+ chan:"❄️ ЗИМНЯЯ БИТВА ЭПОХ НАЧАЛАСЬ!\n\nСнежинки уже капают за каждую прокрутку, бой, Башню, рыцаря и дракона. Первая ступень пути открывается в полночь — успей набрать снежинки заранее!\n\n🎅 С этой минуты в каждой прокрутке может выпасть Дед Мороз — «Ошибка печати» 1 из 1.\n\nПравила — кнопка «📖 Правила» в игре 👉 @VoinyEpohBot"};
+async function upd29Tick(env){const now=Date.now();if(now>=UPD29.at&&now<UPD29.at+12*36e5)await blastRun(env,UPD29);if(now>=WBGO.at&&now<WBGO.at+6*36e5&&TK===WBE)await blastRun(env,WBGO)}
 let kn26Busy=false;async function kn26Tick(env){if(kn26Busy)return;kn26Busy=true;const now=Date.now();
  try{for(const B of [KNP1,KNP2,ARP1,ARP2])if(now>=B.at&&now<B.at+3*36e5)await blastRun(env,B);
   for(const R of [KN_REACT,R28A,R28B])if(R.on&&now>=R.at&&now<R.until){await blastRun(env,R);const st=await kvGet(env,"blast:"+R.id);if(st&&st.mid&&(st.rc||0)>=R.goal&&st.rev!==1)await reactionCodePost(env,R,st)}
