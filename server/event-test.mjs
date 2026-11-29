@@ -575,6 +575,20 @@ sec("Промокод ×3 к пополнению");
   } finally { delete env.PAY_SIM; }
 }
 
+sec("Обновление базы версии 88");
+{
+  db.exec("ALTER TABLE promo DROP COLUMN xmul; ALTER TABLE promo_uses DROP COLUMN xmul; UPDATE kv SET v='88' WHERE k='schema_v'");
+  const source=readFileSync(path.join(dir,"worker.js"),"utf8") + "\n// new process after deployment";
+  const reopened=(await import("data:text/javascript;base64,"+Buffer.from(source).toString("base64"))).default;
+  const request=new Request("https://x/api",{method:"POST",headers:{"Content-Type":"application/json","X-Dev-User":String(ADMIN)},
+    body:JSON.stringify({a:"pcode_set",p:{code:"МИГРАЦИЯХ3",x2:500,xmul:3}})});
+  const applied=await (await reopened.fetch(request,env)).json();
+  ok(applied.ok && db.prepare("SELECT xmul FROM promo WHERE code=?").get("МИГРАЦИЯХ3")?.xmul===3 &&
+    db.prepare("SELECT xmul FROM promo_uses WHERE code=?").get("ТЕСТХ2")?.xmul===2 &&
+    Number(db.prepare("SELECT v FROM kv WHERE k='schema_v'").get()?.v)===89,
+    "миграция действующей базы добавляет обе колонки и сохраняет ×2",applied);
+}
+
 Date.now = realNow;
 console.log(`\n${fails === 0 ? "✅ ИВЕНТ РАБОТАЕТ" : "❌ ЕСТЬ ОШИБКИ"}: провалов ${fails}`);
 process.exit(fails ? 1 : 0);

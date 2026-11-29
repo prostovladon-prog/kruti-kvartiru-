@@ -2246,7 +2246,7 @@ async function checkInit(initData,token){
 let schemaOk=false;
 /* Миграции базы. На бесплатном тарифе Cloudflare одно обращение может сделать не больше 50 запросов к базе,
    поэтому сначала смотрим, что уже есть (2 запроса), и выполняем только недостающее. Номер версии хранится в kv. */
-const SCHEMA_V=88;const NEWB_MS=3*864e5;
+const SCHEMA_V=89;const NEWB_MS=3*864e5;
 const MIGRATIONS=[
  "UPDATE cards SET nick='Хранитель Башни' WHERE how='tower_keeper' AND nick IS NULL",
  "CREATE TABLE IF NOT EXISTS recruit_entries (event TEXT NOT NULL,uid INTEGER NOT NULL,inviter INTEGER NOT NULL,opened_at INTEGER NOT NULL,checked_at INTEGER NOT NULL DEFAULT 0,qualified_at INTEGER NOT NULL DEFAULT 0,qualified INTEGER NOT NULL DEFAULT 0,reason TEXT NOT NULL DEFAULT 'pending',retry_at INTEGER NOT NULL DEFAULT 0,PRIMARY KEY(event,uid))",
@@ -2367,6 +2367,9 @@ async function ensureSchema(env){if(schemaOk)return;
     m=/IF NOT EXISTS (\w+)/.exec(q);if(m&&have.has(m[1]))continue;
     if(/^DELETE FROM cards WHERE owner=0/.test(q)&&have.has("kv"))continue;   // разовая чистка, уже была
     try{await env.DB.prepare(q).run()}catch(e){}}
+  // Do not mark the migration complete if either promo column is still missing.
+  await env.DB.prepare("SELECT xmul FROM promo LIMIT 0").all();
+  await env.DB.prepare("SELECT xmul FROM promo_uses LIMIT 0").all();
   // три карточки «Основатель» в казне игры (владелец -1). Если номер уже занят, берём запасной
   for(const F of FOUNDERS){const have=await env.DB.prepare("SELECT 1 FROM cards WHERE f=5 AND h=?").bind(F.h).first();if(have)continue;
     for(const sn of [F.sn,F.sn.slice(0,5)+"0","00000"+(FOUNDERS.indexOf(F)+3)]){
