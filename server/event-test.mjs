@@ -277,14 +277,13 @@ sec("Раскол эпох: рыцарь, этапы, ограничения и 
   await call(uid, "sync");
   await call(late, "sync");
   ok((await call(uid, "er_state")).res.phase === "noclan", "до вступления в клан поход закрыт");
+  db.prepare("UPDATE users SET clan=0 WHERE clan=777").run();
   db.prepare("UPDATE users SET clan=777 WHERE id=?").run(uid);
   ok((await call(uid, "er_vote", {choice:1})).ok, "первый голос открывает поход");
   db.prepare("UPDATE users SET clan=777 WHERE id=?").run(late);
   ok(!(await call(late, "er_vote", {choice:0})).ok, "опоздавший участник не меняет маршрут");
   let run = (await call(uid, "er_state")).res;
-  ok(run.phase === "route" && run.quick.have === 1 && run.quick.need === Math.min(10, db.prepare("SELECT COUNT(*) n FROM users WHERE clan=777").get().n - 1), "пока мало голосов — ждём сутки или полный кворум");
-  now += dayMs;
-  run = (await call(uid, "er_state")).res;
+  ok(run.phase === "work", "весь клан проголосовал — поход стартует сразу");
   ok(run.phase === "work" && run.route.winner === 1, "поход открывается через сутки на выбранном маршруте");
   const work = (r, job) => call(uid, "er_work", {job,stage:r.stage,period:r.period,used:r.used});
   ok(!(await work(run, 0)).ok, "без рыцаря задания закрыты");

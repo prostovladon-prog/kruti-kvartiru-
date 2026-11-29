@@ -5320,8 +5320,10 @@ function epochRiftAdvance(run, now, period) {
 }
 
 function epochRiftGoals(run) {
-  const team = Math.max(1, Object.keys(run.votes).length);
-  const base = Math.ceil(team * (1.6 + run.stage * 0.12));
+  // Команда — не меньше 40% состава, чтобы малым числом голосов не облегчить поход.
+  // На человека 3 очка за задание на 1-м этапе и +0,4 за каждый следующий: каждый участник тратит большую часть дневных попыток.
+  const team = Math.max(1, Object.keys(run.votes).length, Math.ceil((run.roster?.length || 0) * 0.4));
+  const base = Math.ceil(team * (3 + run.stage * 0.4));
   return run.stage >= 3 && run.stage <= 5 ? [base+1,base+2,base+3] : [base,base,base];
 }
 
@@ -5435,6 +5437,7 @@ async function epochRiftPostTick(env) {
         "Маршрут — " + route.name + "\nЭтап — " + EPOCH_RIFT.stages[post.stage],
       reply_markup:{inline_keyboard:[[{text:"⚔️ Открыть игру",url:"https://t.me/VoinyEpohBot?startapp"}]]}
     });
+    if (response.ok) epochRiftPostAfter = now + 20 * 60000;   // не чаще одного поста в 20 минут
     const attempts = (post.attempts || 0) + 1;
     const value = response.ok ? {...post,next:null,message:response.result?.message_id} :
       {...post,attempts,next:now + Math.max(60000 * Math.min(30, 2 ** Math.min(attempts, 5)), (+response.parameters?.retry_after || 0) * 1000)};
