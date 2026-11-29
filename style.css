@@ -3873,12 +3873,3 @@ body:has(#sec-spin:not([hidden]) #chal[data-birthday]:not([hidden]))::after{
 @media(max-aspect-ratio:2/3){:root.winter-live::before{background-size:100% 100%}}
 :root.winter-live body{background:transparent}
 :root.winter-live body::after{opacity:0}
-
-.hades-raffle{padding:12px;border:2px solid #ffbf36;border-radius:15px;background:linear-gradient(125deg,#210b29,#460f32);color:#fff;box-shadow:0 0 20px #ff75394d}
-.hades-raffle form{display:grid;grid-template-columns:1fr auto;gap:5px 10px}
-.hades-raffle strong,.hades-raffle [data-hades-timer]{color:#ffd23f}
-.hades-raffle label,.hades-raffle small,.hades-raffle form div{grid-column:1/-1}
-.hades-raffle label,.hades-raffle small{font-size:12px}
-.hades-raffle form div{display:flex;gap:8px}
-.hades-raffle input{flex:1;min-width:0;padding:8px;border:1px solid #ad789c;border-radius:8px}
-.hades-raffle button{padding:8px 10px;border-radius:8px;background:#ffd23f;color:#1a102b}
