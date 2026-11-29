@@ -6771,10 +6771,18 @@ async function knApi(env,me,a,p){const uid=me.id,now=Date.now();
    env.DB.prepare("INSERT INTO kn_sales(item,set_id,slot,forge,no,seller,buyer,price,how,t) VALUES(?,?,?,?,?,?,?,?,?,?)").bind(it.id,it.set_id,it.slot,it.forge,it.no,seller,uid,price,"market",now)]);
   await tell(seller,"💰 Твою часть «"+KN_SETS[it.set_id].n+"» ("+KN_SLOT_N[it.slot]+") купили за "+Math.round(price).toLocaleString("ru")+" 🪙. Тебе +"+got.toLocaleString("ru")+" 🪙 (комиссия "+Math.round(KN_TRADE.fee*100)+"%)");
   delete topCache.knbig;return knView(env,uid,{bought:knPub(Object.assign(it,{owner:uid,list_price:null}))})}
- if(a==="kn_sell"){const ids=[...new Set((Array.isArray(p.ids)?p.ids:[p.id]).map(x=>x|0))].filter(Boolean).slice(0,50);if(!ids.length)fail("Выбери части");let sum=0;const rows=[];
-  for(const id of ids){const {it}=await free(id);if(it.forge===4)fail("«Ошибку ковки» системе не продать — она одна на всю игру");rows.push(it);sum+=Math.round(knValue(itemOf(it))*KN_TRADE.quick)}
-  const d=await env.DB.prepare("DELETE FROM kn_items WHERE owner=? AND list_price IS NULL AND id IN ("+ids.map(()=>"?").join(",")+")").bind(uid,...ids).run();if(d.meta.changes!==ids.length)fail("Попробуй ещё раз");
-  await env.DB.prepare("UPDATE users SET cash=cash+? WHERE id=?").bind(sum,uid).run();return knView(env,uid,{sold:sum})}
+ if(a==="kn_sell"){const ids=[...new Set((Array.isArray(p.ids)?p.ids:[p.id]).map(x=>x|0))].filter(Boolean).slice(0,50);if(!ids.length)fail("Выбери части");let sum=0;
+  for(const id of ids){const {it}=await free(id);sum+=knQuickValue({...itemOf(it),v:it.v})}
+  const idList=ids.map(()=>"?").join(",");
+  const eligible="owner=? AND list_price IS NULL AND id IN ("+idList+") AND NOT EXISTS("+
+    "SELECT 1 FROM kn_users k,json_each(k.eq) e WHERE k.uid=? AND e.value=kn_items.id)";
+  const [removed,credited]=await env.DB.batch([
+    env.DB.prepare("DELETE FROM kn_items WHERE "+eligible+" AND (SELECT COUNT(*) FROM kn_items WHERE "+eligible+")=?")
+      .bind(uid,...ids,uid,uid,...ids,uid,ids.length),
+    env.DB.prepare("UPDATE users SET cash=cash+? WHERE id=? AND changes()=?").bind(sum,uid,ids.length)
+  ]);
+  if(removed.meta.changes!==ids.length||credited.meta.changes!==1)fail("Состав продажи изменился. Обнови арсенал");
+  return knView(env,uid,{sold:sum})}
  if(a==="kn_ord_add"){const S=KN_SETS[p.set],sl=p.slot|0,f=p.forge|0,price=Math.round(+p.price||0);if(!S||sl<0||sl>5||f<0||f>4)fail("Нет такой части");if(!(price>=100))fail("Минимальная цена заказа 100 🪙");
   if(price>capOf({set:p.set,slot:sl,forge:f,no:2,q:100}))fail("Слишком дорого для этой части");
   const n=(await env.DB.prepare("SELECT COUNT(*) AS n FROM kn_orders WHERE uid=?").bind(uid).first()).n;if(n>=KN_TRADE.orders)fail("Максимум "+KN_TRADE.orders+" заказов");

@@ -2131,7 +2131,7 @@ const KN_SETS={
  drake:{n:"Чешуя Горыныча",r:3,src:"award",from:"Босс недели"},champ:{n:"Чемпион Башни",r:3,src:"award",from:"Башня"},glad:{n:"Гладиатор",r:2,src:"award",from:"Арена и поединки"},
  banner:{n:"Знамя ордена",r:2,src:"award",from:"Клан и рейд ордена"},flag:{n:"Знаменосец",r:3,src:"prize",from:"Конкурс TikTok"},laurel:{n:"Лавры Рима",r:3,src:"award",from:"Ивент"},keeper:{n:"Хранитель эпох",r:4,src:"award",from:"Альбом эпох"}};
 /* торговля: комиссия рынка, потолок цены, быстрая продажа, лимиты, заточка */
-const KN_TRADE={fee:.08,lots:5,lotsVip:8,orders:5,quick:.7,capX:10,giftsDay:5,ageDays:3,minForged:20};
+const KN_TRADE={fee:.08,lots:5,lotsVip:8,orders:5,quick:.7,errorQuick:.05,capX:10,giftsDay:5,ageDays:3,minForged:20};
 const KN_SMITH={price:[150000,400000,1500000,6000000],perWeek:2};   // цена части по редкости сета (обычный…мифический); шлем ×1.3, оружие ×1.5
 const knSmithSets=()=>knSetIds().filter(k=>KN_SETS[k].src==="smith");
 const knSmithWeek=now=>{const L=knSmithSets(),i=Math.floor((now+3*3600e3+3*864e5)/6048e5);return [L[i%L.length],L[(i+1)%L.length]]};
@@ -2172,6 +2172,7 @@ const knRank=p=>KN_RANKS.find(x=>p>=x[0])[1];
 /* оценка в монетах */
 function knValue(it){const S=KN_SETS[it.set];if(!S)return 0;const sm=it.slot===5?1.5:it.slot===0?1.3:1;const nice=it.no===1?3:(it.no===777||it.no===100||it.no===1000)?1.5:1;
  return Math.round(KN_RAR[S.r].v*KN_FORGE[it.forge].pv*(.6+.4*it.q/100)*sm*nice*(1+.1*(it.sh||0)))}
+function knQuickValue(it){return it.forge===4?Math.round(it.v*KN_TRADE.errorQuick):Math.round(knValue(it)*KN_TRADE.quick)}
 /* качество 70–100: чаще 80–90, 99–100 примерно 1 из 100 */
 function knRollQ(rnd){if(rnd()<.01)return rnd()<.3?100:99;return Math.min(98,70+Math.round(30*(rnd()+rnd()+rnd())/3))}
 function knPick(W,rnd){const t=W.reduce((a,b)=>a+b,0);let r=rnd()*t;for(let i=0;i<W.length;i++){r-=W[i];if(r<0)return i}return W.length-1}

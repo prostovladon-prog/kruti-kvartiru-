@@ -507,7 +507,7 @@ function itemMenu(id){const it=K.d.items.find(x=>x.id===id);if(!it)return;const 
  <div class="kn-btns" style="grid-template-columns:1fr">
  ${worn?'<div class="kn-chip">Надето — чтобы продать или подарить, надень вместо неё другую часть</div>':it.lp!=null?`<div class="kn-btn g" data-a="unlist">Снять с рынка (${nf(it.lp)} 🪙)</div>`:`<div class="kn-btn" data-a="equip">Надеть</div>
  <div style="display:flex;gap:6px"><input id="kn-pr" type="number" min="1" max="${cap}" placeholder="Цена, до ${nf(cap)}" style="flex:1;min-width:0"><div class="kn-btn b" data-a="list" style="padding:10px">На рынок</div></div>
- <div class="kn-btn g" data-a="sell">Быстро продать системе: +${nf(Math.round(knValue(it)*KN_TRADE.quick))} 🪙</div>
+ <div class="kn-btn g" data-a="sell">Быстро продать системе: +${nf(knQuickValue(it))} 🪙</div>
  <div style="display:flex;gap:6px"><input id="kn-to" placeholder="Ник друга" style="flex:1;min-width:0"><div class="kn-btn g" data-a="gift" style="padding:10px">🎁 Подарить</div></div>`}
  ${(it.sh||0)<10?`<div class="kn-btn g" data-a="sharp">🗡 Заточить до +${(it.sh||0)+1}: ${nf(sc)} 🪙 (+2% силы)</div>`:""}
  </div><small style="color:#8e9ac8;font-size:10.5px">Комиссия рынка ${Math.round(KN_TRADE.fee*100)}%. Подарки — до ${KN_TRADE.giftsDay} в день.</small>`);
@@ -515,7 +515,7 @@ function itemMenu(id){const it=K.d.items.find(x=>x.id===id);if(!it)return;const 
   if(a==="equip")r=await call("kn_equip",{id});
   if(a==="unlist")r=await call("kn_unlist",{id});
   if(a==="list"){const pr=Math.round(+$("kn-pr").value||0);if(!pr)return toast("Укажи цену");r=await call("kn_list",{id,price:pr});if(r)toast("Выставлено на рынок")}
-  if(a==="sell"){if(it.forge>=2&&!confirm("Продать редкую ковку системе? Она уйдёт из игры."))return;r=await call("kn_sell",{ids:[id]});if(r){toast("+"+nf(r.sold)+" 🪙");moneyUpd()}}
+  if(a==="sell"){if(it.forge>=2&&!confirm("Продать системе за "+nf(knQuickValue(it))+" монет? Предмет исчезнет из арсенала."+(it.forge===4?" Номер освободится для кузни.":"")))return;r=await call("kn_sell",{ids:[id]});if(r){toast("+"+nf(r.sold)+" 🪙");moneyUpd()}}
   if(a==="gift"){const n=$("kn-to").value.trim();if(!n)return toast("Впиши ник друга");r=await call("kn_gift",{id,nick:n});if(r)toast("🎁 Подарено!")}
   if(a==="sharp"){if(!confirmMoney(sc))return;r=await call("kn_sharpen",{id});if(r){toast("🗡 Заточка +"+r.sharp);moneyUpd()}}
   if(r){closeModal();show()}})}

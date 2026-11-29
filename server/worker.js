@@ -2133,7 +2133,7 @@ const KN_SETS={
  drake:{n:"Чешуя Горыныча",r:3,src:"award",from:"Босс недели"},champ:{n:"Чемпион Башни",r:3,src:"award",from:"Башня"},glad:{n:"Гладиатор",r:2,src:"award",from:"Арена и поединки"},
  banner:{n:"Знамя ордена",r:2,src:"award",from:"Клан и рейд ордена"},flag:{n:"Знаменосец",r:3,src:"prize",from:"Конкурс TikTok"},laurel:{n:"Лавры Рима",r:3,src:"award",from:"Ивент"},keeper:{n:"Хранитель эпох",r:4,src:"award",from:"Альбом эпох"}};
 /* торговля: комиссия рынка, потолок цены, быстрая продажа, лимиты, заточка */
-const KN_TRADE={fee:.08,lots:5,lotsVip:8,orders:5,quick:.7,capX:10,giftsDay:5,ageDays:3,minForged:20};
+const KN_TRADE={fee:.08,lots:5,lotsVip:8,orders:5,quick:.7,errorQuick:.05,capX:10,giftsDay:5,ageDays:3,minForged:20};
 const KN_SMITH={price:[150000,400000,1500000,6000000],perWeek:2};   // цена части по редкости сета (обычный…мифический); шлем ×1.3, оружие ×1.5
 const knSmithSets=()=>knSetIds().filter(k=>KN_SETS[k].src==="smith");
 const knSmithWeek=now=>{const L=knSmithSets(),i=Math.floor((now+3*3600e3+3*864e5)/6048e5);return [L[i%L.length],L[(i+1)%L.length]]};
@@ -2174,6 +2174,7 @@ const knRank=p=>KN_RANKS.find(x=>p>=x[0])[1];
 /* оценка в монетах */
 function knValue(it){const S=KN_SETS[it.set];if(!S)return 0;const sm=it.slot===5?1.5:it.slot===0?1.3:1;const nice=it.no===1?3:(it.no===777||it.no===100||it.no===1000)?1.5:1;
  return Math.round(KN_RAR[S.r].v*KN_FORGE[it.forge].pv*(.6+.4*it.q/100)*sm*nice*(1+.1*(it.sh||0)))}
+function knQuickValue(it){return it.forge===4?Math.round(it.v*KN_TRADE.errorQuick):Math.round(knValue(it)*KN_TRADE.quick)}
 /* качество 70–100: чаще 80–90, 99–100 примерно 1 из 100 */
 function knRollQ(rnd){if(rnd()<.01)return rnd()<.3?100:99;return Math.min(98,70+Math.round(30*(rnd()+rnd()+rnd())/3))}
 function knPick(W,rnd){const t=W.reduce((a,b)=>a+b,0);let r=rnd()*t;for(let i=0;i<W.length;i++){r-=W[i];if(r<0)return i}return W.length-1}
@@ -8987,10 +8988,18 @@ async function knApi(env,me,a,p){const uid=me.id,now=Date.now();
    env.DB.prepare("INSERT INTO kn_sales(item,set_id,slot,forge,no,seller,buyer,price,how,t) VALUES(?,?,?,?,?,?,?,?,?,?)").bind(it.id,it.set_id,it.slot,it.forge,it.no,seller,uid,price,"market",now)]);
   await tell(seller,"💰 Твою часть «"+KN_SETS[it.set_id].n+"» ("+KN_SLOT_N[it.slot]+") купили за "+Math.round(price).toLocaleString("ru")+" 🪙. Тебе +"+got.toLocaleString("ru")+" 🪙 (комиссия "+Math.round(KN_TRADE.fee*100)+"%)");
   delete topCache.knbig;return knView(env,uid,{bought:knPub(Object.assign(it,{owner:uid,list_price:null}))})}
- if(a==="kn_sell"){const ids=[...new Set((Array.isArray(p.ids)?p.ids:[p.id]).map(x=>x|0))].filter(Boolean).slice(0,50);if(!ids.length)fail("Выбери части");let sum=0;const rows=[];
-  for(const id of ids){const {it}=await free(id);if(it.forge===4)fail("«Ошибку ковки» системе не продать — она одна на всю игру");rows.push(it);sum+=Math.round(knValue(itemOf(it))*KN_TRADE.quick)}
-  const d=await env.DB.prepare("DELETE FROM kn_items WHERE owner=? AND list_price IS NULL AND id IN ("+ids.map(()=>"?").join(",")+")").bind(uid,...ids).run();if(d.meta.changes!==ids.length)fail("Попробуй ещё раз");
-  await env.DB.prepare("UPDATE users SET cash=cash+? WHERE id=?").bind(sum,uid).run();return knView(env,uid,{sold:sum})}
+ if(a==="kn_sell"){const ids=[...new Set((Array.isArray(p.ids)?p.ids:[p.id]).map(x=>x|0))].filter(Boolean).slice(0,50);if(!ids.length)fail("Выбери части");let sum=0;
+  for(const id of ids){const {it}=await free(id);sum+=knQuickValue({...itemOf(it),v:it.v})}
+  const idList=ids.map(()=>"?").join(",");
+  const eligible="owner=? AND list_price IS NULL AND id IN ("+idList+") AND NOT EXISTS("+
+    "SELECT 1 FROM kn_users k,json_each(k.eq) e WHERE k.uid=? AND e.value=kn_items.id)";
+  const [removed,credited]=await env.DB.batch([
+    env.DB.prepare("DELETE FROM kn_items WHERE "+eligible+" AND (SELECT COUNT(*) FROM kn_items WHERE "+eligible+")=?")
+      .bind(uid,...ids,uid,uid,...ids,uid,ids.length),
+    env.DB.prepare("UPDATE users SET cash=cash+? WHERE id=? AND changes()=?").bind(sum,uid,ids.length)
+  ]);
+  if(removed.meta.changes!==ids.length||credited.meta.changes!==1)fail("Состав продажи изменился. Обнови арсенал");
+  return knView(env,uid,{sold:sum})}
  if(a==="kn_ord_add"){const S=KN_SETS[p.set],sl=p.slot|0,f=p.forge|0,price=Math.round(+p.price||0);if(!S||sl<0||sl>5||f<0||f>4)fail("Нет такой части");if(!(price>=100))fail("Минимальная цена заказа 100 🪙");
   if(price>capOf({set:p.set,slot:sl,forge:f,no:2,q:100}))fail("Слишком дорого для этой части");
   const n=(await env.DB.prepare("SELECT COUNT(*) AS n FROM kn_orders WHERE uid=?").bind(uid).first()).n;if(n>=KN_TRADE.orders)fail("Максимум "+KN_TRADE.orders+" заказов");
