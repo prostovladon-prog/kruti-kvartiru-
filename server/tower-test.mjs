@@ -113,7 +113,7 @@ const arenaPoster = readFileSync(path.join(root, "event-assets/arena-2026-11-26.
 assert.equal(arenaPoster.toString("hex", 0, 8), "89504e470d0a1a0a");
 assert.equal(arenaPoster.readUInt32BE(16), 1080);
 assert.equal(arenaPoster.readUInt32BE(20), 1350);
-assert.ok(menu.includes("const profileContestVisible=()=>false"), "the expired nickname contest must stay hidden");
+assert.ok(menu.includes("profileContestEnd=Date.UTC(2026,11,2,19)") && menu.includes("Date.now()<profileContestEnd+2*864e5"), "the avatar contest must hide itself after 2 December");
 assert.ok(game.includes("ПРИГЛАСИТЬ ДРУГА — ПОЛУЧИТЬ БИЛЕТ") &&
   game.includes("подписаться на канал @voinyepoh и чат @voinyepohchat"),
   "the challenge card must show eligibility and an explicit invite CTA");

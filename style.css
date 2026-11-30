@@ -3873,3 +3873,25 @@ body:has(#sec-spin:not([hidden]) #chal[data-birthday]:not([hidden]))::after{
 @media(max-aspect-ratio:2/3){:root.winter-live::before{background-size:100% 100%}}
 :root.winter-live body{background:transparent}
 :root.winter-live body::after{opacity:0}
+.profile-contest-box .pc-step{display:flex;gap:10px;align-items:flex-start;text-align:left;margin:10px 0 6px;color:#fff}
+.profile-contest-box .pc-step i{flex:0 0 28px;height:28px;border-radius:50%;background:linear-gradient(135deg,#ffe066,#ff9a1a);color:#1a0e00;font:900 14px/28px var(--display);text-align:center;font-style:normal}
+.profile-contest-box .pc-step b{display:block;color:#fff;font-size:14px}
+.profile-contest-box .pc-step small{display:block;color:#e3d6f0;font-size:12px;margin-top:2px}
+.profile-contest-box .pc-gen{background:linear-gradient(135deg,#ffd23a,#ff7a1a);color:#1a0e00}
+.profile-contest-box .pc-ok{color:#9dffc2}
+.avagen{text-align:center}
+.avagen .ag-l{display:block;text-align:left;color:#ffe9a8;font-size:12px;font-weight:700;letter-spacing:.5px;margin:12px 0 6px;text-transform:uppercase}
+.avagen input{width:100%;box-sizing:border-box;padding:12px 14px;border-radius:12px;border:2px solid #ffd23a88;background:#170c24;color:#fff;font:700 16px var(--body,inherit)}
+.avagen .ag-heroes{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+.avagen .ag-heroes button{aspect-ratio:1;padding:0;border-radius:12px;border:2px solid #ffffff22;background:#22143a;overflow:hidden;cursor:pointer}
+.avagen .ag-heroes button svg{width:100%;height:100%;display:block}
+.avagen .ag-heroes button.on{border-color:#ffd23a;box-shadow:0 0 0 2px #ffd23a,0 0 14px #ffb02a}
+.avagen .ag-th{display:flex;gap:10px;justify-content:center}
+.avagen .ag-th button{width:38px;height:38px;border-radius:50%;border:3px solid #ffffff33;cursor:pointer}
+.avagen .ag-th button.on{border-color:#fff;box-shadow:0 0 12px #fff8}
+.avagen .ag-prev{position:relative;width:min(280px,72vw);aspect-ratio:1;margin:14px auto 10px;border-radius:50%;overflow:hidden;background:#0d0716;box-shadow:0 0 0 3px #ffd23a55,0 10px 30px #0008}
+.avagen .ag-prev canvas{width:100%;height:100%;display:block}
+.avagen .ag-ph{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:30px;color:#cdbfe0;font-size:13px;background:#0d0716}
+.avagen .ag-prev.pop{animation:agPop .55s cubic-bezier(.2,1.6,.4,1)}
+@keyframes agPop{0%{transform:scale(.6) rotate(-12deg);filter:brightness(3)}100%{transform:none;filter:none}}
+.avagen .ag-send{background:linear-gradient(135deg,#2aabee,#1a7ad0);color:#fff}

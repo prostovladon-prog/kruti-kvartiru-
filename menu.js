@@ -33,7 +33,7 @@ const MENU_GROUPS=[
   {k:"promo",ic:"🎟",n:"Промокод",c:["#c8ffe0","#1a9a6a"]}]],
  ["💬 Сообщество",[
   {k:"friends",ic:"👥",n:"Друзья",c:["#c8ffd8","#1a8a4a"]},
-  {k:"tk",ic:"🏆",n:"Конкурс профилей",c:["#ffd23f","#d02a89"]},
+  {k:"tk",ic:"🎨",n:"Конкурс аватарок",c:["#ffd23f","#d02a89"]},
   {k:"chat",ic:"💬",n:"Чат",c:["#9fe0ff","#1f6fd0"]},
   {k:"dm",ic:"✉️",n:"Сообщения",c:["#ffd0f0","#c03a8a"]},
   {k:"votes",ic:"🗳",n:"Голосование",c:["#ffd0c0","#d03a1a"]},
@@ -97,7 +97,7 @@ function menuOpen(){let d=$("drw");if(!d){d=document.createElement("div");d.id="
   if(S&&typeof chData!=="undefined"&&chData&&$("chal")&&!$("chal").hidden)h+='<button type="button" class="drw-ban" data-go="contest"><i>🏆</i><span><b>Идёт конкурс!</b><small>Участвуй и забирай призы</small></span><em>›</em></button>';
   if(S&&S.vts&&S.vts.length){const n=S.vts.filter(x=>!x.ch).length;h+='<button type="button" class="drw-ban vt'+(n?' pulse':'')+'" data-go="votes"><i>🗳</i><span><b>Голосование'+(n?' — голосуй!':' ✅')+'</b><small>'+(n?S.vts.filter(x=>!x.ch).map(x=>x.title).join(" · ")+' · выбери свой вариант':'Ты проголосовал везде — смотри результаты')+'</small></span><em>›</em></button>'}
   if(S&&ONLINE&&profileContestVisible()){
-    h+='<button type="button" class="drw-ban" data-go="tk" style="background:linear-gradient(135deg,#6c2399,#b64024)"><i>🏆</i><span><b>Конкурс профилей</b><small>500 ⭐ + 1 000 000 🪙 · <span data-profile-contest-count>'+profileContestCountText()+'</span></small></span><em>›</em></button>';
+    h+='<button type="button" class="drw-ban" data-go="tk" style="background:linear-gradient(135deg,#6c2399,#b64024)"><i>🎨</i><span><b>Конкурс аватарок</b><small>700 ⭐ · 300 ⭐ · 200 ⭐ · <span data-profile-contest-count>'+profileContestCountText()+'</span></small></span><em>›</em></button>';
     profileContestRefresh();
   }
   if(S&&S.ft&&!S.ft.ch)h+='<button type="button" class="drw-ban vt pulse" data-go="ftu"><i>🏆</i><span><b>Кто победит в бою '+S.ft.n+'?</b><small>'+ftuN(S.ft.a)+' vs '+ftuN(S.ft.b)+' · угадай и получи 🎴</small></span><em>›</em></button>';
@@ -1264,12 +1264,12 @@ async function warFight(r){const sh=$("msheet"),w=ms=>new Promise(z=>setTimeout(
   try{if(r.win){sfx.fanfare();burst(4);hapN("success")}else{sfx.lose();hapN("error")}}catch(e){}$("wf-ok").onclick=()=>{WR=null;warOpen()}}
 if(new URLSearchParams(location.search).get("war")){const t=setInterval(()=>{if(!S||!ONLINE||$("boot"))return;clearInterval(t);setTimeout(()=>warOpen(),500)},500)}
 /* ===================== 🎟 БИЛЕТНАЯ ГОНКА ===================== */
-const profileContestStart=Date.UTC(2026,10,23,5),profileContestEnd=Date.UTC(2026,10,24,19);
-const profileContestVisible=()=>false;   // завершённый конкурс профилей убран с главного экрана и из меню
+const profileContestStart=Date.UTC(2026,10,30,6),profileContestEnd=Date.UTC(2026,11,2,19);
+const profileContestVisible=()=>Date.now()>=profileContestStart-3*3600e3&&Date.now()<profileContestEnd+2*864e5;
 let profileContestCount=null,profileContestRefreshAt=0;
 function profileContestCountText(){return profileContestCount===null?"Счётчик загружается…":"Участников: "+fmtN(profileContestCount)}
 function profileContestUpdateCount(t){
-  if(!Number.isSafeInteger(t?.participants)||t.participants<0)return;
+  if(!t||typeof t.participants!=="number")return;
   profileContestCount=t.participants;
   document.querySelectorAll("[data-profile-contest-count]").forEach(el=>{el.textContent=profileContestCountText()});
 }
@@ -1282,47 +1282,55 @@ async function profileContestRefresh(){
 function profileContestBar(){
   const sp=$("sec-spin");if(!sp||!S||!ONLINE)return;
   let b=$("tk-bar");
-  const active=Date.now()<profileContestEnd;
+  const active=Date.now()<profileContestEnd&&profileContestVisible();
   if(!active&&$("profile-contest-slide")){$("profile-contest-slide").remove();if(typeof evCar==="function")evCar()}
   if(!profileContestVisible()){b?.remove();return}
   if(active&&!$("profile-contest-slide")){
     const slide=document.createElement("button");slide.type="button";slide.id="profile-contest-slide";slide.className="lot-bar";
-    slide.innerHTML='<i aria-hidden="true">🏆</i><span><b>Конкурс профилей</b><small>500 ⭐ + 1 000 000 🪙 · до 24.11, 22:00</small></span><em aria-hidden="true">›</em>';
+    slide.innerHTML='<i aria-hidden="true">🎨</i><span><b>Конкурс аватарок</b><small>700 ⭐ · 300 ⭐ · 200 ⭐ · до 2.12, 22:00</small></span><em aria-hidden="true">›</em>';
     slide.onclick=()=>profileContestOpen();sp.appendChild(slide);if(typeof evCar==="function")evCar();
   }
   if(b)return;
   b=document.createElement("div");b.id="tk-bar";b.className="tk-contest profile-contest-banner";
   const anchor=$("chal");if(anchor?.parentNode===sp)anchor.before(b);else sp.appendChild(b);
-  b.innerHTML='<div class="tkc-head"><h3>🏆 КОНКУРС ПРОФИЛЕЙ</h3><b>24 НОЯБРЯ · 22:00</b></div><p>Добавь @VoinyEpohBot в имя или описание Telegram и участвуй в розыгрыше.</p><div class="tkc-foot"><span>Первый приз · 500 ⭐ + 1 000 000 🪙</span><button type="button">К конкурсу →</button></div>';
+  b.innerHTML='<div class="tkc-head"><h3>🎨 КОНКУРС АВАТАРОК</h3><b>ДО 2 ДЕКАБРЯ · 22:00 МСК</b></div><p>Сделай аватарку «Воины Эпох» со своим ником, поставь её в Telegram и добавь @VoinyEpohBot в имя или «О себе».</p><div class="tkc-foot"><span>Призы · 700 ⭐ · 300 ⭐ · 200 ⭐</span><button type="button">Участвовать →</button></div>';
   b.querySelector("button").onclick=()=>profileContestOpen();
 }
 async function profileContestOpen(action="get",payload={}){
   if(!ONLINE){toast("Открой игру через Telegram");return}
-  const t=await act("profile_contest_"+action,payload,12000);if(!t)return;
+  const t=await act("profile_contest_"+action,payload,15000);if(!t)return;
   profileContestUpdateCount(t);
   const pre=t.now<t.start,ended=t.now>=t.end;
   const m=$("modal"),sh=$("msheet");m.hidden=false;
-  sh.innerHTML='<div class="box nickbox tkbox profile-contest-box"><small class="tk-k">23.11 08:00 — 24.11 22:00 · МИНСК</small><h3>🏆 Конкурс профилей</h3>'+
-    '<p class="profile-contest-intro">Добавь <b>@VoinyEpohBot</b> в имя или описание профиля Telegram, затем вернись в игру и нажми «Проверить профиль».</p>'+
-    '<div class="profile-contest-example"><strong>Пример оформления</strong><div><small>Имя</small><b>Алексей @VoinyEpohBot</b></div><span>или</span><div><small>О себе</small><b>Играю в @VoinyEpohBot</b></div></div>'+
-    '<a class="mini2 profile-contest-settings" href="tg://settings">Открыть профиль Telegram ↗</a><p class="profile-contest-hint">В Telegram: Настройки → Изменить профиль</p>'+
-    '<div class="tk-pr">'+t.prizes.map(([stars,cash],i)=>'<div><small>'+(i+1)+' место</small><b>'+stars+' ⭐</b><b>'+fmtN(cash)+' 🪙</b></div>').join("")+'</div>'+
+  const step=(n,title,body)=>'<div class="pc-step"><i>'+n+'</i><div><b>'+title+'</b>'+(body?'<small>'+body+'</small>':'')+'</div></div>';
+  sh.innerHTML='<div class="box nickbox tkbox profile-contest-box"><small class="tk-k">30.11 09:00 — 02.12 22:00 · МСК</small><h3>🎨 Конкурс аватарок</h3>'+
+    '<div class="tk-pr">'+t.prizes.map(([stars,cash],i)=>'<div><small>'+(i+1)+' место</small><b>'+stars+' ⭐</b>'+(cash?'<b>'+fmtN(cash)+' 🪙</b>':'')+'</div>').join("")+'</div>'+
+    step(1,"Сделай аватарку","Впиши ник, выбери героя — бот пришлёт картинку в чат")+
+    '<button type="button" class="craftbtn pc-gen" id="pc-gen">🎨 Сгенерировать аватарку</button>'+
+    step(2,"Поставь её на аватарку Telegram","Настройки → Изменить профиль → Выбрать фото")+
+    step(3,"Добавь @VoinyEpohBot в имя или «О себе»","")+
+    '<div class="profile-contest-example"><div><small>Имя</small><b>Алексей @VoinyEpohBot</b></div><span>или</span><div><small>О себе</small><b>Играю в @VoinyEpohBot ⚔️</b></div></div>'+
+    '<a class="mini2 profile-contest-settings" href="tg://settings">Открыть профиль Telegram ↗</a>'+
+    step(4,"Нажми «Проверить профиль»","Бот сам проверит имя и описание")+
+    (t.status?'<p class="pc-ok"><b>✅ Профиль подтверждён — ты участвуешь!</b><br><small>Не меняй аватарку и отметку до розыгрыша.</small></p>':pre?'<p>Приём заявок начнётся 30 ноября в 9:00 МСК. Аватарку можно сделать уже сейчас.</p>':ended?'<p>Приём заявок завершён.</p>':'<button type="button" class="craftbtn" id="profile-contest-join">✅ Проверить профиль</button>')+
     '<p><b data-profile-contest-count>'+profileContestCountText()+'</b></p>'+
-    '<p class="cln">Одна заявка на аккаунт. Три места разыгрываются среди подтверждённых заявок. Звёзды зачисляются на игровой баланс.</p>'+
-    (t.status?'<p><b>Профиль подтверждён, ты участвуешь!</b></p>':pre?'<p>Приём начнётся в 08:00.</p>':ended?'<p>Приём заявок завершён.</p>':'<button type="button" class="craftbtn" id="profile-contest-join">Проверить профиль</button>')+
-    (t.winners?'<h4>Победители</h4>'+(t.winners.map((w,i)=>'<p>'+(i+1)+'. '+fnEsc(w.name)+' · '+w.stars+' ⭐ + '+fmtN(w.cash)+' 🪙</p>').join("")||'<p>Нет подтверждённых заявок.</p>'):'')+
-    (t.admin&&ended&&!t.winners?'<button type="button" class="craftbtn" id="profile-contest-draw">Разыграть и выдать призы</button>':'')+
+    '<p class="cln">Одна заявка на аккаунт. Победителей выберем случайно среди подтверждённых заявок, перед выдачей проверим аватарку и отметку. Звёзды зачисляются на игровой баланс.</p>'+
+    (t.winners?'<h4>Победители</h4>'+(t.winners.map((w,i)=>'<p>'+(i+1)+'. '+fnEsc(w.name)+' · '+w.stars+' ⭐</p>').join("")||'<p>Нет подтверждённых заявок.</p>'):'')+
+    (t.admin&&ended&&!t.winners?(t.pending&&t.pending.length?'<h4>Кандидаты (аватарки — в чате бота)</h4>'+t.pending.map((w,i)=>'<p>'+(i+1)+'. '+fnEsc(w.name)+' <button type="button" class="mini2" data-pc-reroll="'+(i+1)+'">Перевыбрать</button></p>').join("")+'<button type="button" class="craftbtn" id="profile-contest-award">Выдать призы</button>':'<button type="button" class="craftbtn" id="profile-contest-draw">Выбрать победителей</button>'):'')+
     '<button type="button" class="ghost" id="profile-contest-close">Закрыть</button></div>';
   $("profile-contest-close").onclick=closeModal;
+  $("pc-gen").onclick=()=>{if(typeof avaGenOpen==="function")avaGenOpen()};
   const run=(button,a,p)=>{button.disabled=true;profileContestOpen(a,p).finally(()=>{button.disabled=false})};
   const join=$("profile-contest-join");if(join)join.onclick=()=>run(join,"join",{});
-  const draw=$("profile-contest-draw");if(draw)draw.onclick=()=>{if(confirm("Случайно выбрать победителей и выдать призы?"))run(draw,"draw",{})};
-
+  const draw=$("profile-contest-draw");if(draw)draw.onclick=()=>{if(confirm("Выбрать 3 кандидатов? Их аватарки придут тебе в чат бота."))run(draw,"draw",{})};
+  const award=$("profile-contest-award");if(award)award.onclick=()=>{if(confirm("Выдать призы этим трём игрокам?"))run(award,"award",{})};
+  sh.querySelectorAll("[data-pc-reroll]").forEach(b=>b.onclick=()=>{if(confirm("Перевыбрать "+b.dataset.pcReroll+" место?"))run(b,"reroll",{place:+b.dataset.pcReroll})});
 }
 setInterval(profileContestBar,3000);
-if(new URLSearchParams(location.search).has("profilecontest")&&profileContestVisible()){
+{const q=new URLSearchParams(location.search).get("startapp")||(()=>{try{return tg&&tg.initDataUnsafe&&tg.initDataUnsafe.start_param||INITP.get("start_param")}catch(e){return ""}})();
+ if((q==="profilecontest"||new URLSearchParams(location.search).has("profilecontest"))&&profileContestVisible()){
   const timer=setInterval(()=>{if(!S||!ONLINE||$("boot"))return;clearInterval(timer);profileContestOpen()},500);
-}
+}}
 
 /* 📲 иконка игры на главном экране телефона (Telegram 8.0+) */
 function homeAdd(){try{if(tg&&tg.isVersionAtLeast&&tg.isVersionAtLeast("8.0")&&tg.addToHomeScreen){tg.addToHomeScreen();return}}catch(e){}

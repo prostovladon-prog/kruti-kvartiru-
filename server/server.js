@@ -4370,28 +4370,37 @@ const TK_MEDIA=[
   dm:"🚨 2 часа до финиша Гонки купонов! В 22:00 по Минску призы уйдут топ-3 автоматически. Последний рывок 👇"}];
 
 let tkMediaBusy=false;
+/* 🏆 Конкурс профилей №2: 30.11 09:00 — 02.12 22:00 МСК.
+   Условия: аватарка «Воины Эпох» (есть генератор в игре) + @VoinyEpohBot в имени или «О себе».
+   Бот сам проверяет имя/описание; аватарку у победителей смотрит админ перед выдачей призов. */
 const PROFILE_CONTEST={
-  start:Date.UTC(2026,10,23,5),end:Date.UTC(2026,10,24,19),
-  prefix:"profile-contest:20261123:",prizes:[[500,1000000],[300,600000],[150,300000]]
+  start:Date.UTC(2026,10,30,6),end:Date.UTC(2026,11,2,19),
+  prefix:"profile-contest:20261130:",prizes:[[700,0],[300,0],[200,0]]
 };
-const profileContestRules="Добавь @VoinyEpohBot в отображаемое имя или описание своего Telegram-профиля. В игре открой «Конкурс профилей», нажми «Проверить профиль». Бот сам проверит имя и описание Telegram. Один аккаунт — одна заявка. Три победителя будут выбраны случайно среди подтверждённых заявок. Заявки до вторника, 24 ноября, 22:00 по Минску.";
-const profileContestPrizes=`🥇 500 ⭐ + 1 000 000 🪙
-🥈 300 ⭐ + 600 000 🪙
-🥉 150 ⭐ + 300 000 🪙
+const profileContestRules=`1️⃣ Открой игру → «🏆 Конкурс аватарок» → впиши свой ник и нажми «Сгенерировать» — бот пришлёт тебе аватарку «Воины Эпох» с твоим ником.
+2️⃣ Поставь её на аватарку в Telegram.
+3️⃣ Добавь @VoinyEpohBot в имя или в «О себе».
+4️⃣ Вернись в игру и нажми «Проверить профиль» — бот сам всё проверит.
+
+Победителей выберем случайно среди подтверждённых заявок, перед выдачей проверим аватарку. Приём до среды, 2 декабря, 22:00 МСК.`;
+const profileContestPrizes=`🥇 700 ⭐
+🥈 300 ⭐
+🥉 200 ⭐
 Звёзды — на игровой баланс.`;
-const profileContestSlots=[23,24].flatMap(d=>[8,14,20].map(h=>({id:"profilecontest-"+d+"-"+h,
-  at:Date.UTC(2026,10,d,h-3),until:Date.UTC(2026,10,d,(h===20?22:h+6)-3),
-  photo:"assets/profile-contest-20261123.jpg",btn:"🏆 Участвовать",link:"?profilecontest=1",url:"https://t.me/VoinyEpohBot?startapp=profilecontest",
-  chan:(d===23&&h===8?"🏆 СТАРТ КОНКУРСА ПРОФИЛЕЙ":d===24&&h===20?"⏳ ПОСЛЕДНИЕ 2 ЧАСА КОНКУРСА":"🏆 КОНКУРС ПРОФИЛЕЙ ПРОДОЛЖАЕТСЯ")+`
+const profileContestSlots=[[30,9,"🏆 СТАРТ! КОНКУРС АВАТАРОК НА 1200 ⭐",1],[30,14,"🎨 СДЕЛАЙ АВАТАРКУ С НИКОМ — 1200 ⭐ НА КОНУ",0],[30,20,"🏆 КОНКУРС АВАТАРОК ИДЁТ",0],
+  [31,9,"🏆 КОНКУРС АВАТАРОК: ЕЩЁ 2 ДНЯ",0],[31,15,"🎨 УЖЕ ПОСТАВИЛ АВАТАРКУ ВОИНОВ?",0],[32,9,"⏳ ПОСЛЕДНИЙ ДЕНЬ КОНКУРСА АВАТАРОК",1],[32,20,"🚨 ПОСЛЕДНИЕ 2 ЧАСА — 1200 ⭐",1]].map(([d,h,head,dm])=>({
+  id:"profilecontest2-"+d+"-"+h,at:Date.UTC(2026,10,d,h-3),until:Date.UTC(2026,10,d,(h===20?22:h+5)-3),
+  photo:"event-assets/avatar-contest-2026-11-30.jpg",btn:"🎨 Сделать аватарку",link:"?profilecontest=1",url:"https://t.me/VoinyEpohBot?startapp=profilecontest",
+  chan:head+`
 
 `+profileContestRules+`
 
 `+profileContestPrizes,
-  dm:`🏆 Конкурс профилей
+  dm:dm?head+`
 
 `+profileContestRules+`
 
-`+profileContestPrizes})));
+`+profileContestPrizes:""}));
 let profileContestBusy=false;
 async function profileContestTick(env){
   const now=Date.now(),slot=profileContestSlots.find(s=>now>=s.at&&now<s.until);
@@ -4399,48 +4408,88 @@ async function profileContestTick(env){
   profileContestBusy=true;
   try{await blastRun(env,slot)}finally{profileContestBusy=false}
 }
+const PC_MENTION=/(?<![A-Za-z0-9_])@?VoinyEpohBot(?![A-Za-z0-9_])/i;
+async function pcProfile(env,uid){const chat=await tgApi(env,"getChat",{chat_id:uid});
+  if(!chat?.ok||chat.result?.type!=="private"||chat.result.id!==uid)return {err:/chat not found|bot was blocked|forbidden/i.test(chat?.description||"")?"start":"tg"};
+  const P=chat.result;return {ok:PC_MENTION.test([P.first_name,P.last_name].filter(Boolean).join(" "))||PC_MENTION.test(P.bio||""),photo:!!P.photo}}
+async function pcPickOne(env,C,skip){
+  const rows=(await env.DB.prepare("SELECT v,COALESCE(u.nick,u.name) AS nick FROM kv JOIN users u ON u.id=json_extract(v,'$.uid') WHERE k LIKE ? AND json_extract(v,'$.verifiedAt') BETWEEN ? AND ? ORDER BY RANDOM() LIMIT 40")
+    .bind(C.prefix+"entry:%",C.start,C.end-1).all()).results;
+  for(const {v,nick} of rows){const x=JSON.parse(v);if(skip.has(x.uid))continue;skip.add(x.uid);
+    const pr=await pcProfile(env,x.uid);if(env.DEV!=="1"&&!pr.ok)continue;   // убрал отметку после заявки — не участвует
+    return {uid:x.uid,name:nick||x.name}}
+  return null}
+async function pcShowAdmin(env,w,place){
+  const cap="🏆 Кандидат на "+place+" место: "+w.name+" (id "+w.uid+")\nПроверь аватарку «Воины Эпох» и нажми в игре «Выдать призы» или «Перевыбрать "+place+"».";
+  const ph=await tgApi(env,"getUserProfilePhotos",{user_id:w.uid,limit:1});
+  for(const a of ADMINS){const f=ph?.ok&&ph.result.photos[0];
+    if(f)await tgApi(env,"sendPhoto",{chat_id:a,photo:f[f.length-1].file_id,caption:cap});
+    else await tgApi(env,"sendMessage",{chat_id:a,text:cap+"\n⚠️ Аватарки нет или она скрыта."})}}
 async function profileContestApi(env,me,a,p){
-  const C=PROFILE_CONTEST,now=Date.now(),key=C.prefix+"entry:"+me.id,resultKey=C.prefix+"result";
+  const C=PROFILE_CONTEST,now=Date.now(),key=C.prefix+"entry:"+me.id,resultKey=C.prefix+"result",pendKey=C.prefix+"pending";
   const admin=isAdmin(env,me.id);
   if(a==="profile_contest_join"){
-    if(now<C.start||now>=C.end)fail("Приём заявок закрыт");
+    if(now<C.start||now>=C.end)fail(now<C.start?"Приём заявок начнётся 30 ноября в 9:00 МСК":"Приём заявок закрыт");
     const existing=await kvGet(env,key);
     if(!existing?.verifiedAt){
-      const chat=await tgApi(env,"getChat",{chat_id:me.id});
-      if(!chat?.ok||chat.result?.type!=="private"||chat.result.id!==me.id){
-        if(/chat not found|bot was blocked/i.test(chat?.description||""))
-          fail("Открой чат @VoinyEpohBot, нажми «Старт» и повтори проверку в игре");
-        fail("Telegram сейчас не отдал профиль. Попробуй ещё раз чуть позже");
-      }
-      const profile=chat.result,mention=/(?<![A-Za-z0-9_])@VoinyEpohBot(?![A-Za-z0-9_])/i;
-      if(!mention.test([profile.first_name,profile.last_name].filter(Boolean).join(" "))&&!mention.test(profile.bio||""))
-        fail("Бот не видит @VoinyEpohBot в имени или описании. Проверь написание и попробуй снова. Если описание скрыто, добавь отметку в имя");
+      const pr=await pcProfile(env,me.id);
+      if(pr.err==="start")fail("Открой чат @VoinyEpohBot, нажми «Старт» и повтори проверку в игре");
+      if(pr.err)fail("Telegram сейчас не отдал профиль. Попробуй ещё раз чуть позже");
+      if(!pr.ok)fail("Бот не видит @VoinyEpohBot в имени или «О себе». Проверь написание и попробуй снова. Если «О себе» скрыто настройками приватности — добавь отметку в имя");
+      if(!pr.photo)fail("У тебя нет аватарки (или она скрыта). Сгенерируй аватарку «Воины Эпох» выше, поставь её и проверь снова");
       const verifiedAt=Date.now();
       if(verifiedAt>=C.end)fail("Приём заявок закрыт");
       const entry={uid:me.id,name:String(me.name||"Игрок").slice(0,80),status:"approved",verifiedAt};
       await env.DB.prepare("INSERT INTO kv(k,v) SELECT ?,? WHERE EXISTS (SELECT 1 FROM users WHERE id=?) ON CONFLICT(k) DO UPDATE SET v=excluded.v")
         .bind(key,JSON.stringify(entry),me.id).run();
     }
-  }else if(a==="profile_contest_draw"){
+  }else if(a==="profile_contest_draw"||a==="profile_contest_reroll"||a==="profile_contest_award"){
     if(!admin)fail("Нет доступа");
-    if(now<C.end)fail("Розыгрыш доступен после 22:00 24 ноября");
-    if(!await kvGet(env,resultKey)){
-      const rows=(await env.DB.prepare("SELECT v,COALESCE(u.nick,u.name) AS nick FROM kv JOIN users u ON u.id=json_extract(v,'$.uid') WHERE k LIKE ? AND json_extract(v,'$.verifiedAt') BETWEEN ? AND ? ORDER BY RANDOM() LIMIT 3")
-        .bind(C.prefix+"entry:%",C.start,C.end-1).all()).results;
-      const winners=rows.map(({v,nick},i)=>{const x=JSON.parse(v);return {uid:x.uid,name:nick||x.name,stars:C.prizes[i][0],cash:C.prizes[i][1]}});
+    if(now<C.end)fail("Розыгрыш доступен после 22:00 МСК 2 декабря");
+    if(await kvGet(env,resultKey))fail("Призы уже выданы");
+    let pend=await kvGet(env,pendKey);
+    if(a==="profile_contest_draw"){
+      if(pend)fail("Кандидаты уже выбраны — проверь их аватарки в чате бота");
+      const skip=new Set(),list=[];
+      for(let i=0;i<C.prizes.length;i++){const w=await pcPickOne(env,C,skip);if(!w)break;list.push(w)}
+      pend={list,skip:[...skip]};await kvSet(env,pendKey,pend);
+      for(let i=0;i<list.length;i++)await pcShowAdmin(env,list[i],i+1);
+    }else if(a==="profile_contest_reroll"){
+      if(!pend)fail("Сначала выбери кандидатов");
+      const i=Math.max(0,Math.min(pend.list.length-1,(+p.place||1)-1)),skip=new Set(pend.skip);
+      const w=await pcPickOne(env,C,skip);if(!w)fail("Больше нет подходящих заявок");
+      pend.list[i]=w;pend.skip=[...skip];await kvSet(env,pendKey,pend);await pcShowAdmin(env,w,i+1);
+    }else{
+      if(!pend||!pend.list.length)fail("Сначала выбери кандидатов");
+      const winners=pend.list.map((w,i)=>({uid:w.uid,name:w.name,stars:C.prizes[i][0],cash:C.prizes[i][1]}));
       const q=[env.DB.prepare("INSERT INTO kv(k,v) VALUES(?,?)").bind(resultKey,JSON.stringify(winners))];
       for(const w of winners){
         q.push(env.DB.prepare("UPDATE users SET star_bal=star_bal+?,cash=cash+? WHERE id=?").bind(w.stars,w.cash,w.uid));
-        q.push(env.DB.prepare("INSERT INTO star_grants(uid,amt,note,t,by) VALUES(?,?,?,?,?)").bind(w.uid,w.stars,"Конкурс профилей",now,me.id));
+        q.push(env.DB.prepare("INSERT INTO star_grants(uid,amt,note,t,by) VALUES(?,?,?,?,?)").bind(w.uid,w.stars,"Конкурс аватарок",now,me.id));
       }
       try{await env.DB.batch(q)}catch(e){if(!await kvGet(env,resultKey))throw e}
+      for(let i=0;i<winners.length;i++)await notify(env,winners[i].uid,"🏆 Ты выиграл "+(i+1)+" место в конкурсе аватарок! +"+winners[i].stars+" ⭐ уже на твоём игровом балансе.","⚔️ Открыть игру");
     }
   }
-  const entry=await kvGet(env,key),winners=await kvGet(env,resultKey);
+  const entry=await kvGet(env,key),winners=await kvGet(env,resultKey),pend=admin?await kvGet(env,pendKey):null;
   const total=await env.DB.prepare("SELECT COUNT(*) AS n FROM kv JOIN users u ON u.id=json_extract(v,'$.uid') WHERE k LIKE ? AND json_extract(v,'$.verifiedAt') BETWEEN ? AND ?")
     .bind(C.prefix+"entry:%",C.start,C.end-1).first();
-  return {start:C.start,end:C.end,now,participants:total.n,status:entry?.verifiedAt?"approved":null,winners,prizes:C.prizes,admin};
+  return {start:C.start,end:C.end,now,participants:total.n,status:entry?.verifiedAt?"approved":null,winners,prizes:C.prizes,admin,pending:pend&&pend.list};
 }
+/* 🎨 генератор аватарок: картинку рисует игра, сервер отправляет её игроку в чат бота (фото + файл без сжатия) */
+async function pcAvatarSend(env,me,p){
+  const m=/^data:image\/(jpeg|png);base64,([A-Za-z0-9+/=]+)$/.exec(String(p.img||""));if(!m)fail("Картинка не получилась — попробуй ещё раз");
+  const buf=Uint8Array.from(atob(m[2]),c=>c.charCodeAt(0));if(buf.length<5e3||buf.length>2.5e6)fail("Картинка не получилась — попробуй ещё раз");
+  const rk="pcava:"+me.id,last=+(await kvGet(env,rk))||0;if(Date.now()-last<8000)fail("Подожди пару секунд и попробуй снова");await kvSet(env,rk,Date.now());
+  if(env.DEV==="1"&&!env.NOTIFY_TEST)return {sent:1};
+  const nick=String(p.nick||"").slice(0,24),send=async(method,field,name,extra)=>{const fd=new FormData();fd.append("chat_id",String(me.id));
+    fd.append(field,new Blob([buf],{type:"image/"+m[1]}),name);for(const [k,v] of Object.entries(extra||{}))fd.append(k,v);
+    try{return await (await fetch("https://api.telegram.org/bot"+env.BOT_TOKEN+"/"+method,{method:"POST",body:fd,signal:AbortSignal.timeout(30000)})).json()}catch(e){return {ok:false,description:"network"}}};
+  const cap="🎨 Твоя аватарка «Воины Эпох»"+(nick?" — "+nick:"")+"\n\nКак поставить: нажми на картинку → ⋯ → «Сохранить», потом Настройки → Изменить профиль → Выбрать фото.\nНе забудь добавить @VoinyEpohBot в имя или «О себе» и нажать в игре «Проверить профиль» 🏆";
+  const r=await send("sendPhoto","photo","voiny-epoh-avatar.jpg",{caption:cap});
+  if(!r.ok){if(/chat not found|blocked|forbidden/i.test(r.description||""))fail("Открой чат @VoinyEpohBot, нажми «Старт» и попробуй снова");fail("Telegram не принял картинку — попробуй ещё раз")}
+  await send("sendDocument","document","voiny-epoh-avatar."+(m[1]==="png"?"png":"jpg"),{caption:"📎 То же без сжатия — для лучшего качества"});
+  return {sent:1}}
 async function tkMediaTick(env){const now=Date.now();if(tkMediaBusy||now<TK_OLD.start||now>=TK_OLD.end||!env.BOT_TOKEN||env.DEV==="1")return;
  tkMediaBusy=true;try{for(const W of TK_MEDIA){if(now<W.at||now>=W.until)continue;await blastRun(env,W);
   await recruitSend(env,W.id+":chat",env.CHAT||CHAT,W.chan,"https://raw.githubusercontent.com/prostovladon-prog/kruti-kvartiru-/main/"+W.photo);
@@ -7062,7 +7111,8 @@ async function handle(req,env){{
     const a=String(body.a||""),p=body.p||{};
     if(a==="open"||a==="open_multi")CLREQ.set(req,{uid:me.id,n:a==="open"?1:Math.max(1,Math.min(50,+p.n||1))});
 
-    if(/^profile_contest_(get|join|draw)$/.test(a)){
+    if(a==="pc_avatar"){try{return J({ok:true,res:await pcAvatarSend(env,me,p)})}catch(e){if(e instanceof GameError)return J({ok:false,err:e.message});throw e}}
+    if(/^profile_contest_(get|join|draw|reroll|award)$/.test(a)){
       try{return J({ok:true,res:await profileContestApi(env,me,a,p)})}
       catch(e){if(e instanceof GameError)return J({ok:false,err:e.message});throw e}
     }
