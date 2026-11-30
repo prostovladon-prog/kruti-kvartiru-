@@ -1768,7 +1768,7 @@ function renderAttacks(){const box=$("du-att"),list=$("du-att-list"),F=(S&&S.fig
     d.innerHTML='<span><b></b><br><small></small></span><button type="button" class="mini2">Реванш</button>';
     d.querySelector("b").textContent=f.att_name;
     d.querySelector("small").textContent=defTxt(f)+" · "+ago(f.t);
-    d.querySelector("button").onclick=()=>f.stake&&f.took&&f.w>f.l?startRecovery(f.id):openParam("c_"+f.att_card);list.appendChild(d)})}
+    d.querySelector("button").onclick=()=>f.stake&&f.took&&f.w>f.l?startRecovery(f.id):openCardDuel(f.att_card);list.appendChild(d)})}
 /* счёт с точки зрения защитника: сначала его раунды */
 function defTxt(f){const H=HEROES[f.def_h][0],sc=f.l+":"+f.w;
   if(f.stake&&f.took)return f.w>f.l?"Бой на карточку: твой "+H+" проиграл "+sc+" и ушёл к сопернику":"Бой на карточку: твой "+H+" отбился "+sc+" и забрал карточку соперника ("+HEROES[f.att_h][0]+")";
@@ -2236,6 +2236,11 @@ $("story-go").onclick=async()=>{
 $("ref-go").onclick=()=>{if(!ONLINE){toast("Приглашения работают в игре через бота @VoinyEpohBot");return}
   sendLink("Залетай в «Воины Эпох»: крути карточки воинов, собирай легенды, сражайся с друзьями и торгуй на рынке!",linkFor("r_"+S.uid))};
 
+async function openCardDuel(id,stat=null){
+  if(!ONLINE){toast("Этот бой доступен в игре через Telegram");return}
+  const r=await act("card",{id});
+  if(r)openDuel({name:r.name,card:r.card,stat,cardId:r.card.id,id:"c"+r.card.id});
+}
 async function openParam(p){
   if(p==="arena"||p==="tower"){
     const open=()=>window.twOpen?.(p);
@@ -2250,8 +2255,7 @@ async function openParam(p){
   if(p.startsWith("u_")){if(!ONLINE){toast("Эта ссылка работает только в игре через Telegram");return}const r=await act("profile",{uid:+p.slice(2)});if(r)openShowcase(Object.assign(r,{p}));return}
   if(p.startsWith("b_")){if(!ONLINE){toast("Арена работает в игре через Telegram");return}const [,id,code]=p.split("_");setTab("duel");btView="arena";renderBattle();arOpen(+id,code);return}
   if(p.startsWith("rv_")){if(ONLINE)startRecovery(+p.slice(3));return}
-  if(p.startsWith("c_")){if(!ONLINE){toast("Эта ссылка работает только в игре через Telegram");return}const [,id,stat]=p.split("_");const r=await act("card",{id:+id});
-    if(r)openDuel({name:r.name,card:r.card,stat:stat!=null&&stat!==""?(+stat)%5:null,cardId:r.card.id,id:"c"+r.card.id});return}
+  if(p.startsWith("c_")){const [,id,stat]=p.split("_");return openCardDuel(+id,stat!=null&&stat!==""?(+stat)%5:null)}
   const v=parseLocalParam(p);if(!v){toast("Ссылка от друга не открылась");return}
   if(v.kind==="v")openShowcase(v);else openDuel(v)}
 function renderFriends(){const box=$("friends");if(!box)return;box.innerHTML="";const F=friendsGet(),names=Object.keys(F).sort((a,b)=>F[b].t-F[a].t);
@@ -2262,7 +2266,12 @@ function renderFriends(){const box=$("friends");if(!box)return;box.innerHTML="";
 function handleStart(){let p=null;try{p=(tg&&tg.initDataUnsafe&&tg.initDataUnsafe.start_param||INITP.get("start_param"))}catch(e){}
   if(!p){const q=new URLSearchParams(location.search);p=q.get("startapp");
     if(!p&&(q.has("tower")||location.hash==="#tower"))p=q.has("arena")?"arena":"tower"}
-  if(p?.startsWith("c_")){const id=+p.split("_")[1];const f=(S?.fights||[]).find(f=>f.att_card===id&&f.stake&&f.took&&f.w>f.l);if(f){startRecovery(f.id);return}}
+  if(p?.startsWith("c_")){
+    const id=+p.split("_")[1],fights=(S?.fights||[]).filter(f=>f.att_card===id);
+    const lost=fights.find(f=>f.stake&&f.took&&f.w>f.l);
+    if(lost){startRecovery(lost.id);return}
+    if(/^c_\d+$/.test(p)&&fights.length){openCardDuel(id);return}
+  }
   if(p)openParam(p)}
 
 
