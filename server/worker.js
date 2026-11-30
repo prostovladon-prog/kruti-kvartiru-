@@ -4726,7 +4726,7 @@ async function promoApi(env,me,a,p){const now=Date.now();
   if(a==="promo_use"){const code=promoKey(p.code);if(!code)fail("Введи промокод");
     if(code===RETURN30.code)return return30Claim(env,me,now);
     const reaction=R30_REACTIONS.find(R=>R.code===code);
-    if(reaction&&!(await kvGet(env,"react_release:"+reaction.id)))fail("Промокод ещё не опубликован — дождись 15 реакций в канале");
+    if(reaction&&!(await kvGet(env,"react_release:"+reaction.id)))fail("Промокод ещё не опубликован — дождись "+reaction.goal+" реакций в канале");
     if(code===promoKey(REACT4.code)&&!(await kvGet(env,"react_release:"+REACT4.id)))fail("Промокод ещё не опубликован — дождись 40 реакций в канале");
     if(code===COMEBACK.code)await comebackSeed(env);const P=await env.DB.prepare("SELECT * FROM promo WHERE code=?").bind(code).first();
     if(!P||P.off)fail("Такого промокода нет. Проверь, как он написан");
@@ -7034,8 +7034,9 @@ const R30_REACTIONS=[
   codeUntil:Date.UTC(2026,10,30,21),goal:15,mx:20,sp:30,cash:0,photo:"event-assets/winter-launch-now.jpg",
   btn:"❄️ Открыть игру",chan:"❄️ СОБЕРЁМ 15 РЕАКЦИЙ?\n\nКак только под этим постом наберётся 15 реакций, бот выложит промокод на 30 прокруток. Успеют первые 20 игроков, которые введут код.\n\nЖми реакцию и следи за ответом под постом!"},
  {id:"react-1130-rift",on:true,at:Date.UTC(2026,10,30,18,15),until:Date.UTC(2026,10,30,21),code:"ПОХОД30",
-  codeUntil:Date.UTC(2026,10,30,21),goal:15,mx:20,sp:30,cash:0,photo:"event-assets/epoch-rift-first.png",
-  btn:"⚔️ Открыть игру",chan:"🔥 ВЕЧЕРНИЙ ПРОМОКОД НА 30 ПРОКРУТОК\n\nСобираем 15 реакций под этим постом. Дойдём до цели — бот сам выложит код. В игре его смогут активировать первые 20 человек.\n\nДобавляй реакцию и загляни в ответ под постом!"}
+  codeUntil:Date.UTC(2026,10,30,21),goal:25,mx:20,sp:30,cash:0,st:50,photo:"event-assets/reactions-2026-11-30-evening.jpg",
+  btn:"⚔️ Открыть игру",chan:"🔥 25 РЕАКЦИЙ — И ВЫКЛАДЫВАЕМ ПРОМОКОД!\n\nЖми реакцию под этим постом. Как только их станет 25, бот ответит сюда с кодом.\n\nПервые 20 игроков, которые введут его, получат по 30 прокруток и 50 ⭐ на игровой баланс.\n\nКод вводится в «Ещё → Промокод» до полуночи по Минску. 👉 @VoinyEpohBot",
+  dm:"🔥 Сегодня в канале «Воинов Эпох» можно забрать 30 прокруток и 50 ⭐ на игровой баланс!\n\nПоставь реакцию под вечерним постом в @voinyepoh. На 25 реакциях бот откроет код для первых 20 игроков.\n\nВводи в игре: «Ещё → Промокод»."}
 ];
 const RETURN30={start:Date.UTC(2026,10,30,9,30),sendUntil:Date.UTC(2026,10,30,21),until:Date.UTC(2026,11,1,9,30),code:"СНОВАВСТРОЮ100",
   snapshot:"return-1130:ready",prefix:"return-1130:target:",delivery:"return-1130:dm:"};
@@ -7173,7 +7174,7 @@ async function react4Tick(env){
 }
 
 async function reactionCodePost(env,B,st){
-  const G=B.goal||30,SP=B.sp||30,CA=B.cash==null?3000:B.cash,MX=B.mx==null?50:B.mx,code=B.code||"ОГОНЁК30",k="blast:"+B.id,now=Date.now();
+  const G=B.goal||30,SP=B.sp||30,CA=B.cash==null?3000:B.cash,ST=B.st||0,MX=B.mx==null?50:B.mx,code=B.code||"ОГОНЁК30",k="blast:"+B.id,now=Date.now();
   if(!st||!st.mid||(st.rc||0)<G||st.rev===1)return false;
   const released="react_release:"+B.id,lock="react_sending:"+B.id;
   if(await kvGet(env,released)){st.rev=1;await kvSet(env,k,st);return false}
@@ -7188,10 +7189,10 @@ async function reactionCodePost(env,B,st){
     if(!claim.meta||claim.meta.changes!==1)return false;
   }
   st.rev=lockValue;await kvSet(env,k,st);
-  await env.DB.prepare("INSERT OR IGNORE INTO promo(code,sp,cash,mx,until,created,off,x2,bon,bmin) VALUES(?,?,?,?,?,?,0,0,0,0)")
-    .bind(promoKey(code),SP,CA,MX,B.codeUntil||now+864e5,now).run();
+  await env.DB.prepare("INSERT OR IGNORE INTO promo(code,sp,cash,mx,until,created,off,x2,bon,bmin,st) VALUES(?,?,?,?,?,?,0,0,0,0,?)")
+    .bind(promoKey(code),SP,CA,MX,B.codeUntil||now+864e5,now,ST).run();
   const cap="🎉 "+G+" РЕАКЦИЙ ЕСТЬ — ДЕРЖИТЕ!\n\n🎟 Промокод: "+code+"\n🎴 "+SP+" прокруток"+
-    (CA?" + 💰 "+CA.toLocaleString("ru")+" монет":"")+
+    (CA?" + 💰 "+CA.toLocaleString("ru")+" монет":"")+(ST?" + "+ST+" ⭐ на игровой баланс":"")+
     (MX?"\n\n⚠️ Только первые "+MX+" активаций — бегом! 🏃":"\n\nАктивируй сегодня до 23:59 по Минску.")+
     "\n\nВводи в игре: ☰ Ещё → 🎟 Промокод.",
     kb={inline_keyboard:[[{text:"⚔️ Ввести промокод",url:"https://t.me/VoinyEpohBot"}]]};

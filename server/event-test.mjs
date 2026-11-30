@@ -638,16 +638,16 @@ sec("Рассылка 48 часов и реакции 30 ноября");
       db.prepare("SELECT star_bal FROM users WHERE id=?").get(old).star_bal===100,"вернувшемуся выдаются ровно 100 звёзд один раз");
     const report=(await call(ADMIN,"pcode_list")).res.return30;
     ok(report.delivered===1 && report.returned===1 && report.activated===1,"статистика отличает доставку, возврат и ввод кода",report);
-    for(const [h,m,id,code] of [[13,30,"react-1130-snow","СНЕГ30"],[18,15,"react-1130-rift","ПОХОД30"]]){
+    for(const [h,m,id,code,goal,stars] of [[13,30,"react-1130-snow","СНЕГ30",15,0],[18,15,"react-1130-rift","ПОХОД30",25,50]]){
       now=Date.UTC(2026,10,30,h,m);
       db.prepare("INSERT INTO kv(k,v) VALUES(?,?)").run("blast:"+id,JSON.stringify({mid:77}));
       const react=(message_id,total_count)=>fire30React(env,{chat:{username:"voinyepoh"},message_id,reactions:[{total_count}]});
-      await react(78,15);
-      await react(77,14);
+      await react(78,goal);
+      await react(77,goal-1);
       ok(!(await call(old,"promo_use",{code})).ok,"пост до 15 реакций не открывает код: "+code);
-      await react(77,15);
-      const row=db.prepare("SELECT sp,mx FROM promo WHERE code=?").get(code);
-      ok(row?.sp===30 && row?.mx===20,"на 15 реакциях бот публикует код на 30 прокруток для 20 человек: "+code);
+      await react(77,goal);
+      const row=db.prepare("SELECT sp,mx,st FROM promo WHERE code=?").get(code);
+      ok(row?.sp===30 && row?.mx===20 && row?.st===stars, "на "+goal+" реакциях бот публикует код для 20 человек: "+code);
     }
   }finally{globalThis.fetch=originalFetch}
 }
