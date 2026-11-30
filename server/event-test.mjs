@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 import path from "node:path";
 
 const dir = path.dirname(fileURLToPath(import.meta.url));
-const {default:worker, epochRiftPostTick, preCheckout, GOLD_COMP, HEROES, BASE, rollHalf, RIFT, doAction, tkAct, upd29Tick, hadesRaffleTick, fire30React, return30Tick} = await import("data:text/javascript;base64," + Buffer.from(readFileSync(path.join(dir, "worker.js"), "utf8") + "\nexport {epochRiftPostTick, preCheckout, GOLD_COMP, HEROES, BASE, rollHalf, RIFT, doAction, tkAct, upd29Tick, hadesRaffleTick, fire30React, return30Tick};").toString("base64"));
+const {default:worker, epochRiftPostTick, preCheckout, GOLD_COMP, HEROES, BASE, rollHalf, RIFT, doAction, tkAct, upd29Tick, hadesRaffleTick, fire30React, return30Tick, createUser, ref20Award} = await import("data:text/javascript;base64," + Buffer.from(readFileSync(path.join(dir, "worker.js"), "utf8") + "\nexport {epochRiftPostTick, preCheckout, GOLD_COMP, HEROES, BASE, rollHalf, RIFT, doAction, tkAct, upd29Tick, hadesRaffleTick, fire30React, return30Tick, createUser, ref20Award};").toString("base64"));
 
 const db = new DatabaseSync(":memory:");
 db.exec(readFileSync(path.join(dir, "schema.sql"), "utf8"));
@@ -650,6 +650,35 @@ sec("Рассылка 48 часов и реакции 30 ноября");
       ok(row?.sp===30 && row?.mx===20 && row?.st===stars, "на "+goal+" реакциях бот публикует код для 20 человек: "+code);
     }
   }finally{globalThis.fetch=originalFetch}
+}
+
+sec("Личные приглашения за 20 звёзд");
+{
+  const inviter = 82001, friend = 82002, ordinary = 82003, late = 82004;
+  const start = Date.UTC(2026,10,30,18,50);
+  Date.now = () => start - 1;
+  await call(inviter,"sync");
+  Date.now = () => start;
+  await createUser(env,{id:friend,name:"Друг",start:"r20_"+inviter,bot:true});
+  await createUser(env,{id:ordinary,name:"Обычный друг",start:"r_"+inviter,bot:true});
+  await createUser(env,{id:late,name:"Опоздавший друг",start:"r20_"+inviter,bot:true});
+  const opens = (uid,n) => db.prepare("UPDATE users SET state=json_set(state,'$.nOp',?) WHERE id=?").run(n,uid);
+  const balance = () => db.prepare("SELECT star_bal FROM users WHERE id=?").get(inviter).star_bal;
+  const joined = {known:true,channel:true,chat:true};
+  const before = balance();
+  opens(friend,14);
+  await ref20Award(env,friend,joined);
+  opens(friend,15);
+  await ref20Award(env,friend,{...joined,chat:false});
+  opens(ordinary,15);
+  await ref20Award(env,ordinary,joined);
+  ok(balance()===before,"до 15 открытий, без чата и по обычной ссылке бонуса нет");
+  await Promise.all([ref20Award(env,friend,joined),ref20Award(env,friend,joined)]);
+  ok(balance()===before+20,"за подходящего друга начисляются ровно 20 звёзд, даже при двух проверках");
+  Date.now = () => Date.UTC(2026,10,30,21);
+  opens(late,15);
+  await ref20Award(env,late,joined);
+  ok(balance()===before+20,"после полуночи бонус закрыт");
 }
 
 Date.now = realNow;
