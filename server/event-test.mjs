@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 import path from "node:path";
 
 const dir = path.dirname(fileURLToPath(import.meta.url));
-const {default:worker, epochRiftPostTick, preCheckout, GOLD_COMP, HEROES, BASE, rollHalf, RIFT, doAction, tkAct, upd29Tick, hadesRaffleTick} = await import("data:text/javascript;base64," + Buffer.from(readFileSync(path.join(dir, "worker.js"), "utf8") + "\nexport {epochRiftPostTick, preCheckout, GOLD_COMP, HEROES, BASE, rollHalf, RIFT, doAction, tkAct, upd29Tick, hadesRaffleTick};").toString("base64"));
+const {default:worker, epochRiftPostTick, preCheckout, GOLD_COMP, HEROES, BASE, rollHalf, RIFT, doAction, tkAct, upd29Tick, hadesRaffleTick, fire30React, return30Tick} = await import("data:text/javascript;base64," + Buffer.from(readFileSync(path.join(dir, "worker.js"), "utf8") + "\nexport {epochRiftPostTick, preCheckout, GOLD_COMP, HEROES, BASE, rollHalf, RIFT, doAction, tkAct, upd29Tick, hadesRaffleTick, fire30React, return30Tick};").toString("base64"));
 
 const db = new DatabaseSync(":memory:");
 db.exec(readFileSync(path.join(dir, "schema.sql"), "utf8"));
@@ -609,6 +609,47 @@ sec("Разовый розыгрыш Аида");
   const result=await call(uid,"hades_state");
   ok(result.res?.winner==="Рыцарь" && db.prepare("SELECT COUNT(*) AS n FROM cards WHERE owner=? AND how='dspin'").get(uid).n===1,
     "победитель получает ровно одну карту",result);
+}
+
+sec("Рассылка 48 часов и реакции 30 ноября");
+{
+  let now=Date.UTC(2026,10,30,9,30);
+  Date.now=()=>now;
+  const old=913577,recent=913578,blocked=913579;
+  for(const uid of [old,recent,blocked])await call(uid,"sync");
+  db.prepare("UPDATE users SET pm=1,seen=? WHERE id=?").run(now-2*864e5-1,old);
+  db.prepare("UPDATE users SET pm=1,seen=? WHERE id=?").run(now-2*864e5,recent);
+  db.prepare("UPDATE users SET pm=0,seen=? WHERE id=?").run(now-3*864e5,blocked);
+  const requests=[];
+  const originalFetch=globalThis.fetch;
+  globalThis.fetch=async (url,opts)=>{
+    requests.push([url,JSON.parse(opts.body)]);
+    return Response.json({ok:true,result:{message_id:42}});
+  };
+  try{
+    await return30Tick({...env,DEV:"0"});
+    ok(requests.filter(([,b])=>b.chat_id===old && b.text?.includes("СНОВАВСТРОЮ100")).length===1 &&
+      !requests.some(([,b])=>[recent,blocked].includes(b.chat_id)),"рассылка только тем, кто отсутствовал больше 48 часов и доступен боту");
+    ok(!(await call(recent,"promo_use",{code:"СНОВАВСТРОЮ100"})).ok,"активный игрок не забирает бонус");
+    now+=1000;
+    await call(old,"sync");
+    const first=await call(old,"promo_use",{code:"СНОВАВСТРОЮ100"});
+    ok(first.res?.st===100 && !(await call(old,"promo_use",{code:"СНОВАВСТРОЮ100"})).ok &&
+      db.prepare("SELECT star_bal FROM users WHERE id=?").get(old).star_bal===100,"вернувшемуся выдаются ровно 100 звёзд один раз");
+    const report=(await call(ADMIN,"pcode_list")).res.return30;
+    ok(report.delivered===1 && report.returned===1 && report.activated===1,"статистика отличает доставку, возврат и ввод кода",report);
+    for(const [h,m,id,code] of [[13,30,"react-1130-snow","СНЕГ30"],[18,15,"react-1130-rift","ПОХОД30"]]){
+      now=Date.UTC(2026,10,30,h,m);
+      db.prepare("INSERT INTO kv(k,v) VALUES(?,?)").run("blast:"+id,JSON.stringify({mid:77}));
+      const react=(message_id,total_count)=>fire30React(env,{chat:{username:"voinyepoh"},message_id,reactions:[{total_count}]});
+      await react(78,15);
+      await react(77,14);
+      ok(!(await call(old,"promo_use",{code})).ok,"пост до 15 реакций не открывает код: "+code);
+      await react(77,15);
+      const row=db.prepare("SELECT sp,mx FROM promo WHERE code=?").get(code);
+      ok(row?.sp===30 && row?.mx===20,"на 15 реакциях бот публикует код на 30 прокруток для 20 человек: "+code);
+    }
+  }finally{globalThis.fetch=originalFetch}
 }
 
 Date.now = realNow;

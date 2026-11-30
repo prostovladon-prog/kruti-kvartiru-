@@ -4724,6 +4724,9 @@ async function promoApi(env,me,a,p){const now=Date.now();
   if(a==="promo_use"&&/^\d{6}$/.test(promoKey(p.code))){const Z=await sdClaim(env,me,promoKey(p.code));if(Z)return Z;const L=await liveClaim(env,me,promoKey(p.code));if(L)return L}
   if(a==="promo_use"&&/^СЛОТ/.test(promoKey(p.code))){const R=await rsUse(env,me,promoKey(p.code));if(R)return R}
   if(a==="promo_use"){const code=promoKey(p.code);if(!code)fail("Введи промокод");
+    if(code===RETURN30.code)return return30Claim(env,me,now);
+    const reaction=R30_REACTIONS.find(R=>R.code===code);
+    if(reaction&&!(await kvGet(env,"react_release:"+reaction.id)))fail("Промокод ещё не опубликован — дождись 15 реакций в канале");
     if(code===promoKey(REACT4.code)&&!(await kvGet(env,"react_release:"+REACT4.id)))fail("Промокод ещё не опубликован — дождись 40 реакций в канале");
     if(code===COMEBACK.code)await comebackSeed(env);const P=await env.DB.prepare("SELECT * FROM promo WHERE code=?").bind(code).first();
     if(!P||P.off)fail("Такого промокода нет. Проверь, как он написан");
@@ -4731,13 +4734,15 @@ async function promoApi(env,me,a,p){const now=Date.now();
     if(BIRTHDAY_REACTIONS.some(C=>P.code.startsWith(C.prefix)))return birthdayCodeClaim(env,me,P,now);
     /* призы реф-слотов — личные: активировать может только тот, кто выиграл */
     if(/^РЕФ/.test(code)){const w=await env.DB.prepare("SELECT uid FROM rf_spin WHERE code=?").bind(code).first();if(!w||w.uid!==me.id)fail("Это личный промокод из реф-слота — активировать его может только тот, кто выиграл")}if(P.until&&now>P.until)fail("Срок промокода закончился");
-    if(P.mx){const n=((await env.DB.prepare("SELECT COUNT(*) AS n FROM promo_uses WHERE code=?").bind(code).first())||{}).n||0;if(n>=P.mx)fail("Промокод уже активировали максимальное число раз")}
     if(code===SUN.code){const uu=await env.DB.prepare("SELECT COALESCE(json_extract(state,'$.nOp'),0) AS n FROM users WHERE id=?").bind(me.id).first();if(!uu||uu.n<10)fail("Промокод ВОСКРЕСЕНЬЕ сработает, когда откроешь 10 карточек — у тебя "+((uu&&uu.n)||0))}
     if(code===EVE.code){const uu=await env.DB.prepare("SELECT COALESCE(json_extract(state,'$.nOp'),0) AS n FROM users WHERE id=?").bind(me.id).first();if(!uu||uu.n<10)fail("Промокод ВЕЧЕРНИЙ сработает, когда откроешь 10 карточек — у тебя "+((uu&&uu.n)||0))}
     if(code===UPV.code){const uu=await env.DB.prepare("SELECT COALESCE(json_extract(state,'$.nOp'),0) AS n FROM users WHERE id=?").bind(me.id).first();if(!uu||uu.n<10)fail("Промокод ОБНОВА сработает, когда откроешь 10 карточек — у тебя "+((uu&&uu.n)||0))}
-    const r=await env.DB.prepare("INSERT OR IGNORE INTO promo_uses(code,uid,t) VALUES(?,?,?)").bind(code,me.id,now).run();if(!r.meta||r.meta.changes!==1)fail("Ты уже активировал этот промокод");
-    /* одновременная активация одного кода двумя людьми: кто не влез в лимит — откатываем */
-    if(P.mx){const n=((await env.DB.prepare("SELECT COUNT(*) AS n FROM promo_uses WHERE code=? AND (t<? OR (t=? AND uid<=?))").bind(code,now,now,me.id).first())||{}).n||0;if(n>P.mx){await env.DB.prepare("DELETE FROM promo_uses WHERE code=? AND uid=?").bind(code,me.id).run();fail("Промокод уже активировали максимальное число раз")}}
+    const r=await env.DB.prepare("INSERT OR IGNORE INTO promo_uses(code,uid,t) SELECT ?,?,? WHERE ?=0 OR (SELECT COUNT(*) FROM promo_uses WHERE code=?)<?")
+      .bind(code,me.id,now,P.mx,code,P.mx).run();
+    if(!r.meta.changes){
+      if(await env.DB.prepare("SELECT 1 FROM promo_uses WHERE code=? AND uid=?").bind(code,me.id).first())fail("Ты уже активировал этот промокод");
+      fail("Промокод уже активировали максимальное число раз");
+    }
     if(P.x2)await env.DB.prepare("UPDATE promo_uses SET x2=?,xmul=? WHERE code=? AND uid=?").bind(P.x2,P.xmul,code,me.id).run();
     if(P.bon)await env.DB.prepare("UPDATE promo_uses SET bon=?,bon_until=?,bmin=? WHERE code=? AND uid=?").bind(P.bon,P.until||9e15,P.bmin||0,code,me.id).run();
     if(P.sp||P.cash)await doAction(env,me,"tour_prize",{sp:P.sp,cash:P.cash},{tour:1});
@@ -4757,7 +4762,7 @@ async function promoApi(env,me,a,p){const now=Date.now();
   if(a==="pcode_off"){await env.DB.prepare("UPDATE promo SET off=1-off WHERE code=?").bind(promoKey(p.code)).run();return {}}
   if(a==="pcode_list"){const L=(await env.DB.prepare("SELECT * FROM promo ORDER BY created DESC LIMIT 100").all()).results;
     const S=(await env.DB.prepare("SELECT u.code,COUNT(*) AS n,SUM(CASE WHEN us.created>=u.t-864e5 THEN 1 ELSE 0 END) AS nw,SUM(CASE WHEN COALESCE(json_extract(us.state,'$.nOp'),0)>=3 THEN 1 ELSE 0 END) AS a3,SUM(CASE WHEN EXISTS(SELECT 1 FROM user_days d WHERE d.uid=u.uid AND d.d>CAST((u.t+10800000)/86400000 AS INTEGER)) THEN 1 ELSE 0 END) AS back,MAX(u.t) AS last FROM promo_uses u JOIN users us ON us.id=u.uid GROUP BY u.code").all()).results;
-    const m=new Map(S.map(r=>[r.code,r]));return {list:L.map(P=>({...P,...(m.get(P.code)||{n:0,nw:0,a3:0,back:0})}))}}
+    const m=new Map(S.map(r=>[r.code,r]));return {return30:await return30Stats(env),list:L.map(P=>({...P,...(m.get(P.code)||{n:0,nw:0,a3:0,back:0})}))}}
   fail("Неизвестное действие")}
 /* ---------- подписка на канал (бот должен быть администратором канала) ---------- */
 const CHANNEL="@voinyepoh";
@@ -7024,10 +7029,68 @@ async function qz29Tick(env){const now=Date.now();
 const WBGO={id:"wb_start_2911",at:WB_START,photo:"event-assets/winter-launch-now.jpg",photoOnly:true,btn:"❄️ В бой",url:"https://t.me/VoinyEpohBot?startapp=wb",
  chan:"❄️ ЗИМНЯЯ БИТВА ЭПОХ НАЧАЛАСЬ!\n\nСнежинки уже капают за каждую прокрутку, бой, Башню, рыцаря и дракона. Впереди 31 ступень с наградами. На последней — мифическая Снегурочка!\n\n🎅 С этой минуты в каждой прокрутке может выпасть Дед Мороз — «Ошибка печати» 1 из 1.\n\n🟡 30 новых золотых героев уже в Малом и Королевском сундуках. ⚔️ В кланах — новый «Раскол эпох». 🎁 Зимние наборы ждут в Сокровищнице.\n\nПравила — кнопка «📖 Правила» в игре 👉 @VoinyEpohBot"};
 async function upd29Tick(env){const now=Date.now();if(now>=WBGO.at&&tkLive(now,WBE))await blastRun(env,WBGO)}
+const R30_REACTIONS=[
+ {id:"react-1130-snow",on:true,at:Date.UTC(2026,10,30,13,30),until:Date.UTC(2026,10,30,17),code:"СНЕГ30",
+  codeUntil:Date.UTC(2026,10,30,21),goal:15,mx:20,sp:30,cash:0,photo:"event-assets/winter-launch-now.jpg",
+  btn:"❄️ Открыть игру",chan:"❄️ СОБЕРЁМ 15 РЕАКЦИЙ?\n\nКак только под этим постом наберётся 15 реакций, бот выложит промокод на 30 прокруток. Успеют первые 20 игроков, которые введут код.\n\nЖми реакцию и следи за ответом под постом!"},
+ {id:"react-1130-rift",on:true,at:Date.UTC(2026,10,30,18,15),until:Date.UTC(2026,10,30,21),code:"ПОХОД30",
+  codeUntil:Date.UTC(2026,10,30,21),goal:15,mx:20,sp:30,cash:0,photo:"event-assets/epoch-rift-first.png",
+  btn:"⚔️ Открыть игру",chan:"🔥 ВЕЧЕРНИЙ ПРОМОКОД НА 30 ПРОКРУТОК\n\nСобираем 15 реакций под этим постом. Дойдём до цели — бот сам выложит код. В игре его смогут активировать первые 20 человек.\n\nДобавляй реакцию и загляни в ответ под постом!"}
+];
+const RETURN30={start:Date.UTC(2026,10,30,9,30),sendUntil:Date.UTC(2026,10,30,21),until:Date.UTC(2026,11,1,9,30),code:"СНОВАВСТРОЮ100",
+  snapshot:"return-1130:ready",prefix:"return-1130:target:",delivery:"return-1130:dm:"};
+let return30Busy=false,return30Next=0;
+async function return30Tick(env){
+ const R=RETURN30,now=Date.now();
+ if(!env.BOT_TOKEN||env.DEV==="1"||return30Busy||now<R.start||now>=R.sendUntil||now<return30Next)return;
+ return30Busy=true;
+ try{
+  if(!await kvGet(env,R.snapshot))await env.DB.batch([
+   env.DB.prepare("INSERT OR IGNORE INTO kv(k,v) SELECT ?||id,? FROM users WHERE pm=1 AND banned=0 AND seen>0 AND seen<? AND NOT EXISTS(SELECT 1 FROM kv WHERE k=?)")
+    .bind(R.prefix,JSON.stringify(now),now-2*864e5,R.snapshot),
+   env.DB.prepare("INSERT OR IGNORE INTO kv(k,v) VALUES(?,?)").bind(R.snapshot,JSON.stringify(now))
+  ]);
+  const key=birthdayKey("recruit:"+R.delivery);
+  const rows=(await env.DB.prepare("SELECT u.id FROM kv k JOIN users u ON u.id=CAST(substr(k.k,?) AS INTEGER) LEFT JOIN kv d ON d.k=?||u.id "+
+    "WHERE k.k>=? AND k.k<? AND u.pm=1 AND u.banned=0 AND COALESCE(json_extract(d.v,'$.mid'),0)=0 AND COALESCE(json_extract(d.v,'$.terminal'),0)=0 "+
+    "AND COALESCE(json_extract(d.v,'$.nextTry'),0)<=? AND COALESCE(json_extract(d.v,'$.lockedUntil'),0)<=? ORDER BY u.id LIMIT 15")
+    .bind(R.prefix.length+1,key,R.prefix,"return-1130:target;",now,now).all()).results;
+  if(!rows.length){return30Next=now+60000;return}
+  for(const row of rows)await recruitSend(env,R.delivery+row.id,row.id,
+    "⚔️ Давно не виделись! В «Воинах Эпох» уже идёт Зимняя битва. Зайди в игру и введи промокод "+R.code+
+    " в «Ещё → Промокод». Получишь 100 ⭐ на игровой баланс. Код действует до 1 декабря, 12:30 по Минску, один раз на аккаунт.");
+ }finally{return30Busy=false}
+}
+async function return30Claim(env,me,now){
+ const R=RETURN30;
+ if(now<R.start||now>=R.until)fail("Срок промокода закончился");
+ const delivery=birthdayKey("recruit:"+R.delivery+me.id);
+ const [claim]=await env.DB.batch([
+   env.DB.prepare("INSERT OR IGNORE INTO promo_uses(code,uid,t) SELECT ?,?,? WHERE EXISTS(SELECT 1 FROM kv WHERE k=?) "+
+     "AND EXISTS(SELECT 1 FROM kv WHERE k=? AND json_extract(v,'$.mid')>0)")
+     .bind(R.code,me.id,now,R.prefix+me.id,delivery),
+   env.DB.prepare("UPDATE users SET star_bal=star_bal+100 WHERE id=? AND changes()=1").bind(me.id)
+ ]);
+ if(!claim.meta.changes){
+  if(await env.DB.prepare("SELECT 1 FROM promo_uses WHERE code=? AND uid=?").bind(R.code,me.id).first())fail("Ты уже активировал этот промокод");
+  fail("Этот промокод доступен игрокам, которые получили приглашение от бота");
+ }
+ return {code:R.code,st:100,sp:0,cash:0};
+}
+async function return30Stats(env){
+ const R=RETURN30;
+ return env.DB.prepare("SELECT COUNT(*) AS eligible,COUNT(d.k) AS delivered,"+
+   "COALESCE(SUM(CASE WHEN u.seen>=json_extract(d.v,'$.at') THEN 1 ELSE 0 END),0) AS returned,COUNT(c.uid) AS activated "+
+   "FROM kv k JOIN users u ON u.id=CAST(substr(k.k,?) AS INTEGER) "+
+   "LEFT JOIN kv d ON d.k=?||u.id AND json_extract(d.v,'$.mid')>0 "+
+   "LEFT JOIN promo_uses c ON c.uid=u.id AND c.code=? WHERE k.k>=? AND k.k<?")
+   .bind(R.prefix.length+1,birthdayKey("recruit:"+R.delivery),R.code,R.prefix,"return-1130:target;").first();
+}
+
 let kn26Busy=false;async function kn26Tick(env){if(kn26Busy)return;kn26Busy=true;const now=Date.now();
  try{for(const B of [KNP1,KNP2,ARP1,ARP2])if(now>=B.at&&now<B.at+3*36e5)await blastRun(env,B);
-  for(const R of [KN_REACT,R28A,R28B])if(R.on&&now>=R.at&&now<R.until){await blastRun(env,R);const st=await kvGet(env,"blast:"+R.id);if(st&&st.mid&&(st.rc||0)>=R.goal&&st.rev!==1)await reactionCodePost(env,R,st)}
-  if(now>=HUNT2.at&&now<HUNT2.until)await blastRun(env,HUNTP2);if(now>=DCAID.at&&now<DCAID.at+3*36e5)await blastRun(env,DCAID);await qz29Tick(env);await upd29Tick(env)}finally{kn26Busy=false}}
+  for(const R of [KN_REACT,R28A,R28B,...R30_REACTIONS])if(R.on&&now>=R.at&&now<R.until){await blastRun(env,R);const st=await kvGet(env,"blast:"+R.id);if(st&&st.mid&&(st.rc||0)>=R.goal&&st.rev!==1)await reactionCodePost(env,R,st)}
+  if(now>=HUNT2.at&&now<HUNT2.until)await blastRun(env,HUNTP2);if(now>=DCAID.at&&now<DCAID.at+3*36e5)await blastRun(env,DCAID);await qz29Tick(env);await upd29Tick(env);return30Tick(env).catch(e=>console.error("return 1130",e))}finally{kn26Busy=false}}
 let towerReactBusy=false;
 async function towerReactTick(env){
   const now=Date.now();
@@ -7145,11 +7208,16 @@ async function reactionCodePost(env,B,st){
 
 async function fire30React(env,R){
   if(!R||!R.chat||String(R.chat.username||"").toLowerCase()!==CHANNEL.slice(1))return;
-  const now=Date.now(),B=[TOWER_REACT,REACT4,REACT3,REACT2,FIRE30].concat([KN_REACT,R28A,R28B]).find(C=>C.on&&C.at!=null&&now>=C.at&&now<(C.until||C.at+6*36e5));
-  if(!B)return;
-  const G=B.goal||30,k="blast:"+B.id,st=await kvGet(env,k);
-  console.log("react upd",R.message_id,st&&st.mid,(R.reactions||[]).length);
-  if(!st||!st.mid||R.message_id!==st.mid||st.rev===1)return;
+  const now=Date.now();
+  const active=[TOWER_REACT,REACT4,REACT3,REACT2,FIRE30].concat(KN_REACT,R28A,R28B,R30_REACTIONS)
+    .filter(C=>C.on&&C.at!=null&&now>=C.at&&now<(C.until||C.at+6*36e5));
+  let B,st,k;
+  for(const C of active){
+    const key="blast:"+C.id,value=await kvGet(env,key);
+    if(value?.mid===R.message_id){B=C;st=value;k=key;break}
+  }
+  if(!B||st.rev===1)return;
+  const G=B.goal||30;
   const n=(R.reactions||[]).reduce((a,x)=>a+(x.total_count||0),0);
   if(!st.reactionNotified){for(const a of ADMINS)await notify(env,a,"👀 Бот видит реакции под постом: "+n+" / "+G+". Код выложу сам на "+G+".","⚔️ Открыть");st.reactionNotified=1}
   st.rc=n;await kvSet(env,k,st);
