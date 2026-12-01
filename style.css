@@ -3895,3 +3895,25 @@ body:has(#sec-spin:not([hidden]) #chal[data-birthday]:not([hidden]))::after{
 .avagen .ag-prev.pop{animation:agPop .55s cubic-bezier(.2,1.6,.4,1)}
 @keyframes agPop{0%{transform:scale(.6) rotate(-12deg);filter:brightness(3)}100%{transform:none;filter:none}}
 .avagen .ag-send{background:linear-gradient(135deg,#2aabee,#1a7ad0);color:#fff}
+.dc-ded{margin:10px 0;padding:14px 16px;border-radius:16px;background:linear-gradient(160deg,#3a0a14,#1a0a2a);border:2px solid #ff5a6a;color:#fff;text-align:left;box-shadow:0 0 24px rgba(255,80,100,.35)}
+.dc-ded .dd-h{display:block;text-align:center;font:900 18px var(--display,inherit);color:#ffd23a;letter-spacing:1px;margin-bottom:6px}
+.dc-ded p{margin:0 0 8px;font-size:13px;color:#ffe2e6}
+.dc-ded .dd-s{display:block;margin:10px 0 4px;color:#ffd23a;font-size:14px}
+.dc-ded ul{margin:0;padding-left:4px;list-style:none}.dc-ded li{font-size:13px;margin:4px 0;color:#f6eaff}
+.dc-ded .mini2{display:block;margin:12px auto 0}
+.dedbox{text-align:left}.dedbox h3,.dedbox .tk-k{text-align:center;display:block}
+.dedbox .ded-one{padding:10px 12px;border-radius:12px;background:rgba(255,60,80,.18);border:1px solid #ff5a6a;color:#ffe2e6;font-size:13px;margin:8px 0}
+.dedbox .ded-owner{display:flex;gap:12px;align-items:center;padding:12px;border-radius:14px;background:linear-gradient(135deg,#c8202a,#5a0a1a);margin:8px 0;color:#fff}
+.dedbox .ded-owner.ded-free{background:linear-gradient(135deg,#2a2a5a,#120a2a)}
+.dedbox .ded-owner i{font-size:40px;font-style:normal}.dedbox .ded-owner small{display:block;opacity:.8;font-size:12px}.dedbox .ded-owner b{display:block;font-size:18px}.dedbox .ded-owner span{font-size:12px;opacity:.9}
+.dedbox .ded-ways{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0}
+.dedbox .ded-ways div{padding:8px 4px;border-radius:12px;background:rgba(255,255,255,.07);text-align:center;font-size:18px}.dedbox .ded-ways b{display:block;font-size:13px;color:#ffd23a}.dedbox .ded-ways small{display:block;font-size:10px;color:#d8c8e8}
+.dedbox .ded-coin small{display:block;font-size:11px;opacity:.8}
+.dedbox .ded-rules{padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.06);margin:8px 0;color:#f0e4ff;font-size:13px}.dedbox .ded-rules p{margin:6px 0}.dedbox .ded-rules b{color:#ffd23a}
+.dedbox .ded-panel{padding:10px 12px;border-radius:12px;background:rgba(255,210,58,.1);border:1px solid rgba(255,210,58,.4);margin:8px 0;color:#fff}
+.dedbox textarea{width:100%;box-sizing:border-box;border-radius:12px;border:2px solid #ffd23a88;background:#170c24;color:#fff;padding:10px;font:600 14px inherit;margin:8px 0;resize:vertical}
+.dedbox input{width:100%;box-sizing:border-box;padding:10px 12px;border-radius:12px;border:2px solid #ffd23a88;background:#170c24;color:#fff;font:700 15px inherit}
+.dedbox .ded-w{display:flex;gap:10px;align-items:center;padding:10px;border-radius:12px;background:rgba(255,255,255,.06);margin:6px 0;color:#fff}.dedbox .ded-w>div{flex:1}.dedbox .ded-w p{margin:2px 0 0;font-size:12px;color:#e0d4f0}
+.dedbox .ded-f{display:flex;gap:8px;align-items:center;font-size:13px;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.08);color:#fff}.dedbox .ded-f span{opacity:.6;width:42px}.dedbox .ded-f b{flex:1}.dedbox .ded-f em{font-style:normal;color:#ffd23a;font-size:12px}
+.dedbox .ag-l{display:block;color:#ffe9a8;font-size:12px;font-weight:700;margin:10px 0 6px}
+.dedbox .ded-nk{display:flex;gap:8px}.dedbox .ded-nk input{flex:1}

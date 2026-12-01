@@ -305,8 +305,9 @@ for(const H of [...GOLD_COMP_NAMES.map(name=>HEROES.find(h=>h[0]===name&&h[4].my
 const GOLD_COMP=HEROES.slice(GOLD_COMP_FIRST).map((_,i)=>GOLD_COMP_FIRST+i);
 const compFinish=h=>HEROES[h]?.[4].goldComp?GOLD_COMP_F:0;
 /* ❄️ Новогодние карты (декабрь 2026). Индексы постоянные — новые записи только в конец. */
-HEROES.push(["Дед Мороз","Новогодние легенды",4,"Хозяин зимы. Приходит раз в год — и только к одному воину на всём свете.",{one:1,own:1,ny:1,sn:"311231",hue:200,glow:"#bff3ff",p:[9,8,8,9,9]}]);
+HEROES.push(["Дед Мороз","Новогодние легенды",4,"Хозяин зимы. Приходит раз в год — и только к одному воину на всём свете.",{one:1,own:1,ny:1,sn:"1",hue:200,glow:"#bff3ff",p:[9,8,8,9,9]}]);
 const DEDM=HEROES.length-1;
+const DED_COIN={cash:999999,until:Date.UTC(2026,11,31,21,0)},DED_GIFT={sp:30,st:20},DED_DAILY={sp:25,st:100};
 HEROES.push(["Снегурочка","Новогодние легенды",4,"Внучка Деда Мороза. Достаётся только тем, кто прошёл всю Зимнюю Битву Эпох.",{own:1,ny:1,female:1,hair:"long",hairc:"#f3e6c4",helm:"diadem",armor:"cloth",cape:"#7fd0ff",weapon:"staff",hue:195,glow:"#cdf4ff",p:[8,7,8,8,9]}]);
 const SNEG=HEROES.length-1;
 
@@ -423,7 +424,7 @@ function classify(n){if(!/^\d{6}$/.test(n||""))return null;
   return null;
 }
 const NICE_P=[.04,.14,.4,.85,1];         // шанс красивого номера по отделке
-const fmtSn=n=>n.slice(0,3)+" "+n.slice(3);
+const fmtSn=n=>(n=String(n||""),n.length<6?n:n.slice(0,3)+" "+n.slice(3));
 function pick(ws){const t=ws.reduce((a,b)=>a+b,0);let x=Math.random()*t;for(let i=0;i<ws.length;i++){x-=ws[i];if(x<0)return i}return ws.length-1}
 const rint=(a,b)=>Math.round(a+Math.random()*(b-a));
 
@@ -1246,8 +1247,11 @@ function gemShard(st,ctx,k,n){if(!(n>0))return 0;const d=today(ctx.now);if(!st.g
 function gemAdd(st,g){const I=st.gems||(st.gems={});I[g]=(I[g]||0)+1}
 function gemTake(st,g){const I=st.gems||{};if(!(I[g]>0))fail("Нет такого гема");I[g]--;if(!I[g])delete I[g]}
 const ACTIONS={
+  ded_pay(G){if(!G.ctx.dm)fail("Неизвестное действие");pay(G.st,G.p.cash|0);return {}},
+  ded_buy(G){const {st,ctx}=G;if(ctx.now>=DED_COIN.until)fail("Продажа Деда Мороза закончилась");if((st.cash||0)<DED_COIN.cash)fail("Дед Мороз стоит "+DED_COIN.cash.toLocaleString("ru-RU")+" 🪙 — у тебя "+Math.floor(st.cash||0).toLocaleString("ru-RU"));
+    const c=rollOne(ctx,DEDM);if(!c)fail("Дед Мороз уже у другого игрока — он один на всю игру");c.how="dmbuy";pay(st,DED_COIN.cash);G.cards.push(c);noteCard(st,c);return {card:c}},
   dsp_roll(G){const {st,ctx}=G;if(ctx.dcLive===false)fail("Особые прокруты работают только пока идёт карта дня. Накопить заранее нельзя — заходи, когда она выйдет");if(!(st.dsp>0))fail("Нет Особых прокрутов. Выполняй задания: каждые "+DSP.per+" задания — 1 прокрут");st.dsp--;
-    const h=ctx.dayH;if(h!=null&&h>=0&&Math.random()<(ctx.dayCh===1?1:(ctx.luck&&dayEdition(h)!==ZEUS_DAY&&!repeatDaySpin(dayEdition(h)))?0.2:(ctx.dayCh!=null?ctx.dayCh:DSP.ch))){const c=dayCardMake(ctx,h,"dspin");G.cards.push(c);noteCard(st,c);return {card:c,win:1}}
+    const h=ctx.dayH;if(h!=null&&h>=0&&Math.random()<(ctx.dayCh===1?1:(ctx.luck&&h!==DEDM&&dayEdition(h)!==ZEUS_DAY&&!repeatDaySpin(dayEdition(h)))?0.2:(ctx.dayCh!=null?ctx.dayCh:DSP.ch))){const c=h===DEDM?rollOne(ctx,DEDM):dayCardMake(ctx,h,"dspin");if(c){if(h===DEDM)c.how="dspin";G.cards.push(c);noteCard(st,c);return {card:c,win:1}}}
     return {empty:1,h:h!=null&&h>=0?h:null}},
   hades_raffle(G){
     const {st,ctx,p}=G;
@@ -1569,7 +1573,7 @@ const ACTIONS={
     if(I.kolo)add(makeCard(ctx,KOLO,4));
     if(I.errq){let pool=[];for(const t of [3,2])if(!pool.length)pool=HEROES.map((H,i)=>i).filter(i=>isBase(i)&&HEROES[i][2]===t&&!HEROES[i][4].sale&&ctx.issuedOf(i,4)<1);
       if(pool.length)add(makeCard(ctx,pool[Math.floor(Math.random()*pool.length)],4));else add(rollTier(ctx,4,DON))}
-    if(I.dayc){const h=p.h|0;if(!HEROES[h]||!HEROES[h][4].day)fail("Нет карты дня");add(dayCardMake(ctx,h,"dbuy"))}
+    if(I.dayc){const h=p.h|0;if(h===DEDM){const c=rollOne(ctx,DEDM);if(!c)fail("Дед Мороз уже у другого игрока");c.how="dbuy";add(c)}else{if(!HEROES[h]||!HEROES[h][4].day)fail("Нет карты дня");add(dayCardMake(ctx,h,"dbuy"))}}
     if(I.fsave){const Lz=st.fireLost;if(!Lz||Lz.day!==today(ctx.now))fail("Огонёк сейчас не нужно спасать");st.fire.n=Lz.n+1;st.fire.best=Math.max(st.fire.best||0,st.fire.n);delete st.fireLost}
     if(I.motto)st.motto=String(p.text||"").slice(0,60);
     if(I.shelfx)st.shelfX=1;
