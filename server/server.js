@@ -5018,10 +5018,22 @@ async function return30Stats(env){
    .bind(R.prefix.length+1,birthdayKey("recruit:"+R.delivery),R.code,R.prefix,"return-1130:target;").first();
 }
 
+const WINTER_GIFT_DM={
+ id:"winter-gift-20261201",code:"СНЕГОПАД30",at:Date.UTC(2026,11,1,16,38),until:Date.UTC(2026,11,1,21),
+ btn:"🎟 Ввести промокод",url:"https://t.me/VoinyEpohBot?startapp=promo",
+ dm:"🎁 Подарок в «Воинах Эпох»!\n\nВведи промокод СНЕГОПАД30 и забери 20 ⭐ на игровой баланс и 30 прокруток.\n\nВ игре открой «Ещё → Промокод». Забрать подарок можно сегодня до 23:59 по Минску, один раз на аккаунт."
+};
+async function winterGiftDmTick(env,now){
+ const C=WINTER_GIFT_DM;
+ if(now<C.at||now>=C.until||!env.BOT_TOKEN||(env.DEV==="1"&&!env.NOTIFY_TEST))return;
+ await env.DB.prepare("INSERT OR IGNORE INTO promo(code,sp,cash,mx,until,created,off,x2,st) VALUES(?,30,0,0,?,?,0,0,20)")
+   .bind(C.code,C.until,now).run();
+ await blastRun(env,C);
+}
 let kn26Busy=false;async function kn26Tick(env){if(kn26Busy)return;kn26Busy=true;const now=Date.now();
  try{for(const B of [KNP1,KNP2,ARP1,ARP2])if(now>=B.at&&now<B.at+3*36e5)await blastRun(env,B);
   for(const R of [KN_REACT,R28A,R28B,...R30_REACTIONS])if(R.on&&now>=R.at&&now<R.until){await blastRun(env,R);const st=await kvGet(env,"blast:"+R.id);if(st&&st.mid&&(st.rc||0)>=R.goal&&st.rev!==1)await reactionCodePost(env,R,st)}
-  if(now>=HUNT2.at&&now<HUNT2.until)await blastRun(env,HUNTP2);if(now>=DCAID.at&&now<DCAID.at+3*36e5)await blastRun(env,DCAID);await qz29Tick(env);await upd29Tick(env);return30Tick(env).catch(e=>console.error("return 1130",e));return2Tick(env).catch(e=>console.error("return 1201",e));d1201Tick(env).catch(e=>console.error("d1201",e));dedTick(env).catch(e=>console.error("dm",e))}finally{kn26Busy=false}}
+  await winterGiftDmTick(env,now);if(now>=HUNT2.at&&now<HUNT2.until)await blastRun(env,HUNTP2);if(now>=DCAID.at&&now<DCAID.at+3*36e5)await blastRun(env,DCAID);await qz29Tick(env);await upd29Tick(env);return30Tick(env).catch(e=>console.error("return 1130",e));return2Tick(env).catch(e=>console.error("return 1201",e));d1201Tick(env).catch(e=>console.error("d1201",e));dedTick(env).catch(e=>console.error("dm",e))}finally{kn26Busy=false}}
 let towerReactBusy=false;
 async function towerReactTick(env){
   const now=Date.now();
@@ -5162,10 +5174,10 @@ async function blastRun(env,BLAST2){const channel=env.CHANNEL||CHANNEL;if(!env.B
       if(!r.ok)r=await tgApi(env,"sendPhoto",{chat_id:channel,photo:PAGE+BLAST2.photo+"?t="+st.chn,caption:BLAST2.chan,reply_markup:kb});
       if(!r.ok&&st.chn>=6&&!BLAST2.photoOnly)r=await tgApi(env,"sendMessage",{chat_id:channel,text:BLAST2.chan,reply_markup:kb});
       if(r.ok){st.ch=1;st.mid=r.result&&r.result.message_id;await kvSet(env,k,st)}else console.error("blast2 chan",st.chn,r.description)}
-    if(st.done)return;const photo="https://raw.githubusercontent.com/prostovladon-prog/kruti-kvartiru-/main/"+BLAST2.photo;
+    if(st.done)return;const photo=BLAST2.photo?"https://raw.githubusercontent.com/prostovladon-prog/kruti-kvartiru-/main/"+BLAST2.photo:null;
     const us=(await env.DB.prepare("SELECT id FROM users WHERE pm=1 AND id>? ORDER BY id LIMIT 25").bind(st.after).all()).results;
     for(const u of us){if(await notify(env,u.id,BLAST2.dm,BLAST2.btn,BLAST2.url||PAGE+BLAST2.link,photo))st.n++;st.after=u.id}
-    if(us.length<25){st.done=1;for(const a of ADMINS)await notify(env,a,"✅ Рассылка «"+BLAST2.id+"» ушла "+st.n+" игрокам"+(st.ch?", пост в канале вышел":", пост в канал пока не вышел — пробую ещё")+".","⚔️ Открыть")}
+    if(us.length<25){st.done=1;for(const a of ADMINS)await notify(env,a,"✅ Рассылка «"+BLAST2.id+"» ушла "+st.n+" игрокам"+(BLAST2.chan?(st.ch?", пост в канале вышел":", пост в канал пока не вышел — пробую ещё"):"")+".","⚔️ Открыть")}
     await kvSet(env,k,st)}catch(e){console.error("blast",BLAST2.id,e)}}
 async function p200Tick(env){const now=Date.now();if(now>=P200.until)return;if(!(await cached("p200c",60e3,()=>kvGet(env,"p200code")))){
     await env.DB.prepare("INSERT OR IGNORE INTO promo(code,sp,cash,mx,until,created,off,x2,bon) VALUES(?,0,0,0,?,?,0,0,?)").bind(P200.code,P200.until,now,P200.bon).run();await kvSet(env,"p200code",{t:now});delete topCache.p200c}
