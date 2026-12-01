@@ -2509,6 +2509,7 @@ async function promoApi(env,me,a,p){const now=Date.now();
   if(a==="promo_use"&&/^СЛОТ/.test(promoKey(p.code))){const R=await rsUse(env,me,promoKey(p.code));if(R)return R}
   if(a==="promo_use"){const code=promoKey(p.code);if(!code)fail("Введи промокод");
     if(code===RETURN30.code)return return30Claim(env,me,now);
+    if(code===RETURN2.code)return return2Claim(env,me,now);
     const reaction=R30_REACTIONS.find(R=>R.code===code);
     if(reaction&&!(await kvGet(env,"react_release:"+reaction.id)))fail("Промокод ещё не опубликован — дождись "+reaction.goal+" реакций в канале");
     if(code===promoKey(REACT4.code)&&!(await kvGet(env,"react_release:"+REACT4.id)))fail("Промокод ещё не опубликован — дождись 40 реакций в канале");
@@ -4848,6 +4849,64 @@ async function return30Tick(env){
     " в «Ещё → Промокод». Получишь 100 ⭐ на игровой баланс. Код действует до 1 декабря, 12:30 по Минску, один раз на аккаунт.");
  }finally{return30Busy=false}
 }
+/* 🔁 01.12: возвращаем тех, кто не заходил 2+ дня — промокод ЯВЕРНУЛСЯ: 50 прокруток + 100 ⭐ (только тем, кому пришло личное сообщение) */
+const RETURN2={start:Date.UTC(2026,11,1,7,0),sendUntil:Date.UTC(2026,11,1,18,0),until:Date.UTC(2026,11,2,21,0),code:"ЯВЕРНУЛСЯ",sp:50,st:100,
+  snapshot:"return-1201:ready",prefix:"return-1201:target:",delivery:"return-1201:dm:"};
+let return2Busy=false,return2Next=0;
+async function return2Tick(env){
+ const R=RETURN2,now=Date.now();
+ if(!env.BOT_TOKEN||env.DEV==="1"||return2Busy||now<R.start||now>=R.sendUntil||now<return2Next)return;
+ return2Busy=true;
+ try{
+  if(!await kvGet(env,R.snapshot))await env.DB.batch([
+   env.DB.prepare("INSERT OR IGNORE INTO kv(k,v) SELECT ?||id,? FROM users WHERE pm=1 AND banned=0 AND seen>0 AND seen<? AND NOT EXISTS(SELECT 1 FROM kv WHERE k=?)")
+    .bind(R.prefix,JSON.stringify(now),now-2*864e5,R.snapshot),
+   env.DB.prepare("INSERT OR IGNORE INTO kv(k,v) VALUES(?,?)").bind(R.snapshot,JSON.stringify(now))
+  ]);
+  const key=birthdayKey("recruit:"+R.delivery);
+  const rows=(await env.DB.prepare("SELECT u.id FROM kv k JOIN users u ON u.id=CAST(substr(k.k,?) AS INTEGER) LEFT JOIN kv d ON d.k=?||u.id "+
+    "WHERE k.k>=? AND k.k<? AND u.pm=1 AND u.banned=0 AND COALESCE(json_extract(d.v,'$.mid'),0)=0 AND COALESCE(json_extract(d.v,'$.terminal'),0)=0 "+
+    "AND COALESCE(json_extract(d.v,'$.nextTry'),0)<=? AND COALESCE(json_extract(d.v,'$.lockedUntil'),0)<=? ORDER BY u.id LIMIT 15")
+    .bind(R.prefix.length+1,key,R.prefix,"return-1201:target;",now,now).all()).results;
+  if(!rows.length){return2Next=now+60000;return}
+  for(const row of rows)await recruitSend(env,R.delivery+row.id,row.id,
+    "⚔️ Воин, тебя не было пару дней — а армия ждёт!\n\nЗаходи в «Воины Эпох» и введи промокод ЯВЕРНУЛСЯ в «Ещё → Промокод»:\n\n🎴 50 прокруток карточек\n⭐ 100 звёзд на игровой баланс\n\nКод твой личный — работает только для тех, кому пришло это сообщение. Действует до 2 декабря, 24:00 по Минску.",
+    "https://raw.githubusercontent.com/prostovladon-prog/kruti-kvartiru-/main/event-assets/d1201-return.jpg");
+ }finally{return2Busy=false}
+}
+async function return2Claim(env,me,now){
+ const R=RETURN2;
+ if(now<R.start)fail("Промокод заработает 1 декабря в 10:00 по Минску");
+ if(now>=R.until)fail("Срок промокода закончился");
+ const delivery=birthdayKey("recruit:"+R.delivery+me.id);
+ const [claim]=await env.DB.batch([
+   env.DB.prepare("INSERT OR IGNORE INTO promo_uses(code,uid,t) SELECT ?,?,? WHERE EXISTS(SELECT 1 FROM kv WHERE k=?) "+
+     "AND EXISTS(SELECT 1 FROM kv WHERE k=? AND json_extract(v,'$.mid')>0)")
+     .bind(R.code,me.id,now,R.prefix+me.id,delivery),
+   env.DB.prepare("UPDATE users SET star_bal=star_bal+? WHERE id=? AND changes()=1").bind(R.st,me.id)
+ ]);
+ if(!claim.meta.changes){
+  if(await env.DB.prepare("SELECT 1 FROM promo_uses WHERE code=? AND uid=?").bind(R.code,me.id).first())fail("Ты уже активировал этот промокод");
+  fail("Этот промокод — для тех, кто не заходил 2+ дня и получил личное сообщение от бота");
+ }
+ await doAction(env,me,"tour_prize",{sp:R.sp,cash:0},{tour:1});
+ return {code:R.code,st:R.st,sp:R.sp,cash:0};
+}
+/* 🎉 01.12 — развлекательный день в канале и чате (время по Минску) */
+const D1201=[
+ {id:"d1201-09",h:9,to:["ch","chat"],photo:"d1201-winter.jpg",text:"❄️ ПЕРВЫЙ ДЕНЬ ЗИМЫ, ВОИНЫ!\n\nВопрос на утро: кто из воинов переживёт зиму легче всех?\n\n🔥 — Викинг: он с ней родился\n❤️ — Спартанец: без плаща, на характере\n👍 — Самурай: дисциплина сильнее мороза\n\nГолосуй реакцией 👇 Вечером посмотрим, кто победил"},
+ {id:"d1201-11",h:11,to:["chat"],photo:"d1201-riddle1.jpg",text:"🧩 УГАДАЙ ГЕРОЯ ПО ЭМОДЗИ\n\n🔨⚡🐐🐐\n\nОн есть в «Воинах Эпох». Пиши ответ в чат 👇\nПравильный ответ — в 15:00"},
+ {id:"d1201-13",h:13,to:["ch","chat"],photo:"d1201-meme.jpg",text:"😅 Когда 3 дня не заходил в игру, а потом всё-таки открыл…\n\nКто не заходил 2+ дня — загляните в личку @VoinyEpohBot: бот оставил вам подарок 🎁\n\nОстальные — не расслабляемся: колода сама себя не соберёт ⚔️"},
+ {id:"d1201-15",h:15,to:["ch","chat"],photo:"d1201-riddle2.jpg",text:"✅ ОТВЕТ: ТОР! Молот Мьёльнир, молнии и два козла, которые тащили его колесницу 🐐🐐\n\nА теперь сложнее:\n\n🐺🍼👶👶🏛\n\nКто это? Ответ — в 19:00 👇"},
+ {id:"d1201-17",h:17,to:["ch","chat"],photo:"d1201-battle.jpg",text:"⚔️ БИТВА ВЕЧЕРА\n\nАхиллес против Миямото Мусаси. Один на один, без армий.\n\n🔥 — Ахиллес: почти неуязвимый герой Трои\n❤️ — Мусаси: 60 дуэлей и ни одного поражения\n\nКто победит? Голосуй реакцией и спорь в чате 👇"},
+ {id:"d1201-19",h:19,to:["ch","chat"],photo:"d1201-answer2.jpg",text:"✅ ОТВЕТ: РОМУЛ И РЕМ! Братьев-близнецов вскормила волчица, а Ромул потом основал Рим 🏛\n\nОба брата есть в игре — собери пару в альбом 🎴\n\n🎨 И напоминаем: конкурс аватарок идёт до завтра, 22:00. На кону 700, 300 и 200 ⭐"},
+ {id:"d1201-21",h:21,to:["chat"],photo:"d1201-night.jpg",text:"🌙 ВОПРОС НА НОЧЬ\n\nМожно попасть в одну эпоху на 1 день. Куда?\n\n🏛 Древний Рим\n🛶 Викинги\n🏯 Япония самураев\n🐎 Степь Чингисхана\n\nПиши в чат 👇 Спокойной ночи, воины ⚔️"}
+].map(P=>({...P,at:Date.UTC(2026,11,1,P.h-3,0)}));
+async function d1201Tick(env){
+ if(!env.BOT_TOKEN||env.DEV==="1")return;const now=Date.now();
+ for(const P of D1201){if(now<P.at||now>=P.at+3*36e5)continue;
+  for(const d of P.to)await recruitSend(env,P.id+":"+d,d==="ch"?(env.CHANNEL||CHANNEL):(env.CHAT||CHAT),P.text,"https://raw.githubusercontent.com/prostovladon-prog/kruti-kvartiru-/main/event-assets/"+P.photo)}
+}
 async function return30Claim(env,me,now){
  const R=RETURN30;
  if(now<R.start||now>=R.until)fail("Срок промокода закончился");
@@ -4877,7 +4936,7 @@ async function return30Stats(env){
 let kn26Busy=false;async function kn26Tick(env){if(kn26Busy)return;kn26Busy=true;const now=Date.now();
  try{for(const B of [KNP1,KNP2,ARP1,ARP2])if(now>=B.at&&now<B.at+3*36e5)await blastRun(env,B);
   for(const R of [KN_REACT,R28A,R28B,...R30_REACTIONS])if(R.on&&now>=R.at&&now<R.until){await blastRun(env,R);const st=await kvGet(env,"blast:"+R.id);if(st&&st.mid&&(st.rc||0)>=R.goal&&st.rev!==1)await reactionCodePost(env,R,st)}
-  if(now>=HUNT2.at&&now<HUNT2.until)await blastRun(env,HUNTP2);if(now>=DCAID.at&&now<DCAID.at+3*36e5)await blastRun(env,DCAID);await qz29Tick(env);await upd29Tick(env);return30Tick(env).catch(e=>console.error("return 1130",e))}finally{kn26Busy=false}}
+  if(now>=HUNT2.at&&now<HUNT2.until)await blastRun(env,HUNTP2);if(now>=DCAID.at&&now<DCAID.at+3*36e5)await blastRun(env,DCAID);await qz29Tick(env);await upd29Tick(env);return30Tick(env).catch(e=>console.error("return 1130",e));return2Tick(env).catch(e=>console.error("return 1201",e));d1201Tick(env).catch(e=>console.error("d1201",e))}finally{kn26Busy=false}}
 let towerReactBusy=false;
 async function towerReactTick(env){
   const now=Date.now();
