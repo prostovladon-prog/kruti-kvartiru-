@@ -307,7 +307,7 @@ const compFinish=h=>HEROES[h]?.[4].goldComp?GOLD_COMP_F:0;
 /* ❄️ Новогодние карты (декабрь 2026). Индексы постоянные — новые записи только в конец. */
 HEROES.push(["Дед Мороз","Новогодние легенды",4,"Хозяин зимы. Приходит раз в год — и только к одному воину на всём свете.",{one:1,own:1,ny:1,sn:"1",hue:200,glow:"#bff3ff",p:[9,8,8,9,9]}]);
 const DEDM=HEROES.length-1;
-const DED_PRICE=999999,DED_GIFT={sp:30,st:20},DED_DAILY={sp:25,st:100};
+const DED_PRICE=9999999,DED_GIFT={sp:30,st:20},DED_DAILY={sp:25,st:100};
 HEROES.push(["Снегурочка","Новогодние легенды",4,"Внучка Деда Мороза. Достаётся только тем, кто прошёл всю Зимнюю Битву Эпох.",{own:1,ny:1,female:1,hair:"long",hairc:"#f3e6c4",helm:"diadem",armor:"cloth",cape:"#7fd0ff",weapon:"staff",hue:195,glow:"#cdf4ff",p:[8,7,8,8,9]}]);
 const SNEG=HEROES.length-1;
 
