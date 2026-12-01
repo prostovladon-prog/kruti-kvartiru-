@@ -3989,3 +3989,5 @@ body:has(#sec-spin:not([hidden]) #chal[data-birthday]:not([hidden]))::after{
 .whbox .whp .minic{display:block;width:100%}
 .whbox .whp small{display:block;font:800 11px inherit;margin-top:4px}.whbox .whp em{display:block;font-style:normal;font-size:10px;color:#ff8a9a}
 .whbox .whp.off{opacity:.35;filter:grayscale(1);cursor:default}
+.whbox .whp.on{border-color:#ffd23a;box-shadow:0 0 0 2px #ffd23a,0 0 16px #ffb02a;background:rgba(255,210,58,.15)}
+.whbox .ag-l{display:block;color:#ffe9a8;font-size:13px;font-weight:800;margin:12px 0 6px}

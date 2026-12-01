@@ -33,12 +33,23 @@ function epOpen(R,I,k){
 }
 window.epOpen=epOpen;
 /* 🧩 выбор воина перед покупкой «Целого воина» и «Второй половинки» */
+const EPN={10:"🙃 Перевёрнутая печать",11:"🌑 Негатив",12:"🟨 Золотой брак",13:"💙 Синий брак",14:"🧪 Кислотная"};
+const prev=(h,f,part)=>miniSlot({id:"pv"+h+"_"+f,h,f,no:1,sn:"000001",part:part||0,hue:HEROES[h][4].hue||40,stats:HEROES[h][4].p.map(k=>440+k*18),v:0,xp:0,wins:0,stars:0});
+async function epPick(item){const I=SHOP[item],m=$("modal"),sh=$("msheet");m.hidden=false;sh.innerHTML='<div class="box nickbox tkbox"><h3>👑 '+I.n+'</h3><p class="cln">Загружаю свободных героев…</p></div>';
+  const r=await act("ep_free",{item},12000);if(!r)return;const picks=I.mp.map(()=>null);
+  const draw=()=>{let h='<div class="box nickbox tkbox whbox"><small class="tk-k">'+fmtN(I.stars)+' ⭐ · ВЫБЕРИ ГЕРОЕВ</small><h3>👑 '+I.n+'</h3><p class="cln">Каждая карта «брака» — <b>одна на весь мир</b>. Серые уже у других игроков.</p>';
+    I.mp.forEach((f,k)=>{const tk=new Set(r.taken[f]||[]);h+='<b class="ag-l">Карта '+(k+1)+': '+EPN[f]+' · 1 из 1</b><div class="whg">'+r.pool.map(x=>{const off=tk.has(x)||picks.some((y,j)=>j!==k&&y===x&&I.mp[j]===f);return '<button type="button" class="whp'+(off?' off':'')+(picks[k]===x?' on':'')+'" data-k="'+k+'" data-h="'+x+'"'+(off?' disabled':'')+'>'+prev(x,f)+'<small>'+HEROES[x][0]+(tk.has(x)?'<em>уже у игрока</em>':'')+'</small></button>'}).join("")+'</div>'});
+    const ready=picks.every(x=>x!=null);h+='<button type="button" class="craftbtn" id="ep-go"'+(ready?'':' disabled')+'>'+(ready?'⭐ Купить за '+fmtN(I.stars):'Выбери героев для всех карт')+'</button><button type="button" class="ghost" id="wh-x">Отмена</button></div>';
+    sh.innerHTML=h;if(typeof hydrate==="function")hydrate(sh);$("wh-x").onclick=closeModal;
+    sh.querySelectorAll(".whp:not(.off)").forEach(b=>b.onclick=()=>{picks[+b.dataset.k]=+b.dataset.h;const y=sh.querySelector(".whg")?sh.scrollTop:0;draw()});
+    $("ep-go").onclick=()=>{if(!picks.every(x=>x!=null))return;if(!confirm("Купить «"+I.n+"» за "+fmtN(I.stars)+" ⭐?\n"+I.mp.map((f,k)=>EPN[f]+" — "+HEROES[picks[k]][0]).join("\n")))return;closeModal();buyItem({item,picks})}};
+  draw()}
 async function wholePick(){const m=$("modal"),sh=$("msheet");m.hidden=false;sh.innerHTML='<div class="box nickbox tkbox"><h3>🧩 Выбери Золотого воина</h3><p class="cln">Загружаю…</p></div>';
-  const r=await act("whole_left",{},12000),taken=new Set((r&&r.taken)||[]);
-  const L=GOLD_COMP.map(h=>{const off=taken.has(h);return '<button type="button" class="whp'+(off?' off':'')+'" data-h="'+h+'"'+(off?' disabled':'')+'>'+miniSlot({id:"wh"+h,h,f:3,no:1,sn:"000000",part:0,hue:HEROES[h][4].hue||40,stats:HEROES[h][4].p.map(k=>440+k*18),v:0,xp:0,wins:0,stars:0})+'<small>'+HEROES[h][0]+(off?'<em>уже куплен</em>':'')+'</small></button>'}).join("");
-  sh.innerHTML='<div class="box nickbox tkbox whbox"><small class="tk-k">2999 ⭐ · ЦЕЛАЯ ЗОЛОТАЯ КАРТА</small><h3>🧩 Выбери воина</h3><p class="cln">Каждого воина этим сундуком можно получить только один раз на всю игру. Свободно: <b>'+(GOLD_COMP.length-taken.size)+' из '+GOLD_COMP.length+'</b></p><div class="whg">'+L+'</div><button type="button" class="ghost" id="wh-x">Отмена</button></div>';
+  const r=await act("whole_left",{},12000);if(!r)return;const taken=new Set(r.taken||[]),pool=r.pool||[];
+  const L=pool.map(h=>{const off=taken.has(h);return '<button type="button" class="whp'+(off?' off':'')+'" data-h="'+h+'"'+(off?' disabled':'')+'>'+prev(h,4)+'<small>'+HEROES[h][0]+(off?'<em>уже есть в мире</em>':'')+'</small></button>'}).join("");
+  sh.innerHTML='<div class="box nickbox tkbox whbox"><small class="tk-k">2999 ⭐ · ЦЕЛАЯ «ОШИБКА ПЕЧАТИ» 1 ИЗ 1</small><h3>🧩 Выбери воина</h3><p class="cln">Целая «Ошибка печати» составного воина — одна на весь мир. Свободно: <b>'+(pool.length-taken.size)+' из '+pool.length+'</b></p><div class="whg">'+L+'</div><button type="button" class="ghost" id="wh-x">Отмена</button></div>';
   if(typeof hydrate==="function")hydrate(sh);$("wh-x").onclick=closeModal;
-  sh.querySelectorAll(".whp:not(.off)").forEach(b=>b.onclick=()=>{const h=+b.dataset.h;if(!confirm("Купить целого «"+HEROES[h][0]+"» (Золотая) за 2999 ⭐?"))return;closeModal();buyItem({item:"whole",h})})}
+  sh.querySelectorAll(".whp:not(.off)").forEach(b=>b.onclick=()=>{const h=+b.dataset.h;if(!confirm("Купить целую «Ошибку печати» воина «"+HEROES[h][0]+"» за 2999 ⭐?"))return;closeModal();buyItem({item:"whole",h})})}
 function fixPick(){const m=$("modal"),sh=$("msheet");m.hidden=false;const by={};
   for(const c of S.cards||[])if(c.part===1||c.part===2){if(HEROES[c.h][4].rift)continue;const x=by[c.h]||(by[c.h]={l:null,r:null});if(c.part===1)x.l=x.l||c;else x.r=x.r||c}
   const L=Object.keys(by).map(Number).filter(h=>!!by[h].l!==!!by[h].r);
@@ -47,7 +58,7 @@ function fixPick(){const m=$("modal"),sh=$("msheet");m.hidden=false;const by={};
    '<button type="button" class="ghost" id="wh-x">Отмена</button></div>';
   if(typeof hydrate==="function")hydrate(sh);$("wh-x").onclick=closeModal;
   sh.querySelectorAll(".whp").forEach(b=>b.onclick=()=>{const h=+b.dataset.h;if(!confirm("Собрать «"+HEROES[h][0]+"» за 3500 ⭐? Сундук выдаст недостающую половинку и 300 прокруток."))return;closeModal();buyItem({item:"fixhalf",h})})}
-{const _b=buyItem;buyItem=function(p){if(p&&p.item==="whole"&&p.h==null)return wholePick();if(p&&p.item==="fixhalf"&&p.h==null)return fixPick();return _b.apply(this,arguments)}}
+{const _b=buyItem;buyItem=function(p){if(p&&/^ep[1-5]$/.test(p.item)&&SHOP[p.item].epb&&!p.picks)return epPick(p.item);if(p&&p.item==="whole"&&p.h==null)return wholePick();if(p&&p.item==="fixhalf"&&p.h==null)return fixPick();return _b.apply(this,arguments)}}
 // подключаемся к показу покупки: для Сундуков Эпох — своё открытие
 {const _ps=payShow;payShow=function(r){const k=r&&r.item;if(k&&(/^ep[1-5]$/.test(k)&&SHOP[k]&&SHOP[k].epb||k==="whole"||k==="fixhalf")&&SHOP[k]&&r.status!=="refund"){try{renderAll();loadGold()}catch(e){}try{sfx.coin();hapN("success")}catch(e){}return epOpen(r.res||{},SHOP[k],k)}return _ps.apply(this,arguments)}}
 })();

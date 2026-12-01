@@ -829,15 +829,18 @@ SHOP.luckbox={n:"Сундук удачи",stars:60,sp:10,luckH:3,d:["🎴 <b>10<
 SHOP.riftchest={n:"Сундук Разлома",stars:149,halves:3,riftChest:1,rightP:.01,d:["🧩 <b>3</b> половинки только «Стражей Разлома»","◧ левая <b>99%</b> · ◨ правая <b>1%</b> на каждую часть при наличии тиража","правая <b>не гарантирована</b>, все три могут оказаться левыми","для сборки нужны две части <b>одного героя и одной отделки</b>","по <b>50</b> обычных правых на героя; уникальные ошибки — по общим правилам"]};
 SHOP.promo={n:"Сундук промокодов",stars:25,promo:1,d:["🎟 случайный <b>промокод</b>: прокрутки или ⭐ к пополнению","можно забрать себе или <b>подарить другу</b>","шанс на <b>+1000 ⭐</b>"]};
 SHOP.general={n:"Сундук полководца",stars:149,sp:15,cards:4,epic:1,horn:1,d:["🃏 <b>4</b> карточки, минимум <b>1 эпическая</b>","🎴 <b>15</b> прокруток","📯 <b>+3 битвы</b> в войне армий сегодня"]};
-/* 👑 Сундуки Эпох · 2000 ⭐ — всё содержимое гарантировано, без случайностей */
-const EPB_G="🟡 Золотая — всего 10 на игру; если все уже розданы, придёт Голограмма";
+/* 👑 Сундуки Эпох — всё содержимое гарантировано: карты «брака» 1 из 1 (героя выбирает игрок), прокрутки, монеты, рамка, титул */
+const EP_POOL={rome:[64,246,81,193],greek:[155,182,233,63],norse:[184,183,243,249,85,82,232,194],japan:[30,242,237,156],all:null};
+const epPool=k=>{const P=EP_POOL[k];return P||HEROES.map((H,i)=>i).filter(i=>{const X=HEROES[i][4];return isBase(i)&&HEROES[i][2]===4&&!X.one&&!X.comp&&!X.day&&!X.sale&&!X.collab&&!X.duo&&!X.relic&&!X.rift&&!X.ny})};
+const EPB_N={10:"Перевёрнутая печать",11:"Негатив",12:"Золотой брак",13:"Синий брак",14:"Кислотная"};
 Object.assign(SHOP,{
- ep1:{n:"Сундук Империи Рима",epb:1,stars:2000,pk:[[64,3],[246,2],[60,2]],sp:300,cash:2e6,frames:["ep_laurel"],title:"ep_rome",d:["🏛 <b>Юлий Цезарь</b> · Золотая","⚔️ <b>Сципион Африканский</b> · Голограмма","🐘 <b>Ганнибал</b> · Голограмма","🎴 <b>300</b> прокруток · 🪙 <b>2 000 000</b>","🖼 рамка <b>«Лавры Рима»</b> + титул <b>«Император Рима»</b>"]},
- ep2:{n:"Сундук Олимпа",epb:1,stars:2000,pk:[[155,3],[182,2],[233,2]],sp:300,luckH:24,cash:1e6,frames:["ep_olymp"],title:"ep_olymp",d:["🦉 <b>Афина</b> · Золотая","🔥 <b>Арес</b> · Голограмма","🪽 <b>Гермес</b> · Голограмма","🎴 <b>300</b> прокруток · 🍀 <b>24 часа</b> удачи · 🪙 <b>1 000 000</b>","🖼 рамка <b>«Молнии Олимпа»</b> + титул <b>«Олимпиец»</b>"]},
- ep3:{n:"Сундук Вальхаллы",epb:1,stars:2000,pk:[[184,3],[243,2],[249,2]],sp:300,cash:2e6,frames:["ep_valhalla"],title:"ep_konung",d:["👁 <b>Один</b> · Золотая","🛶 <b>Рагнар Лодброк</b> · Голограмма","🪓 <b>Харальд Суровый</b> · Голограмма","🎴 <b>300</b> прокруток · 🪙 <b>2 000 000</b>","🖼 рамка <b>«Вальхалла»</b> + титул <b>«Конунг»</b>"]},
- ep4:{n:"Сундук Сёгуната",epb:1,stars:2000,pk:[[30,3],[242,2],[237,2]],sp:300,cash:2e6,frames:["ep_sakura"],title:"ep_shogun",d:["🏯 <b>Сёгун</b> · Золотая","⚔️ <b>Миямото Мусаси</b> · Голограмма","☀️ <b>Аматэрасу</b> · Голограмма","🎴 <b>300</b> прокруток · 🪙 <b>2 000 000</b>","🖼 рамка <b>«Сакура»</b> + титул <b>«Сёгун»</b>"]},
- ep5:{n:"Сундук Повелителя Эпох",epb:1,stars:2000,pk:[[63,3],[76,3],[149,3]],sp:500,cash:3e6,luckH:48,castle:2,frames:["ep_master"],title:"ep_master",d:["👑 <b>3 Золотые</b>: Александр Македонский, Король Артур, Чингисхан","🎴 <b>500</b> прокруток · 🪙 <b>3 000 000</b>","🏰 <b>+2 уровня</b> замка · 🍀 <b>48 часов</b> удачи","🌈 радужная рамка <b>«Повелитель Эпох»</b> + титул <b>«Повелитель Эпох»</b>"]}});
-SHOP.whole={n:"Сундук Целого Воина",stars:2999,whole:1,d:["🧩 <b>целая собранная</b> карта Золотого составного воина","🟡 отделка <b>Золотая</b>","👆 воина выбираешь <b>сам</b> из 30","🔥 каждого воина — <b>только 1 раз</b> на всю игру"]};
+ ep1:{n:"Сундук Империи Рима",epb:1,stars:2000,pool:"rome",mp:[14],sp:200,cash:2e6,frames:["ep_laurel"],title:"ep_rome",d:["🧪 <b>«Кислотная» 1 из 1</b> — римский мифик на выбор: Цезарь, Сципион, Марс или Эней","🎴 <b>200</b> прокруток · 🪙 <b>2 000 000</b>","🖼 рамка <b>«Лавры Рима»</b> + титул <b>«Император Рима»</b>"]},
+ ep2:{n:"Сундук Олимпа",epb:1,stars:3000,pool:"greek",mp:[13],sp:400,cash:3e6,luckH:24,frames:["ep_olymp"],title:"ep_olymp",d:["💙 <b>«Синий брак» 1 из 1</b> — мифик Эллады на выбор: Афина, Арес, Гермес или Александр","🎴 <b>400</b> прокруток · 🪙 <b>3 000 000</b> · 🍀 <b>24 ч</b> удачи","🖼 рамка <b>«Молнии Олимпа»</b> + титул <b>«Олимпиец»</b>"]},
+ ep3:{n:"Сундук Вальхаллы",epb:1,stars:5000,pool:"norse",mp:[11,14],sp:600,cash:5e6,castle:2,frames:["ep_valhalla"],title:"ep_konung",d:["🌑 <b>«Негатив» 1 из 1</b> + 🧪 <b>«Кислотная» 1 из 1</b> — два северных мифика на выбор","🎴 <b>600</b> прокруток · 🪙 <b>5 000 000</b> · 🏰 <b>+2</b> ур. замка","🖼 рамка <b>«Вальхалла»</b> + титул <b>«Конунг»</b>"]},
+ ep4:{n:"Сундук Сёгуната",epb:1,stars:7500,pool:"japan",mp:[12,13],sp:1000,cash:1e7,castle:3,luckH:48,frames:["ep_sakura"],title:"ep_shogun",d:["🟨 <b>«Золотой брак» 1 из 1</b> + 💙 <b>«Синий брак» 1 из 1</b> — Сёгун, Мусаси, Аматэрасу или Сусаноо","🎴 <b>1000</b> прокруток · 🪙 <b>10 000 000</b>","🏰 <b>+3</b> ур. замка · 🍀 <b>48 ч</b> удачи","🖼 рамка <b>«Сакура»</b> + титул <b>«Сёгун»</b>"]},
+ ep5:{n:"Сундук Повелителя Эпох",epb:1,stars:10000,pool:"all",mp:[10,11,12],sp:1500,cash:2e7,castle:5,luckH:72,frames:["ep_master"],title:"ep_master",d:["🙃 <b>«Перевёрнутая печать»</b> + 🌑 <b>«Негатив»</b> + 🟨 <b>«Золотой брак»</b> — три карты 1 из 1, любые мифики на выбор","🎴 <b>1500</b> прокруток · 🪙 <b>20 000 000</b>","🏰 <b>+5</b> ур. замка · 🍀 <b>72 ч</b> удачи","🌈 радужная рамка и титул <b>«Повелитель Эпох»</b>"]}});
+const WHOLE_POOL=()=>COMP.filter(h=>!HEROES[h][4].rift);
+SHOP.whole={n:"Сундук Целого Воина",stars:2999,whole:1,sp:300,d:["🧩 <b>целая собранная «Ошибка печати» 1 из 1</b> составного воина","👆 воина выбираешь <b>сам</b> — боги, драконы, фениксы, пираты","🔥 каждого воина — <b>только одна</b> на весь мир","🎴 <b>300</b> прокруток"]};
 SHOP.fixhalf={n:"Сундук Второй Половинки",stars:3500,fixh:1,sp:300,d:["🧩 недостающая половинка <b>твоего</b> составного воина","✨ карта <b>сразу собирается</b> в целую","🟡 той же отделки, что и твоя половинка","🎴 <b>300</b> прокруток"]};
 SHOP.empire={n:"Сундук Империи",stars:499,sp:40,cards:6,leg:1,luckH:6,d:["🃏 <b>6</b> карточек, <b>легендарная</b> гарантирована","🎴 <b>40</b> прокруток","🍀 <b>6 часов</b> удачи","💎 шанс <b>3%</b> на Алмазную серию"]};
 /* ❓ приз розыгрыша: «Ошибка печати» случайного легендарного воина (тираж 1 — берём того, у кого её ещё нет). Не продаётся */
@@ -1603,9 +1606,11 @@ const ACTIONS={
       const half=makeHalf(ctx,h,need,f);half.how="fixhalf";G.cards.push(half);noteCard(st,half);
       const keep=G.p;G.p={h};let built=null;try{built=ACTIONS.assemble(G).card}catch(e){}finally{G.p=keep}
       if(built){built.how="fixhalf";got.push(built)}else got.push(half)}
-    if(I.whole){const h=p.h|0;if(!GOLD_COMP.includes(h))fail("Выбери Золотого составного воина");const no=ctx.compSlot(h);if(!no)fail("Тираж воина «"+HEROES[h][0]+"» закончился");
-      const f=GOLD_COMP_F,sn=genNumber(ctx,f),B=cardBody(h,f);add({id:ctx.newId(),h,f,no,sn,part:0,hue:B.hue,stats:B.stats,v:priceOf(h,f,no,sn,B.top,0),xp:0,wins:0,stars:0,frame:null,away:0,dest:null,listed:0,listPrice:0,how:"whole"})}
-    if(I.epb){for(const [h,f] of I.pk||[]){const f2=f===3&&ctx.issuedOf(h,3)>=FIN[3].run?2:f;add(makeCard(ctx,h,f2))}
+    if(I.whole){const h=p.h|0;if(!WHOLE_POOL().includes(h))fail("Выбери составного воина");if(ctx.compErr(h,0))fail("Целая «Ошибка печати» воина «"+HEROES[h][0]+"» уже есть в мире");ctx.compErrTake(h,0);
+      const f=4,no=1,sn=genNumber(ctx,f),B=cardBody(h,f);add({id:ctx.newId(),h,f,no,sn,part:0,hue:B.hue,stats:B.stats,v:priceOf(h,f,no,sn,B.top,0),xp:0,wins:0,stars:0,frame:null,away:0,dest:null,listed:0,listPrice:0,how:"whole"})}
+    if(I.epb){const picks=Array.isArray(p.picks)?p.picks.map(x=>x|0):[],pool=epPool(I.pool);if(picks.length!==I.mp.length)fail("Выбери героев для всех карт сундука");
+      I.mp.forEach((f,k)=>{const h=picks[k];if(!pool.includes(h))fail("Этого героя нет в сундуке");if(ctx.issuedOf(h,f)>=1)fail("«"+FIN[f].k+"» героя «"+HEROES[h][0]+"» уже у другого игрока — выбери другого")});
+      I.mp.forEach((f,k)=>add(makeCard(ctx,picks[k],f)));
       for(let i=0;i<(I.castle||0);i++){const L=st.castle|0;if(L<CASTLE.length){const g=castleReady(st,ctx.now);if(g)earn(st,g);st.castle=L+1;st.castleAt=ctx.now}else earn(st,3e6)}
       st.frames=st.frames||[];for(const f of I.frames||[])if(!st.frames.includes(f))st.frames.push(f);
       if(I.title){st.titles=st.titles||[];if(!st.titles.includes(I.title))st.titles.push(I.title);st.title=I.title}
@@ -5542,8 +5547,16 @@ const DED_LAUNCH={id:"dm_dc_0112",at:DED_DC.at,photo:"event-assets/dm-daycard-20
 const DED_REMIND="⏳ ДЕД МОРОЗ ВСЁ ЕЩЁ НИЧЕЙ!\n\nКарта дня идёт до 00:00 по Минску. Он один на всю игру — выбей в Особом прокруте или купи за 5999 ⭐.\n\nИ не забудь оставить желание во вкладке «🎅 Дед Мороз» — подарки начнутся, как только у него появится хозяин 🎁";
 /* 🧩 Сундук Целого Воина: каждого Золотого составного — только 1 раз на всю игру */
 async function wholeTaken(env,h,except=0){if(await kvGet(env,"whole:"+h))return true;
+ if(await env.DB.prepare("SELECT 1 FROM cards WHERE h=? AND f=4 AND part=0 LIMIT 1").bind(h).first())return true;
  return !!(await env.DB.prepare("SELECT 1 FROM payments WHERE item='whole' AND json_extract(p,'$.h')=? AND id<>? AND (status IN ('paid','done') OR (status='new' AND created>?)) LIMIT 1").bind(h,except|0,Date.now()-PAY_HOLD).first())}
-async function wholeLeft(env){const out=[];for(const h of GOLD_COMP)if(await wholeTaken(env,h))out.push(h);return {taken:out}}
+async function wholeLeft(env){const out=[];for(const h of WHOLE_POOL())if(await wholeTaken(env,h))out.push(h);return {taken:out,pool:WHOLE_POOL()}}
+/* 👑 Сундуки Эпох: занятые «браки» 1 из 1 (уже у игроков или в оплате прямо сейчас) */
+async function epPending(env,except=0){const rows=(await env.DB.prepare("SELECT item,p FROM payments WHERE item IN ('ep1','ep2','ep3','ep4','ep5') AND id<>? AND (status='paid' OR (status='new' AND created>?))").bind(except|0,Date.now()-PAY_HOLD).all()).results,out=[];
+ for(const r of rows){try{const P=JSON.parse(r.p||"{}"),I=SHOP[r.item];(P.picks||[]).forEach((h,k)=>out.push(h+":"+I.mp[k]))}catch(e){}}return out}
+async function epFree(env,item){const I=SHOP[item];if(!I||!I.epb)fail("Нет такого сундука");const pool=epPool(I.pool),fs=[...new Set(I.mp)],taken={};
+ for(const f of fs){taken[f]=(await env.DB.prepare("SELECT DISTINCT h FROM cards WHERE f=?").bind(f).all()).results.map(r=>r.h).filter(h=>pool.includes(h))}
+ for(const x of await epPending(env)){const [h,f]=x.split(":").map(Number);if(taken[f]&&!taken[f].includes(h))taken[f].push(h)}
+ return {pool,mp:I.mp,taken}}
 const GAME_GIFT={min:1};
 async function payItem(env,uid,p,except){const item=String(p.item||""),I=SHOP[item];
   if(I&&I.nyb&&Date.now()>Date.UTC(2026,11,31,20,59))fail("Новогодние наборы закончились — до следующей зимы!");
@@ -5563,7 +5576,10 @@ async function payItem(env,uid,p,except){const item=String(p.item||""),I=SHOP[it
     if(I.month&&await mythLeft(env,except)<=0)fail("Мифические сундуки этого месяца раскуплены. Новые появятся 1-го числа");
     if(I.riftChest&&!except){const n=((await env.DB.prepare(`SELECT COUNT(*) AS n FROM cards WHERE f=0 AND h IN (${RIFT.map(()=>"?").join(",")}) AND no BETWEEN 1 AND ?`).bind(...RIFT,RIFT_P.run).first())||{}).n||0;if(n>=RIFT.length*RIFT_P.run)fail("Обычные правые половинки Стражей Разлома уже выпущены. Сундук распродан")}
     let dcH=null,dcSt=0;if(I.dayc){await xhLoad(env,1);dcH=p.h!=null&&dcOf(+p.h)?+p.h:(DC?DC.h:null);const X=dcOf(dcH)||DC;if(!X||!dcOn(dcH))fail("Карта дня сейчас не продаётся — смотри время в окне «Карта дня»");if(X.so)fail("Эту карту нельзя купить — только выбить в Особом прокруте!");dcSt=X.stars||I.stars;if((await dcLeft(env,except,dcH)).buy<=0)fail("Экземпляр за звёзды уже купили. Остался шанс в Особом прокруте!");}
-    let wholeH=null;if(I.whole){wholeH=p.h|0;if(!GOLD_COMP.includes(wholeH))fail("Выбери Золотого составного воина");if(await wholeTaken(env,wholeH,except))fail("Целого «"+HEROES[wholeH][0]+"» уже купили — выбери другого воина");}
+    let epPicks=null;if(I.epb){const pool=epPool(I.pool);epPicks=Array.isArray(p.picks)?p.picks.map(x=>x|0):[];if(epPicks.length!==I.mp.length)fail("Выбери героев для всех карт сундука");
+      const pend=await epPending(env,except);for(let k=0;k<I.mp.length;k++){const h=epPicks[k],f=I.mp[k];if(!pool.includes(h))fail("Этого героя нет в сундуке");
+        if(await env.DB.prepare("SELECT 1 FROM cards WHERE h=? AND f=? LIMIT 1").bind(h,f).first()||pend.includes(h+":"+f))fail("«"+FIN[f].k+"» героя «"+HEROES[h][0]+"» уже занята — выбери другого героя")}}
+    let wholeH=null;if(I.whole){wholeH=p.h|0;if(!WHOLE_POOL().includes(wholeH))fail("Выбери составного воина");if(await wholeTaken(env,wholeH,except))fail("Целого «"+HEROES[wholeH][0]+"» уже купили — выбери другого воина");}
     if(I.twins&&((await env.DB.prepare("SELECT COUNT(*) AS n FROM cards WHERE f=?").bind(DUO_F).first())||{}).n>=DUO.length*DUO_RUN)fail("Все Близнецы уже разобраны игроками");
     let data={},title=I.n;
     if(I.any){const h=p.h|0,f=p.f|0,H=HEROES[h];if(!H||!FIN[f]||FIN[f].excl||FIN[f].dia||H[4].collab)fail("Такой карточки нет");if([ZEUS_DAY.name,HADES_DAY.name].includes(H[0])||H[4].day||H[4].goldComp||H[4].ny)fail("Этот воин недоступен в «Понте»");if(H[4].relic)fail("Конкретного героя Забытых Эпох нельзя купить: только случайное выпадение");if(H[4].rift)fail("Стражей Разлома собирают из половинок, купить целиком нельзя");if(h===THOR)fail("Тора нельзя купить — его можно только выбить в прокрутке");
@@ -5575,6 +5591,7 @@ async function payItem(env,uid,p,except){const item=String(p.item||""),I=SHOP[it
       const rows=(await env.DB.prepare("SELECT part FROM cards WHERE owner=? AND h=? AND part IN (1,2) AND list_price IS NULL").bind(uid,h).all()).results,hasL=rows.some(r=>r.part===1),hasR=rows.some(r=>r.part===2);
       if(hasL&&hasR)fail("У тебя уже есть обе половинки — собери воина бесплатно в коллекции");if(!hasL&&!hasR)fail("У тебя нет половинки этого воина");
       data={h};title=("Вторая половинка: "+HEROES[h][0]).slice(0,32)}
+    if(I.epb){data={picks:epPicks};title=I.n.slice(0,32)}
     if(I.whole){data={h:wholeH};title=("Целый воин: "+HEROES[wholeH][0]).slice(0,32)}
     if(I.dayc){data={h:dcH};title=("Карта дня: "+HEROES[dcH][0]).slice(0,32)}
     if(I.chpin){const {u}=await loadUser(env,{id:uid});if(!u.nick)fail("Сначала выбери ник во вкладке «Топ»");if((u.muted||0)>Date.now())fail("У тебя мут в чате");
@@ -9748,6 +9765,7 @@ async function handle(req,env){{
       if(a==="pay_sim"){if(env.PAY_SIM!=="1")fail("Неизвестное действие");const P=await env.DB.prepare("SELECT * FROM payments WHERE id=? AND uid=?").bind(p.pid|0,me.id).first();if(!P)fail("Нет такого счёта");
         await paidUpdate(env,me.id,{currency:"XTR",total_amount:P.stars,invoice_payload:"p"+P.id,telegram_payment_charge_id:"sim"+P.id});return J({ok:true,res:await payStatus(env,me,p),S:await stateFor(env,me)})}
       if(a==="whole_left")return J({ok:true,res:await wholeLeft(env)});
+      if(a==="ep_free")return J({ok:true,res:await epFree(env,String(p.item||""))});
       if(a==="dtop")return J({ok:true,res:await dtopGet(env,me)});
       if(a==="dg_top")return J({ok:true,res:await dgTop(env,me)});
       if(/^poll_(list|vote|create|close|del)$/.test(a))return J({ok:true,res:await pollApi(env,me,a,p)});
