@@ -2744,7 +2744,7 @@ async function stateFor(env,me){
     const q=[env.DB.prepare("UPDATE users SET seen=?,back=MAX(back,?),d1=MAX(d1,?),wb=0 WHERE id=?").bind(now,td>cd?1:0,td===cd+1?1:0,me.id)];
     if(nd)q.push(bump(env,"dau"),env.DB.prepare("INSERT OR IGNORE INTO user_days(uid,d) VALUES(?,?)").bind(me.id,td));try{await env.DB.batch(q)}catch(e){}}
   // числа для мирового топа: обновляем, только если изменились
-  const worth=Math.round(cards.reduce((a,c)=>a+c.v,0)*100)/100,album=new Set(cards.filter(c=>isBase(c.h)).map(c=>c.h)).size,wins=S.totalWins||0;
+  const worth=Math.round(cards.reduce((a,c)=>a+c.v,0)*100)/100,album=new Set(cards.filter(c=>inAlbum(c.h)).map(c=>c.h)).size,wins=S.totalWins||0;
   const emp=empPower(S,cards);S.emp=emp;
   if(Math.abs((u.worth||0)-worth)>.004||(u.album||0)!==album||(u.wins||0)!==wins||(u.emp||0)!==emp){
     await env.DB.prepare("UPDATE users SET worth=?,album=?,wins=?,emp=? WHERE id=?").bind(worth,album,wins,emp,me.id).run();
@@ -7267,6 +7267,11 @@ const D1201_CODES=[{code:"ТОР",from:Date.UTC(2026,11,1,8,0),until:Date.UTC(20
 async function d1201Code(env,code,now){const R=D1201_CODES.find(x=>x.code===code);if(!R)return;
  if(now<R.from)fail("Такого промокода нет. Проверь, как он написан");
  await env.DB.prepare("INSERT OR IGNORE INTO promo(code,sp,cash,mx,until,created,off) VALUES(?,?,0,?,?,?,0)").bind(R.code,R.sp,R.mx,R.until,now).run()}
+/* 📒 разово: пересчитать «разных воинов» для топа — теперь считаются все карты альбома (драконы и Забытые Эпохи тоже) */
+let albumFixDone=false;
+async function albumFixTick(env){if(albumFixDone)return;albumFixDone=true;
+ const r=await env.DB.prepare("INSERT OR IGNORE INTO kv(k,v) VALUES('album-fix:20261201','1')").run();if(!r.meta.changes)return;
+ await env.DB.prepare("UPDATE users SET album=(SELECT COUNT(DISTINCT h) FROM cards WHERE owner=users.id AND h IN ("+ALBUM.join(",")+")) WHERE EXISTS(SELECT 1 FROM cards WHERE owner=users.id)").run()}
 async function d1201Tick(env){
  if(!env.BOT_TOKEN||env.DEV==="1")return;const now=Date.now();
  for(const P of D1201){if(now<P.at||now>=P.at+3*36e5)continue;
@@ -7313,7 +7318,7 @@ async function winterGiftDmTick(env,now){
 let kn26Busy=false;async function kn26Tick(env){if(kn26Busy)return;kn26Busy=true;const now=Date.now();
  try{for(const B of [KNP1,KNP2,ARP1,ARP2])if(now>=B.at&&now<B.at+3*36e5)await blastRun(env,B);
   for(const R of [KN_REACT,R28A,R28B,...R30_REACTIONS])if(R.on&&now>=R.at&&now<R.until){await blastRun(env,R);const st=await kvGet(env,"blast:"+R.id);if(st&&st.mid&&(st.rc||0)>=R.goal&&st.rev!==1)await reactionCodePost(env,R,st)}
-  await winterGiftDmTick(env,now);if(now>=HUNT2.at&&now<HUNT2.until)await blastRun(env,HUNTP2);if(now>=DCAID.at&&now<DCAID.at+3*36e5)await blastRun(env,DCAID);await qz29Tick(env);await upd29Tick(env);return30Tick(env).catch(e=>console.error("return 1130",e));return2Tick(env).catch(e=>console.error("return 1201",e));d1201Tick(env).catch(e=>console.error("d1201",e));dedTick(env).catch(e=>console.error("dm",e))}finally{kn26Busy=false}}
+  await winterGiftDmTick(env,now);if(now>=HUNT2.at&&now<HUNT2.until)await blastRun(env,HUNTP2);if(now>=DCAID.at&&now<DCAID.at+3*36e5)await blastRun(env,DCAID);await qz29Tick(env);await upd29Tick(env);return30Tick(env).catch(e=>console.error("return 1130",e));return2Tick(env).catch(e=>console.error("return 1201",e));d1201Tick(env).catch(e=>console.error("d1201",e));albumFixTick(env).catch(e=>console.error("album fix",e));dedTick(env).catch(e=>console.error("dm",e))}finally{kn26Busy=false}}
 let towerReactBusy=false;
 async function towerReactTick(env){
   const now=Date.now();
