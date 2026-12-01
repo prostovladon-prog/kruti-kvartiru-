@@ -307,7 +307,7 @@ const compFinish=h=>HEROES[h]?.[4].goldComp?GOLD_COMP_F:0;
 /* ❄️ Новогодние карты (декабрь 2026). Индексы постоянные — новые записи только в конец. */
 HEROES.push(["Дед Мороз","Новогодние легенды",4,"Хозяин зимы. Приходит раз в год — и только к одному воину на всём свете.",{one:1,own:1,ny:1,sn:"1",hue:200,glow:"#bff3ff",p:[9,8,8,9,9]}]);
 const DEDM=HEROES.length-1;
-const DED_COIN={cash:999999,until:Date.UTC(2026,11,31,21,0)},DED_GIFT={sp:30,st:20},DED_DAILY={sp:25,st:100};
+const DED_PRICE=999999,DED_GIFT={sp:30,st:20},DED_DAILY={sp:25,st:100};
 HEROES.push(["Снегурочка","Новогодние легенды",4,"Внучка Деда Мороза. Достаётся только тем, кто прошёл всю Зимнюю Битву Эпох.",{own:1,ny:1,female:1,hair:"long",hairc:"#f3e6c4",helm:"diadem",armor:"cloth",cape:"#7fd0ff",weapon:"staff",hue:195,glow:"#cdf4ff",p:[8,7,8,8,9]}]);
 const SNEG=HEROES.length-1;
 
@@ -794,7 +794,7 @@ function rollTier(ctx,tier,extra){const pool=HEROES.map((H,i)=>i).filter(i=>(isB
   let f=pick(FIN.map(x=>x.w));if(FIN[f].dia)f=0;f=finCap(ctx,f,h);while(f>0&&ctx.issuedOf(h,f)>=FIN[f].run)f--;return makeCard(ctx,h,f)}
 /* легенда 1 из 1 (Тор и др.): только «Ошибка печати», свой номер. null — если все уже у игроков */
 function rollOne(ctx,want1){const free=ONE.filter(h=>ctx.issuedOf(h,4)<1&&(h!==THOR||want1===THOR)&&(!HEROES[h][4].own||want1===h));if(!free.length)return null;const h=want1!=null?want1:free[Math.floor(Math.random()*free.length)];if(!free.includes(h))fail("Эта легенда уже у другого игрока");
-  const c=makeCard(ctx,h,4),want=HEROES[h][4].sn;if(want&&ctx.snFree(want)){ctx.takeSn(want);c.sn=want;c.v=priceOf(h,4,1,want,false)}return c}
+  const c=makeCard(ctx,h,4),want=HEROES[h][4].sn;if(want&&ctx.snFree(want)){ctx.takeSn(want);c.sn=want;c.v=priceOf(h,4,1,want,false)}if(h===DEDM)c.v=DED_PRICE;return c}
 /* Близнец: свободная карточка из 2 на весь мир. null — если все уже разобраны */
 function rollDuo(ctx,want){const free=DUO.filter(h=>ctx.issuedOf(h,DUO_F)<DUO_RUN);if(!free.length)return null;const h=want!=null?want:free[Math.floor(Math.random()*free.length)];
   if(!free.includes(h))fail("Оба Близнеца «"+HEROES[h][0]+"» уже у игроков");return makeCard(ctx,h,DUO_F)}
@@ -1248,8 +1248,6 @@ function gemAdd(st,g){const I=st.gems||(st.gems={});I[g]=(I[g]||0)+1}
 function gemTake(st,g){const I=st.gems||{};if(!(I[g]>0))fail("Нет такого гема");I[g]--;if(!I[g])delete I[g]}
 const ACTIONS={
   ded_pay(G){if(!G.ctx.dm)fail("Неизвестное действие");pay(G.st,G.p.cash|0);return {}},
-  ded_buy(G){const {st,ctx}=G;if(ctx.now>=DED_COIN.until)fail("Продажа Деда Мороза закончилась");if((st.cash||0)<DED_COIN.cash)fail("Дед Мороз стоит "+DED_COIN.cash.toLocaleString("ru-RU")+" 🪙 — у тебя "+Math.floor(st.cash||0).toLocaleString("ru-RU"));
-    const c=rollOne(ctx,DEDM);if(!c)fail("Дед Мороз уже у другого игрока — он один на всю игру");c.how="dmbuy";pay(st,DED_COIN.cash);G.cards.push(c);noteCard(st,c);return {card:c}},
   dsp_roll(G){const {st,ctx}=G;if(ctx.dcLive===false)fail("Особые прокруты работают только пока идёт карта дня. Накопить заранее нельзя — заходи, когда она выйдет");if(!(st.dsp>0))fail("Нет Особых прокрутов. Выполняй задания: каждые "+DSP.per+" задания — 1 прокрут");st.dsp--;
     const h=ctx.dayH;if(h!=null&&h>=0&&Math.random()<(ctx.dayCh===1?1:(ctx.luck&&h!==DEDM&&dayEdition(h)!==ZEUS_DAY&&!repeatDaySpin(dayEdition(h)))?0.2:(ctx.dayCh!=null?ctx.dayCh:DSP.ch))){const c=h===DEDM?rollOne(ctx,DEDM):dayCardMake(ctx,h,"dspin");if(c){if(h===DEDM)c.how="dspin";G.cards.push(c);noteCard(st,c);return {card:c,win:1}}}
     return {empty:1,h:h!=null&&h>=0?h:null}},

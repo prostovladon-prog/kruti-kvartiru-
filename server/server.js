@@ -3240,7 +3240,7 @@ async function dedApi(env,me,a,p){const now=Date.now(),day=dedDay(now),O=await d
   await notify(env,uid,"🎅 Дед Мороз "+O.name+" выбрал тебя!\n\nТвой подарок уже в игре: "+DED_GIFT.sp+" прокруток и "+DED_GIFT.st+" ⭐ на баланс"+(cash?" + "+cash.toLocaleString("ru-RU")+" 🪙 лично от Деда Мороза":"")+" 🎁","🎁 Открыть игру")}
  const L=(await env.DB.prepare("SELECT g.day,g.uid,g.cash,g.t,COALESCE(u.nick,u.name) AS name FROM ded_gift g JOIN users u ON u.id=g.uid ORDER BY g.t DESC LIMIT 30").all()).results;
  const mine=await env.DB.prepare("SELECT text,t FROM ded_wish WHERE uid=?").bind(me.id).first(),myLast=await env.DB.prepare("SELECT day FROM ded_gift WHERE uid=? ORDER BY t DESC LIMIT 1").bind(me.id).first();
- const out={day,end:DED_END,owner:O?{uid:O.uid,name:O.name}:null,isOwner:isO?1:0,feed:L,wish:mine||null,lastGift:myLast?myLast.day:null,gift:DED_GIFT,daily:DED_DAILY,coin:DED_COIN.cash,
+ const out={day,end:DED_END,owner:O?{uid:O.uid,name:O.name}:null,isOwner:isO?1:0,feed:L,wish:mine||null,lastGift:myLast?myLast.day:null,gift:DED_GIFT,daily:DED_DAILY,price:DED_PRICE,
    wishes:(await env.DB.prepare("SELECT COUNT(*) AS n FROM ded_wish").first()).n,dc:{at:DED_DC.at,until:DED_DC.until,stars:DED_DC.stars}};
  if(isO){out.today=(await env.DB.prepare("SELECT COUNT(*) AS n FROM ded_gift WHERE day=? AND by=?").bind(day,me.id).first()).n;
   out.list=(await env.DB.prepare("SELECT w.uid,w.text,w.t,COALESCE(u.nick,u.name) AS name FROM ded_wish w JOIN users u ON u.id=w.uid WHERE u.banned=0 AND w.uid<>? AND NOT EXISTS(SELECT 1 FROM ded_gift g WHERE g.uid=w.uid AND g.day IN (?,?)) ORDER BY w.t DESC LIMIT 80").bind(me.id,day,dedPrev(day)).all()).results}
@@ -3251,13 +3251,13 @@ async function dedPost(env,id,text,img){for(const d of ["ch","chat"])await recru
 async function dedPosts(env,O,now){const day=dedDay(now),h=(now+3*36e5)%864e5/36e5,inW=(a,b)=>h>=a&&h<b;
  if(day==="2026-12-01"){
   if(inW(17,19.5))await dedPost(env,"0112-17",O?"🎅 ДЕД МОРОЗ УЖЕ ЕСТЬ — "+O.name+"!\n\nЗавтра он начнёт выбирать троих счастливчиков. Пиши письмо во вкладке «🎅 Дед Мороз» прямо сейчас — первые письма он прочитает первыми 📜\n\n👉 @VoinyEpohBot":
-   "🎅 КАК СТАТЬ ДЕДОМ МОРОЗОМ\n\nКарта дня идёт до 00:00 по Минску. Дед Мороз № 1 — один на всю игру:\n🎰 Особый прокрут — 1 шанс на миллион\n⭐ 5999 звёзд в окне «Карта дня»\n🪙 999 999 монет во вкладке «🎅 Дед Мороз»\n\nХозяин до Нового года получает 100 ⭐ и 25 прокруток каждый день и дарит подарки трём игрокам в день.\n\nА все остальные — пишите письма Деду Морозу, подарки получат именно вы 🎁\n\n👉 @VoinyEpohBot","dm-daycard-2026-12-01.jpg");
-  if(!O&&inW(23,24))await dedPost(env,"0112-23","⏰ ПОСЛЕДНИЙ ЧАС КАРТЫ ДНЯ!\n\nДед Мороз всё ещё ничей. До 00:00 его можно выбить в Особом прокруте или купить за 5999 ⭐.\n\nПосле полуночи останется только покупка за 999 999 🪙 во вкладке «🎅 Дед Мороз».\n\n👉 @VoinyEpohBot","dm-daycard-2026-12-01.jpg");
+   "🎅 КАК СТАТЬ ДЕДОМ МОРОЗОМ\n\nКарта дня идёт до 00:00 по Минску. Дед Мороз № 1 — один на всю игру, цена на карте — 999 999 🪙:\n🎰 выбить в Особом прокруте — 1 шанс на миллион\n⭐ купить за 5999 звёзд в окне «Карта дня»\n\nХозяин до Нового года получает 100 ⭐ и 25 прокруток каждый день и дарит подарки трём игрокам в день.\n\nА все остальные — пишите письма Деду Морозу, подарки получат именно вы 🎁\n\n👉 @VoinyEpohBot","dm-daycard-2026-12-01.jpg");
+  if(!O&&inW(23,24))await dedPost(env,"0112-23","⏰ ПОСЛЕДНИЙ ЧАС КАРТЫ ДНЯ!\n\nДед Мороз всё ещё ничей. До 00:00 его можно выбить в Особом прокруте или купить за 5999 ⭐.\n\nПосле полуночи купить его будет уже нельзя!\n\n👉 @VoinyEpohBot","dm-daycard-2026-12-01.jpg");
   return}
  if(day<"2026-12-02"||day>"2026-12-31")return;
  const wishes=(await env.DB.prepare("SELECT COUNT(*) AS n FROM ded_wish").first()).n;
  if(inW(11,14))await dedPost(env,day+"-11",O?"🎅 ДОБРОЕ УТРО ОТ ДЕДА МОРОЗА!\n\nСегодня "+O.name+" снова выберет троих игроков и подарит каждому 30 прокруток и 20 ⭐.\n\n📜 Писем уже: "+wishes+". Напиши своё во вкладке «🎅 Дед Мороз» — расскажи, почему подарок нужен именно тебе!\n\n👉 @VoinyEpohBot":
-  "🎅 ДЕД МОРОЗ ВСЁ ЕЩЁ НИЧЕЙ!\n\nОн один на всю игру — № 1, «Ошибка печати». Купить можно во вкладке «🎅 Дед Мороз» за 999 999 🪙.\n\nХозяин получает 100 ⭐ и 25 прокруток каждый день до Нового года и сам решает, кому дарить подарки 🎁\n\n👉 @VoinyEpohBot","dm-daily.jpg");
+  "🎅 ДЕД МОРОЗ ВСЁ ЕЩЁ НИЧЕЙ!\n\nОн один на всю игру — № 1, «Ошибка печати». Теперь он может выпасть только при открытии карточек — шанс 1 на миллион. Открывай карточки — вдруг повезёт именно тебе!\n\nХозяин получает 100 ⭐ и 25 прокруток каждый день до Нового года и сам решает, кому дарить подарки 🎁\n\n👉 @VoinyEpohBot","dm-daily.jpg");
  if(O&&inW(20.5,23.5)){const G=(await env.DB.prepare("SELECT COALESCE(u.nick,u.name) AS name,g.cash FROM ded_gift g JOIN users u ON u.id=g.uid WHERE g.day=? ORDER BY g.t").bind(day).all()).results;
   await dedPost(env,day+"-20",G.length?"🎁 ПОДАРКИ ДЕДА МОРОЗА СЕГОДНЯ\n\n"+O.name+" выбрал:\n"+G.map((g,i)=>(i+1)+". "+g.name+(g.cash?" (+"+g.cash.toLocaleString("ru-RU")+" 🪙 лично от Деда Мороза)":"")).join("\n")+"\n\nКаждый получил 30 прокруток и 20 ⭐. Завтра — новые трое! Пиши письмо во вкладке «🎅 Дед Мороз» 📜\n\n👉 @VoinyEpohBot":
    "🎅 Дед Мороз ещё выбирает, кому подарить сегодняшние подарки…\n\nДо полуночи есть время написать письмо — может, именно оно попадётся ему на глаза 📜\n\n👉 @VoinyEpohBot","dm-results.jpg")}
@@ -3272,7 +3272,7 @@ async function dedTick(env){const now=Date.now();if(dedBusy||now<dedNext||now>=D
   }
   if(env.BOT_TOKEN&&env.DEV!=="1"&&now<DED_END)await dedPosts(env,O,now);
   if(!O)return;
-  if(!await kvGet(env,"blast:dm_drop_2026")&&env.BOT_TOKEN&&env.DEV!=="1"&&O.how!=="open"){const how=O.how==="dmbuy"?"купил за 999 999 🪙":O.how==="dbuy"?"купил за 5999 ⭐":"выбил в Особом прокруте — шанс был 1 на миллион";
+  if(!await kvGet(env,"blast:dm_drop_2026")&&env.BOT_TOKEN&&env.DEV!=="1"&&O.how!=="open"){const how=O.how==="dbuy"?"купил за 5999 ⭐":"выбил в Особом прокруте — шанс был 1 на миллион";
    await blastRun(env,{id:"dm_drop_2026",at:now,photo:"event-assets/dm-found-2026.jpg",btn:"🎅 К Деду Морозу",url:"https://t.me/VoinyEpohBot?startapp=dedm",
     chan:"🎅 ДЕД МОРОЗ НАЙДЕН!\n\n"+O.name+" "+how+" ДЕДА МОРОЗА — «Ошибку печати», единственную карточку на всю игру.\n\nТеперь до Нового года он каждый день дарит подарки трём игрокам 🎁\n\nХочешь подарок? Открой вкладку «🎅 Дед Мороз» и напиши, почему именно ты его заслужил!\n\n👉 @VoinyEpohBot"});
    for(const ad of ADMINS)await notify(env,ad,"🎅 Дед Мороз у игрока "+O.name+" (id "+O.uid+"), способ: "+O.how,"⚔️ Открыть")}
@@ -3286,9 +3286,9 @@ async function dedTick(env){const now=Date.now();if(dedBusy||now<dedNext||now>=D
    if(r.meta.changes)await notify(env,O.uid,"🎅 Дедушка, сегодня ещё не все подарки вручены! Игроки ждут — открой вкладку «🎅 Дед Мороз» и выбери, кого порадовать.","🎁 Выбрать")}
  }finally{dedBusy=false}}
 const DED_LAUNCH={id:"dm_dc_0112",at:DED_DC.at,photo:"event-assets/dm-daycard-2026-12-01.jpg",btn:"🎅 Забрать Деда Мороза",url:"https://t.me/VoinyEpohBot?startapp=dedm",link:"?dedm=1",
- chan:"🎅 КАРТА ДНЯ: ДЕД МОРОЗ\n\nСегодня с 14:30 до 00:00 по Минску.\n\n❗ Он ОДИН НА ВСЮ ИГРУ. «Ошибка печати» 1 из 1 — второго не будет никогда.\n\nКак получить:\n🎰 выбить в Особом прокруте — шанс 1 на миллион\n⭐ купить в окне «Карта дня» за 5999 звёзд\n🪙 или купить за 999 999 монет\n\nЧто получит Дед Мороз:\n🎁 до Нового года каждый день дарит подарки трём игрокам — по 30 прокруток и 20 ⭐\n⭐ сам получает 100 звёзд и 25 прокруток каждый день\n\nА все остальные — открывайте вкладку «🎅 Дед Мороз» и пишите, почему подарок нужен именно вам!\n\n👉 @VoinyEpohBot",
+ chan:"🎅 КАРТА ДНЯ: ДЕД МОРОЗ\n\nСегодня с 14:30 до 00:00 по Минску.\n\n❗ Он ОДИН НА ВСЮ ИГРУ. «Ошибка печати» 1 из 1 — второго не будет никогда.\n\nКак получить:\n🎰 выбить в Особом прокруте — шанс 1 на миллион\n⭐ купить в окне «Карта дня» за 5999 звёзд\n💰 цена на карте — 999 999 🪙\n\nЧто получит Дед Мороз:\n🎁 до Нового года каждый день дарит подарки трём игрокам — по 30 прокруток и 20 ⭐\n⭐ сам получает 100 звёзд и 25 прокруток каждый день\n\nА все остальные — открывайте вкладку «🎅 Дед Мороз» и пишите, почему подарок нужен именно вам!\n\n👉 @VoinyEpohBot",
  dm:"🎅 Сегодня с 14:30 до 00:00 — КАРТА ДНЯ: ДЕД МОРОЗ!\n\nОн один на всю игру. Кто его получит — до Нового года каждый день дарит подарки трём игрокам.\n\nОткрой вкладку «🎅 Дед Мороз» и напиши, почему подарок должен достаться тебе 🎁"};
-const DED_REMIND="⏳ ДЕД МОРОЗ ВСЁ ЕЩЁ НИЧЕЙ!\n\nКарта дня идёт до 00:00 по Минску. Он один на всю игру — выбей в Особом прокруте, купи за 5999 ⭐ или за 999 999 🪙.\n\nИ не забудь оставить желание во вкладке «🎅 Дед Мороз» — подарки начнутся, как только у него появится хозяин 🎁";
+const DED_REMIND="⏳ ДЕД МОРОЗ ВСЁ ЕЩЁ НИЧЕЙ!\n\nКарта дня идёт до 00:00 по Минску. Он один на всю игру — выбей в Особом прокруте или купи за 5999 ⭐.\n\nИ не забудь оставить желание во вкладке «🎅 Дед Мороз» — подарки начнутся, как только у него появится хозяин 🎁";
 const GAME_GIFT={min:1};
 async function payItem(env,uid,p,except){const item=String(p.item||""),I=SHOP[item];
   if(I&&I.nyb&&Date.now()>Date.UTC(2026,11,31,20,59))fail("Новогодние наборы закончились — до следующей зимы!");

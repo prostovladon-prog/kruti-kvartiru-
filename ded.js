@@ -16,9 +16,9 @@ async function dedOpen(a="ded_state",p={}){
   h+='<div class="ded-one">❗ <b>Дед Мороз один на всю игру.</b> «Ошибка печати» 1 из 1 — второго не будет никогда.</div>';
   if(O){h+='<div class="ded-owner"><i>🎅</i><div><small>Дед Мороз этой зимы</small><b>'+esc(O.name)+'</b><span>каждый день дарит подарки трём игрокам</span></div></div>'}
   else{h+='<div class="ded-owner ded-free"><i>❓</i><div><small>Дед Мороз пока ничей</small><b>Стань им первым!</b><span>'+(dcOnNow?'🌙 Карта дня идёт прямо сейчас — до 00:00 по Минску':'🌙 Карта дня: 1 декабря, 14:30–00:00 по Минску')+'</span></div></div>'+
-    '<div class="ded-ways"><div>🎰<b>1 на миллион</b><small>в Особом прокруте карты дня</small></div><div>⭐<b>'+fmtN(R.dc.stars)+'</b><small>в окне «Карта дня»</small></div><div>🪙<b>'+fmtN(R.coin)+'</b><small>купить прямо здесь</small></div></div>'+
+    '<div class="ded-ways"><div>🎰<b>1 на миллион</b><small>в Особом прокруте карты дня</small></div><div>⭐<b>'+fmtN(R.dc.stars)+'</b><small>купить в окне «Карта дня»</small></div><div>💰<b>'+fmtN(R.price)+' 🪙</b><small>цена на карте</small></div></div>'+
     (dcOnNow?'<button type="button" class="craftbtn" id="ded-dc">🌙 Открыть карту дня</button>':'')+
-    '<button type="button" class="craftbtn ded-coin" id="ded-coin">🪙 Купить Деда Мороза за '+fmtN(R.coin)+'<small>у тебя '+fmtN(Math.floor((S&&S.cash)||0))+' 🪙</small></button>'}
+    ''}
   h+='<div class="ded-rules"><b>Что делает Дед Мороз</b><p>🎁 Каждый день до 31 декабря выбирает <b>трёх игроков</b> из желаний ниже. Каждому игра дарит <b>'+R.gift.sp+' прокруток и '+R.gift.st+' ⭐</b>, а Дед Мороз может добавить монеты от себя.</p><p>⭐ Сам получает <b>'+R.daily.st+' ⭐ и '+R.daily.sp+' прокруток</b> каждый день.</p><p>🔁 Одному игроку подарок — не чаще раза в 2 дня.</p><p>📭 Если писем нет — Дед Мороз сам решает, кому подарить.</p></div>';
   if(R.isOwner){
     h+='<div class="ded-panel"><b>🎁 Сегодня вручено: '+R.today+' / 3</b>'+(R.today>=3?'<p>Все подарки на сегодня вручены. Завтра — новые три! 🎅</p>':'')+'</div>';
@@ -38,7 +38,6 @@ async function dedOpen(a="ded_state",p={}){
   sh.innerHTML=h;
   $("ded-x").onclick=closeModal;
   const dc=$("ded-dc");if(dc)dc.onclick=()=>{closeModal();if(typeof dcOpen==="function")dcOpen();else if(typeof openDc==="function")openDc()};
-  const coin=$("ded-coin");if(coin)coin.onclick=async()=>{if(!confirm("Купить Деда Мороза за "+fmtN(R.coin)+" 🪙? Он один на всю игру."))return;coin.disabled=true;const r=await act("ded_buy",{},20000);coin.disabled=false;if(r&&r.card){toast("🎅 Теперь ты — Дед Мороз!");dedOpen()}};
   const send=$("ded-send");if(send)send.onclick=()=>{const t=$("ded-t").value.trim();if(t.length<10){toast("Напиши хотя бы пару слов");return}dedOpen("ded_wish",{text:t})};
   const ng=$("ded-ng");if(ng)ng.onclick=()=>{const n=($("ded-nick").value||"").trim();if(n.length<2){toast("Впиши ник игрока");return}const cash=Math.max(0,Math.floor(+($("ded-cash")&&$("ded-cash").value)||0));
     if(!confirm("Подарить подарок игроку «"+n+"»?"+(cash?"\nПлюс "+fmtN(cash)+" 🪙 от тебя.":"")))return;dedOpen("ded_gift",{nick:n,cash})};
