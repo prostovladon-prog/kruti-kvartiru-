@@ -1,6 +1,6 @@
 /* 👑 Сундуки Эпох (2000 ⭐): кинематографичное открытие — тряска, вспышка, лучи, конфетти, карты вылетают и переворачиваются */
 (function(){
-const EP_COL={ep1:["#ffe9a0","#7a1414","#ffd23a"],ep2:["#ffffff","#1a3aa8","#7ad0ff"],ep3:["#e0f0ff","#1a2a44","#8ab8e8"],ep4:["#ffe0ee","#8a0a2a","#ff7ab0"],ep5:["#ffd23a","#2a0a4a","#ff4ad8"],whole:["#ffe14d","#3a1a00","#ffb02a"],fixhalf:["#7affd8","#0a2a3a","#3ad0ff"]};
+const EP_COL={ep1:["#ffe9a0","#7a1414","#ffd23a"],ep2:["#ffffff","#1a3aa8","#7ad0ff"],ep3:["#e0f0ff","#1a2a44","#8ab8e8"],ep4:["#ffe0ee","#8a0a2a","#ff7ab0"],ep5:["#ffd23a","#2a0a4a","#ff4ad8"],ep6:["#fff4e0","#7a0a14","#ffd23a"],ep7:["#ffe9a0","#0a1a4a","#3a8aff"],ep8:["#ffffff","#3a1a6a","#ff6ab0"],whole:["#ffe14d","#3a1a00","#ffb02a"],fixhalf:["#7affd8","#0a2a3a","#3ad0ff"]};
 if(typeof CHEST_COL!=="undefined")Object.assign(CHEST_COL,EP_COL);
 const fmtM=n=>(typeof fmtN==="function"?fmtN(n):String(n));
 function epOpen(R,I,k){
@@ -33,7 +33,7 @@ function epOpen(R,I,k){
 }
 window.epOpen=epOpen;
 /* 🧩 выбор воина перед покупкой «Целого воина» и «Второй половинки» */
-const EPN={10:"🙃 Перевёрнутая печать",11:"🌑 Негатив",12:"🟨 Золотой брак",13:"💙 Синий брак",14:"🧪 Кислотная"};
+const EPN={10:"🙃 Перевёрнутая печать",11:"🌑 Негатив",12:"🟨 Золотой брак",13:"💙 Синий брак",14:"🧪 Кислотная",15:"🌈 Сдвиг цвета",16:"👥 Двойной оттиск",17:"🎨 Пятно краски",18:"↔️ Сдвиг вбок",20:"🪞 Зеркальная",22:"🖤 Чёрно-белая"};
 const prev=(h,f,part)=>miniSlot({id:"pv"+h+"_"+f,h,f,no:1,sn:"000001",part:part||0,hue:HEROES[h][4].hue||40,stats:HEROES[h][4].p.map(k=>440+k*18),v:0,xp:0,wins:0,stars:0});
 async function epPick(item){const I=SHOP[item],m=$("modal"),sh=$("msheet");m.hidden=false;sh.innerHTML='<div class="box nickbox tkbox"><h3>👑 '+I.n+'</h3><p class="cln">Загружаю свободных героев…</p></div>';
   const r=await act("ep_free",{item},12000);if(!r)return;const picks=I.mp.map(()=>null);
@@ -58,7 +58,7 @@ function fixPick(){const m=$("modal"),sh=$("msheet");m.hidden=false;const by={};
    '<button type="button" class="ghost" id="wh-x">Отмена</button></div>';
   if(typeof hydrate==="function")hydrate(sh);$("wh-x").onclick=closeModal;
   sh.querySelectorAll(".whp").forEach(b=>b.onclick=()=>{const h=+b.dataset.h;if(!confirm("Собрать «"+HEROES[h][0]+"» за 3500 ⭐? Сундук выдаст недостающую половинку и 300 прокруток."))return;closeModal();buyItem({item:"fixhalf",h})})}
-{const _b=buyItem;buyItem=function(p){if(p&&/^ep[1-5]$/.test(p.item)&&SHOP[p.item].epb&&!p.picks)return epPick(p.item);if(p&&p.item==="whole"&&p.h==null)return wholePick();if(p&&p.item==="fixhalf"&&p.h==null)return fixPick();return _b.apply(this,arguments)}}
+{const _b=buyItem;buyItem=function(p){if(p&&/^ep[1-8]$/.test(p.item)&&SHOP[p.item].epb&&!p.picks)return epPick(p.item);if(p&&p.item==="whole"&&p.h==null)return wholePick();if(p&&p.item==="fixhalf"&&p.h==null)return fixPick();return _b.apply(this,arguments)}}
 // подключаемся к показу покупки: для Сундуков Эпох — своё открытие
-{const _ps=payShow;payShow=function(r){const k=r&&r.item;if(k&&(/^ep[1-5]$/.test(k)&&SHOP[k]&&SHOP[k].epb||k==="whole"||k==="fixhalf")&&SHOP[k]&&r.status!=="refund"){try{renderAll();loadGold()}catch(e){}try{sfx.coin();hapN("success")}catch(e){}return epOpen(r.res||{},SHOP[k],k)}return _ps.apply(this,arguments)}}
+{const _ps=payShow;payShow=function(r){const k=r&&r.item;if(k&&(/^ep[1-8]$/.test(k)&&SHOP[k]&&SHOP[k].epb||k==="whole"||k==="fixhalf")&&SHOP[k]&&r.status!=="refund"){try{renderAll();loadGold()}catch(e){}try{sfx.coin();hapN("success")}catch(e){}return epOpen(r.res||{},SHOP[k],k)}return _ps.apply(this,arguments)}}
 })();

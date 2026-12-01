@@ -3296,7 +3296,7 @@ async function wholeTaken(env,h,except=0){if(await kvGet(env,"whole:"+h))return 
  return !!(await env.DB.prepare("SELECT 1 FROM payments WHERE item='whole' AND json_extract(p,'$.h')=? AND id<>? AND (status IN ('paid','done') OR (status='new' AND created>?)) LIMIT 1").bind(h,except|0,Date.now()-PAY_HOLD).first())}
 async function wholeLeft(env){const out=[];for(const h of WHOLE_POOL())if(await wholeTaken(env,h))out.push(h);return {taken:out,pool:WHOLE_POOL()}}
 /* 👑 Сундуки Эпох: занятые «браки» 1 из 1 (уже у игроков или в оплате прямо сейчас) */
-async function epPending(env,except=0){const rows=(await env.DB.prepare("SELECT item,p FROM payments WHERE item IN ('ep1','ep2','ep3','ep4','ep5') AND id<>? AND (status='paid' OR (status='new' AND created>?))").bind(except|0,Date.now()-PAY_HOLD).all()).results,out=[];
+async function epPending(env,except=0){const rows=(await env.DB.prepare("SELECT item,p FROM payments WHERE item IN ('ep1','ep2','ep3','ep4','ep5','ep7','ep8') AND id<>? AND (status='paid' OR (status='new' AND created>?))").bind(except|0,Date.now()-PAY_HOLD).all()).results,out=[];
  for(const r of rows){try{const P=JSON.parse(r.p||"{}"),I=SHOP[r.item];(P.picks||[]).forEach((h,k)=>out.push(h+":"+I.mp[k]))}catch(e){}}return out}
 async function epFree(env,item){const I=SHOP[item];if(!I||!I.epb)fail("Нет такого сундука");const pool=epPool(I.pool),fs=[...new Set(I.mp)],taken={};
  for(const f of fs){taken[f]=(await env.DB.prepare("SELECT DISTINCT h FROM cards WHERE f=?").bind(f).all()).results.map(r=>r.h).filter(h=>pool.includes(h))}
