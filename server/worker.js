@@ -546,6 +546,7 @@ const FRAMES={bronze:{k:"Бронзовая",cost:100,bg:"linear-gradient(135deg
   season:{k:"Сезонная",cost:0,only:"season",bg:"conic-gradient(from 30deg,#3aa0ff,#bf5af2,#ff3b6b,#ffd23f,#34c759,#3aa0ff)"},
   pioneer:{k:"Первопроходец",cost:0,only:"pioneer",bg:"linear-gradient(135deg,#14110a,#ffd60a 30%,#fff6c8 50%,#ffd60a 70%,#14110a)"},
   /* ❄️ зимние рамки — только из новогодних наборов (декабрь 2026) */
+  ep_laurel:{k:"Лавры Рима",cost:0,only:"ep_laurel",bg:"linear-gradient(135deg,#fff1b0,#c8961e 40%,#7a1414 70%,#ffd23a)"},ep_olymp:{k:"Молнии Олимпа",cost:0,only:"ep_olymp",bg:"linear-gradient(135deg,#ffffff,#7ad0ff 35%,#ffd23a 60%,#2a4ad0)"},ep_valhalla:{k:"Вальхалла",cost:0,only:"ep_valhalla",bg:"linear-gradient(135deg,#d8f0ff,#3a6a9a 40%,#c8d4e0 60%,#1a2a3a)"},ep_sakura:{k:"Сакура",cost:0,only:"ep_sakura",bg:"linear-gradient(135deg,#ffe0ee,#ff7ab0 40%,#c8202a 70%,#ffd0e0)"},ep_master:{k:"Повелитель Эпох",cost:0,only:"ep_master",bg:"conic-gradient(from 0deg,#ff2a6a,#ffd23a,#3affaa,#3aa8ff,#b46aff,#ff2a6a)"},
   ny_snow:{k:"Снежная",cost:0,only:"ny_snow",bg:"radial-gradient(#fff 1.2px,transparent 1.8px) 0 0/9px 9px,linear-gradient(135deg,#dff4ff,#7fc8ff 50%,#eaf8ff)"},
   ny_ice:{k:"Ледяная",cost:0,only:"ny_ice",bg:"linear-gradient(135deg,#e8fbff,#5ad0ff 30%,#ffffff 50%,#2a8ad0 70%,#bff3ff)"},
   ny_garland:{k:"Гирлянда",cost:0,only:"ny_garland",bg:"radial-gradient(circle,#ff3b4a 2px,transparent 3px) 0 0/16px 16px,radial-gradient(circle,#ffd23f 2px,transparent 3px) 8px 8px/16px 16px,linear-gradient(135deg,#0f5a2a,#1f8a45)"},
@@ -828,6 +829,14 @@ SHOP.luckbox={n:"Сундук удачи",stars:60,sp:10,luckH:3,d:["🎴 <b>10<
 SHOP.riftchest={n:"Сундук Разлома",stars:149,halves:3,riftChest:1,rightP:.01,d:["🧩 <b>3</b> половинки только «Стражей Разлома»","◧ левая <b>99%</b> · ◨ правая <b>1%</b> на каждую часть при наличии тиража","правая <b>не гарантирована</b>, все три могут оказаться левыми","для сборки нужны две части <b>одного героя и одной отделки</b>","по <b>50</b> обычных правых на героя; уникальные ошибки — по общим правилам"]};
 SHOP.promo={n:"Сундук промокодов",stars:25,promo:1,d:["🎟 случайный <b>промокод</b>: прокрутки или ⭐ к пополнению","можно забрать себе или <b>подарить другу</b>","шанс на <b>+1000 ⭐</b>"]};
 SHOP.general={n:"Сундук полководца",stars:149,sp:15,cards:4,epic:1,horn:1,d:["🃏 <b>4</b> карточки, минимум <b>1 эпическая</b>","🎴 <b>15</b> прокруток","📯 <b>+3 битвы</b> в войне армий сегодня"]};
+/* 👑 Сундуки Эпох · 2000 ⭐ — всё содержимое гарантировано, без случайностей */
+const EPB_G="🟡 Золотая — всего 10 на игру; если все уже розданы, придёт Голограмма";
+Object.assign(SHOP,{
+ ep1:{n:"Сундук Империи Рима",epb:1,stars:2000,pk:[[64,3],[246,2],[60,2]],sp:300,cash:2e6,frames:["ep_laurel"],title:"ep_rome",d:["🏛 <b>Юлий Цезарь</b> · Золотая","⚔️ <b>Сципион Африканский</b> · Голограмма","🐘 <b>Ганнибал</b> · Голограмма","🎴 <b>300</b> прокруток · 🪙 <b>2 000 000</b>","🖼 рамка <b>«Лавры Рима»</b> + титул <b>«Император Рима»</b>"]},
+ ep2:{n:"Сундук Олимпа",epb:1,stars:2000,pk:[[155,3],[182,2],[233,2]],sp:300,luckH:24,cash:1e6,frames:["ep_olymp"],title:"ep_olymp",d:["🦉 <b>Афина</b> · Золотая","🔥 <b>Арес</b> · Голограмма","🪽 <b>Гермес</b> · Голограмма","🎴 <b>300</b> прокруток · 🍀 <b>24 часа</b> удачи · 🪙 <b>1 000 000</b>","🖼 рамка <b>«Молнии Олимпа»</b> + титул <b>«Олимпиец»</b>"]},
+ ep3:{n:"Сундук Вальхаллы",epb:1,stars:2000,pk:[[184,3],[243,2],[249,2]],sp:300,cash:2e6,frames:["ep_valhalla"],title:"ep_konung",d:["👁 <b>Один</b> · Золотая","🛶 <b>Рагнар Лодброк</b> · Голограмма","🪓 <b>Харальд Суровый</b> · Голограмма","🎴 <b>300</b> прокруток · 🪙 <b>2 000 000</b>","🖼 рамка <b>«Вальхалла»</b> + титул <b>«Конунг»</b>"]},
+ ep4:{n:"Сундук Сёгуната",epb:1,stars:2000,pk:[[30,3],[242,2],[237,2]],sp:300,cash:2e6,frames:["ep_sakura"],title:"ep_shogun",d:["🏯 <b>Сёгун</b> · Золотая","⚔️ <b>Миямото Мусаси</b> · Голограмма","☀️ <b>Аматэрасу</b> · Голограмма","🎴 <b>300</b> прокруток · 🪙 <b>2 000 000</b>","🖼 рамка <b>«Сакура»</b> + титул <b>«Сёгун»</b>"]},
+ ep5:{n:"Сундук Повелителя Эпох",epb:1,stars:2000,pk:[[63,3],[76,3],[149,3]],sp:500,cash:3e6,luckH:48,castle:2,frames:["ep_master"],title:"ep_master",d:["👑 <b>3 Золотые</b>: Александр Македонский, Король Артур, Чингисхан","🎴 <b>500</b> прокруток · 🪙 <b>3 000 000</b>","🏰 <b>+2 уровня</b> замка · 🍀 <b>48 часов</b> удачи","🌈 радужная рамка <b>«Повелитель Эпох»</b> + титул <b>«Повелитель Эпох»</b>"]}});
 SHOP.empire={n:"Сундук Империи",stars:499,sp:40,cards:6,leg:1,luckH:6,d:["🃏 <b>6</b> карточек, <b>легендарная</b> гарантирована","🎴 <b>40</b> прокруток","🍀 <b>6 часов</b> удачи","💎 шанс <b>3%</b> на Алмазную серию"]};
 /* ❓ приз розыгрыша: «Ошибка печати» случайного легендарного воина (тираж 1 — берём того, у кого её ещё нет). Не продаётся */
 SHOP.errq={n:"Тайная «Ошибка печати»",stars:0,errq:1,d:["❓ карточка «Ошибка печати» — воин в секрете до открытия"]};
@@ -1585,6 +1594,11 @@ const ACTIONS={
       st.frames=st.frames||[];for(const f of I.frames||[])if(!st.frames.includes(f))st.frames.push(f);
       if(I.title){st.titles=st.titles||[];if(!st.titles.includes(I.title))st.titles.push(I.title);st.title=I.title}
       note="❄️ "+I.n+": всё уже у тебя"+(I.frames&&I.frames.length?" · рамки — в «Лавке»":"")+(I.title?" · титул надет":"")}
+    if(I.epb){for(const [h,f] of I.pk||[]){const f2=f===3&&ctx.issuedOf(h,3)>=FIN[3].run?2:f;add(makeCard(ctx,h,f2))}
+      for(let i=0;i<(I.castle||0);i++){const L=st.castle|0;if(L<CASTLE.length){const g=castleReady(st,ctx.now);if(g)earn(st,g);st.castle=L+1;st.castleAt=ctx.now}else earn(st,3e6)}
+      st.frames=st.frames||[];for(const f of I.frames||[])if(!st.frames.includes(f))st.frames.push(f);
+      if(I.title){st.titles=st.titles||[];if(!st.titles.includes(I.title))st.titles.push(I.title);st.title=I.title}
+      note="👑 "+I.n+": всё уже у тебя · рамка — в «Лавке» · титул надет"}
     if(I.arch){const L=st.castle|0;if(L<CASTLE.length){const g=castleReady(st,ctx.now);if(g)earn(st,g);st.castle=L+1;st.castleAt=ctx.now;note="🏰 Замок вырос до «"+CASTLE[L].n+"»!"}else{earn(st,3e6);note="🏰 Замок уже максимальный — +3 000 000 🪙"}}
     if(I.duelx){const d=today(ctx.now);if(!st.dw||st.dw.d!==d)st.dw={d,m:{},sum:0};st.dw.sum=(st.dw.sum||0)-I.duelx}
     if(I.duelb){const el=GEM.el[p.el]?p.el:["f","w","e","a"][Math.floor(Math.random()*4)];gemAdd(st,el+"3");note="💎 Гем 3 ур. в инвентаре"}
@@ -1775,7 +1789,7 @@ const TITLES={merchant:{n:"Купец",ic:"🪙",price:1e5},magnate:{n:"Магн
   immortal:{n:"Бессмертный",ic:"🔥",price:0,stars:300},emperor:{n:"Император",ic:"🏛",price:0,stars:700},author:{n:"Соавтор",ic:"✍️",price:0,stars:2000,month:3},
   patron:{n:"Меценат",ic:"❤️",price:0,sup:1},vstar:{n:"Звезда Эпох",ic:"🎬",price:0,ex:1},keeper:{n:"Хранитель эпох",ic:"🗺",price:0,ex:1,how:"собери все эпохи"},
   firstmonth:{n:"С нами с первого месяца",ic:"🎂",price:0,ex:1,how:"подарок на день рождения игры"},
-  ny_tree:{n:"Хранитель ёлки",ic:"🎄",price:0,ex:1,how:"новогодний набор «Ёлка Империи»"},ny_wind:{n:"Северный ветер",ic:"🌌",price:0,ex:1,how:"новогодний набор «Северное сияние»"},
+  ny_tree:{n:"Хранитель ёлки",ic:"🎄",price:0,ex:1,how:"новогодний набор «Ёлка Империи»"},ep_rome:{n:"Император Рима",ic:"🏛",price:0,ex:1,how:"«Сундук Империи Рима»"},ep_olymp:{n:"Олимпиец",ic:"⚡",price:0,ex:1,how:"«Сундук Олимпа»"},ep_konung:{n:"Конунг",ic:"🛶",price:0,ex:1,how:"«Сундук Вальхаллы»"},ep_shogun:{n:"Сёгун",ic:"🏯",price:0,ex:1,how:"«Сундук Сёгуната»"},ep_master:{n:"Повелитель Эпох",ic:"👑",price:0,ex:1,how:"«Сундук Повелителя Эпох»"},ny_wind:{n:"Северный ветер",ic:"🌌",price:0,ex:1,how:"новогодний набор «Северное сияние»"},
   ny_lord:{n:"Лорд льда",ic:"🏰",price:0,ex:1,how:"новогодний набор «Ледяной замок»"},ny_sled:{n:"Погонщик упряжки",ic:"🦌",price:0,ex:1,how:"новогодний набор «Упряжка»"},
   ny_king:{n:"Снежный король",ic:"👑",price:0,ex:1,how:"новогодний набор «Снежный король»"},ny_friend:{n:"Друг Деда Мороза",ic:"🎅",price:0,ex:1,how:"новогодний набор «Мешок Деда Мороза»"},
   ny_lord2:{n:"Повелитель Зимы",ic:"❄️",price:0,ex:1,how:"новогодний набор «Повелитель Зимы»"}};
