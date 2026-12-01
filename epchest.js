@@ -53,9 +53,9 @@ async function relicPick(){const m=$("modal"),sh=$("msheet");m.hidden=false;sh.i
 async function wholePick(){const m=$("modal"),sh=$("msheet");m.hidden=false;sh.innerHTML='<div class="box nickbox tkbox"><h3>🧩 Выбери Золотого воина</h3><p class="cln">Загружаю…</p></div>';
   const r=await act("whole_left",{},12000);if(!r)return;const taken=new Set(r.taken||[]),pool=r.pool||[];
   const L=pool.map(h=>{const off=taken.has(h);return '<button type="button" class="whp'+(off?' off':'')+'" data-h="'+h+'"'+(off?' disabled':'')+'>'+prev(h,4)+'<small>'+HEROES[h][0]+(off?'<em>уже есть в мире</em>':'')+'</small></button>'}).join("");
-  sh.innerHTML='<div class="box nickbox tkbox whbox"><small class="tk-k">2999 ⭐ · ЦЕЛАЯ «ОШИБКА ПЕЧАТИ» 1 ИЗ 1</small><h3>🧩 Выбери воина</h3><p class="cln">Целая «Ошибка печати» составного воина — одна на весь мир. Свободно: <b>'+(pool.length-taken.size)+' из '+pool.length+'</b></p><div class="whg">'+L+'</div><button type="button" class="ghost" id="wh-x">Отмена</button></div>';
+  sh.innerHTML='<div class="box nickbox tkbox whbox"><small class="tk-k">6999 ⭐ · ЦЕЛАЯ «ОШИБКА ПЕЧАТИ» 1 ИЗ 1</small><h3>🧩 Выбери воина</h3><p class="cln">Целая «Ошибка печати» составного воина — одна на весь мир. Свободно: <b>'+(pool.length-taken.size)+' из '+pool.length+'</b></p><div class="whg">'+L+'</div><button type="button" class="ghost" id="wh-x">Отмена</button></div>';
   if(typeof hydrate==="function")hydrate(sh);$("wh-x").onclick=closeModal;
-  sh.querySelectorAll(".whp:not(.off)").forEach(b=>b.onclick=()=>{const h=+b.dataset.h;if(!confirm("Купить целую «Ошибку печати» воина «"+HEROES[h][0]+"» за 2999 ⭐?"))return;closeModal();buyItem({item:"whole",h})})}
+  sh.querySelectorAll(".whp:not(.off)").forEach(b=>b.onclick=()=>{const h=+b.dataset.h;if(!confirm("Купить целую «Ошибку печати» воина «"+HEROES[h][0]+"» за 6999 ⭐?"))return;closeModal();buyItem({item:"whole",h})})}
 function fixPick(){const m=$("modal"),sh=$("msheet");m.hidden=false;const by={};
   for(const c of S.cards||[])if(c.part===1||c.part===2){if(HEROES[c.h][4].rift)continue;const x=by[c.h]||(by[c.h]={l:null,r:null});if(c.part===1)x.l=x.l||c;else x.r=x.r||c}
   const L=Object.keys(by).map(Number).filter(h=>!!by[h].l!==!!by[h].r);
