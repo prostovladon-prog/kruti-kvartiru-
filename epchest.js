@@ -1,6 +1,6 @@
 /* 👑 Сундуки Эпох (2000 ⭐): кинематографичное открытие — тряска, вспышка, лучи, конфетти, карты вылетают и переворачиваются */
 (function(){
-const EP_COL={ep1:["#ffe9a0","#7a1414","#ffd23a"],ep2:["#ffffff","#1a3aa8","#7ad0ff"],ep3:["#e0f0ff","#1a2a44","#8ab8e8"],ep4:["#ffe0ee","#8a0a2a","#ff7ab0"],ep5:["#ffd23a","#2a0a4a","#ff4ad8"]};
+const EP_COL={ep1:["#ffe9a0","#7a1414","#ffd23a"],ep2:["#ffffff","#1a3aa8","#7ad0ff"],ep3:["#e0f0ff","#1a2a44","#8ab8e8"],ep4:["#ffe0ee","#8a0a2a","#ff7ab0"],ep5:["#ffd23a","#2a0a4a","#ff4ad8"],whole:["#ffe14d","#3a1a00","#ffb02a"],fixhalf:["#7affd8","#0a2a3a","#3ad0ff"]};
 if(typeof CHEST_COL!=="undefined")Object.assign(CHEST_COL,EP_COL);
 const fmtM=n=>(typeof fmtN==="function"?fmtN(n):String(n));
 function epOpen(R,I,k){
@@ -15,7 +15,7 @@ function epOpen(R,I,k){
   const cards=cs.map((c,i)=>{const a=(i-(n-1)/2)*spread;return `<div class="epx-c${c.f>=3?" gold":""}" style="--i:${i};--a:${a}deg;--tx:${(i-(n-1)/2)*Math.min(118,280/Math.max(1,n-1))}px"><div class="epx-in"><div class="epx-b" style="background:linear-gradient(135deg,${c1},${c2})"><span>⚔️</span></div><div class="epx-f">${miniSlot(c)}</div></div><small>${HEROES[c.h][0]}<em>${(FIN[c.f]||{}).k||""}</em></small></div>`}).join("");
   const d=document.createElement("div");d.id="epx";d.style.setProperty("--c1",c1);d.style.setProperty("--c2",c2);d.style.setProperty("--gl",gl);
   d.innerHTML=`<div class="epx-bg"></div><div class="epx-rays"></div><div class="epx-flash"></div>
-   <div class="epx-title"><small>👑 СУНДУК ЭПОХ</small><b>${I.n}</b></div>
+   <div class="epx-title"><small>${k==='whole'||k==='fixhalf'?'🧩 СОСТАВНОЙ ВОИН':'👑 СУНДУК ЭПОХ'}</small><b>${I.n}</b></div>
    <div class="epx-stage"><div class="epx-suck">${suck}</div><div class="epx-chest">${chestSVG(k,230)}</div><div class="epx-conf">${conf}</div></div>
    <div class="epx-cards">${cards}</div>
    <div class="epx-chips">${chips.map((t,i)=>`<span style="--i:${i}">${t}</span>`).join("")}</div>
@@ -32,6 +32,22 @@ function epOpen(R,I,k){
   d.addEventListener("click",e=>{if(e.target.closest(".epx-ok")){d.classList.add("out");setTimeout(()=>{d.remove();if(typeof renderAll==="function")renderAll()},350);return}if(!d.classList.contains("s4"))end()});
 }
 window.epOpen=epOpen;
+/* 🧩 выбор воина перед покупкой «Целого воина» и «Второй половинки» */
+async function wholePick(){const m=$("modal"),sh=$("msheet");m.hidden=false;sh.innerHTML='<div class="box nickbox tkbox"><h3>🧩 Выбери Золотого воина</h3><p class="cln">Загружаю…</p></div>';
+  const r=await act("whole_left",{},12000),taken=new Set((r&&r.taken)||[]);
+  const L=GOLD_COMP.map(h=>{const off=taken.has(h);return '<button type="button" class="whp'+(off?' off':'')+'" data-h="'+h+'"'+(off?' disabled':'')+'>'+miniSlot({id:"wh"+h,h,f:3,no:1,sn:"000000",part:0,hue:HEROES[h][4].hue||40,stats:HEROES[h][4].p.map(k=>440+k*18),v:0,xp:0,wins:0,stars:0})+'<small>'+HEROES[h][0]+(off?'<em>уже куплен</em>':'')+'</small></button>'}).join("");
+  sh.innerHTML='<div class="box nickbox tkbox whbox"><small class="tk-k">2999 ⭐ · ЦЕЛАЯ ЗОЛОТАЯ КАРТА</small><h3>🧩 Выбери воина</h3><p class="cln">Каждого воина этим сундуком можно получить только один раз на всю игру. Свободно: <b>'+(GOLD_COMP.length-taken.size)+' из '+GOLD_COMP.length+'</b></p><div class="whg">'+L+'</div><button type="button" class="ghost" id="wh-x">Отмена</button></div>';
+  if(typeof hydrate==="function")hydrate(sh);$("wh-x").onclick=closeModal;
+  sh.querySelectorAll(".whp:not(.off)").forEach(b=>b.onclick=()=>{const h=+b.dataset.h;if(!confirm("Купить целого «"+HEROES[h][0]+"» (Золотая) за 2999 ⭐?"))return;closeModal();buyItem({item:"whole",h})})}
+function fixPick(){const m=$("modal"),sh=$("msheet");m.hidden=false;const by={};
+  for(const c of S.cards||[])if(c.part===1||c.part===2){if(HEROES[c.h][4].rift)continue;const x=by[c.h]||(by[c.h]={l:null,r:null});if(c.part===1)x.l=x.l||c;else x.r=x.r||c}
+  const L=Object.keys(by).map(Number).filter(h=>!!by[h].l!==!!by[h].r);
+  sh.innerHTML='<div class="box nickbox tkbox whbox"><small class="tk-k">3500 ⭐ · ВТОРАЯ ПОЛОВИНКА + 300 🎴</small><h3>🧩 Какого воина собрать?</h3>'+
+   (L.length?'<p class="cln">Здесь воины, у которых у тебя есть только одна половинка. Сундук выдаст вторую той же отделки и сразу соберёт целую карту.</p><div class="whg">'+L.map(h=>{const c=by[h].l||by[h].r;return '<button type="button" class="whp" data-h="'+h+'">'+miniSlot(c)+'<small>'+HEROES[h][0]+'<em>нет '+(by[h].l?'правой':'левой')+'</em></small></button>'}).join("")+'</div>':'<p>У тебя нет воинов с одной половинкой. Половинки выпадают в Малом и Королевском сундуках.</p>')+
+   '<button type="button" class="ghost" id="wh-x">Отмена</button></div>';
+  if(typeof hydrate==="function")hydrate(sh);$("wh-x").onclick=closeModal;
+  sh.querySelectorAll(".whp").forEach(b=>b.onclick=()=>{const h=+b.dataset.h;if(!confirm("Собрать «"+HEROES[h][0]+"» за 3500 ⭐? Сундук выдаст недостающую половинку и 300 прокруток."))return;closeModal();buyItem({item:"fixhalf",h})})}
+{const _b=buyItem;buyItem=function(p){if(p&&p.item==="whole"&&p.h==null)return wholePick();if(p&&p.item==="fixhalf"&&p.h==null)return fixPick();return _b.apply(this,arguments)}}
 // подключаемся к показу покупки: для Сундуков Эпох — своё открытие
-{const _ps=payShow;payShow=function(r){const k=r&&r.item;if(k&&/^ep[1-5]$/.test(k)&&SHOP[k]&&SHOP[k].epb&&r.status!=="refund"){try{renderAll();loadGold()}catch(e){}try{sfx.coin();hapN("success")}catch(e){}return epOpen(r.res||{},SHOP[k],k)}return _ps.apply(this,arguments)}}
+{const _ps=payShow;payShow=function(r){const k=r&&r.item;if(k&&(/^ep[1-5]$/.test(k)&&SHOP[k]&&SHOP[k].epb||k==="whole"||k==="fixhalf")&&SHOP[k]&&r.status!=="refund"){try{renderAll();loadGold()}catch(e){}try{sfx.coin();hapN("success")}catch(e){}return epOpen(r.res||{},SHOP[k],k)}return _ps.apply(this,arguments)}}
 })();

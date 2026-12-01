@@ -835,6 +835,8 @@ Object.assign(SHOP,{
  ep3:{n:"Сундук Вальхаллы",epb:1,stars:2000,pk:[[184,3],[243,2],[249,2]],sp:300,cash:2e6,frames:["ep_valhalla"],title:"ep_konung",d:["👁 <b>Один</b> · Золотая","🛶 <b>Рагнар Лодброк</b> · Голограмма","🪓 <b>Харальд Суровый</b> · Голограмма","🎴 <b>300</b> прокруток · 🪙 <b>2 000 000</b>","🖼 рамка <b>«Вальхалла»</b> + титул <b>«Конунг»</b>"]},
  ep4:{n:"Сундук Сёгуната",epb:1,stars:2000,pk:[[30,3],[242,2],[237,2]],sp:300,cash:2e6,frames:["ep_sakura"],title:"ep_shogun",d:["🏯 <b>Сёгун</b> · Золотая","⚔️ <b>Миямото Мусаси</b> · Голограмма","☀️ <b>Аматэрасу</b> · Голограмма","🎴 <b>300</b> прокруток · 🪙 <b>2 000 000</b>","🖼 рамка <b>«Сакура»</b> + титул <b>«Сёгун»</b>"]},
  ep5:{n:"Сундук Повелителя Эпох",epb:1,stars:2000,pk:[[63,3],[76,3],[149,3]],sp:500,cash:3e6,luckH:48,castle:2,frames:["ep_master"],title:"ep_master",d:["👑 <b>3 Золотые</b>: Александр Македонский, Король Артур, Чингисхан","🎴 <b>500</b> прокруток · 🪙 <b>3 000 000</b>","🏰 <b>+2 уровня</b> замка · 🍀 <b>48 часов</b> удачи","🌈 радужная рамка <b>«Повелитель Эпох»</b> + титул <b>«Повелитель Эпох»</b>"]}});
+SHOP.whole={n:"Сундук Целого Воина",stars:2999,whole:1,d:["🧩 <b>целая собранная</b> карта Золотого составного воина","🟡 отделка <b>Золотая</b>","👆 воина выбираешь <b>сам</b> из 30","🔥 каждого воина — <b>только 1 раз</b> на всю игру"]};
+SHOP.fixhalf={n:"Сундук Второй Половинки",stars:3500,fixh:1,sp:300,d:["🧩 недостающая половинка <b>твоего</b> составного воина","✨ карта <b>сразу собирается</b> в целую","🟡 той же отделки, что и твоя половинка","🎴 <b>300</b> прокруток"]};
 SHOP.empire={n:"Сундук Империи",stars:499,sp:40,cards:6,leg:1,luckH:6,d:["🃏 <b>6</b> карточек, <b>легендарная</b> гарантирована","🎴 <b>40</b> прокруток","🍀 <b>6 часов</b> удачи","💎 шанс <b>3%</b> на Алмазную серию"]};
 /* ❓ приз розыгрыша: «Ошибка печати» случайного легендарного воина (тираж 1 — берём того, у кого её ещё нет). Не продаётся */
 SHOP.errq={n:"Тайная «Ошибка печати»",stars:0,errq:1,d:["❓ карточка «Ошибка печати» — воин в секрете до открытия"]};
@@ -1592,6 +1594,15 @@ const ACTIONS={
       st.frames=st.frames||[];for(const f of I.frames||[])if(!st.frames.includes(f))st.frames.push(f);
       if(I.title){st.titles=st.titles||[];if(!st.titles.includes(I.title))st.titles.push(I.title);st.title=I.title}
       note="❄️ "+I.n+": всё уже у тебя"+(I.frames&&I.frames.length?" · рамки — в «Лавке»":"")+(I.title?" · титул надет":"")}
+    if(I.fixh){const h=p.h|0;if(!isComp(h)||HEROES[h][4].rift)fail("Выбери своего составного воина");
+      const L=G.cards.filter(c=>c.h===h&&c.part===1&&!away(c)),R=G.cards.filter(c=>c.h===h&&c.part===2&&!away(c));
+      if(L.length&&R.length)fail("У тебя уже есть обе половинки — собери воина бесплатно в коллекции");if(!L.length&&!R.length)fail("У тебя нет половинки этого воина");
+      const mine=(L[0]||R[0]),need=L.length?2:1;let f=mine.f;if(f===4&&ctx.compErr(h,need))f=compFinish(h);
+      const half=makeHalf(ctx,h,need,f);half.how="fixhalf";G.cards.push(half);noteCard(st,half);
+      const keep=G.p;G.p={h};let built=null;try{built=ACTIONS.assemble(G).card}catch(e){}finally{G.p=keep}
+      if(built){built.how="fixhalf";got.push(built)}else got.push(half)}
+    if(I.whole){const h=p.h|0;if(!GOLD_COMP.includes(h))fail("Выбери Золотого составного воина");const no=ctx.compSlot(h);if(!no)fail("Тираж воина «"+HEROES[h][0]+"» закончился");
+      const f=GOLD_COMP_F,sn=genNumber(ctx,f),B=cardBody(h,f);add({id:ctx.newId(),h,f,no,sn,part:0,hue:B.hue,stats:B.stats,v:priceOf(h,f,no,sn,B.top,0),xp:0,wins:0,stars:0,frame:null,away:0,dest:null,listed:0,listPrice:0,how:"whole"})}
     if(I.epb){for(const [h,f] of I.pk||[]){const f2=f===3&&ctx.issuedOf(h,3)>=FIN[3].run?2:f;add(makeCard(ctx,h,f2))}
       for(let i=0;i<(I.castle||0);i++){const L=st.castle|0;if(L<CASTLE.length){const g=castleReady(st,ctx.now);if(g)earn(st,g);st.castle=L+1;st.castleAt=ctx.now}else earn(st,3e6)}
       st.frames=st.frames||[];for(const f of I.frames||[])if(!st.frames.includes(f))st.frames.push(f);

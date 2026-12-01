@@ -3984,3 +3984,8 @@ body:has(#sec-spin:not([hidden]) #chal[data-birthday]:not([hidden]))::after{
 #epx.s4 .epx-skip{display:none}
 #epx.fast *{animation-duration:.01s!important;animation-delay:0s!important;transition-duration:.01s!important;transition-delay:0s!important}
 #epx.fast .epx-chest{display:none}
+.whbox .whg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;max-height:58vh;overflow:auto;padding:4px}
+.whbox .whp{background:rgba(255,255,255,.06);border:2px solid rgba(255,210,58,.35);border-radius:12px;padding:6px;cursor:pointer;color:#fff}
+.whbox .whp .minic{display:block;width:100%}
+.whbox .whp small{display:block;font:800 11px inherit;margin-top:4px}.whbox .whp em{display:block;font-style:normal;font-size:10px;color:#ff8a9a}
+.whbox .whp.off{opacity:.35;filter:grayscale(1);cursor:default}

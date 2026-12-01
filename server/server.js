@@ -1350,6 +1350,7 @@ async function doAction0(env,me,name,p,extra){try{await xhLoad(env)}catch(e){}le
       if(id===ctx.giveAway)stm.push(env.DB.prepare(`UPDATE cards SET owner=? WHERE id=? AND owner=? AND list_price IS NULL AND ${guard}`).bind(ctx.oppUid,id,me.id,me.id,nv));   // проиграл игроку: карточка уходит к нему
       else stm.push(env.DB.prepare(`DELETE FROM cards WHERE id=? AND owner=? AND list_price IS NULL AND room_id IS NULL AND ${guard}`).bind(id,me.id,me.id,nv))}
     stm.push(...ins);
+    for(const c of out.cards)if(typeof c.id==="string"&&c.how==="whole")stm.push(env.DB.prepare(`INSERT OR IGNORE INTO kv(k,v) SELECT ?,? WHERE ${guard}`).bind("whole:"+c.h,JSON.stringify({uid:me.id,t:ctx.now}),me.id,nv));
     for(const c of out.cards)if(typeof c.id==="string"&&(c.how==="dspin"||c.how==="dbuy")&&(dcOf(c.h)?.one||dayEdition(c.h)))
       stm.push(env.DB.prepare(`INSERT ${c.how==="dspin"&&repeatDaySpin(dayEdition(c.h))&&!ctx.zeusRaffle?"OR IGNORE ":""}INTO kv(k,v) SELECT ?,? WHERE ${guard}`).bind("dc:claimed:"+c.h+(dayEdition(c.h)?":"+c.how:""),JSON.stringify({how:c.how,uid:me.id,t:ctx.now,raffle:ctx.zeusRaffle?1:undefined,sn:ctx.zeusRaffle?c.sn:undefined}),me.id,nv));
     if(ctx.hadesRaffle&&out.res?.card)stm.push(env.DB.prepare(`INSERT INTO kv(k,v) SELECT ?,? WHERE ${guard}`)
@@ -3289,6 +3290,10 @@ const DED_LAUNCH={id:"dm_dc_0112",at:DED_DC.at,photo:"event-assets/dm-daycard-20
  chan:"🎅 КАРТА ДНЯ: ДЕД МОРОЗ\n\nСегодня с 14:30 до 00:00 по Минску.\n\n❗ Он ОДИН НА ВСЮ ИГРУ. «Ошибка печати» 1 из 1 — второго не будет никогда.\n\nКак получить:\n🎰 выбить в Особом прокруте — шанс 1 на миллион\n⭐ купить в окне «Карта дня» за 5999 звёзд\n💰 цена на карте — 9 999 999 🪙\n\nЧто получит Дед Мороз:\n🎁 до Нового года каждый день дарит подарки трём игрокам — по 30 прокруток и 20 ⭐\n⭐ сам получает 100 звёзд и 25 прокруток каждый день\n\nА все остальные — открывайте вкладку «🎅 Дед Мороз» и пишите, почему подарок нужен именно вам!\n\n👉 @VoinyEpohBot",
  dm:"🎅 Сегодня с 14:30 до 00:00 — КАРТА ДНЯ: ДЕД МОРОЗ!\n\nОн один на всю игру. Кто его получит — до Нового года каждый день дарит подарки трём игрокам.\n\nОткрой вкладку «🎅 Дед Мороз» и напиши, почему подарок должен достаться тебе 🎁"};
 const DED_REMIND="⏳ ДЕД МОРОЗ ВСЁ ЕЩЁ НИЧЕЙ!\n\nКарта дня идёт до 00:00 по Минску. Он один на всю игру — выбей в Особом прокруте или купи за 5999 ⭐.\n\nИ не забудь оставить желание во вкладке «🎅 Дед Мороз» — подарки начнутся, как только у него появится хозяин 🎁";
+/* 🧩 Сундук Целого Воина: каждого Золотого составного — только 1 раз на всю игру */
+async function wholeTaken(env,h,except=0){if(await kvGet(env,"whole:"+h))return true;
+ return !!(await env.DB.prepare("SELECT 1 FROM payments WHERE item='whole' AND json_extract(p,'$.h')=? AND id<>? AND (status IN ('paid','done') OR (status='new' AND created>?)) LIMIT 1").bind(h,except|0,Date.now()-PAY_HOLD).first())}
+async function wholeLeft(env){const out=[];for(const h of GOLD_COMP)if(await wholeTaken(env,h))out.push(h);return {taken:out}}
 const GAME_GIFT={min:1};
 async function payItem(env,uid,p,except){const item=String(p.item||""),I=SHOP[item];
   if(I&&I.nyb&&Date.now()>Date.UTC(2026,11,31,20,59))fail("Новогодние наборы закончились — до следующей зимы!");
@@ -3308,6 +3313,7 @@ async function payItem(env,uid,p,except){const item=String(p.item||""),I=SHOP[it
     if(I.month&&await mythLeft(env,except)<=0)fail("Мифические сундуки этого месяца раскуплены. Новые появятся 1-го числа");
     if(I.riftChest&&!except){const n=((await env.DB.prepare(`SELECT COUNT(*) AS n FROM cards WHERE f=0 AND h IN (${RIFT.map(()=>"?").join(",")}) AND no BETWEEN 1 AND ?`).bind(...RIFT,RIFT_P.run).first())||{}).n||0;if(n>=RIFT.length*RIFT_P.run)fail("Обычные правые половинки Стражей Разлома уже выпущены. Сундук распродан")}
     let dcH=null,dcSt=0;if(I.dayc){await xhLoad(env,1);dcH=p.h!=null&&dcOf(+p.h)?+p.h:(DC?DC.h:null);const X=dcOf(dcH)||DC;if(!X||!dcOn(dcH))fail("Карта дня сейчас не продаётся — смотри время в окне «Карта дня»");if(X.so)fail("Эту карту нельзя купить — только выбить в Особом прокруте!");dcSt=X.stars||I.stars;if((await dcLeft(env,except,dcH)).buy<=0)fail("Экземпляр за звёзды уже купили. Остался шанс в Особом прокруте!");}
+    let wholeH=null;if(I.whole){wholeH=p.h|0;if(!GOLD_COMP.includes(wholeH))fail("Выбери Золотого составного воина");if(await wholeTaken(env,wholeH,except))fail("Целого «"+HEROES[wholeH][0]+"» уже купили — выбери другого воина");}
     if(I.twins&&((await env.DB.prepare("SELECT COUNT(*) AS n FROM cards WHERE f=?").bind(DUO_F).first())||{}).n>=DUO.length*DUO_RUN)fail("Все Близнецы уже разобраны игроками");
     let data={},title=I.n;
     if(I.any){const h=p.h|0,f=p.f|0,H=HEROES[h];if(!H||!FIN[f]||FIN[f].excl||FIN[f].dia||H[4].collab)fail("Такой карточки нет");if([ZEUS_DAY.name,HADES_DAY.name].includes(H[0])||H[4].day||H[4].goldComp||H[4].ny)fail("Этот воин недоступен в «Понте»");if(H[4].relic)fail("Конкретного героя Забытых Эпох нельзя купить: только случайное выпадение");if(H[4].rift)fail("Стражей Разлома собирают из половинок, купить целиком нельзя");if(h===THOR)fail("Тора нельзя купить — его можно только выбить в прокрутке");
@@ -3315,6 +3321,11 @@ async function payItem(env,uid,p,except){const item=String(p.item||""),I=SHOP[it
       const f2=H[4].comp?0:f,n=((await env.DB.prepare(H[4].comp?"SELECT COUNT(*) AS n FROM cards WHERE h=? AND f=0 AND no<=?":"SELECT COUNT(*) AS n FROM cards WHERE h=? AND f=?").bind(h,H[4].comp?HALF_RUN:f2).first())||{}).n||0;
       const run=H[4].one?1:H[4].comp?HALF_RUN:FIN[f2].run;if(n>=run)fail("Тираж «"+H[0]+"» ("+FIN[f2].k.toLowerCase()+") уже закончился. Выбери другую");
       data={h,f:f2};title=(H[0]+", "+FIN[f2].k.toLowerCase()).slice(0,32)}
+    if(I.fixh){const h=p.h|0;if(!isComp(h)||HEROES[h][4].rift)fail("Выбери своего составного воина");
+      const rows=(await env.DB.prepare("SELECT part FROM cards WHERE owner=? AND h=? AND part IN (1,2) AND list_price IS NULL").bind(uid,h).all()).results,hasL=rows.some(r=>r.part===1),hasR=rows.some(r=>r.part===2);
+      if(hasL&&hasR)fail("У тебя уже есть обе половинки — собери воина бесплатно в коллекции");if(!hasL&&!hasR)fail("У тебя нет половинки этого воина");
+      data={h};title=("Вторая половинка: "+HEROES[h][0]).slice(0,32)}
+    if(I.whole){data={h:wholeH};title=("Целый воин: "+HEROES[wholeH][0]).slice(0,32)}
     if(I.dayc){data={h:dcH};title=("Карта дня: "+HEROES[dcH][0]).slice(0,32)}
     if(I.chpin){const {u}=await loadUser(env,{id:uid});if(!u.nick)fail("Сначала выбери ник во вкладке «Топ»");if((u.muted||0)>Date.now())fail("У тебя мут в чате");
       let t=String(p.text||"").replace(/\s+/g," ").trim();if(t.length<3)fail("Напиши текст объявления");if(t.length>120)fail("Не длиннее 120 символов");if(CHAT_LINK.test(t))fail("Ссылки в чате запрещены");t=t.replace(CHAT_BAD,m=>"*".repeat(m.length));
@@ -7486,6 +7497,7 @@ async function handle(req,env){{
       if(a==="pay_status")return J({ok:true,res:await payStatus(env,me,p),S:await stateFor(env,me)});
       if(a==="pay_sim"){if(env.PAY_SIM!=="1")fail("Неизвестное действие");const P=await env.DB.prepare("SELECT * FROM payments WHERE id=? AND uid=?").bind(p.pid|0,me.id).first();if(!P)fail("Нет такого счёта");
         await paidUpdate(env,me.id,{currency:"XTR",total_amount:P.stars,invoice_payload:"p"+P.id,telegram_payment_charge_id:"sim"+P.id});return J({ok:true,res:await payStatus(env,me,p),S:await stateFor(env,me)})}
+      if(a==="whole_left")return J({ok:true,res:await wholeLeft(env)});
       if(a==="dtop")return J({ok:true,res:await dtopGet(env,me)});
       if(a==="dg_top")return J({ok:true,res:await dgTop(env,me)});
       if(/^poll_(list|vote|create|close|del)$/.test(a))return J({ok:true,res:await pollApi(env,me,a,p)});
