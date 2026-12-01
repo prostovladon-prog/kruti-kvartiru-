@@ -842,6 +842,7 @@ Object.assign(SHOP,{
  ep8:{n:"Сундук Воительниц",epb:1,stars:15000,pool:"women",mp:[10,11,12,13,20],sp:2500,cash:3e7,castle:5,luckH:96,frames:["ep_valkyrie"],title:"ep_queen",d:["👸 <b>5 карт 1 из 1</b> — Боудикка, Томирис, Зенобия, Фрейя, Афина, Дурга, Кали, Исида на выбор:","🙃 <b>«Перевёрнутая печать»</b> + 🌑 <b>«Негатив»</b> + 🟨 <b>«Золотой брак»</b> + 💙 <b>«Синий брак»</b> + 🪞 <b>«Зеркальная»</b>","🎴 <b>2500</b> прокруток · 🪙 <b>30 000 000</b>","🏰 <b>+5</b> ур. замка · 🍀 <b>96 ч</b> удачи","🖼 рамка <b>«Валькирия»</b> + титул <b>«Царица битв»</b>"]},
  ep5:{n:"Сундук Повелителя Эпох",epb:1,stars:10000,pool:"all",mp:[10,11,12],sp:1500,cash:2e7,castle:5,luckH:72,frames:["ep_master"],title:"ep_master",d:["🙃 <b>«Перевёрнутая печать»</b> + 🌑 <b>«Негатив»</b> + 🟨 <b>«Золотой брак»</b> — три карты 1 из 1, любые мифики на выбор","🎴 <b>1500</b> прокруток · 🪙 <b>20 000 000</b>","🏰 <b>+5</b> ур. замка · 🍀 <b>72 ч</b> удачи","🌈 радужная рамка и титул <b>«Повелитель Эпох»</b>"]}});
 const WHOLE_POOL=()=>COMP.filter(h=>!HEROES[h][4].rift);
+SHOP.relicc={n:"Сундук Забытых Эпох",stars:17500,relicPick:1,title:"relic_keeper",d:["✨ <b>один герой Забытых Эпох</b> на выбор — «Мегаредкая» отделка","🔥 каждого из 10 героев — <b>только 1 раз</b> на всю игру","обычно их выбивают с шансом <b>1 на миллион</b>","👑 титул <b>«Хранитель Забытых Эпох»</b>"]};
 SHOP.whole={n:"Сундук Целого Воина",stars:2999,whole:1,sp:300,d:["🧩 <b>целая собранная «Ошибка печати» 1 из 1</b> составного воина","👆 воина выбираешь <b>сам</b> — боги, драконы, фениксы, пираты","🔥 каждого воина — <b>только одна</b> на весь мир","🎴 <b>300</b> прокруток"]};
 SHOP.fixhalf={n:"Сундук Второй Половинки",stars:3500,fixh:1,sp:300,d:["🧩 недостающая половинка <b>твоего</b> составного воина","✨ карта <b>сразу собирается</b> в целую","🟡 той же отделки, что и твоя половинка","🎴 <b>300</b> прокруток"]};
 SHOP.empire={n:"Сундук Империи",stars:499,sp:40,cards:6,leg:1,luckH:6,d:["🃏 <b>6</b> карточек, <b>легендарная</b> гарантирована","🎴 <b>40</b> прокруток","🍀 <b>6 часов</b> удачи","💎 шанс <b>3%</b> на Алмазную серию"]};
@@ -1608,6 +1609,8 @@ const ACTIONS={
       const half=makeHalf(ctx,h,need,f);half.how="fixhalf";G.cards.push(half);noteCard(st,half);
       const keep=G.p;G.p={h};let built=null;try{built=ACTIONS.assemble(G).card}catch(e){}finally{G.p=keep}
       if(built){built.how="fixhalf";got.push(built)}else got.push(half)}
+    if(I.relicPick){const h=p.h|0;if(!RELICS.includes(h))fail("Выбери героя Забытых Эпох");const c=makeCard(ctx,h,RELIC_F);c.how="relicc";add(c);
+      if(I.title){st.titles=st.titles||[];if(!st.titles.includes(I.title))st.titles.push(I.title);st.title=I.title}note="✨ Титул «Хранитель Забытых Эпох» надет"}
     if(I.whole){const h=p.h|0;if(!WHOLE_POOL().includes(h))fail("Выбери составного воина");if(ctx.compErr(h,0))fail("Целая «Ошибка печати» воина «"+HEROES[h][0]+"» уже есть в мире");ctx.compErrTake(h,0);
       const f=4,no=1,sn=genNumber(ctx,f),B=cardBody(h,f);add({id:ctx.newId(),h,f,no,sn,part:0,hue:B.hue,stats:B.stats,v:priceOf(h,f,no,sn,B.top,0),xp:0,wins:0,stars:0,frame:null,away:0,dest:null,listed:0,listPrice:0,how:"whole"})}
     if(I.epb){const picks=Array.isArray(p.picks)?p.picks.map(x=>x|0):[],pool=epPool(I.pool);if(picks.length!==I.mp.length)fail("Выбери героев для всех карт сундука");
@@ -1807,7 +1810,7 @@ const TITLES={merchant:{n:"Купец",ic:"🪙",price:1e5},magnate:{n:"Магн
   immortal:{n:"Бессмертный",ic:"🔥",price:0,stars:300},emperor:{n:"Император",ic:"🏛",price:0,stars:700},author:{n:"Соавтор",ic:"✍️",price:0,stars:2000,month:3},
   patron:{n:"Меценат",ic:"❤️",price:0,sup:1},vstar:{n:"Звезда Эпох",ic:"🎬",price:0,ex:1},keeper:{n:"Хранитель эпох",ic:"🗺",price:0,ex:1,how:"собери все эпохи"},
   firstmonth:{n:"С нами с первого месяца",ic:"🎂",price:0,ex:1,how:"подарок на день рождения игры"},
-  ny_tree:{n:"Хранитель ёлки",ic:"🎄",price:0,ex:1,how:"новогодний набор «Ёлка Империи»"},ep_rome:{n:"Император Рима",ic:"🏛",price:0,ex:1,how:"«Сундук Империи Рима»"},ep_olymp:{n:"Олимпиец",ic:"⚡",price:0,ex:1,how:"«Сундук Олимпа»"},ep_konung:{n:"Конунг",ic:"🛶",price:0,ex:1,how:"«Сундук Вальхаллы»"},ep_shogun:{n:"Сёгун",ic:"🏯",price:0,ex:1,how:"«Сундук Сёгуната»"},ep_master:{n:"Повелитель Эпох",ic:"👑",price:0,ex:1,how:"«Сундук Повелителя Эпох»"},ep_pharaoh:{n:"Фараон",ic:"🔺",price:0,ex:1,how:"«Сундук Фараона»"},ep_queen:{n:"Царица битв",ic:"👸",price:0,ex:1,how:"«Сундук Воительниц»"},ny_wind:{n:"Северный ветер",ic:"🌌",price:0,ex:1,how:"новогодний набор «Северное сияние»"},
+  ny_tree:{n:"Хранитель ёлки",ic:"🎄",price:0,ex:1,how:"новогодний набор «Ёлка Империи»"},ep_rome:{n:"Император Рима",ic:"🏛",price:0,ex:1,how:"«Сундук Империи Рима»"},ep_olymp:{n:"Олимпиец",ic:"⚡",price:0,ex:1,how:"«Сундук Олимпа»"},ep_konung:{n:"Конунг",ic:"🛶",price:0,ex:1,how:"«Сундук Вальхаллы»"},ep_shogun:{n:"Сёгун",ic:"🏯",price:0,ex:1,how:"«Сундук Сёгуната»"},ep_master:{n:"Повелитель Эпох",ic:"👑",price:0,ex:1,how:"«Сундук Повелителя Эпох»"},ep_pharaoh:{n:"Фараон",ic:"🔺",price:0,ex:1,how:"«Сундук Фараона»"},ep_queen:{n:"Царица битв",ic:"👸",price:0,ex:1,how:"«Сундук Воительниц»"},relic_keeper:{n:"Хранитель Забытых Эпох",ic:"✨",price:0,ex:1,how:"«Сундук Забытых Эпох»"},ny_wind:{n:"Северный ветер",ic:"🌌",price:0,ex:1,how:"новогодний набор «Северное сияние»"},
   ny_lord:{n:"Лорд льда",ic:"🏰",price:0,ex:1,how:"новогодний набор «Ледяной замок»"},ny_sled:{n:"Погонщик упряжки",ic:"🦌",price:0,ex:1,how:"новогодний набор «Упряжка»"},
   ny_king:{n:"Снежный король",ic:"👑",price:0,ex:1,how:"новогодний набор «Снежный король»"},ny_friend:{n:"Друг Деда Мороза",ic:"🎅",price:0,ex:1,how:"новогодний набор «Мешок Деда Мороза»"},
   ny_lord2:{n:"Повелитель Зимы",ic:"❄️",price:0,ex:1,how:"новогодний набор «Повелитель Зимы»"}};
@@ -3607,6 +3610,7 @@ async function doAction0(env,me,name,p,extra){try{await xhLoad(env)}catch(e){}le
       if(id===ctx.giveAway)stm.push(env.DB.prepare(`UPDATE cards SET owner=? WHERE id=? AND owner=? AND list_price IS NULL AND ${guard}`).bind(ctx.oppUid,id,me.id,me.id,nv));   // проиграл игроку: карточка уходит к нему
       else stm.push(env.DB.prepare(`DELETE FROM cards WHERE id=? AND owner=? AND list_price IS NULL AND room_id IS NULL AND ${guard}`).bind(id,me.id,me.id,nv))}
     stm.push(...ins);
+    for(const c of out.cards)if(typeof c.id==="string"&&c.how==="relicc")stm.push(env.DB.prepare(`INSERT OR IGNORE INTO kv(k,v) SELECT ?,? WHERE ${guard}`).bind("relicc:"+c.h,JSON.stringify({uid:me.id,t:ctx.now}),me.id,nv));
     for(const c of out.cards)if(typeof c.id==="string"&&c.how==="whole")stm.push(env.DB.prepare(`INSERT OR IGNORE INTO kv(k,v) SELECT ?,? WHERE ${guard}`).bind("whole:"+c.h,JSON.stringify({uid:me.id,t:ctx.now}),me.id,nv));
     for(const c of out.cards)if(typeof c.id==="string"&&(c.how==="dspin"||c.how==="dbuy")&&(dcOf(c.h)?.one||dayEdition(c.h)))
       stm.push(env.DB.prepare(`INSERT ${c.how==="dspin"&&repeatDaySpin(dayEdition(c.h))&&!ctx.zeusRaffle?"OR IGNORE ":""}INTO kv(k,v) SELECT ?,? WHERE ${guard}`).bind("dc:claimed:"+c.h+(dayEdition(c.h)?":"+c.how:""),JSON.stringify({how:c.how,uid:me.id,t:ctx.now,raffle:ctx.zeusRaffle?1:undefined,sn:ctx.zeusRaffle?c.sn:undefined}),me.id,nv));
@@ -5551,6 +5555,9 @@ const DED_REMIND="⏳ ДЕД МОРОЗ ВСЁ ЕЩЁ НИЧЕЙ!\n\nКарта 
 async function wholeTaken(env,h,except=0){if(await kvGet(env,"whole:"+h))return true;
  if(await env.DB.prepare("SELECT 1 FROM cards WHERE h=? AND f=4 AND part=0 LIMIT 1").bind(h).first())return true;
  return !!(await env.DB.prepare("SELECT 1 FROM payments WHERE item='whole' AND json_extract(p,'$.h')=? AND id<>? AND (status IN ('paid','done') OR (status='new' AND created>?)) LIMIT 1").bind(h,except|0,Date.now()-PAY_HOLD).first())}
+async function relicTaken(env,h,except=0){if(await kvGet(env,"relicc:"+h))return true;
+ return !!(await env.DB.prepare("SELECT 1 FROM payments WHERE item='relicc' AND json_extract(p,'$.h')=? AND id<>? AND (status IN ('paid','done') OR (status='new' AND created>?)) LIMIT 1").bind(h,except|0,Date.now()-PAY_HOLD).first())}
+async function relicLeft(env){const out=[];for(const h of RELICS)if(await relicTaken(env,h))out.push(h);return {taken:out,pool:RELICS}}
 async function wholeLeft(env){const out=[];for(const h of WHOLE_POOL())if(await wholeTaken(env,h))out.push(h);return {taken:out,pool:WHOLE_POOL()}}
 /* 👑 Сундуки Эпох: занятые «браки» 1 из 1 (уже у игроков или в оплате прямо сейчас) */
 async function epPending(env,except=0){const rows=(await env.DB.prepare("SELECT item,p FROM payments WHERE item IN ('ep1','ep2','ep3','ep4','ep5','ep7','ep8') AND id<>? AND (status='paid' OR (status='new' AND created>?))").bind(except|0,Date.now()-PAY_HOLD).all()).results,out=[];
@@ -5581,6 +5588,7 @@ async function payItem(env,uid,p,except){const item=String(p.item||""),I=SHOP[it
     let epPicks=null;if(I.epb){const pool=epPool(I.pool);epPicks=Array.isArray(p.picks)?p.picks.map(x=>x|0):[];if(epPicks.length!==I.mp.length)fail("Выбери героев для всех карт сундука");
       const pend=await epPending(env,except);for(let k=0;k<I.mp.length;k++){const h=epPicks[k],f=I.mp[k];if(!pool.includes(h))fail("Этого героя нет в сундуке");
         if(await env.DB.prepare("SELECT 1 FROM cards WHERE h=? AND f=? LIMIT 1").bind(h,f).first()||pend.includes(h+":"+f))fail("«"+FIN[f].k+"» героя «"+HEROES[h][0]+"» уже занята — выбери другого героя")}}
+    let relH=null;if(I.relicPick){relH=p.h|0;if(!RELICS.includes(relH))fail("Выбери героя Забытых Эпох");if(await relicTaken(env,relH,except))fail("«"+HEROES[relH][0]+"» из сундука уже куплен — выбери другого героя");}
     let wholeH=null;if(I.whole){wholeH=p.h|0;if(!WHOLE_POOL().includes(wholeH))fail("Выбери составного воина");if(await wholeTaken(env,wholeH,except))fail("Целого «"+HEROES[wholeH][0]+"» уже купили — выбери другого воина");}
     if(I.twins&&((await env.DB.prepare("SELECT COUNT(*) AS n FROM cards WHERE f=?").bind(DUO_F).first())||{}).n>=DUO.length*DUO_RUN)fail("Все Близнецы уже разобраны игроками");
     let data={},title=I.n;
@@ -5594,6 +5602,7 @@ async function payItem(env,uid,p,except){const item=String(p.item||""),I=SHOP[it
       if(hasL&&hasR)fail("У тебя уже есть обе половинки — собери воина бесплатно в коллекции");if(!hasL&&!hasR)fail("У тебя нет половинки этого воина");
       data={h};title=("Вторая половинка: "+HEROES[h][0]).slice(0,32)}
     if(I.epb){data={picks:epPicks};title=I.n.slice(0,32)}
+    if(I.relicPick){data={h:relH};title=("Забытый: "+HEROES[relH][0]).slice(0,32)}
     if(I.whole){data={h:wholeH};title=("Целый воин: "+HEROES[wholeH][0]).slice(0,32)}
     if(I.dayc){data={h:dcH};title=("Карта дня: "+HEROES[dcH][0]).slice(0,32)}
     if(I.chpin){const {u}=await loadUser(env,{id:uid});if(!u.nick)fail("Сначала выбери ник во вкладке «Топ»");if((u.muted||0)>Date.now())fail("У тебя мут в чате");
@@ -9772,6 +9781,7 @@ async function handle(req,env){{
       if(a==="pay_sim"){if(env.PAY_SIM!=="1")fail("Неизвестное действие");const P=await env.DB.prepare("SELECT * FROM payments WHERE id=? AND uid=?").bind(p.pid|0,me.id).first();if(!P)fail("Нет такого счёта");
         await paidUpdate(env,me.id,{currency:"XTR",total_amount:P.stars,invoice_payload:"p"+P.id,telegram_payment_charge_id:"sim"+P.id});return J({ok:true,res:await payStatus(env,me,p),S:await stateFor(env,me)})}
       if(a==="whole_left")return J({ok:true,res:await wholeLeft(env)});
+      if(a==="relic_left")return J({ok:true,res:await relicLeft(env)});
       if(a==="ep_free")return J({ok:true,res:await epFree(env,String(p.item||""))});
       if(a==="dtop")return J({ok:true,res:await dtopGet(env,me)});
       if(a==="dg_top")return J({ok:true,res:await dgTop(env,me)});

@@ -1350,6 +1350,7 @@ async function doAction0(env,me,name,p,extra){try{await xhLoad(env)}catch(e){}le
       if(id===ctx.giveAway)stm.push(env.DB.prepare(`UPDATE cards SET owner=? WHERE id=? AND owner=? AND list_price IS NULL AND ${guard}`).bind(ctx.oppUid,id,me.id,me.id,nv));   // проиграл игроку: карточка уходит к нему
       else stm.push(env.DB.prepare(`DELETE FROM cards WHERE id=? AND owner=? AND list_price IS NULL AND room_id IS NULL AND ${guard}`).bind(id,me.id,me.id,nv))}
     stm.push(...ins);
+    for(const c of out.cards)if(typeof c.id==="string"&&c.how==="relicc")stm.push(env.DB.prepare(`INSERT OR IGNORE INTO kv(k,v) SELECT ?,? WHERE ${guard}`).bind("relicc:"+c.h,JSON.stringify({uid:me.id,t:ctx.now}),me.id,nv));
     for(const c of out.cards)if(typeof c.id==="string"&&c.how==="whole")stm.push(env.DB.prepare(`INSERT OR IGNORE INTO kv(k,v) SELECT ?,? WHERE ${guard}`).bind("whole:"+c.h,JSON.stringify({uid:me.id,t:ctx.now}),me.id,nv));
     for(const c of out.cards)if(typeof c.id==="string"&&(c.how==="dspin"||c.how==="dbuy")&&(dcOf(c.h)?.one||dayEdition(c.h)))
       stm.push(env.DB.prepare(`INSERT ${c.how==="dspin"&&repeatDaySpin(dayEdition(c.h))&&!ctx.zeusRaffle?"OR IGNORE ":""}INTO kv(k,v) SELECT ?,? WHERE ${guard}`).bind("dc:claimed:"+c.h+(dayEdition(c.h)?":"+c.how:""),JSON.stringify({how:c.how,uid:me.id,t:ctx.now,raffle:ctx.zeusRaffle?1:undefined,sn:ctx.zeusRaffle?c.sn:undefined}),me.id,nv));
@@ -3294,6 +3295,9 @@ const DED_REMIND="⏳ ДЕД МОРОЗ ВСЁ ЕЩЁ НИЧЕЙ!\n\nКарта 
 async function wholeTaken(env,h,except=0){if(await kvGet(env,"whole:"+h))return true;
  if(await env.DB.prepare("SELECT 1 FROM cards WHERE h=? AND f=4 AND part=0 LIMIT 1").bind(h).first())return true;
  return !!(await env.DB.prepare("SELECT 1 FROM payments WHERE item='whole' AND json_extract(p,'$.h')=? AND id<>? AND (status IN ('paid','done') OR (status='new' AND created>?)) LIMIT 1").bind(h,except|0,Date.now()-PAY_HOLD).first())}
+async function relicTaken(env,h,except=0){if(await kvGet(env,"relicc:"+h))return true;
+ return !!(await env.DB.prepare("SELECT 1 FROM payments WHERE item='relicc' AND json_extract(p,'$.h')=? AND id<>? AND (status IN ('paid','done') OR (status='new' AND created>?)) LIMIT 1").bind(h,except|0,Date.now()-PAY_HOLD).first())}
+async function relicLeft(env){const out=[];for(const h of RELICS)if(await relicTaken(env,h))out.push(h);return {taken:out,pool:RELICS}}
 async function wholeLeft(env){const out=[];for(const h of WHOLE_POOL())if(await wholeTaken(env,h))out.push(h);return {taken:out,pool:WHOLE_POOL()}}
 /* 👑 Сундуки Эпох: занятые «браки» 1 из 1 (уже у игроков или в оплате прямо сейчас) */
 async function epPending(env,except=0){const rows=(await env.DB.prepare("SELECT item,p FROM payments WHERE item IN ('ep1','ep2','ep3','ep4','ep5','ep7','ep8') AND id<>? AND (status='paid' OR (status='new' AND created>?))").bind(except|0,Date.now()-PAY_HOLD).all()).results,out=[];
@@ -3324,6 +3328,7 @@ async function payItem(env,uid,p,except){const item=String(p.item||""),I=SHOP[it
     let epPicks=null;if(I.epb){const pool=epPool(I.pool);epPicks=Array.isArray(p.picks)?p.picks.map(x=>x|0):[];if(epPicks.length!==I.mp.length)fail("Выбери героев для всех карт сундука");
       const pend=await epPending(env,except);for(let k=0;k<I.mp.length;k++){const h=epPicks[k],f=I.mp[k];if(!pool.includes(h))fail("Этого героя нет в сундуке");
         if(await env.DB.prepare("SELECT 1 FROM cards WHERE h=? AND f=? LIMIT 1").bind(h,f).first()||pend.includes(h+":"+f))fail("«"+FIN[f].k+"» героя «"+HEROES[h][0]+"» уже занята — выбери другого героя")}}
+    let relH=null;if(I.relicPick){relH=p.h|0;if(!RELICS.includes(relH))fail("Выбери героя Забытых Эпох");if(await relicTaken(env,relH,except))fail("«"+HEROES[relH][0]+"» из сундука уже куплен — выбери другого героя");}
     let wholeH=null;if(I.whole){wholeH=p.h|0;if(!WHOLE_POOL().includes(wholeH))fail("Выбери составного воина");if(await wholeTaken(env,wholeH,except))fail("Целого «"+HEROES[wholeH][0]+"» уже купили — выбери другого воина");}
     if(I.twins&&((await env.DB.prepare("SELECT COUNT(*) AS n FROM cards WHERE f=?").bind(DUO_F).first())||{}).n>=DUO.length*DUO_RUN)fail("Все Близнецы уже разобраны игроками");
     let data={},title=I.n;
@@ -3337,6 +3342,7 @@ async function payItem(env,uid,p,except){const item=String(p.item||""),I=SHOP[it
       if(hasL&&hasR)fail("У тебя уже есть обе половинки — собери воина бесплатно в коллекции");if(!hasL&&!hasR)fail("У тебя нет половинки этого воина");
       data={h};title=("Вторая половинка: "+HEROES[h][0]).slice(0,32)}
     if(I.epb){data={picks:epPicks};title=I.n.slice(0,32)}
+    if(I.relicPick){data={h:relH};title=("Забытый: "+HEROES[relH][0]).slice(0,32)}
     if(I.whole){data={h:wholeH};title=("Целый воин: "+HEROES[wholeH][0]).slice(0,32)}
     if(I.dayc){data={h:dcH};title=("Карта дня: "+HEROES[dcH][0]).slice(0,32)}
     if(I.chpin){const {u}=await loadUser(env,{id:uid});if(!u.nick)fail("Сначала выбери ник во вкладке «Топ»");if((u.muted||0)>Date.now())fail("У тебя мут в чате");
@@ -7515,6 +7521,7 @@ async function handle(req,env){{
       if(a==="pay_sim"){if(env.PAY_SIM!=="1")fail("Неизвестное действие");const P=await env.DB.prepare("SELECT * FROM payments WHERE id=? AND uid=?").bind(p.pid|0,me.id).first();if(!P)fail("Нет такого счёта");
         await paidUpdate(env,me.id,{currency:"XTR",total_amount:P.stars,invoice_payload:"p"+P.id,telegram_payment_charge_id:"sim"+P.id});return J({ok:true,res:await payStatus(env,me,p),S:await stateFor(env,me)})}
       if(a==="whole_left")return J({ok:true,res:await wholeLeft(env)});
+      if(a==="relic_left")return J({ok:true,res:await relicLeft(env)});
       if(a==="ep_free")return J({ok:true,res:await epFree(env,String(p.item||""))});
       if(a==="dtop")return J({ok:true,res:await dtopGet(env,me)});
       if(a==="dg_top")return J({ok:true,res:await dgTop(env,me)});
