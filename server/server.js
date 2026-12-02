@@ -2523,6 +2523,7 @@ async function promoApi(env,me,a,p){const now=Date.now();
   if(a==="promo_use"){const code=promoKey(p.code);if(!code)fail("Введи промокод");
     if(code===RETURN30.code)return return30Claim(env,me,now);
     if(code===RETURN2.code)return return2Claim(env,me,now);
+    if(code===ADERR.code)return adErrClaim(env,me,now);
     await d1201Code(env,code,now);await d1202Code(env,me,code,now);
     const reaction=R30_REACTIONS.find(R=>R.code===code);
     if(reaction&&!(await kvGet(env,"react_release:"+reaction.id)))fail("Промокод ещё не опубликован — дождись "+reaction.goal+" реакций в канале");
@@ -5012,6 +5013,21 @@ async function return2Claim(env,me,now){
  if(!claim.meta.changes){
   if(await env.DB.prepare("SELECT 1 FROM promo_uses WHERE code=? AND uid=?").bind(R.code,me.id).first())fail("Ты уже активировал этот промокод");
   fail("Этот промокод — для тех, кто не заходил 2+ дня и получил личное сообщение от бота");
+ }
+ await doAction(env,me,"tour_prize",{sp:R.sp,cash:0},{tour:1});
+ return {code:R.code,st:R.st,sp:R.sp,cash:0};
+}
+/* 🎟 02.12 реклама «Ошибка печати»: промокод ОШИБКА — 15 прокруток + 50 ⭐ на игровой баланс, первые 300, до 05.12 23:59 Минск */
+const ADERR={code:"ОШИБКА",start:Date.UTC(2026,11,2,0,0),until:Date.UTC(2026,11,5,20,59),sp:15,st:50,mx:300};
+async function adErrClaim(env,me,now){const R=ADERR;
+ if(now<R.start)fail("Такого промокода нет. Проверь, как он написан");
+ if(now>=R.until)fail("Срок промокода закончился");
+ const [claim]=await env.DB.batch([
+   env.DB.prepare("INSERT OR IGNORE INTO promo_uses(code,uid,t) SELECT ?,?,? WHERE (SELECT COUNT(*) FROM promo_uses WHERE code=?)<?").bind(R.code,me.id,now,R.code,R.mx),
+   env.DB.prepare("UPDATE users SET star_bal=star_bal+? WHERE id=? AND changes()=1").bind(R.st,me.id)]);
+ if(!claim.meta.changes){
+  if(await env.DB.prepare("SELECT 1 FROM promo_uses WHERE code=? AND uid=?").bind(R.code,me.id).first())fail("Ты уже активировал этот промокод");
+  fail("Промокод закончился — все 300 уже забрали");
  }
  await doAction(env,me,"tour_prize",{sp:R.sp,cash:0},{tour:1});
  return {code:R.code,st:R.st,sp:R.sp,cash:0};
