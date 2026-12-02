@@ -310,6 +310,34 @@ const DEDM=HEROES.length-1;
 const DED_PRICE=9999999,DED_GIFT={sp:30,st:20},DED_DAILY={sp:25,st:100};
 HEROES.push(["Снегурочка","Новогодние легенды",4,"Внучка Деда Мороза. Достаётся только тем, кто прошёл всю Зимнюю Битву Эпох.",{own:1,ny:1,female:1,hair:"long",hairc:"#f3e6c4",helm:"diadem",armor:"cloth",cape:"#7fd0ff",weapon:"staff",hue:195,glow:"#cdf4ff",p:[8,7,8,8,9]}]);
 const SNEG=HEROES.length-1;
+/* ❄️ НОВОГОДНЯЯ СЕРИЯ №1 (02.12.2026): 13 воинов в прокрутках и альбоме + 9 составных (половинки в прокрутках и сундуках). Индексы постоянные. */
+const NY26_FIRST=HEROES.length;
+[
+ ["Зимний дозорный","Зимние легенды",1,"Ночная смена на стене крепости в самую метель. Факел гаснет, а он стоит.",{base:1,ny26:1,helm:"kettle",weapon:"halberd",armor:"mail",hue:210,cape:"#3a5a8a",p:[4,4,3,4,3]}],
+ ["Санный гонец","Зимние легенды",1,"Везёт царский указ сквозь пургу. Тройка не остановится до самой столицы.",{base:1,ny26:1,helm:"hood",weapon:"staff",armor:"pelt",hue:25,cape:"#8a3a1a",beard:"#6a4a2a",p:[3,3,5,4,3]}],
+ ["Варяг-лыжник","Зимние легенды",1,"Северный разведчик. Проходит по зимнему лесу так тихо, что не просыпаются даже волки.",{base:1,ny26:1,helm:"viking",weapon:"bow",armor:"pelt",hue:200,cape:"#2a4a5a",beard:"#c8a060",p:[4,3,5,3,4]}],
+ ["Снежная лучница","Зимние легенды",1,"Охотница из тайги. В белых мехах её не видно на снегу, пока не прозвучит тетива.",{base:1,ny26:1,female:1,hair:"braids",hairc:"#e8dcc0",helm:"hood",weapon:"bow",armor:"pelt",hue:190,cape:"#dfeaf4",p:[4,3,4,4,4]}],
+ ["Ярл Йоля","Зимние легенды",2,"Хозяин зимнего пира. В самую длинную ночь его зал полон огня и песен.",{base:1,ny26:1,helm:"viking",weapon:"axe",armor:"pelt",shield:"round",hue:0,cape:"#7a1a1a",beard:"#c8a060",p:[5,5,4,4,5]}],
+ ["Ледовый богатырь","Зимние легенды",2,"Принимает бой на замёрзшей реке. Лёд под ним трещит, а он нет.",{base:1,ny26:1,helm:"shishak",weapon:"sword",armor:"mail",shield:"round",hue:200,cape:"#2a4a8a",beard:"#d8c8a0",p:[5,5,3,5,4]}],
+ ["Берсерк Метели","Зимние легенды",2,"Выходит в бурю без шлема и щита. Говорят, метель боится его сама.",{base:1,ny26:1,helm:"berserk",weapon:"axe",armor:"pelt",hue:205,cape:"#dfeaf4",beard:"#e8e0d0",fierce:1,x:["wolf"],p:[6,3,5,4,4]}],
+ ["Бефана","Зимние легенды",2,"Зимняя ведунья из итальянских преданий. Приносит подарки на метле в праздничную ночь.",{base:1,ny26:1,female:1,hair:"long",hairc:"#c8c8c8",helm:"hood",weapon:"staff",armor:"cloth",hue:280,cape:"#4a2a6a",x:["star"],p:[4,4,5,5,4]}],
+ ["Метелица","Зимние легенды",3,"Хозяйка вьюги из старой сказки. Встряхнёт перину — и на землю идёт снег.",{base:1,ny26:1,female:1,hair:"long",hairc:"#f0f4ff",helm:"diadem",weapon:"staff",armor:"cloth",hue:195,cape:"#bff3ff",glow:"#bff3ff",x:["aura"],p:[5,6,5,6,6]}],
+ ["Юки-онна","Зимние легенды",3,"Снежная дева из японских преданий. Одно её дыхание — и вокруг всё в инее.",{base:1,ny26:1,female:1,hair:"long",hairc:"#e8f0ff",skinc:"#eaf4ff",weapon:"katana",armor:"cloth",hue:200,cape:"#dff4ff",glow:"#bff3ff",x:["moon"],p:[6,5,6,5,6]}],
+ ["Крампус","Зимние легенды",3,"Рогатый зимний страж из альпийских легенд. Гроза всех, кто весь год ленился.",{base:1,ny26:1,helm:"viking",weapon:"club",armor:"pelt",hue:0,cape:"#2a0a0a",beard:"#2a1a10",skinc:"#8a5a4a",fierce:1,x:["flames"],p:[7,6,4,6,5]}],
+ ["Карачун","Зимние легенды",4,"Древний владыка самой длинной ночи. Когда он приходит, солнце прячется на целые сутки.",{base:1,ny26:1,helm:"crownhell",weapon:"scythe",armor:"plate",hue:220,cape:"#0a1a3a",beard:"#e8f0ff",glow:"#7ad0ff",x:["aura","moon"],p:[8,7,5,8,7]}],
+ ["Борей","Зимние легенды",4,"Бог северного ветра. Расправит крылья — и на всю Элладу приходит зима.",{base:1,ny26:1,helm:"headwings",weapon:"spear",armor:"cloth",hue:210,cape:"#5a8ad0",beard:"#e8f0ff",glow:"#bff3ff",x:["wings"],p:[7,6,9,6,7]}],
+ /* составные (2 половинки) */
+ ["Слейпнир Йоля","Зимние легенды",4,"Восьминогий конь Одина. В святочные ночи несёт по небу всадников Дикой охоты.",{comp:1,ny26:1,helm:"winged",weapon:"spear",armor:"plate",gold:1,hue:220,cape:"#2a2a4a",beard:"#e8e0d0",x:["horse"],p:[8,7,8,7,7]}],
+ ["Повелитель Зимы","Зимние легенды",4,"Тот, кто идёт за последней ночью года. Говорят, его увидят воины до 31 декабря.",{comp:1,ny26:1,helm:"crownhell",weapon:"sword",armor:"plate",hue:200,cape:"#0a2a5a",glow:"#bff3ff",fierce:1,x:["aura","wings"],p:[9,8,6,9,8]}],
+ ["Скади","Зимние легенды",4,"Северная богиня зимы и охоты. Ходит на лыжах по горам, где не бывает лета.",{comp:1,ny26:1,female:1,hair:"braids",hairc:"#f0e0c0",helm:"wolfhood",weapon:"bow",armor:"pelt",hue:190,cape:"#dfeaf4",x:["wolf"],p:[7,6,8,6,7]}],
+ ["Ульр","Зимние легенды",4,"Бог лыж, лука и зимних поединков. Северяне клялись его кольцом.",{comp:1,ny26:1,helm:"viking",weapon:"bow",armor:"pelt",hue:30,cape:"#5a3a1a",beard:"#c8a060",x:["star"],p:[7,7,7,6,7]}],
+ ["Марена","Зимние легенды",4,"Славянская владычица зимы. Уходит лишь тогда, когда её провожают с песнями весной.",{comp:1,ny26:1,female:1,hair:"long",hairc:"#1a1a2a",helm:"moondiadem",weapon:"scythe",armor:"cloth",hue:260,cape:"#1a0a2a",glow:"#9a7aff",x:["moon","aura"],p:[8,6,6,7,8]}],
+ ["Шаман Северного Сияния","Зимние легенды",4,"Бьёт в бубен — и небо над тундрой загорается зелёным огнём.",{comp:1,ny26:1,helm:"wolfhood",weapon:"staff",armor:"pelt",hue:150,cape:"#1a4a3a",glow:"#7affc8",x:["aura","star"],p:[6,6,6,7,9]}],
+ ["Вождь мамонтов","Зимние легенды",4,"Воин ледникового века. Ведёт за собой стадо мамонтов через вечную мерзлоту.",{comp:1,ny26:1,helm:"hun",weapon:"spear",armor:"pelt",hue:25,cape:"#5a3a1a",beard:"#6a4a2a",x:["elephant"],p:[9,8,4,8,6]}],
+ ["Всадник Дикой охоты","Зимние легенды",4,"Мчится по небу в зимнюю бурю. Услышал топот над крышей — не выходи из дома.",{comp:1,ny26:1,helm:"knight",weapon:"spear",armor:"mail",hue:260,cape:"#141018",glow:"#7a5aff",x:["horse"],p:[8,7,8,6,7]}],
+ ["Волчий князь Зимы","Зимние легенды",4,"Повелитель белых волков. Где он прошёл, на снегу остаются только волчьи следы.",{comp:1,ny26:1,helm:"wolfhood",weapon:"sword",armor:"mail",hue:205,cape:"#dfeaf4",x:["wolf"],p:[8,7,7,7,7]}]
+].forEach(H=>HEROES.push(H));
+const NY26=HEROES.map((H,i)=>i).filter(i=>HEROES[i][4].ny26), NY26_BASE=NY26.filter(i=>HEROES[i][4].base), NY26_COMP=NY26.filter(i=>HEROES[i][4].comp);
 
 const COLLAB=HEROES.findIndex(H=>H[4].collab), isCollab=c=>!!(c&&HEROES[c.h]&&HEROES[c.h][4].collab);
 const NBASE=32;          // первые 32 воина + новые с флагом base — это альбом и прокрутки
@@ -843,6 +871,8 @@ const WHOLE_POOL=()=>COMP.filter(h=>!HEROES[h][4].rift);
 SHOP.relicc={n:"Сундук Забытых Эпох",stars:17500,relicPick:1,title:"relic_keeper",d:["✨ <b>один герой Забытых Эпох</b> на выбор — «Мегаредкая» отделка","🔥 каждого из 10 героев — <b>только 1 раз</b> на всю игру","обычно их выбивают с шансом <b>1 на миллион</b>","👑 титул <b>«Хранитель Забытых Эпох»</b>"]};
 SHOP.whole={n:"Сундук Целого Воина",stars:6999,whole:1,sp:300,d:["🧩 <b>целая собранная «Ошибка печати» 1 из 1</b> составного воина","👆 воина выбираешь <b>сам</b> — боги, драконы, фениксы, пираты","🔥 каждого воина — <b>только одна</b> на весь мир","🎴 <b>300</b> прокруток"]};
 SHOP.fixhalf={n:"Сундук Второй Половинки",stars:3500,fixh:1,sp:300,d:["🧩 недостающая половинка <b>твоего</b> составного воина","✨ карта <b>сразу собирается</b> в целую","🟡 той же отделки, что и твоя половинка","🎴 <b>300</b> прокруток"]};
+/* ❄️ Новогодний сундук (02.12): всё на выбор, без случайностей */
+SHOP.nyc={n:"Новогодний сундук",stars:999,nyc:1,sp:100,d:["❄️ <b>карточка Новогодней серии на выбор</b> — любой из 13 воинов","🧩 <b>левая половинка</b> новогоднего составного воина на выбор","🎴 <b>100</b> прокруток"]};
 /* 02.12: сундуки 01.12 сняты с продажи — игру не должно быть можно «пройти» донатом. Уже оплаченные выдаются как обычно */
 ["ep1","ep2","ep3","ep4","ep5","ep7","ep8","whole","fixhalf","relicc"].forEach(k=>{if(SHOP[k])SHOP[k].off=1});
 SHOP.empire={n:"Сундук Империи",stars:499,sp:40,cards:6,leg:1,luckH:6,d:["🃏 <b>6</b> карточек, <b>легендарная</b> гарантирована","🎴 <b>40</b> прокруток","🍀 <b>6 часов</b> удачи","💎 шанс <b>3%</b> на Алмазную серию"]};
@@ -1609,6 +1639,8 @@ const ACTIONS={
       const half=makeHalf(ctx,h,need,f);half.how="fixhalf";G.cards.push(half);noteCard(st,half);
       const keep=G.p;G.p={h};let built=null;try{built=ACTIONS.assemble(G).card}catch(e){}finally{G.p=keep}
       if(built){built.how="fixhalf";got.push(built)}else got.push(half)}
+    if(I.nyc){const h=p.h|0,c=p.c|0;if(!NY26_BASE.includes(h))fail("Выбери воина Новогодней серии");if(!NY26_COMP.includes(c))fail("Выбери новогоднего составного воина");
+      const k=makeCard(ctx,h,0);k.how="nyc";add(k);const hf=makeHalf(ctx,c,1,0);hf.how="nyc";add(hf)}
     if(I.relicPick){const h=p.h|0;if(!RELICS.includes(h))fail("Выбери героя Забытых Эпох");const c=makeCard(ctx,h,RELIC_F);c.how="relicc";add(c);
       if(I.title){st.titles=st.titles||[];if(!st.titles.includes(I.title))st.titles.push(I.title);st.title=I.title}note="✨ Титул «Хранитель Забытых Эпох» надет"}
     if(I.whole){const h=p.h|0;if(!WHOLE_POOL().includes(h))fail("Выбери составного воина");if(ctx.compErr(h,0))fail("Целая «Ошибка печати» воина «"+HEROES[h][0]+"» уже есть в мире");ctx.compErrTake(h,0);

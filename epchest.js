@@ -64,7 +64,14 @@ function fixPick(){const m=$("modal"),sh=$("msheet");m.hidden=false;const by={};
    '<button type="button" class="ghost" id="wh-x">Отмена</button></div>';
   if(typeof hydrate==="function")hydrate(sh);$("wh-x").onclick=closeModal;
   sh.querySelectorAll(".whp").forEach(b=>b.onclick=()=>{const h=+b.dataset.h;if(!confirm("Собрать «"+HEROES[h][0]+"» за 3500 ⭐? Сундук выдаст недостающую половинку и 300 прокруток."))return;closeModal();buyItem({item:"fixhalf",h})})}
-{const _b=buyItem;buyItem=function(p){if(p&&p.item==="relicc"&&p.h==null)return relicPick();if(p&&/^ep[1-8]$/.test(p.item)&&SHOP[p.item].epb&&!p.picks)return epPick(p.item);if(p&&p.item==="whole"&&p.h==null)return wholePick();if(p&&p.item==="fixhalf"&&p.h==null)return fixPick();return _b.apply(this,arguments)}}
+/* ❄️ Новогодний сундук: шаг 1 — воин серии, шаг 2 — составной воин (левая половинка) */
+function nyPick(step,h){const m=$("modal"),sh=$("msheet");m.hidden=false;const base=HEROES.map((H,i)=>i).filter(i=>HEROES[i][4].ny26&&HEROES[i][4].base),comp=HEROES.map((H,i)=>i).filter(i=>HEROES[i][4].ny26&&HEROES[i][4].comp);
+  const two=step===2,L=(two?comp:base).map(x=>'<button type="button" class="whp" data-h="'+x+'">'+prev(x,0,two?1:0)+'<small>'+HEROES[x][0]+'</small></button>').join("");
+  sh.innerHTML='<div class="box nickbox tkbox whbox"><small class="tk-k">'+SHOP.nyc.stars+' ⭐ · НОВОГОДНИЙ СУНДУК · ШАГ '+(two?2:1)+' ИЗ 2</small><h3>'+(two?'🧩 Выбери составного воина':'❄️ Выбери воина серии')+'</h3><p class="cln">'+(two?'Получишь его <b>левую половинку</b>. Правые выпадают в прокрутках и сундуках составных.':'Карточка Новогодней серии, обычная отделка.')+'</p><div class="whg">'+L+'</div><button type="button" class="ghost" id="wh-x">Отмена</button></div>';
+  if(typeof hydrate==="function")hydrate(sh);$("wh-x").onclick=closeModal;
+  sh.querySelectorAll(".whp").forEach(b=>b.onclick=()=>{const x=+b.dataset.h;if(!two)return nyPick(2,x);if(!confirm("Купить Новогодний сундук за "+SHOP.nyc.stars+" ⭐?\n\n❄️ "+HEROES[h][0]+"\n🧩 левая половинка: "+HEROES[x][0]+"\n🎴 "+SHOP.nyc.sp+" прокруток"))return;closeModal();buyItem({item:"nyc",h,c:x})})}
+window.nyPick=nyPick;
+{const _b=buyItem;buyItem=function(p){if(p&&p.item==="nyc"&&p.h==null)return nyPick(1);if(p&&p.item==="relicc"&&p.h==null)return relicPick();if(p&&/^ep[1-8]$/.test(p.item)&&SHOP[p.item].epb&&!p.picks)return epPick(p.item);if(p&&p.item==="whole"&&p.h==null)return wholePick();if(p&&p.item==="fixhalf"&&p.h==null)return fixPick();return _b.apply(this,arguments)}}
 // подключаемся к показу покупки: для Сундуков Эпох — своё открытие
 {const _ps=payShow;payShow=function(r){const k=r&&r.item;if(k&&(/^ep[1-8]$/.test(k)&&SHOP[k]&&SHOP[k].epb||k==="whole"||k==="fixhalf"||k==="relicc")&&SHOP[k]&&r.status!=="refund"){try{renderAll();loadGold()}catch(e){}try{sfx.coin();hapN("success")}catch(e){}return epOpen(r.res||{},SHOP[k],k)}return _ps.apply(this,arguments)}}
 })();

@@ -3355,6 +3355,7 @@ async function payItem(env,uid,p,except){const item=String(p.item||""),I=SHOP[it
       data={h};title=("Вторая половинка: "+HEROES[h][0]).slice(0,32)}
     if(I.epb){data={picks:epPicks};title=I.n.slice(0,32)}
     if(I.relicPick){data={h:relH};title=("Забытый: "+HEROES[relH][0]).slice(0,32)}
+    if(I.nyc){const h=p.h|0,c=p.c|0;if(!NY26_BASE.includes(h))fail("Выбери воина Новогодней серии");if(!NY26_COMP.includes(c))fail("Выбери новогоднего составного воина");data={h,c};title=("Новогодний: "+HEROES[h][0]).slice(0,32)}
     if(I.whole){data={h:wholeH};title=("Целый воин: "+HEROES[wholeH][0]).slice(0,32)}
     if(I.dayc){data={h:dcH};title=("Карта дня: "+HEROES[dcH][0]).slice(0,32)}
     if(I.chpin){const {u}=await loadUser(env,{id:uid});if(!u.nick)fail("Сначала выбери ник во вкладке «Топ»");if((u.muted||0)>Date.now())fail("У тебя мут в чате");
@@ -5075,6 +5076,9 @@ async function d1202Tick(env){
    const P=await kvGet(env,"be1202:poll");
    if(P&&P.mid)await d1202ChanBattle(env,ch,"https://t.me/"+String(CHAT).replace("@","")+"/"+P.mid);
   }
+  /* ❄️ 14:00 — выход Новогодней серии №1 */
+  {const at=Date.UTC(2026,11,2,11,0);if(now>=at&&now<at+3*36e5){const t="❄️ НОВОГОДНЯЯ СЕРИЯ №1 — УЖЕ В ИГРЕ!\n\n22 новых воина зимних легенд разных эпох:\n\n🎴 13 воинов прямо в прокрутках — от редких до мифических: Карачун, Борей, Юки-онна, Метелица, Крампус, Ярл Йоля, Ледовый богатырь и другие\n\n🧩 9 новых СОСТАВНЫХ — собираются из двух половинок: Повелитель Зимы, Слейпнир Йоля, Скади, Ульр, Марена, Шаман Северного Сияния, Вождь мамонтов, Всадник Дикой охоты, Волчий князь Зимы\nПоловинки выпадают в прокрутках и в Королевском сундуке.\n\n✨ У каждого — своя «Ошибка печати» 1 из 1. Кто соберёт первым?\n\n🎄 В магазине — Новогодний сундук: воин серии и половинка составного на выбор, без случайностей.\n\n👉 @VoinyEpohBot";
+   await recruitSend(env,"ny26-release:ch",ch,t,D1202_IMG+"ny-series-2026-12-02.jpg");await recruitSend(env,"ny26-release:chat",chat,t,D1202_IMG+"ny-series-2026-12-02.jpg")}}
   if(now>=R.at&&now<R.at+3*36e5){
    const P=await kvGet(env,"be1202:poll");
    if(P&&P.mid&&!(await kvGet(env,"be1202:stop"))){await kvSet(env,"be1202:stop",{t:now});try{await tgApi(env,"stopPoll",{chat_id:P.chat||chat,message_id:P.mid})}catch(e){}}
