@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 import path from "node:path";
 
 const dir = path.dirname(fileURLToPath(import.meta.url));
-const {default:worker, epochRiftPostTick, preCheckout, GOLD_COMP, HEROES, BASE, rollHalf, RIFT, doAction, tkAct, upd29Tick, hadesRaffleTick, fire30React, return30Tick, createUser, ref20Award} = await import("data:text/javascript;base64," + Buffer.from(readFileSync(path.join(dir, "worker.js"), "utf8") + "\nexport {epochRiftPostTick, preCheckout, GOLD_COMP, HEROES, BASE, rollHalf, RIFT, doAction, tkAct, upd29Tick, hadesRaffleTick, fire30React, return30Tick, createUser, ref20Award};").toString("base64"));
+const {default:worker, epochRiftPostTick, preCheckout, GOLD_COMP, HEROES, BASE, rollHalf, RIFT, doAction, tkAct, upd29Tick, hadesRaffleTick, fire30React, return30Tick, createUser, ref20Award, REF30} = await import("data:text/javascript;base64," + Buffer.from(readFileSync(path.join(dir, "worker.js"), "utf8") + "\nexport {epochRiftPostTick, preCheckout, GOLD_COMP, HEROES, BASE, rollHalf, RIFT, doAction, tkAct, upd29Tick, hadesRaffleTick, fire30React, return30Tick, createUser, ref20Award, REF30};").toString("base64"));
 
 const db = new DatabaseSync(":memory:");
 db.exec(readFileSync(path.join(dir, "schema.sql"), "utf8"));
@@ -679,6 +679,30 @@ sec("Личные приглашения за 20 звёзд");
   opens(late,15);
   await ref20Award(env,late,joined);
   ok(balance()===before+20,"после полуночи бонус закрыт");
+}
+
+sec("Декабрьская акция: 30 звёзд за друга");
+{
+  const inviter=82100, friend=82101, late=82102;
+  Date.now=()=>REF30.start-1;
+  await call(inviter,"sync");
+  Date.now=()=>REF30.start;
+  const joined={known:true,channel:true,chat:true};
+  const link="r_"+inviter;
+  for(const uid of [friend,late]){
+    await createUser(env,{id:uid,name:"Новый игрок",start:link,bot:true});
+    db.prepare("UPDATE users SET state=json_set(state,'$.nOp',15) WHERE id=?").run(uid);
+  }
+  const balance=()=>db.prepare("SELECT star_bal FROM users WHERE id=?").get(inviter).star_bal;
+  const before=balance();
+  await ref20Award(env,friend,{...joined,channel:false},REF30);
+  ok(balance()===before,"без подписки бонус не начисляется");
+  Date.now=()=>REF30.sendEnd+1;
+  await Promise.all([ref20Award(env,friend,joined,REF30),ref20Award(env,friend,joined,REF30)]);
+  ok(balance()===before+30,"обычная ссылка работает после окончания рассылки, начисление однократное");
+  Date.now=()=>REF30.end;
+  await ref20Award(env,late,joined,REF30);
+  ok(balance()===before+30,"после 23:59 начисления прекращаются");
 }
 
 Date.now = realNow;

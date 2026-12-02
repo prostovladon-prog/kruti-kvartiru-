@@ -2647,7 +2647,7 @@ async function createUser(env,me){const st=freshState(),cash=st.cash,now=Date.no
   // во время челленджа: пригласившему ×2 прокрутки, новичку — гарантированная эпическая
   let x2=false;if(inviter)try{const C=await chalCfg(env);x2=!!C&&now>=C.start&&now<C.end}catch(e){}
   if(x2)st.guar=(st.guar||0)+1;
-  const src=promo&&inviter?REF20.id:srcCode(me.start);
+  const src=inviter&&(promo?REF20.id:refCampaignAt(now)===REF30?REF30.id:null)||srcCode(me.start);
   const ins=await env.DB.prepare("INSERT OR IGNORE INTO users(id,name,cash,state,ver,created,updated,ref,src) VALUES(?,?,?,?,0,?,?,?,?)").bind(me.id,me.name,cash,JSON.stringify(st),now,now,inviter,src).run();
   /* «Старт» в боте без входа в игру — награду пригласившему отложить до первого входа (защита от накрутки) */
   if(inviter&&ins.meta.changes===1&&me.bot){await kvSet(env,"refpend:"+me.id,{inv:inviter,x2:x2?1:0});}
@@ -5179,7 +5179,8 @@ async function tkRankAwards(env,m){
 }
 async function tkFriend(env,uid,known=null){
  const now=Date.now();
- if(now>=REF20.start&&now<REF20.end)try{await ref20Award(env,uid,known)}catch(e){console.error("ref20 award",e)}
+ const campaign=refCampaignAt(now);
+ if(campaign)try{await ref20Award(env,uid,known,campaign)}catch(e){console.error("ref20 award",e)}
  const events=tkEvents(now);if(!events.length)return;
  const u=await env.DB.prepare("SELECT id,ref,created,state,banned FROM users WHERE id=?").bind(uid).first();
  if(!u||u.banned||!u.ref||u.ref===uid||(rj(u.state,{}).nOp||0)<15)return;
@@ -7839,27 +7840,34 @@ async function recruitView(env,uid){
 }
 let recruitBusy=false;
 const REF20={id:"ref20_20261130",start:Date.UTC(2026,10,30,18,50),end:Date.UTC(2026,10,30,21)};
-const ref20AwardKey=uid=>REF20.id+":award:"+uid;
-async function ref20Award(env,uid,known=null){
- const R=REF20,now=Date.now();if(now<R.start||now>=R.end)return;
+const REF30={
+ id:"ref30_20261202",start:Date.UTC(2026,11,2,15,40),sendEnd:Date.UTC(2026,11,2,17,40),end:Date.UTC(2026,11,2,21),stars:30,
+ photo:"event-assets/refer-30-2026-12-02.jpg"
+};
+const refCampaignAt=now=>[REF30,REF20].find(R=>now>=R.start&&now<R.end);
+const ref20AwardKey=(R,uid)=>R.id+":award:"+uid;
+const REF30_TEXT="⚡ 30 ⭐ ЗА КАЖДОГО ДРУГА!\n\n1 друг = 30 ⭐ на игровой баланс. 10 друзей = 300 ⭐. Всё в ваших руках!\n\nДо 23:59 по Минску друг должен впервые зайти по твоей личной ссылке, открыть 15 обычных карт, подписаться на @voinyepoh и вступить в @voinyepohchat. Звёзды начислим автоматически.\n\nОткрой игру и поделись личной ссылкой из раздела «Друзья».";
+
+async function ref20Award(env,uid,known=null,R=REF20){
+ const now=Date.now();if(now<R.start||now>=R.end)return;
  const u=await env.DB.prepare(`SELECT u.ref FROM users u JOIN users i ON i.id=u.ref
    WHERE u.id=? AND u.id<>i.id AND u.src=? AND u.banned=0 AND i.banned=0
    AND COALESCE(json_extract(u.state,'$.nOp'),0)>=15 AND NOT EXISTS(SELECT 1 FROM kv WHERE k=?)`)
-  .bind(uid,R.id,ref20AwardKey(uid)).first();
+  .bind(uid,R.id,ref20AwardKey(R,uid)).first();
  if(!u)return;
  const proof=known||await communityMembership(env,uid);
  if(!proof.known||!proof.channel||!proof.chat||Date.now()>=R.end)return;
  await env.DB.batch([
   env.DB.prepare(`INSERT OR IGNORE INTO kv(k,v) SELECT ?,? WHERE EXISTS(
    SELECT 1 FROM users u JOIN users i ON i.id=u.ref WHERE u.id=? AND i.id=? AND u.banned=0 AND i.banned=0)`)
-   .bind(ref20AwardKey(uid),JSON.stringify({inviter:u.ref,stars:20,at:Date.now()}),uid,u.ref),
-  env.DB.prepare("UPDATE users SET star_bal=COALESCE(star_bal,0)+20 WHERE id=? AND changes()=1").bind(u.ref)
+   .bind(ref20AwardKey(R,uid),JSON.stringify({inviter:u.ref,stars:R.stars||20,at:Date.now()}),uid,u.ref),
+  env.DB.prepare("UPDATE users SET star_bal=COALESCE(star_bal,0)+? WHERE id=? AND changes()=1").bind(R.stars||20,u.ref)
  ]);
 }
 let ref20CheckBusy=false,ref20SendBusy=false,ref20SendNext=0;
 async function ref20CheckTick(env){
- const R=REF20,now=Date.now();
- if(ref20CheckBusy||!env.BOT_TOKEN||env.DEV==="1"||now<R.start||now>=R.end)return;
+ const now=Date.now(),R=refCampaignAt(now);
+ if(!R||ref20CheckBusy||!env.BOT_TOKEN||env.DEV==="1"||now<R.start||now>=R.end)return;
  ref20CheckBusy=true;
  try{
   const rows=(await env.DB.prepare(`SELECT u.id FROM users u JOIN users i ON i.id=u.ref
@@ -7870,22 +7878,24 @@ async function ref20CheckTick(env){
    .bind(R.id+":retry:",R.id+":award:",R.start,R.end,R.id,now).all()).results;
   await Promise.all(rows.map(async u=>{
    await kvSet(env,R.id+":retry:"+u.id,now+30000);
-   await ref20Award(env,u.id);
+   await ref20Award(env,u.id,null,R);
   }));
  }finally{ref20CheckBusy=false}
 }
 async function ref20SendTick(env){
- const R=REF20,now=Date.now();
- if(ref20SendBusy||!env.BOT_TOKEN||env.DEV==="1"||now<R.start||now>=R.end||now<ref20SendNext)return;
+ const now=Date.now(),R=refCampaignAt(now);
+ if(!R||ref20SendBusy||!env.BOT_TOKEN||env.DEV==="1"||now<R.start||now>=(R.sendEnd||R.end)||now<ref20SendNext)return;
  ref20SendBusy=true;
  try{
+  const photo=R.photo?"https://raw.githubusercontent.com/prostovladon-prog/kruti-kvartiru-/main/"+R.photo:false;
+  if(R===REF30)await recruitSend(env,R.id+":channel",env.CHANNEL||CHANNEL,REF30_TEXT,photo);
   const cursor=R.id+":cursor",after=await kvGet(env,cursor)||0;
   const rows=(await env.DB.prepare("SELECT id FROM users WHERE pm=1 AND banned=0 AND id>? AND created<? ORDER BY id LIMIT 25").bind(after,R.start).all()).results;
   for(const u of rows){
-   if(Date.now()>=R.end)break;
-   const link="https://t.me/"+(env.BOT_USERNAME||"VoinyEpohBot")+"?startapp=r20_"+u.id;
-   const msg="⚡ Только сегодня до 23:59 по Минску!\n\nПригласи друга в «Воины Эпох» и получи 20 ⭐ на игровой баланс за каждого, кто выполнит условия.\n\nДруг должен впервые зайти в игру по твоей ссылке, открыть 15 обычных карт (можно пачкой), подписаться на @voinyepoh и вступить в @voinyepohchat до конца акции.\n\nТвоя личная ссылка — отправь её друзьям 👇\n"+link;
-   if(!await recruitSend(env,R.id+":dm:"+u.id,u.id,msg)){ref20SendNext=Date.now()+30000;break}
+   if(Date.now()>=(R.sendEnd||R.end))break;
+   const link="https://t.me/"+(env.BOT_USERNAME||"VoinyEpohBot")+"?startapp="+(R===REF30?"r_":"r20_")+u.id;
+   const msg=R===REF30?REF30_TEXT.split("\n\nОткрой игру")[0]+"\n\nТвоя личная ссылка 👇\n"+link:"⚡ Только сегодня до 23:59 по Минску!\n\nПригласи друга в «Воины Эпох» и получи 20 ⭐ на игровой баланс за каждого, кто выполнит условия.\n\nДруг должен впервые зайти в игру по твоей ссылке, открыть 15 обычных карт (можно пачкой), подписаться на @voinyepoh и вступить в @voinyepohchat до конца акции.\n\nТвоя личная ссылка — отправь её друзьям 👇\n"+link;
+   if(!await recruitSend(env,R.id+":dm:"+u.id,u.id,msg,photo)){ref20SendNext=Date.now()+30000;break}
    await kvSet(env,cursor,u.id);
   }
   if(rows.length===0)ref20SendNext=now+60000;
