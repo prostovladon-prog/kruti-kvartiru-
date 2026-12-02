@@ -4016,3 +4016,11 @@ body:has(#sec-spin:not([hidden]) #chal[data-birthday]:not([hidden]))::after{
 .allybox .al-get{background:#ffd23a;color:#2a1400;border:0;border-radius:9px;padding:7px 11px;font-weight:900}
 .allybox .al-ok{font-size:11px;color:#3ad06a;font-weight:900}.allybox .al-wait{font-size:10px;color:#a89a7a}
 .allybox .al-note{font-size:10px;color:#a89a7a;text-align:center;margin-top:6px}
+
+/* 📐 компактный верх: строка из трёх кнопок вместо трёх полос */
+.cx-hide{display:none!important}
+.cx-row{display:flex;gap:6px;margin:6px 10px 8px}
+.cx-chip{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;gap:4px;height:36px;border-radius:12px;background:rgba(20,10,40,.72);border:1.5px solid #ffd23a;color:#fff;font-weight:900;font-size:12.5px;white-space:nowrap;overflow:hidden;font-family:inherit;padding:0 6px}
+.cx-chip b{background:#ff3b4a;border-radius:9px;padding:0 6px;font-size:11px}
+.cx-chip.on{background:#ffd23a;color:#2a1400}
+.cx-chip:active{transform:scale(.97)}
