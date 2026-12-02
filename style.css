@@ -4024,3 +4024,12 @@ body:has(#sec-spin:not([hidden]) #chal[data-birthday]:not([hidden]))::after{
 .cx-chip b{background:#ff3b4a;border-radius:9px;padding:0 6px;font-size:11px}
 .cx-chip.on{background:#ffd23a;color:#2a1400}
 .cx-chip:active{transform:scale(.97)}
+
+/* ⚔️ Собери войско */
+.sqbox .sq-tk{text-align:center;margin:6px 0}.sqbox .sq-tk b{display:block;font-family:var(--display);font-size:52px;color:#ffd23a;line-height:1;text-shadow:0 3px 0 #7a1414}.sqbox .sq-tk small{font-size:12px;color:#ffe9c0}
+.sqbox .sq-row{display:flex;gap:6px;margin:8px 0}.sqbox .sq-row div{flex:1;background:#1a0e2a;border:1.5px solid #ffd23a55;border-radius:12px;padding:7px 4px;text-align:center}
+.sqbox .sq-row b{display:block;font-size:22px;color:#fff}.sqbox .sq-row small{font-size:10px;color:#cfc3e8;line-height:1.25}
+.sqbox .sq-sec{background:#120a20;border:1.5px solid #3a2a5a;border-radius:12px;padding:8px;margin:8px 0}.sqbox .sq-h{font-weight:900;font-size:12px;color:#ffd23a;margin-bottom:4px}
+.sqbox .sq-pr,.sqbox .sq-t{display:flex;align-items:center;gap:6px;padding:4px 2px;font-size:12px;color:#fff}.sqbox .sq-pr i,.sqbox .sq-t i{font-style:normal;width:22px;text-align:center}
+.sqbox .sq-t b{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sqbox .sq-t em{font-style:normal;color:#ffd23a;font-weight:900}.sqbox .sq-t.me{background:#2a1a4a;border-radius:8px}
+.sqbox .sq-n{font-size:11px;color:#aaa;text-align:center}.sqbox .sq-rules{font-size:10.5px;color:#bfb3d8;line-height:1.35;margin:6px 2px}

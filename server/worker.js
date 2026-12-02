@@ -4225,6 +4225,60 @@ async function rkApi(env,me,a,p){const now=Date.now();if(a==="rk_info"||a==="rk_
     if(chosen.meta.changes===1)for(const event of tkEvents(now))if(m.created>=event.start)await env.DB.prepare("INSERT OR IGNORE INTO tk_inputs(cid,match,uid) VALUES(?,?,?)").bind(event.id,m.id,me.id).run();
     m=await rkAdvance(env,await env.DB.prepare("SELECT * FROM rm WHERE id=?").bind(m.id).first());return rkView(m,me.id)}
   fail("Неизвестное действие")}
+/* 🎟 03.12 «СОБЕРИ ВОЙСКО»: билеты за приглашения. Свой друг = 2 билета, друг друга = 1 билет.
+   Друг засчитывается: новый аккаунт за время конкурса, открыл 10 карт, подписан на канал и чат.
+   Итоги в 22:15 Минск: топ-3 по билетам + 20 прокруток всем, у кого 5+ билетов. Время по Минску. */
+const SQ={id:"sq1203",start:Date.UTC(2026,11,2,21,1),end:Date.UTC(2026,11,3,19,0),pay:Date.UTC(2026,11,3,19,15),show:Date.UTC(2026,11,5,21,0),
+ prizes:[{st:1500,ch:2},{st:1000,ch:1},{st:500,ch:1}],bonus:{min:5,sp:20},op:10,img:"event-assets/"};
+const SQ_Q="SELECT id,ref,created FROM users WHERE created>=? AND created<? AND ref IS NOT NULL AND ref<>id AND COALESCE(json_extract(state,'$.nOp'),0)>=? AND COALESCE(json_extract(state,'$.subGot2'),0)=1 AND COALESCE(json_extract(state,'$.chatGot'),0)=1";
+async function sqTable(env,lim){return cached("sq_top"+lim,env.TEST==="1"?0:15e3,async()=>(await env.DB.prepare(
+ "WITH q AS ("+SQ_Q+"), t AS (SELECT ref AS uid,2 AS n,created FROM q UNION ALL SELECT p.ref AS uid,1 AS n,q.created FROM q JOIN users p ON p.id=q.ref WHERE p.ref IS NOT NULL AND p.ref<>p.id AND p.ref<>q.id) "+
+ "SELECT t.uid,SUM(t.n) AS tk,MAX(t.created) AS last,COALESCE(u.nick,u.name) AS name FROM t JOIN users u ON u.id=t.uid GROUP BY t.uid ORDER BY tk DESC,last ASC LIMIT ?").bind(SQ.start,SQ.end,SQ.op,lim).all()).results)}
+async function sqTotal(env){return cached("sq_tot",env.TEST==="1"?0:15e3,async()=>(((await env.DB.prepare("SELECT COUNT(*) AS n FROM ("+SQ_Q+")").bind(SQ.start,SQ.end,SQ.op).first())||{}).n||0))}
+async function sqApi(env,me){const now=Date.now();if(now<SQ.start-12*36e5||now>=SQ.show)fail("Конкурс сейчас не идёт");
+ const one=async(q,...a)=>((await env.DB.prepare(q).bind(...a).first())||{}).n||0;
+ const d1=await one("SELECT COUNT(*) AS n FROM ("+SQ_Q+") WHERE ref=?",SQ.start,SQ.end,SQ.op,me.id);
+ const pend=await one("SELECT COUNT(*) AS n FROM users WHERE ref=? AND id<>ref AND created>=? AND created<?",me.id,SQ.start,SQ.end)-d1;
+ const d2=await one("SELECT COUNT(*) AS n FROM ("+SQ_Q+") q JOIN users p ON p.id=q.ref WHERE p.ref=? AND q.id<>?",SQ.start,SQ.end,SQ.op,me.id,me.id);
+ const top=await sqTable(env,10),res=await kvGet(env,SQ.id+":res");
+ return {start:SQ.start,end:SQ.end,op:SQ.op,prizes:SQ.prizes,bonus:SQ.bonus,d1,d2,pend:Math.max(0,pend),tk:d1*2+d2,total:await sqTotal(env),
+  top:top.map((r,i)=>({i:i+1,name:r.name||"Игрок",tk:r.tk,me:r.uid===me.id?1:0})),res:res?res.W:null,uid:me.id}}
+const SQ_POSTS=[{id:"0800",at:Date.UTC(2026,11,3,5,0),img:"sq-2026-12-03-start.jpg"},{id:"1200",at:Date.UTC(2026,11,3,9,0),img:"sq-2026-12-03-noon.jpg"},
+ {id:"1700",at:Date.UTC(2026,11,3,14,0),img:"sq-2026-12-03-evening.jpg"},{id:"2100",at:Date.UTC(2026,11,3,18,0),img:"sq-2026-12-03-last.jpg"}];
+const SQ_RULES="🎟 Как получить билеты:\n• твой друг зашёл по твоей ссылке → 2 билета\n• друг твоего друга зашёл по его ссылке → +1 билет тебе\nДруг засчитывается, когда откроет 10 карт и подпишется на канал и чат игры.\n\n🏆 Призы:\n🥇 1500 ⭐ + 2 Королевских сундука\n🥈 1000 ⭐ + Королевский сундук\n🥉 500 ⭐ + Королевский сундук\n🎁 У кого 5+ билетов — 20 прокруток каждому";
+function sqLeaders(top){return top.length?top.slice(0,3).map((r,i)=>["🥇","🥈","🥉"][i]+" "+(r.name||"Игрок")+" — "+r.tk+" 🎟").join("\n"):"Пока никто не набрал билетов — стань первым!"}
+let sqBusy=0;
+async function sqTick(env){const now=Date.now();if(sqBusy||now<SQ_POSTS[0].at||now>=SQ.show)return;sqBusy=1;
+ try{
+  if(env.BOT_TOKEN&&(env.DEV!=="1"||env.NOTIFY_TEST))for(const X of SQ_POSTS){if(now<X.at||now>=X.at+2*36e5)continue;
+   let T=await kvGet(env,SQ.id+":txt:"+X.id);
+   if(!T){const top=await sqTable(env,3),tot=await sqTotal(env);let body;
+    if(X.id==="0800")body="⚔️ СОБЕРИ ВОЙСКО — ТОЛЬКО СЕГОДНЯ ДО 22:00 ПО МИНСКУ!\n\nЗови друзей в «Воины Эпох» и собирай билеты. А если твой друг позовёт своего друга — билет тоже твой!\n\n"+SQ_RULES+"\n\nТвоя личная ссылка — в игре: «⚔️ Собери войско» 👇";
+    else if(X.id==="1200")body="⚔️ СОБЕРИ ВОЙСКО: ПОЛДЕНЬ\n\nУже вступило: "+tot+" новых воинов 🔥\n\n"+sqLeaders(top)+"\n\nДо конца — 10 часов. Зови друзей: друг = 2 билета, друг друга = +1.\n🥇 1500 ⭐ + 2 Королевских сундука ждут победителя!";
+    else if(X.id==="1700")body="⚔️ СОБЕРИ ВОЙСКО: ДО КОНЦА 5 ЧАСОВ\n\nВ войске уже "+tot+" новых воинов!\n\n"+sqLeaders(top)+"\n\nЕщё не поздно ворваться в топ — один активный друг с друзьями может перевернуть всё 💪\n🎁 5+ билетов — 20 прокруток каждому!";
+    else body="⏰ СОБЕРИ ВОЙСКО: ОСТАЛСЯ 1 ЧАС!\n\nДо 22:00 по Минску — последний шанс!\n\n"+sqLeaders(top)+"\n\nДрузья, которых ты позовёшь сейчас, должны успеть открыть 10 карт и подписаться на канал и чат.\n🥇 1500 ⭐ + 2 Королевских сундука · 🥈 1000 ⭐ + сундук · 🥉 500 ⭐ + сундук";
+    T={t:body};await kvSet(env,SQ.id+":txt:"+X.id,T)}
+   await blastRun(env,{id:SQ.id+"-"+X.id,at:X.at,window:2*36e5,photo:SQ.img+X.img,btn:"⚔️ Собрать войско",url:"https://t.me/VoinyEpohBot?startapp=squad",chan:T.t+"\n\n👉 @VoinyEpohBot",dm:T.t})}
+  if(now>=SQ.pay)await sqPay(env);
+ }finally{sqBusy=0}}
+async function sqPay(env){let R=await kvGet(env,SQ.id+":res");
+ if(!R){const lock=await env.DB.prepare("INSERT OR IGNORE INTO kv(k,v) VALUES(?,?)").bind(SQ.id+":paylock",String(Date.now())).run();if(!lock.meta.changes)return;
+  delete topCache.sq_top500;delete topCache.sq_top10;delete topCache.sq_tot;
+  const all=await sqTable(env,500),W=[];
+  for(let i=0;i<all.length;i++){const r=all[i],P=SQ.prizes[i],g={uid:r.uid,name:r.name,tk:r.tk,place:i+1};
+   if(P){await env.DB.prepare("UPDATE users SET star_bal=star_bal+? WHERE id=?").bind(P.st,r.uid).run();
+    for(let c=0;c<P.ch;c++)try{await doAction(env,{id:r.uid,name:r.name},"grant",{item:"royal",pid:SQ.id+":"+r.uid+":"+c},{grant:true})}catch(e){console.error("sq chest",e&&e.message)}
+    try{await notify(env,r.uid,["🥇","🥈","🥉"][i]+" Ты на "+(i+1)+" месте в конкурсе «Собери войско»! ("+r.tk+" 🎟)\n\n+"+P.st+" ⭐ на игровой баланс и "+(P.ch>1?P.ch+" Королевских сундука":"Королевский сундук")+" — уже у тебя! Открывай 🎁","⚔️ Открыть игру")}catch(e){}
+    W.push(g)}
+   if(r.tk>=SQ.bonus.min){try{await doAction(env,{id:r.uid,name:r.name},"tour_prize",{sp:SQ.bonus.sp,cash:0},{tour:1})}catch(e){console.error("sq bonus",e&&e.message)}
+    if(!P)try{await notify(env,r.uid,"🎁 Конкурс «Собери войско» завершён! У тебя "+r.tk+" 🎟 — держи +"+SQ.bonus.sp+" прокруток. Спасибо, что собрал войско!","⚔️ Крутить")}catch(e){}}}
+  R={W,n5:all.filter(r=>r.tk>=SQ.bonus.min).length,tot:await sqTotal(env),t:Date.now()};await kvSet(env,SQ.id+":res",R);
+  for(const a of ADMINS)try{await notify(env,a,"🎟 «Собери войско» итоги выданы:\n"+W.map(w=>w.place+". "+w.name+" (id "+w.uid+") — "+w.tk+" 🎟").join("\n")+"\n5+ билетов: "+R.n5+" игроков. Новых воинов: "+R.tot)}catch(e){}}
+ if(!env.BOT_TOKEN||env.DEV==="1"&&!env.NOTIFY_TEST)return;
+ const t="🏆 ИТОГИ «СОБЕРИ ВОЙСКО»!\n\nЗа день в «Воины Эпох» пришло "+R.tot+" новых воинов — спасибо каждому! ❤️\n\n"+(R.W.length?R.W.map((w,i)=>["🥇","🥈","🥉"][i]+" "+w.name+" — "+w.tk+" 🎟 · "+SQ.prizes[i].st+" ⭐ + "+(SQ.prizes[i].ch>1?SQ.prizes[i].ch+" Королевских сундука":"Королевский сундук")).join("\n"):"В этот раз никто не набрал билетов.")+
+  "\n\n🎁 "+R.n5+" игроков с 5+ билетами получили по 20 прокруток.\n\nПризы уже начислены. До новых конкурсов!";
+ await blastRun(env,{id:SQ.id+"-res",photo:SQ.img+"sq-2026-12-03-results.jpg",btn:"⚔️ Открыть игру",url:"https://t.me/VoinyEpohBot",chan:t+"\n\n👉 @VoinyEpohBot",dm:t});
+ await recruitSend(env,SQ.id+"-res:chat",env.CHAT||CHAT,t,"https://raw.githubusercontent.com/prostovladon-prog/kruti-kvartiru-/main/"+SQ.img+"sq-2026-12-03-results.jpg")}
 /* конец сезона (1-го числа): награда по лиге, рейтинг сжимается до 40%.
    02.12: раньше rkSeasonTick нигде не вызывался — сезон не закрывался, награды не приходили. Теперь:
    • tick закрывает сезон порциями по 25 игроков;
@@ -7542,7 +7596,7 @@ async function winterGiftDmTick(env,now){
 let kn26Busy=false;async function kn26Tick(env){if(kn26Busy)return;kn26Busy=true;const now=Date.now();
  try{for(const B of [KNP1,KNP2,ARP1,ARP2])if(now>=B.at&&now<B.at+3*36e5)await blastRun(env,B);
   for(const R of [KN_REACT,R28A,R28B,...R30_REACTIONS])if(R.on&&now>=R.at&&now<R.until){await blastRun(env,R);const st=await kvGet(env,"blast:"+R.id);if(st&&st.mid&&(st.rc||0)>=R.goal&&st.rev!==1)await reactionCodePost(env,R,st)}
-  await winterGiftDmTick(env,now);if(now>=HUNT2.at&&now<HUNT2.until)await blastRun(env,HUNTP2);if(now>=DCAID.at&&now<DCAID.at+3*36e5)await blastRun(env,DCAID);await qz29Tick(env);await upd29Tick(env);return30Tick(env).catch(e=>console.error("return 1130",e));return2Tick(env).catch(e=>console.error("return 1201",e));d1201Tick(env).catch(e=>console.error("d1201",e));d1202Tick(env).catch(e=>console.error("d1202",e));pcResultTick(env).catch(e=>console.error("pcres",e));allyTick(env).catch(e=>console.error("ally",e));allyPostsTick(env).catch(e=>console.error("allyp",e));albumFixTick(env).catch(e=>console.error("album fix",e));dedTick(env).catch(e=>console.error("dm",e))}finally{kn26Busy=false}}
+  await winterGiftDmTick(env,now);if(now>=HUNT2.at&&now<HUNT2.until)await blastRun(env,HUNTP2);if(now>=DCAID.at&&now<DCAID.at+3*36e5)await blastRun(env,DCAID);await qz29Tick(env);await upd29Tick(env);return30Tick(env).catch(e=>console.error("return 1130",e));return2Tick(env).catch(e=>console.error("return 1201",e));d1201Tick(env).catch(e=>console.error("d1201",e));d1202Tick(env).catch(e=>console.error("d1202",e));pcResultTick(env).catch(e=>console.error("pcres",e));sqTick(env).catch(e=>console.error("sq",e));allyTick(env).catch(e=>console.error("ally",e));allyPostsTick(env).catch(e=>console.error("allyp",e));albumFixTick(env).catch(e=>console.error("album fix",e));dedTick(env).catch(e=>console.error("dm",e))}finally{kn26Busy=false}}
 let towerReactBusy=false;
 async function towerReactTick(env){
   const now=Date.now();
@@ -9929,6 +9983,7 @@ async function handle(req,env){{
     const a=String(body.a||""),p=body.p||{};
     if(a==="open"||a==="open_multi")CLREQ.set(req,{uid:me.id,n:a==="open"?1:Math.max(1,Math.min(50,+p.n||1))});
 
+    if(a==="sq_get"){try{return J({ok:true,res:await sqApi(env,me)})}catch(e){if(e instanceof GameError)return J({ok:false,err:e.message});throw e}}
     if(a==="ally_get"||a==="ally_claim"){try{return J({ok:true,res:await allyApi(env,me,a,p)})}catch(e){if(e instanceof GameError)return J({ok:false,err:e.message});throw e}}
     if(/^ded_(state|wish|gift)$/.test(a)){try{return J({ok:true,res:await dedApi(env,me,a,p)})}catch(e){if(e instanceof GameError)return J({ok:false,err:e.message});throw e}}
     if(a==="pc_avatar"){try{return J({ok:true,res:await pcAvatarSend(env,me,p)})}catch(e){if(e instanceof GameError)return J({ok:false,err:e.message});throw e}}
