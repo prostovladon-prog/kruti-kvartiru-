@@ -3314,6 +3314,7 @@ async function epFree(env,item){const I=SHOP[item];if(!I||!I.epb)fail("Нет т
  return {pool,mp:I.mp,taken}}
 const GAME_GIFT={min:1};
 async function payItem(env,uid,p,except){const item=String(p.item||""),I=SHOP[item];
+  if(I&&I.off)fail("Этот сундук больше не продаётся");
   if(I&&I.nyb&&Date.now()>Date.UTC(2026,11,31,20,59))fail("Новогодние наборы закончились — до следующей зимы!");
   if(item==="er_sponsor")return epochRiftSponsorItem(env,uid,p,except);
   if(item==="kncos"){const k=String(p.k||""),C=KN_COS[k];if(!C)fail("Нет такого товара");let to=Math.floor(+p.to||0)||uid;
