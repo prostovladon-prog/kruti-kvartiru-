@@ -2323,7 +2323,7 @@ async function checkInit(initData,token){
 let schemaOk=false;
 /* Миграции базы. На бесплатном тарифе Cloudflare одно обращение может сделать не больше 50 запросов к базе,
    поэтому сначала смотрим, что уже есть (2 запроса), и выполняем только недостающее. Номер версии хранится в kv. */
-const SCHEMA_V=90;const NEWB_MS=3*864e5;
+const SCHEMA_V=91;const NEWB_MS=3*864e5;
 const MIGRATIONS=[
  "UPDATE cards SET nick='Хранитель Башни' WHERE how='tower_keeper' AND nick IS NULL",
  "CREATE TABLE IF NOT EXISTS recruit_entries (event TEXT NOT NULL,uid INTEGER NOT NULL,inviter INTEGER NOT NULL,opened_at INTEGER NOT NULL,checked_at INTEGER NOT NULL DEFAULT 0,qualified_at INTEGER NOT NULL DEFAULT 0,qualified INTEGER NOT NULL DEFAULT 0,reason TEXT NOT NULL DEFAULT 'pending',retry_at INTEGER NOT NULL DEFAULT 0,PRIMARY KEY(event,uid))",
@@ -2433,7 +2433,7 @@ const MIGRATIONS=[
  "CREATE TABLE IF NOT EXISTS pair_got (uid INTEGER NOT NULL, other INTEGER NOT NULL, card INTEGER, t INTEGER, PRIMARY KEY(uid,other))",
  "CREATE TABLE IF NOT EXISTS clan_ww (clan INTEGER NOT NULL, wk TEXT NOT NULL, n INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(clan,wk))",
  "CREATE INDEX IF NOT EXISTS friends_f ON friends(fid)","CREATE TABLE IF NOT EXISTS fol_got (uid INTEGER NOT NULL, tier INTEGER NOT NULL, t INTEGER, PRIMARY KEY(uid,tier))",
- "CREATE TABLE IF NOT EXISTS kn_users (uid INTEGER PRIMARY KEY, keys INTEGER NOT NULL DEFAULT 0, kt INTEGER NOT NULL DEFAULT 0, steel INTEGER NOT NULL DEFAULT 0, pe INTEGER NOT NULL DEFAULT 0, pm INTEGER NOT NULL DEFAULT 0, sp INTEGER NOT NULL DEFAULT 0, eq TEXT NOT NULL DEFAULT '{}', look TEXT, pow INTEGER NOT NULL DEFAULT 0, forged INTEGER NOT NULL DEFAULT 0, gd TEXT, gn INTEGER NOT NULL DEFAULT 0, engr TEXT, created INTEGER)","CREATE INDEX IF NOT EXISTS kn_users_pow ON kn_users(pow)","CREATE TABLE IF NOT EXISTS kn_items (id INTEGER PRIMARY KEY AUTOINCREMENT, owner INTEGER NOT NULL, set_id TEXT NOT NULL, slot INTEGER NOT NULL, forge INTEGER NOT NULL DEFAULT 0, no INTEGER NOT NULL, q INTEGER NOT NULL, v REAL NOT NULL DEFAULT 0, sh INTEGER NOT NULL DEFAULT 0, list_price REAL, listed_at INTEGER, created INTEGER, UNIQUE(set_id,slot,forge,no))","CREATE INDEX IF NOT EXISTS kn_items_mkt ON kn_items(listed_at) WHERE list_price IS NOT NULL","CREATE TABLE IF NOT EXISTS kn_orders (id INTEGER PRIMARY KEY AUTOINCREMENT, uid INTEGER NOT NULL, set_id TEXT NOT NULL, slot INTEGER NOT NULL, forge INTEGER NOT NULL, price REAL NOT NULL, created INTEGER)","CREATE TABLE IF NOT EXISTS kn_trades (id INTEGER PRIMARY KEY AUTOINCREMENT, a INTEGER NOT NULL, b INTEGER NOT NULL, ai INTEGER, bi INTEGER, extra REAL NOT NULL DEFAULT 0, st INTEGER NOT NULL DEFAULT 0, t INTEGER)","CREATE INDEX IF NOT EXISTS kn_trades_b ON kn_trades(b,st)","CREATE TABLE IF NOT EXISTS kn_sales (id INTEGER PRIMARY KEY AUTOINCREMENT, item INTEGER, set_id TEXT, slot INTEGER, forge INTEGER, no INTEGER, seller INTEGER, buyer INTEGER, price REAL, how TEXT, t INTEGER)","ALTER TABLE kn_items ADD COLUMN list_price REAL","ALTER TABLE kn_items ADD COLUMN listed_at INTEGER","ALTER TABLE kn_users ADD COLUMN gd TEXT","ALTER TABLE kn_users ADD COLUMN gn INTEGER NOT NULL DEFAULT 0","ALTER TABLE kn_users ADD COLUMN engr TEXT","CREATE TABLE IF NOT EXISTS kn_cos (uid INTEGER NOT NULL, k TEXT NOT NULL, from_uid INTEGER, t INTEGER, PRIMARY KEY(uid,k))","CREATE TABLE IF NOT EXISTS kn_show (uid INTEGER PRIMARY KEY, cards TEXT, bg TEXT, fx TEXT, ga TEXT, gw TEXT, plate TEXT, ent INTEGER NOT NULL DEFAULT 0, resp INTEGER NOT NULL DEFAULT 0)","CREATE INDEX IF NOT EXISTS kn_show_resp ON kn_show(resp)","CREATE TABLE IF NOT EXISTS kn_resp (day TEXT NOT NULL, a INTEGER NOT NULL, b INTEGER NOT NULL, PRIMARY KEY(day,a,b))","CREATE TABLE IF NOT EXISTS kn_statues (id INTEGER PRIMARY KEY AUTOINCREMENT, uid INTEGER NOT NULL, until INTEGER NOT NULL)","ALTER TABLE kn_users ADD COLUMN hon INTEGER NOT NULL DEFAULT 0","ALTER TABLE kn_users ADD COLUMN hw INTEGER NOT NULL DEFAULT 0","ALTER TABLE kn_users ADD COLUMN hwk INTEGER NOT NULL DEFAULT 0","ALTER TABLE kn_users ADD COLUMN dd TEXT","ALTER TABLE kn_users ADD COLUMN dn INTEGER NOT NULL DEFAULT 0","ALTER TABLE kn_users ADD COLUMN dx INTEGER NOT NULL DEFAULT 0","ALTER TABLE kn_users ADD COLUMN fd TEXT","ALTER TABLE kn_users ADD COLUMN fs INTEGER NOT NULL DEFAULT 0","ALTER TABLE kn_users ADD COLUMN tac TEXT","ALTER TABLE kn_users ADD COLUMN bro INTEGER NOT NULL DEFAULT 0","ALTER TABLE kn_users ADD COLUMN brq INTEGER NOT NULL DEFAULT 0","CREATE TABLE IF NOT EXISTS kn_duels (id INTEGER PRIMARY KEY AUTOINCREMENT, a INTEGER NOT NULL, b INTEGER NOT NULL, win INTEGER NOT NULL, ha INTEGER NOT NULL, hb INTEGER NOT NULL, combo INTEGER NOT NULL DEFAULT 0, day TEXT NOT NULL, t INTEGER NOT NULL, r TEXT)","CREATE INDEX IF NOT EXISTS kn_duels_a ON kn_duels(a,day)","CREATE INDEX IF NOT EXISTS kn_duels_b ON kn_duels(b,t)","CREATE TABLE IF NOT EXISTS kn_ak (uid INTEGER NOT NULL, set_id TEXT NOT NULL, n INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(uid,set_id))","CREATE TABLE IF NOT EXISTS kn_feat (uid INTEGER NOT NULL, id TEXT NOT NULL, per TEXT NOT NULL, tier INTEGER NOT NULL, PRIMARY KEY(uid,id,per,tier))","CREATE TABLE IF NOT EXISTS kn_raid (clan INTEGER NOT NULL, wk INTEGER NOT NULL, hp INTEGER NOT NULL, dmg INTEGER NOT NULL DEFAULT 0, killed INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(clan,wk))","CREATE TABLE IF NOT EXISTS kn_raid_hit (clan INTEGER NOT NULL, wk INTEGER NOT NULL, uid INTEGER NOT NULL, day TEXT NOT NULL, dmg INTEGER NOT NULL, PRIMARY KEY(clan,wk,uid,day))","CREATE TABLE IF NOT EXISTS kn_board (clan INTEGER PRIMARY KEY, min INTEGER NOT NULL DEFAULT 0, txt TEXT, t INTEGER NOT NULL)","CREATE TABLE IF NOT EXISTS kn_food (day TEXT NOT NULL, a INTEGER NOT NULL, b INTEGER NOT NULL, PRIMARY KEY(day,a,b))","CREATE INDEX IF NOT EXISTS kn_users_hw ON kn_users(hwk,hw)","ALTER TABLE cards ADD COLUMN nick TEXT","CREATE INDEX IF NOT EXISTS kn_items_owner ON kn_items(owner)","CREATE INDEX IF NOT EXISTS kn_items_rare ON kn_items(forge,id)","CREATE TABLE IF NOT EXISTS ded_wish (uid INTEGER PRIMARY KEY,text TEXT NOT NULL,t INTEGER NOT NULL)","CREATE TABLE IF NOT EXISTS ded_gift (day TEXT NOT NULL,uid INTEGER NOT NULL,by INTEGER NOT NULL,cash INTEGER NOT NULL DEFAULT 0,t INTEGER NOT NULL,PRIMARY KEY(day,uid))"];
+ "CREATE TABLE IF NOT EXISTS kn_users (uid INTEGER PRIMARY KEY, keys INTEGER NOT NULL DEFAULT 0, kt INTEGER NOT NULL DEFAULT 0, steel INTEGER NOT NULL DEFAULT 0, pe INTEGER NOT NULL DEFAULT 0, pm INTEGER NOT NULL DEFAULT 0, sp INTEGER NOT NULL DEFAULT 0, eq TEXT NOT NULL DEFAULT '{}', look TEXT, pow INTEGER NOT NULL DEFAULT 0, forged INTEGER NOT NULL DEFAULT 0, gd TEXT, gn INTEGER NOT NULL DEFAULT 0, engr TEXT, created INTEGER)","CREATE INDEX IF NOT EXISTS kn_users_pow ON kn_users(pow)","CREATE TABLE IF NOT EXISTS kn_items (id INTEGER PRIMARY KEY AUTOINCREMENT, owner INTEGER NOT NULL, set_id TEXT NOT NULL, slot INTEGER NOT NULL, forge INTEGER NOT NULL DEFAULT 0, no INTEGER NOT NULL, q INTEGER NOT NULL, v REAL NOT NULL DEFAULT 0, sh INTEGER NOT NULL DEFAULT 0, list_price REAL, listed_at INTEGER, created INTEGER, UNIQUE(set_id,slot,forge,no))","CREATE INDEX IF NOT EXISTS kn_items_mkt ON kn_items(listed_at) WHERE list_price IS NOT NULL","CREATE TABLE IF NOT EXISTS kn_orders (id INTEGER PRIMARY KEY AUTOINCREMENT, uid INTEGER NOT NULL, set_id TEXT NOT NULL, slot INTEGER NOT NULL, forge INTEGER NOT NULL, price REAL NOT NULL, created INTEGER)","CREATE TABLE IF NOT EXISTS kn_trades (id INTEGER PRIMARY KEY AUTOINCREMENT, a INTEGER NOT NULL, b INTEGER NOT NULL, ai INTEGER, bi INTEGER, extra REAL NOT NULL DEFAULT 0, st INTEGER NOT NULL DEFAULT 0, t INTEGER)","CREATE INDEX IF NOT EXISTS kn_trades_b ON kn_trades(b,st)","CREATE TABLE IF NOT EXISTS kn_sales (id INTEGER PRIMARY KEY AUTOINCREMENT, item INTEGER, set_id TEXT, slot INTEGER, forge INTEGER, no INTEGER, seller INTEGER, buyer INTEGER, price REAL, how TEXT, t INTEGER)","ALTER TABLE kn_items ADD COLUMN list_price REAL","ALTER TABLE kn_items ADD COLUMN listed_at INTEGER","ALTER TABLE kn_users ADD COLUMN gd TEXT","ALTER TABLE kn_users ADD COLUMN gn INTEGER NOT NULL DEFAULT 0","ALTER TABLE kn_users ADD COLUMN engr TEXT","CREATE TABLE IF NOT EXISTS kn_cos (uid INTEGER NOT NULL, k TEXT NOT NULL, from_uid INTEGER, t INTEGER, PRIMARY KEY(uid,k))","CREATE TABLE IF NOT EXISTS kn_show (uid INTEGER PRIMARY KEY, cards TEXT, bg TEXT, fx TEXT, ga TEXT, gw TEXT, plate TEXT, ent INTEGER NOT NULL DEFAULT 0, resp INTEGER NOT NULL DEFAULT 0)","CREATE INDEX IF NOT EXISTS kn_show_resp ON kn_show(resp)","CREATE TABLE IF NOT EXISTS kn_resp (day TEXT NOT NULL, a INTEGER NOT NULL, b INTEGER NOT NULL, PRIMARY KEY(day,a,b))","CREATE TABLE IF NOT EXISTS kn_statues (id INTEGER PRIMARY KEY AUTOINCREMENT, uid INTEGER NOT NULL, until INTEGER NOT NULL)","ALTER TABLE kn_users ADD COLUMN hon INTEGER NOT NULL DEFAULT 0","ALTER TABLE kn_users ADD COLUMN hw INTEGER NOT NULL DEFAULT 0","ALTER TABLE kn_users ADD COLUMN hwk INTEGER NOT NULL DEFAULT 0","ALTER TABLE kn_users ADD COLUMN dd TEXT","ALTER TABLE kn_users ADD COLUMN dn INTEGER NOT NULL DEFAULT 0","ALTER TABLE kn_users ADD COLUMN dx INTEGER NOT NULL DEFAULT 0","ALTER TABLE kn_users ADD COLUMN fd TEXT","ALTER TABLE kn_users ADD COLUMN fs INTEGER NOT NULL DEFAULT 0","ALTER TABLE kn_users ADD COLUMN tac TEXT","ALTER TABLE kn_users ADD COLUMN bro INTEGER NOT NULL DEFAULT 0","ALTER TABLE kn_users ADD COLUMN brq INTEGER NOT NULL DEFAULT 0","CREATE TABLE IF NOT EXISTS kn_duels (id INTEGER PRIMARY KEY AUTOINCREMENT, a INTEGER NOT NULL, b INTEGER NOT NULL, win INTEGER NOT NULL, ha INTEGER NOT NULL, hb INTEGER NOT NULL, combo INTEGER NOT NULL DEFAULT 0, day TEXT NOT NULL, t INTEGER NOT NULL, r TEXT)","CREATE INDEX IF NOT EXISTS kn_duels_a ON kn_duels(a,day)","CREATE INDEX IF NOT EXISTS kn_duels_b ON kn_duels(b,t)","CREATE TABLE IF NOT EXISTS kn_ak (uid INTEGER NOT NULL, set_id TEXT NOT NULL, n INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(uid,set_id))","CREATE TABLE IF NOT EXISTS kn_feat (uid INTEGER NOT NULL, id TEXT NOT NULL, per TEXT NOT NULL, tier INTEGER NOT NULL, PRIMARY KEY(uid,id,per,tier))","CREATE TABLE IF NOT EXISTS kn_raid (clan INTEGER NOT NULL, wk INTEGER NOT NULL, hp INTEGER NOT NULL, dmg INTEGER NOT NULL DEFAULT 0, killed INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(clan,wk))","CREATE TABLE IF NOT EXISTS kn_raid_hit (clan INTEGER NOT NULL, wk INTEGER NOT NULL, uid INTEGER NOT NULL, day TEXT NOT NULL, dmg INTEGER NOT NULL, PRIMARY KEY(clan,wk,uid,day))","CREATE TABLE IF NOT EXISTS kn_board (clan INTEGER PRIMARY KEY, min INTEGER NOT NULL DEFAULT 0, txt TEXT, t INTEGER NOT NULL)","CREATE TABLE IF NOT EXISTS kn_food (day TEXT NOT NULL, a INTEGER NOT NULL, b INTEGER NOT NULL, PRIMARY KEY(day,a,b))","CREATE INDEX IF NOT EXISTS kn_users_hw ON kn_users(hwk,hw)","ALTER TABLE cards ADD COLUMN nick TEXT","CREATE INDEX IF NOT EXISTS kn_items_owner ON kn_items(owner)","CREATE INDEX IF NOT EXISTS kn_items_rare ON kn_items(forge,id)","CREATE TABLE IF NOT EXISTS ded_wish (uid INTEGER PRIMARY KEY,text TEXT NOT NULL,t INTEGER NOT NULL)","CREATE TABLE IF NOT EXISTS ded_gift (day TEXT NOT NULL,uid INTEGER NOT NULL,by INTEGER NOT NULL,cash INTEGER NOT NULL DEFAULT 0,t INTEGER NOT NULL,PRIMARY KEY(day,uid))","CREATE TABLE IF NOT EXISTS b3_users (uid INTEGER PRIMARY KEY, setup TEXT, day TEXT NOT NULL DEFAULT '', att INTEGER NOT NULL DEFAULT 0, cra INTEGER NOT NULL DEFAULT 0, dl INTEGER NOT NULL DEFAULT 0, sp INTEGER NOT NULL DEFAULT 0, wd INTEGER NOT NULL DEFAULT 0, sl INTEGER NOT NULL DEFAULT 0, w INTEGER NOT NULL DEFAULT 0, l INTEGER NOT NULL DEFAULT 0, dw INTEGER NOT NULL DEFAULT 0, dlt INTEGER NOT NULL DEFAULT 0, rs INTEGER NOT NULL DEFAULT 0, opp TEXT, ft INTEGER NOT NULL DEFAULT 0, cms INTEGER NOT NULL DEFAULT 0, cst INTEGER NOT NULL DEFAULT 0)","CREATE INDEX IF NOT EXISTS b3_users_sl ON b3_users(sl)","CREATE TABLE IF NOT EXISTS b3_log (id INTEGER PRIMARY KEY AUTOINCREMENT, t INTEGER NOT NULL, a INTEGER NOT NULL, d INTEGER NOT NULL, win INTEGER NOT NULL, crown INTEGER NOT NULL DEFAULT 0, rv INTEGER NOT NULL DEFAULT 0, n INTEGER NOT NULL DEFAULT 0, dr INTEGER NOT NULL DEFAULT 0, data TEXT)","CREATE INDEX IF NOT EXISTS b3_log_d ON b3_log(d,t)","CREATE INDEX IF NOT EXISTS b3_log_a ON b3_log(a,t)"];
 async function ensureSchema(env){if(schemaOk)return;
   try{const r=await env.DB.prepare("SELECT v FROM kv WHERE k='schema_v'").first();if(r&&+r.v>=SCHEMA_V){schemaOk=true;return}}catch(e){}
   const have=new Set();
@@ -4279,6 +4279,169 @@ async function sqPay(env){let R=await kvGet(env,SQ.id+":res");
   "\n\n🎁 "+R.n5+" игроков с 5+ билетами получили по 20 прокруток.\n\nПризы уже начислены. До новых конкурсов!";
  await blastRun(env,{id:SQ.id+"-res",photo:SQ.img+"sq-2026-12-03-results.jpg",btn:"⚔️ Открыть игру",url:"https://t.me/VoinyEpohBot",chan:t+"\n\n👉 @VoinyEpohBot",dm:t});
  await recruitSend(env,SQ.id+"-res:chat",env.CHAT||CHAT,t,"https://raw.githubusercontent.com/prostovladon-prog/kruti-kvartiru-/main/"+SQ.img+"sq-2026-12-03-results.jpg")}
+/* ---------- ⚔️ БИТВА ТРЁХ (с 04.12.2026): карты → рыцарь → дракон, Застава и Корона ----------
+   Бой из трёх актов. Акт 1 — три пары карт (Сила бьёт Ловкость, Ловкость — Стойкость, Стойкость — Силу).
+   Акт 2 — рыцари, три хода (Удар/Защита/Хитрость). Акт 3 — драконы (стихия + тактика). Кто выиграл 2 акта из 3 — победил.
+   Победитель акта получает «натиск» +10% на следующий акт. Застава — твой отряд, который защищается, пока тебя нет.
+   Корона одна на всю игру: владелец получает 1 ⭐ каждые 15 минут (4 ⭐ в час). Если 5 часов никто её не забрал —
+   нападает Страж Короны, и с каждой отбитой волной он сильнее (×1.25). */
+const B3={start:Date.UTC(2026,11,4,9,0),att:8,cra:4,perOpp:2,shield:3,newb:3*864e5,active:14*864e5,
+ win:{cash:60,sl:10},lose:{cash:10,sl:-3},def:{cash:30,sl:5},defLose:{sl:-5},crownWin:{sl:20},spinMax:4,triumph:1.5,
+ cls:1.3,kn:1.5,mom:1.1,per:15*6e4,guardAfter:5*36e5,guardGrow:1.25,chatGap:15*6e4,
+ posts:{launch:Date.UTC(2026,11,4,9,0),dayH:17,lastDay:Date.UTC(2026,11,10,21,0)},img:"event-assets/"};
+const B3_CL=["💪 Сила","🛡 Стойкость","🌀 Ловкость"],B3_BEAT={0:2,2:1,1:0};
+const B3_LINK="https://t.me/VoinyEpohBot?startapp=b3";
+const b3Cl=c=>{const s=c&&c.stats||[0,0,0,0,0],v=[s[0]||0,((s[1]||0)+(s[3]||0))/2,((s[2]||0)+(s[4]||0))/2];return v[0]>=v[1]&&v[0]>=v[2]?0:v[1]>=v[2]?1:2};
+const b3Rng=seed=>{let a=seed>>>0;return ()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return ((t^t>>>14)>>>0)/4294967296}};
+const b3Moves=m=>Array.isArray(m)&&m.length===3&&m.every(x=>KN_MOVES[x])?m.slice():null;
+const b3RandMoves=r=>[0,1,2].map(()=>["s","d","c"][Math.floor(r()*3)]);
+const b3RandTac=r=>["rush","trick","guard"][Math.floor(r()*3)];
+let B3_KN0=0;const b3Kn0=()=>B3_KN0||(B3_KN0=knPower(KN_SLOTS.map((_,sl)=>({set:"bronze",slot:sl,forge:0,q:80}))).pow||100);
+let b3Chain=Promise.resolve();const b3Mx=fn=>{const r=b3Chain.then(fn,fn);b3Chain=r.catch(()=>{});return r};   // корона меняется только по очереди
+const b3UBusy=new Set();
+async function b3Row(env,uid,day){let u=await env.DB.prepare("SELECT * FROM b3_users WHERE uid=?").bind(uid).first();
+ if(!u){await env.DB.prepare("INSERT OR IGNORE INTO b3_users(uid,day) VALUES(?,?)").bind(uid,day||"").run();u=await env.DB.prepare("SELECT * FROM b3_users WHERE uid=?").bind(uid).first()}
+ if(day&&u.day!==day){await env.DB.prepare("UPDATE b3_users SET day=?,att=0,cra=0,dl=0,sp=0,wd=0 WHERE uid=?").bind(day,uid).run();Object.assign(u,{day,att:0,cra:0,dl:0,sp:0,wd:0})}
+ return u}
+const b3Setup=u=>{try{return JSON.parse(u&&u.setup||"{}")||{}}catch(e){return {}}};
+/* отряд игрока: 3 карты (из Заставы, недостающие — сильнейшие свободные), рыцарь, дракон, ходы и тактика */
+async function b3Squad(env,uid,setup,rnd){setup=setup||{};const r=rnd||Math.random;
+ const all=await arnCards(env,{id:uid}),byId=new Map(all.map(x=>[x.card.id,x])),pick=[];
+ for(const id of (Array.isArray(setup.c)?setup.c:[])){const x=byId.get(+id);if(x&&!pick.includes(x))pick.push(x)}
+ for(const x of all){if(pick.length>=3)break;if(!pick.includes(x))pick.push(x)}
+ const c=pick.slice(0,3).map(({card,pow})=>({id:card.id,h:card.h,f:card.f,sn:card.sn,pow,cl:b3Cl(card)}));
+ const k=await env.DB.prepare("SELECT pow,look FROM kn_users WHERE uid=?").bind(uid).first();
+ const u=await env.DB.prepare("SELECT COALESCE(nick,name) AS name,json_extract(state,'$.dg') AS dg FROM users WHERE id=?").bind(uid).first();
+ let D=null;try{D=u&&u.dg?JSON.parse(u.dg):null}catch(e){}
+ const dp=D?Math.round(dgPower(D)*(1+dgGemB(D,"ameth"))):0;
+ let look=null;try{look=k&&k.look?JSON.parse(k.look):null}catch(e){}
+ return {uid,name:(u&&u.name)||"Воин",c,n:all.length,kp:(k&&k.pow)||b3Kn0(),look,dp,de:D?dgEl(D):null,db:D?D.b|0:null,dlv:D?D.lv|0:0,
+  m:b3Moves(setup.m)||b3RandMoves(r),t:DGA_TAC[setup.t]?setup.t:b3RandTac(r)}}
+/* Страж Короны: копия отряда, усиленная в mul раз, ходы и стихия — случайные */
+function b3Guard(S,mul,r){const els=["fire","ice","storm"];
+ return {uid:0,name:"Страж Короны",guard:1,c:[0,1,2].map(i=>{const x=S.c[i]||S.c[0]||{pow:300};return {id:0,h:-1,f:0,pow:Math.max(50,Math.round(x.pow*mul)),cl:Math.floor(r()*3)}}),
+  kp:Math.round(S.kp*mul),dp:Math.max(80,Math.round((S.dp||300)*mul)),de:els[Math.floor(r()*3)],m:b3RandMoves(r),t:b3RandTac(r)}}
+function b3Sim(A,D,seed){const r=b3Rng(seed),sc=(p,k)=>Math.round((p||0)*k*(.8+.4*r()));const acts=[];
+ let w=0;const r1=[];for(let i=0;i<3;i++){const a=A.c[i]||{pow:0,cl:-1},d=D.c[i]||{pow:0,cl:-1},ka=B3_BEAT[a.cl]===d.cl?B3.cls:1,kd=B3_BEAT[d.cl]===a.cl?B3.cls:1,x=sc(a.pow,ka),y=sc(d.pow,kd),aw=x>y?1:0;w+=aw;r1.push([x,y,aw,ka>1?1:kd>1?-1:0])}
+ const w1=w>=2?1:0;acts.push({w:w1,r:r1});
+ w=0;const r2=[],ma=w1?B3.mom:1,md=w1?1:B3.mom;for(let i=0;i<3;i++){const ka=knBeats(A.m[i],D.m[i])?B3.kn:1,kd=knBeats(D.m[i],A.m[i])?B3.kn:1,x=sc(A.kp*ma,ka),y=sc(D.kp*md,kd),aw=x>y?1:0;w+=aw;r2.push([x,y,aw,A.m[i],D.m[i]])}
+ const w2=w>=2?1:0;acts.push({w:w2,r:r2});
+ const ea=A.de&&DGA_BEAT[A.de]===D.de,ed=D.de&&DGA_BEAT[D.de]===A.de,ta=DGA_TBEAT[A.t]===D.t,td=DGA_TBEAT[D.t]===A.t;
+ const ka=(ea?DGA.adv:1)*(ta?DGA_TK:1)*(w2?B3.mom:1),kd=(ed?DGA.adv:1)*(td?DGA_TK:1)*(w2?1:B3.mom);
+ w=0;const r3=[];for(let i=0;i<3;i++){const x=sc(A.dp,ka),y=sc(D.dp,kd),aw=x>y?1:0;w+=aw;r3.push([x,y,aw])}
+ const w3=w>=2?1:0;acts.push({w:w3,r:r3,ea:A.de,ed:D.de,ta:A.t,td:D.t,el:ea?1:ed?-1:0,tw:ta?1:td?-1:0});
+ const n=w1+w2+w3;return {win:n>=2?1:0,n,tri:n===3||n===0?1:0,acts}}
+const b3Pub=S=>S&&{uid:S.uid,name:S.name,guard:S.guard||0,c:S.c.map(x=>({h:x.h,f:x.f,pow:x.pow,cl:x.cl})),kp:S.kp,dp:S.dp,de:S.de,db:S.db,dlv:S.dlv,look:S.look};
+async function b3Crown(env){let C=await kvGet(env,"b3_crown");if(!C){C={uid:0,name:"Страж Короны",since:B3.start,paid:B3.start,gs:B3.start,wave:0,earn:0};await kvSet(env,"b3_crown",C)}return C}
+/* начислить владельцу звёзды за прошедшее время (1 ⭐ за каждые полные 15 минут) */
+async function b3Pay(env,C,now){if(!(C.uid>0))return C;const n=Math.floor((now-C.paid)/B3.per);if(n<=0)return C;
+ await env.DB.prepare("UPDATE users SET star_bal=star_bal+? WHERE id=?").bind(n,C.uid).run();
+ await env.DB.prepare("UPDATE b3_users SET cst=cst+? WHERE uid=?").bind(n,C.uid).run();
+ C.paid+=n*B3.per;C.earn=(C.earn||0)+n;await kvSet(env,"b3_crown",C);return C}
+async function b3EndReign(env,C,now){if(!(C.uid>0))return;await b3Pay(env,C,now);const ms=now-C.since;
+ await env.DB.prepare("UPDATE b3_users SET cms=cms+? WHERE uid=?").bind(ms,C.uid).run();
+ const k="b3_best:"+mskDay(now),B=(await kvGet(env,k))||{};if(ms>(B.ms||0))await kvSet(env,k,{uid:C.uid,name:C.name,ms,earn:C.earn||0})}
+const b3Dur=ms=>{const h=Math.floor(ms/36e5),m=Math.floor(ms%36e5/6e4);return h?h+" ч "+m+" мин":m+" мин"};
+async function b3Chat(env,text,force){if(!env.BOT_TOKEN||env.DEV==="1"&&!env.NOTIFY_TEST)return;const now=Date.now(),h=new Date(now+3*36e5).getUTCHours();if(!force&&h<9)return;
+ const last=(await kvGet(env,"b3_chat_t"))||0;if(!force&&now-last<B3.chatGap)return;await kvSet(env,"b3_chat_t",now);
+ try{await tgApi(env,"sendMessage",{chat_id:CHAT,text,reply_markup:{inline_keyboard:[[{text:"👑 Забрать Корону",url:B3_LINK}]]}})}catch(e){}}
+async function b3Top(env,n){return cached("b3_top"+n,60e3,async()=>(await env.DB.prepare("SELECT b.uid,b.sl,b.w,b.dw,b.cms,COALESCE(u.nick,u.name) AS name FROM b3_users b JOIN users u ON u.id=b.uid WHERE b.sl>0 ORDER BY b.sl DESC,b.uid LIMIT ?").bind(n).all()).results)}
+async function b3Api(env,me,a,p){const now=Date.now(),day=mskDay(now);
+ if(a==="b3_cr"){const C=await cached("b3_cr",5e3,()=>b3Crown(env));return {crown:{uid:C.uid,name:C.name,since:C.since,gs:C.gs,wave:C.wave|0,earn:C.uid>0?(C.earn||0)+Math.floor((now-C.paid)/B3.per):0,me:C.uid===me.id?1:0}}}
+ if(a==="b3_get"){const u=await b3Row(env,me.id,day),C=await b3Crown(env),st=b3Setup(u);
+  const all=await arnCards(env,me),cards=all.slice(0,80).map(({card,pow})=>({id:card.id,h:card.h,f:card.f,sn:card.sn,pow,cl:b3Cl(card)}));
+  const sq=await b3Squad(env,me.id,st);const unread=(await env.DB.prepare("SELECT COUNT(*) AS n FROM b3_log WHERE d=? AND t>?").bind(me.id,u.rs||0).first()).n|0;
+  const top=(await b3Top(env,10)).map((x,i)=>({i:i+1,name:x.name,sl:x.sl,me:x.uid===me.id?1:0}));
+  return {now,start:B3.start,open:now>=B3.start?1:0,me:{att:Math.max(0,B3.att-u.att),cra:Math.max(0,B3.cra-u.cra),sl:u.sl|0,w:u.w|0,l:u.l|0,dw:u.dw|0,dlt:u.dlt|0,sp:u.sp|0,cst:u.cst|0,cms:u.cms|0,unread,saved:st.c?1:0},
+   sq:b3Pub(sq),m:sq.m,t:sq.t,sel:sq.c.map(x=>x.id),cards,top,cfg:{att:B3.att,cra:B3.cra,win:B3.win,def:B3.def,spinMax:B3.spinMax,per:B3.per,guardAfter:B3.guardAfter},
+   crown:{uid:C.uid,name:C.name,since:C.since,gs:C.gs,wave:C.wave|0,earn:C.uid>0?(C.earn||0)+Math.floor((now-C.paid)/B3.per):0,me:C.uid===me.id?1:0}}}
+ if(a==="b3_setup"){const ids=(Array.isArray(p.c)?p.c:[]).map(x=>Math.floor(+x)).filter(x=>x>0);if(ids.length!==3||new Set(ids).size!==3)fail("Выбери 3 разные карты");
+  const all=await arnCards(env,me),have=new Set(all.map(x=>x.card.id));if(!ids.every(id=>have.has(id)))fail("Карта занята (на рынке, в комнате или в походе) — выбери другую");
+  const m=b3Moves(p.m);if(!m)fail("Выбери 3 хода рыцаря");if(!DGA_TAC[p.t])fail("Выбери тактику дракона");
+  await b3Row(env,me.id,day);await env.DB.prepare("UPDATE b3_users SET setup=? WHERE uid=?").bind(JSON.stringify({c:ids,m,t:p.t}),me.id).run();return {ok:1}}
+ if(a==="b3_rep"){const u=await b3Row(env,me.id,day);
+  const R=(await env.DB.prepare("SELECT l.id,l.t,l.a,l.d,l.win,l.crown,l.rv,l.dr,l.n,COALESCE(ua.nick,ua.name) AS an,COALESCE(ud.nick,ud.name) AS dn FROM b3_log l LEFT JOIN users ua ON ua.id=l.a LEFT JOIN users ud ON ud.id=l.d WHERE (l.d=? OR l.a=?) AND l.t>? ORDER BY l.id DESC LIMIT 30").bind(me.id,me.id,now-3*864e5).all()).results;
+  await env.DB.prepare("UPDATE b3_users SET rs=? WHERE uid=?").bind(now,me.id).run();
+  return {list:R.map(x=>({id:x.id,t:x.t,def:x.d===me.id?1:0,who:x.d===me.id?(x.an||"Воин"):x.d?(x.dn||"Воин"):"Страж Короны",won:x.d===me.id?(x.win?0:1):x.win,crown:x.crown,n:x.n,dr:x.dr,
+   rv:x.d===me.id&&x.win&&!x.rv&&x.a>0&&now-x.t<864e5?1:0,isNew:x.d===me.id&&x.t>(u.rs||0)?1:0}))}}
+ if(now<B3.start)fail("Битва Трёх откроется 4 декабря в 12:00 по Минску. Пока собери Заставу!");
+ if(a==="b3_find"){const u=await b3Row(env,me.id,day);if(u.ft&&now-u.ft<15e3&&!p.keep)fail("Подожди пару секунд");
+  if(p.keep&&u.opp){try{const O=JSON.parse(u.opp);if(O.t>now-30*6e4)return {list:O.list}}catch(e){}}
+  const mine=await b3Squad(env,me.id,b3Setup(u));if(mine.c.length<3)fail("Нужно минимум 3 свободные карты");
+  const sh=new Set((await env.DB.prepare("SELECT uid FROM b3_users WHERE day=? AND dl>=?").bind(day,B3.shield).all()).results.map(x=>x.uid));
+  const hit=new Map((await env.DB.prepare("SELECT d,COUNT(*) AS n FROM b3_log WHERE a=? AND t>? AND crown=0 GROUP BY d").bind(me.id,now-864e5).all()).results.map(x=>[x.d,x.n]));
+  const C=await b3Crown(env);
+  const cand=(await env.DB.prepare("SELECT id FROM users WHERE seen>? AND COALESCE(created,0)<? AND id<>? AND (dg_pow>0 OR worth>0) ORDER BY RANDOM() LIMIT 24").bind(now-B3.active,now-B3.newb,me.id).all()).results.map(x=>x.id).filter(id=>!sh.has(id)&&(hit.get(id)||0)<B3.perOpp&&id!==C.uid).slice(0,10);
+  const L=[];const ms=mine.c.reduce((s,x)=>s+x.pow,0)||1;
+  for(const id of cand){const st=b3Setup(await env.DB.prepare("SELECT setup FROM b3_users WHERE uid=?").bind(id).first());const S=await b3Squad(env,id,st);if(S.c.length<3)continue;
+   const cs=S.c.reduce((s,x)=>s+x.pow,0),rr=(cs/ms+S.kp/(mine.kp||1)+(S.dp+50)/(mine.dp+50))/3;L.push({S,rr})}
+  L.sort((x,y)=>Math.abs(Math.log(x.rr))-Math.abs(Math.log(y.rr)));const out=L.slice(0,3).sort((x,y)=>x.rr-y.rr).map(({S,rr})=>{const P=b3Pub(S);P.c=P.c.slice().sort(()=>Math.random()-.5);P.rr=Math.round(rr*100)/100;return P});
+  await env.DB.prepare("UPDATE b3_users SET opp=?,ft=? WHERE uid=?").bind(JSON.stringify({t:now,list:out}),now,me.id).run();return {list:out}}
+ if(a==="b3_attack"){if(b3UBusy.has(me.id))fail("Бой уже идёт");b3UBusy.add(me.id);try{return await b3Attack(env,me,p,now,day)}finally{b3UBusy.delete(me.id)}}
+ fail("Неизвестное действие")}
+async function b3Attack(env,me,p,now,day){const u=await b3Row(env,me.id,day),crown=p.to==="crown";
+ const A0=await b3Squad(env,me.id,b3Setup(u));if(A0.c.length<3)fail("Нужно минимум 3 свободные карты");
+ const ord=Array.isArray(p.ord)&&p.ord.length===3&&new Set(p.ord).size===3&&p.ord.every(i=>i===0||i===1||i===2)?p.ord:[0,1,2];
+ const m=b3Moves(p.m);if(!m)fail("Выбери 3 хода рыцаря");if(!DGA_TAC[p.t])fail("Выбери тактику дракона");
+ const A={...A0,c:ord.map(i=>A0.c[i]),m,t:p.t},seed=(now^(me.id*2654435761))>>>0,rnd=b3Rng(seed+7);
+ if(crown){if(u.cra>=B3.cra)fail("Попытки на Корону на сегодня закончились — завтра новые");
+  return await b3Mx(async()=>{const C=await b3Crown(env);if(C.uid===me.id)fail("Корона и так твоя 👑");
+   const D=C.uid>0?await b3Squad(env,C.uid,b3Setup(await env.DB.prepare("SELECT setup FROM b3_users WHERE uid=?").bind(C.uid).first()),rnd):b3Guard(A0,1,rnd);
+   const R=b3Sim(A,D,seed);await env.DB.prepare("UPDATE b3_users SET cra=cra+1,"+(R.win?"w=w+1,sl=sl+?":"l=l+1,sl=MAX(0,sl+?)")+" WHERE uid=?").bind(R.win?B3.crownWin.sl:B3.lose.sl,me.id).run();
+   const ins=await env.DB.prepare("INSERT INTO b3_log(t,a,d,win,crown,n,dr,data) VALUES(?,?,?,?,1,?,0,?)").bind(now,me.id,C.uid,R.win,R.n,JSON.stringify(R)).run();
+   if(R.win){const old={...C};await b3EndReign(env,C,now);const N={uid:me.id,name:A0.name,since:now,paid:now,gs:now,wave:0,earn:0};await kvSet(env,"b3_crown",N);delete topCache.b3_top10;
+    if(old.uid>0){await env.DB.prepare("UPDATE b3_users SET dlt=dlt+1 WHERE uid=?").bind(old.uid).run();
+     try{await notify(env,old.uid,"👑 Тебя свергли! "+A0.name+" забрал Корону.\n\nТы был королём "+b3Dur(now-old.since)+" и заработал "+((old.earn||0)+Math.floor((now-old.paid)/B3.per))+" ⭐.\nВерни её — бросай вызов!","⚔️ Вернуть Корону",B3_LINK)}catch(e){}}
+    await b3Chat(env,"👑 "+A0.name+(old.uid>0?" сверг короля "+old.name:" победил Стража Короны")+" и забрал Корону!\n\nТеперь ему капает +4 ⭐ в час. Кто следующий? ⚔️")}
+   else if(C.uid>0)await env.DB.prepare("UPDATE b3_users SET dw=dw+1,sl=sl+? WHERE uid=?").bind(B3.def.sl,C.uid).run();
+   return {R,me:b3Pub(A),op:b3Pub(D),crown:1,id:ins.meta.last_row_id,rw:R.win?{sl:B3.crownWin.sl,crown:1}:{sl:B3.lose.sl}}})}
+ let to=Math.floor(+p.to),rv=0;
+ if(p.rv){const L=await env.DB.prepare("SELECT * FROM b3_log WHERE id=? AND d=? AND win=1 AND rv=0 AND crown=0").bind(Math.floor(+p.rv),me.id).first();if(!L||now-L.t>864e5)fail("Месть уже недоступна");
+  const r=await env.DB.prepare("UPDATE b3_log SET rv=1 WHERE id=? AND rv=0").bind(L.id).run();if(r.meta.changes!==1)fail("Месть уже использована");to=L.a;rv=1}
+ else{if(u.att>=B3.att)fail("Набеги на сегодня закончились — завтра новые. Заставу держи наготове!");
+  let O=null;try{O=JSON.parse(u.opp||"null")}catch(e){}if(!O||O.t<now-30*6e4||!O.list.some(x=>x.uid===to))fail("Соперник устарел — найди новых");
+  const n=(await env.DB.prepare("SELECT COUNT(*) AS n FROM b3_log WHERE a=? AND d=? AND t>? AND crown=0").bind(me.id,to,now-864e5).first()).n|0;if(n>=B3.perOpp)fail("На этого воина сегодня уже хватит набегов");
+  const dr=await env.DB.prepare("SELECT dl,day FROM b3_users WHERE uid=?").bind(to).first();if(dr&&dr.day===day&&dr.dl>=B3.shield)fail("🛡 У этой Заставы щит до завтра — она уже пала 3 раза")}
+ if(!(to>0)||to===me.id)fail("Соперник не найден");
+ const D=await b3Squad(env,to,b3Setup(await b3Row(env,to,day)),rnd);if(D.c.length<1)fail("У соперника нет свободных карт");
+ const R=b3Sim(A,D,seed),W=R.win?B3.win:B3.lose,cash=Math.round(W.cash*(R.win&&R.tri?B3.triumph:1));
+ let sp=0;if(R.win&&!rv&&(u.wd+1)%2===0&&u.sp<B3.spinMax)sp=1;
+ await env.DB.prepare("UPDATE b3_users SET att=att+?,wd=wd+?,sp=sp+?,"+(R.win?"w=w+1,sl=sl+?":"l=l+1,sl=MAX(0,sl+?)")+" WHERE uid=?").bind(rv?0:1,R.win&&!rv?1:0,sp,W.sl,me.id).run();
+ const DW=R.win?B3.defLose:B3.def,dcash=R.win?0:B3.def.cash;
+ await env.DB.prepare("UPDATE b3_users SET "+(R.win?"dlt=dlt+1,dl=dl+1,sl=MAX(0,sl+?)":"dw=dw+1,sl=sl+?")+" WHERE uid=?").bind(DW.sl,to).run();
+ const ins=await env.DB.prepare("INSERT INTO b3_log(t,a,d,win,crown,n,dr,data) VALUES(?,?,?,?,0,?,?,?)").bind(now,me.id,to,R.win,R.n,dcash,JSON.stringify(R)).run();
+ try{await doAction(env,me,"tour_prize",{sp,cash},{tour:1})}catch(e){console.error("b3 prize",e&&e.message)}
+ if(dcash)try{await doAction(env,{id:to,name:D.name},"tour_prize",{sp:0,cash:dcash},{tour:1})}catch(e){}
+ delete topCache.b3_top10;
+ return {R,me:b3Pub(A),op:b3Pub(D),id:ins.meta.last_row_id,rv,rw:{cash,sl:W.sl,sp,tri:R.tri&&R.win?1:0}}}
+/* тик: звёзды владельцу, Страж через 5 часов без смены короля, посты в канал */
+let b3Busy=false;async function b3Tick(env){const now=Date.now();if(b3Busy||now<B3.start-36e5)return;b3Busy=true;
+ try{if(now>=B3.start)await b3Mx(async()=>{let C=await b3Crown(env);if(C.uid>0)C=await b3Pay(env,C,now);
+   if(C.uid>0&&now-C.gs>=B3.guardAfter){const rnd=b3Rng((now^0x5bd1e995)>>>0),H=await b3Squad(env,C.uid,b3Setup(await env.DB.prepare("SELECT setup FROM b3_users WHERE uid=?").bind(C.uid).first()),rnd);
+    const G=b3Guard(H,Math.pow(B3.guardGrow,C.wave|0),rnd),R=b3Sim(G,H,(now*7)>>>0);
+    await env.DB.prepare("INSERT INTO b3_log(t,a,d,win,crown,n,dr,data) VALUES(?,0,?,?,2,?,0,?)").bind(now,C.uid,R.win,R.n,JSON.stringify(R)).run();
+    if(R.win){const old={...C};await b3EndReign(env,C,now);await kvSet(env,"b3_crown",{uid:0,name:"Страж Короны",since:now,paid:now,gs:now,wave:0,earn:0});delete topCache.b3_top10;
+     await env.DB.prepare("UPDATE b3_users SET dlt=dlt+1 WHERE uid=?").bind(old.uid).run();
+     try{await notify(env,old.uid,"🗿 Страж Короны пришёл за троном и победил!\n\nТы правил "+b3Dur(now-old.since)+" и заработал "+(old.earn||0)+" ⭐. Корона снова свободна — забери её первым!","👑 Вернуть Корону",B3_LINK)}catch(e){}
+     await b3Chat(env,"🗿 Страж Короны сверг короля "+old.name+"!\n\nКорона снова свободна — победи Стража и забирай +4 ⭐ в час 👑",true)}
+    else{C.gs=now;C.wave=(C.wave|0)+1;await kvSet(env,"b3_crown",C);await env.DB.prepare("UPDATE b3_users SET dw=dw+1 WHERE uid=?").bind(C.uid).run();
+     try{await notify(env,C.uid,"🛡 Твоя Застава отбила Стража Короны! Корона остаётся у тебя.\n\nЧерез 5 часов Страж вернётся — и станет сильнее. Усиль отряд!","⚔️ Застава",B3_LINK)}catch(e){}
+     await b3Chat(env,"🛡 Король "+C.name+" отбил Стража Короны (волна "+C.wave+")! Корона держится уже "+b3Dur(now-C.since)+". Кто сможет его свергнуть?")}}});
+  await b3Posts(env,now)}finally{b3Busy=false}}
+async function b3Posts(env,now){if(!env.BOT_TOKEN||env.DEV==="1"&&!env.NOTIFY_TEST)return;
+ const L="⚔️ БИТВА ТРЁХ — НОВЫЙ РЕЖИМ В «ВОИНАХ ЭПОХ»!\n\nТвои карты, твой рыцарь и твой дракон теперь сражаются вместе. Один бой — три акта:\n🃏 Акт 1 — карты: Сила бьёт Ловкость, Ловкость — Стойкость, Стойкость — Силу\n🛡 Акт 2 — рыцари: Удар, Защита или Хитрость\n🐉 Акт 3 — драконы: стихия и тактика\nВыиграл 2 акта из 3 — победа!\n\n🏰 ЗАСТАВА — твой отряд защищается, даже когда тебя нет в игре. Отбил набег — монеты капают тебе.\n\n👑 КОРОНА — одна на всю игру. Пока она у тебя — +4 ⭐ каждый час на игровой баланс! Её можно отнять в бою. А если 5 часов никто не смог — за ней приходит Страж Короны.\n\nКто станет первым королём? Вкладка «Бой» 👇";
+ if(now>=B3.posts.launch&&now<B3.posts.launch+3*36e5)await blastRun(env,{id:"b3-launch",at:B3.posts.launch,window:3*36e5,photo:B3.img+"b3-launch.jpg",btn:"👑 Забрать Корону",url:B3_LINK,chan:L+"\n\n👉 @VoinyEpohBot",dm:L});
+ const H=new Date(now+3*36e5),hh=H.getUTCHours();if(hh!==20||now>B3.posts.lastDay)return;const day=mskDay(now),k="b3_eve:"+day;if(await kvGet(env,k))return;
+ const lock=await env.DB.prepare("INSERT OR IGNORE INTO kv(k,v) VALUES(?,?)").bind(k+":lock",String(now)).run();if(!lock.meta.changes)return;
+ const C=await b3Crown(env),B=(await kvGet(env,"b3_best:"+day))||{},top=await b3Top(env,3),cur=C.uid>0?now-C.since:0;
+ let best=B.uid?B:null;if(C.uid>0&&cur>((best&&best.ms)||0))best={name:C.name,ms:cur};
+ const t="👑 БИТВА ТРЁХ — ИТОГИ ДНЯ\n\n"+(C.uid>0?"Сейчас на троне: "+C.name+" — правит "+b3Dur(cur)+" и уже забрал "+((C.earn||0)+Math.floor((now-C.paid)/B3.per))+" ⭐":"Сейчас Корона у Стража — трон свободен! Победи Стража и стань королём")+
+  (best?"\n🏆 Самое долгое правление сегодня: "+best.name+" — "+b3Dur(best.ms):"")+
+  (top.length?"\n\n⚔️ Топ славы:\n"+top.map((x,i)=>["🥇","🥈","🥉"][i]+" "+x.name+" — "+x.sl+" славы").join("\n"):"")+
+  "\n\nКорона приносит +4 ⭐ в час. Через 5 часов без смены короля приходит Страж. Забери её этой ночью? 👇\n\n👉 @VoinyEpohBot";
+ await kvSet(env,k,{t:now});
+ const kb={inline_keyboard:[[{text:"👑 Забрать Корону",url:B3_LINK}]]};let r=await tgApi(env,"sendPhoto",{chat_id:env.CHANNEL||CHANNEL,photo:"https://raw.githubusercontent.com/prostovladon-prog/kruti-kvartiru-/main/"+B3.img+"b3-crown-day.jpg",caption:t,reply_markup:kb});
+ if(!r.ok)r=await tgApi(env,"sendMessage",{chat_id:env.CHANNEL||CHANNEL,text:t,reply_markup:kb});if(!r.ok)console.error("b3 eve",r.description)}
 /* конец сезона (1-го числа): награда по лиге, рейтинг сжимается до 40%.
    02.12: раньше rkSeasonTick нигде не вызывался — сезон не закрывался, награды не приходили. Теперь:
    • tick закрывает сезон порциями по 25 игроков;
@@ -7596,7 +7759,7 @@ async function winterGiftDmTick(env,now){
 let kn26Busy=false;async function kn26Tick(env){if(kn26Busy)return;kn26Busy=true;const now=Date.now();
  try{for(const B of [KNP1,KNP2,ARP1,ARP2])if(now>=B.at&&now<B.at+3*36e5)await blastRun(env,B);
   for(const R of [KN_REACT,R28A,R28B,...R30_REACTIONS])if(R.on&&now>=R.at&&now<R.until){await blastRun(env,R);const st=await kvGet(env,"blast:"+R.id);if(st&&st.mid&&(st.rc||0)>=R.goal&&st.rev!==1)await reactionCodePost(env,R,st)}
-  await winterGiftDmTick(env,now);if(now>=HUNT2.at&&now<HUNT2.until)await blastRun(env,HUNTP2);if(now>=DCAID.at&&now<DCAID.at+3*36e5)await blastRun(env,DCAID);await qz29Tick(env);await upd29Tick(env);return30Tick(env).catch(e=>console.error("return 1130",e));return2Tick(env).catch(e=>console.error("return 1201",e));d1201Tick(env).catch(e=>console.error("d1201",e));d1202Tick(env).catch(e=>console.error("d1202",e));pcResultTick(env).catch(e=>console.error("pcres",e));sqTick(env).catch(e=>console.error("sq",e));allyTick(env).catch(e=>console.error("ally",e));allyPostsTick(env).catch(e=>console.error("allyp",e));albumFixTick(env).catch(e=>console.error("album fix",e));dedTick(env).catch(e=>console.error("dm",e))}finally{kn26Busy=false}}
+  await winterGiftDmTick(env,now);if(now>=HUNT2.at&&now<HUNT2.until)await blastRun(env,HUNTP2);if(now>=DCAID.at&&now<DCAID.at+3*36e5)await blastRun(env,DCAID);await qz29Tick(env);await upd29Tick(env);return30Tick(env).catch(e=>console.error("return 1130",e));return2Tick(env).catch(e=>console.error("return 1201",e));d1201Tick(env).catch(e=>console.error("d1201",e));d1202Tick(env).catch(e=>console.error("d1202",e));pcResultTick(env).catch(e=>console.error("pcres",e));sqTick(env).catch(e=>console.error("sq",e));b3Tick(env).catch(e=>console.error("b3",e));allyTick(env).catch(e=>console.error("ally",e));allyPostsTick(env).catch(e=>console.error("allyp",e));albumFixTick(env).catch(e=>console.error("album fix",e));dedTick(env).catch(e=>console.error("dm",e))}finally{kn26Busy=false}}
 let towerReactBusy=false;
 async function towerReactTick(env){
   const now=Date.now();
@@ -9983,6 +10146,7 @@ async function handle(req,env){{
     const a=String(body.a||""),p=body.p||{};
     if(a==="open"||a==="open_multi")CLREQ.set(req,{uid:me.id,n:a==="open"?1:Math.max(1,Math.min(50,+p.n||1))});
 
+    if(/^b3_(get|cr|setup|rep|find|attack)$/.test(a)){try{const res=await b3Api(env,me,a,p);return J(a==="b3_attack"?{ok:true,res,S:await stateFor(env,me)}:{ok:true,res})}catch(e){if(e instanceof GameError)return J({ok:false,err:e.message});throw e}}
     if(a==="sq_get"){try{return J({ok:true,res:await sqApi(env,me)})}catch(e){if(e instanceof GameError)return J({ok:false,err:e.message});throw e}}
     if(a==="ally_get"||a==="ally_claim"){try{return J({ok:true,res:await allyApi(env,me,a,p)})}catch(e){if(e instanceof GameError)return J({ok:false,err:e.message});throw e}}
     if(/^ded_(state|wish|gift)$/.test(a)){try{return J({ok:true,res:await dedApi(env,me,a,p)})}catch(e){if(e instanceof GameError)return J({ok:false,err:e.message});throw e}}

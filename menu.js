@@ -11,6 +11,7 @@ const MENU_GROUPS=[
   {k:"wheel",ic:"🎡",n:"Колесо",c:["#ffb84d","#d0302a"]},
   {k:"camp",ic:"🏕",n:"Лагерь",c:["#c9e86b","#4a7a1e"]},
   {k:"conq",ic:"🗺",n:"Завоевание",c:["#ffcf5a","#8a4a10"]},
+  {k:"b3",ic:"👑",n:"Битва Трёх",c:["#ffe066","#7a1a8a"]},
   {k:"duel",ic:"⚔️",n:"Арена",c:["#ff8a8a","#9a1a1a"]},
   {k:"top",ic:"🏆",n:"Топ",c:["#fff1a8","#c08a0a"]},
   {k:"war",ic:"⚔️",n:"Война армий",c:["#ff9a8a","#b0201a"]},
@@ -54,6 +55,7 @@ function menuGo(k){menuClose();hap&&hap("light");
   if(k==="gold")return openGold();
   if(k==="don")return openGold("flex");
   if(k==="promo")return promoOpen();
+  if(k==="b3")return typeof b3Open==="function"&&b3Open();
   if(k==="squad")return typeof squadOpen==="function"&&squadOpen();
   if(k==="ally")return typeof allyOpen==="function"&&allyOpen();
   if(k==="dedm")return typeof dedOpen==="function"&&dedOpen();
