@@ -21,8 +21,12 @@ function cxDraw(){const sp=$("sec-spin");if(!sp||typeof S==="undefined"||!S)retu
   const nc=R.querySelector('[data-k="now"]');nc.hidden=!ns;nc.innerHTML="❗ Важно"+(n?" <b>"+n+"</b>":"");nc.classList.toggle("on",open.now);
   const lc=R.querySelector('[data-k="live"]');lc.hidden=!hy;lc.classList.toggle("on",open.live);
   if(vb)vb.classList.add("cx-hide");
-  if(hy){hy.classList.toggle("cx-hide",!open.live);if(open.live&&R.nextElementSibling!==hy)R.after(hy)}
-  if(ns){ns.classList.toggle("cx-hide",!open.now);if(open.now){const after=open.live&&hy?hy:R;if(after.nextElementSibling!==ns)after.after(ns)}}
+  /* LIVE живёт в своей обёртке: evCar() двигает карусель за #hype, только если #hype — прямой ребёнок экрана, из-за этого строка прыгала */
+  let W=$("cx-live");if(!W){W=document.createElement("div");W.id="cx-live"}
+  if(R.nextElementSibling!==W)R.after(W);
+  if(hy&&hy.parentNode!==W)W.appendChild(hy);
+  W.classList.toggle("cx-hide",!open.live||!hy);
+  if(ns){ns.classList.toggle("cx-hide",!open.now);if(open.now&&W.nextElementSibling!==ns)W.after(ns)}
 }
 window.cxDraw=cxDraw;
 setInterval(cxDraw,1000);
