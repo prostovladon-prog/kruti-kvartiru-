@@ -2945,7 +2945,7 @@ async function tkFinish(env,TK){if(Date.now()<TK.end||tkFinBusy.has(TK.id))retur
 /* 🎰 БЕСПРОИГРЫШНАЯ ЛОТЕРЕЯ (каждый день 08:00–22:00 по Минску): билет 29 ⭐, до 15 на игрока в день.
    Банк = все звёзды за билеты дня — целиком одному случайному билету (шанс = доля твоих билетов). Всем остальным — сундуки на сумму их билетов */
 const FAN_SIZES=["XS","S","M","L","XL","XXL","3XL"];
-const LOT={price:29,max:15,h0:5,h1:19,chest:[["royal",250],["general",149],["warrior",75],["small",50]],first:Date.UTC(2026,10,15,5,0)};
+const LOT={price:29,max:15,h0:5,h1:19,chest:[["royal",499],["general",149],["warrior",75],["small",50]],first:Date.UTC(2026,10,15,5,0)};
 function lotDay(t){const d=new Date(t+3*36e5),y=d.getUTCFullYear(),m=d.getUTCMonth(),dd=d.getUTCDate();return {key:y+"-"+String(m+1).padStart(2,"0")+"-"+String(dd).padStart(2,"0"),start:Date.UTC(y,m,dd,LOT.h0,0),end:Date.UTC(y,m,dd,LOT.h1,0)}}
 const lotOn=t=>{const D=lotDay(t);return t>=LOT.first&&t>=D.start&&t<D.end};
 async function lotRows(env,D){return (await env.DB.prepare("SELECT p.uid,SUM(COALESCE(json_extract(p.p,'$.n'),1)) AS n,MIN(p.paid) AS t,COALESCE(u.nick,u.name) AS name FROM payments p LEFT JOIN users u ON u.id=p.uid WHERE p.item='lott' AND p.status IN ('paid','done') AND p.created>=? AND p.created<? GROUP BY p.uid").bind(D.start-3*36e5,D.end).all()).results}
@@ -5076,8 +5076,8 @@ async function d1202Tick(env){
    const P=await kvGet(env,"be1202:poll");
    if(P&&P.mid)await d1202ChanBattle(env,ch,"https://t.me/"+String(CHAT).replace("@","")+"/"+P.mid);
   }
-  /* ❄️ 14:00 — выход Новогодней серии №1 */
-  {const at=Date.UTC(2026,11,2,11,0);if(now>=at&&now<at+3*36e5){const t="❄️ НОВОГОДНЯЯ СЕРИЯ №1 — УЖЕ В ИГРЕ!\n\n22 новых воина зимних легенд разных эпох:\n\n🎴 13 воинов прямо в прокрутках — от редких до мифических: Карачун, Борей, Юки-онна, Метелица, Крампус, Ярл Йоля, Ледовый богатырь и другие\n\n🧩 9 новых СОСТАВНЫХ — собираются из двух половинок: Повелитель Зимы, Слейпнир Йоля, Скади, Ульр, Марена, Шаман Северного Сияния, Вождь мамонтов, Всадник Дикой охоты, Волчий князь Зимы\nПоловинки выпадают в прокрутках и в Королевском сундуке.\n\n✨ У каждого — своя «Ошибка печати» 1 из 1. Кто соберёт первым?\n\n🎄 В магазине — Новогодний сундук: воин серии и половинка составного на выбор, без случайностей.\n\n👉 @VoinyEpohBot";
+  /* ❄️ 12:35 — выход Новогодней серии №1 */
+  {const at=Date.UTC(2026,11,2,9,35);if(now>=at&&now<at+3*36e5){const t="❄️ НОВОГОДНЯЯ СЕРИЯ №1 — УЖЕ В ИГРЕ!\n\n22 новых воина зимних легенд разных эпох:\n\n🎴 13 воинов прямо в прокрутках — от редких до мифических: Карачун, Борей, Юки-онна, Метелица, Крампус, Ярл Йоля, Ледовый богатырь и другие\n\n🧩 9 новых СОСТАВНЫХ — собираются из двух половинок: Повелитель Зимы, Слейпнир Йоля, Скади, Ульр, Марена, Шаман Северного Сияния, Вождь мамонтов, Всадник Дикой охоты, Волчий князь Зимы\nПоловинки выпадают в прокрутках и в Королевском сундуке.\n\n✨ У каждого — своя «Ошибка печати» 1 из 1. Кто соберёт первым?\n\n🎄 В магазине — Новогодний сундук: воин серии и половинка составного на выбор, без случайностей.\n\n👉 @VoinyEpohBot";
    await recruitSend(env,"ny26-release:ch",ch,t,D1202_IMG+"ny-series-2026-12-02.jpg");await recruitSend(env,"ny26-release:chat",chat,t,D1202_IMG+"ny-series-2026-12-02.jpg")}}
   if(now>=R.at&&now<R.at+3*36e5){
    const P=await kvGet(env,"be1202:poll");
