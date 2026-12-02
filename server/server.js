@@ -2947,7 +2947,7 @@ async function tkFinish(env,TK){if(Date.now()<TK.end||tkFinBusy.has(TK.id))retur
 /* 🎰 БЕСПРОИГРЫШНАЯ ЛОТЕРЕЯ (каждый день 08:00–22:00 по Минску): билет 29 ⭐, до 15 на игрока в день.
    Банк = все звёзды за билеты дня — целиком одному случайному билету (шанс = доля твоих билетов). Всем остальным — сундуки на сумму их билетов */
 const FAN_SIZES=["XS","S","M","L","XL","XXL","3XL"];
-const LOT={price:29,max:15,h0:5,h1:19,chest:[["royal",499],["general",149],["warrior",75],["small",50]],first:Date.UTC(2026,10,15,5,0)};
+const LOT={price:29,max:15,h0:5,h1:19,chest:[["royal",300],["general",149],["warrior",75],["small",50]],first:Date.UTC(2026,10,15,5,0)};
 function lotDay(t){const d=new Date(t+3*36e5),y=d.getUTCFullYear(),m=d.getUTCMonth(),dd=d.getUTCDate();return {key:y+"-"+String(m+1).padStart(2,"0")+"-"+String(dd).padStart(2,"0"),start:Date.UTC(y,m,dd,LOT.h0,0),end:Date.UTC(y,m,dd,LOT.h1,0)}}
 const lotOn=t=>{const D=lotDay(t);return t>=LOT.first&&t>=D.start&&t<D.end};
 async function lotRows(env,D){return (await env.DB.prepare("SELECT p.uid,SUM(COALESCE(json_extract(p.p,'$.n'),1)) AS n,MIN(p.paid) AS t,COALESCE(u.nick,u.name) AS name FROM payments p LEFT JOIN users u ON u.id=p.uid WHERE p.item='lott' AND p.status IN ('paid','done') AND p.created>=? AND p.created<? GROUP BY p.uid").bind(D.start-3*36e5,D.end).all()).results}
