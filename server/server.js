@@ -662,10 +662,10 @@ async function towerTourReady(env,me){
    Вечерний турнир на 30 мест (минимум 20): play-in, сетка на вылет, 3 раунда в бою.
    В каждом бою игрок выбирает стойку и отвечает на загадку — это даёт бонус к силе. */
 const ARN={
-  id:"arena-20261129",
-  regOpen:Date.UTC(2026,10,28,21,0),    // 29.11 00:00 Minsk — запись открыта сразу
-  open:Date.UTC(2026,10,29,17,30),      // 29.11 20:30 Minsk — старт турнира
-  regClose:Date.UTC(2026,10,29,17,45),  // 29.11 20:45 Minsk
+  id:"arena-20261202",
+  regOpen:Date.UTC(2026,11,2,3,0),      // 02.12 06:00 Minsk — запись открыта сразу
+  open:Date.UTC(2026,11,2,17,30),       // 02.12 20:30 Minsk — старт турнира
+  regClose:Date.UTC(2026,11,2,17,45),   // 02.12 20:45 Minsk
   max:30,min:1,gap:45e3,len:7*60e3,
   prizes:[
     {p:1,st:200,vip:7,keys:3,txt:"200 ⭐ + VIP 7 дней + 3 ключа + титул и рамка «Чемпион Арены» + 30 🎴"},
@@ -983,12 +983,12 @@ async function arnTick(env){
 function arnPosts(){
   const url="https://t.me/VoinyEpohBot?startapp=arena",btn="⚔️ Участвовать";
   return [
-    {id:"arena-20261129-1000",at:Date.UTC(2026,10,29,7),window:45*60e3,photo:"event-assets/arena-2026-11-29.jpg",btn,url,
+    {id:"arena-20261202-1000",at:Date.UTC(2026,11,2,7),window:45*60e3,photo:"event-assets/arena-2026-12-02.jpg",btn,url,
      chan:"⚔️ ЗАПИСЬ НА АРЕНУ ОТКРЫТА!\n\nСегодня в 20:30 по Минску — турнир на 30 мест. Записывайся прямо сейчас, пока есть места.\n\nЖми «Участвовать», выбери 3 карты (или доверь подбор игре) и подтверди отряд. До старта состав можно менять.\n\n🥇 200 ⭐ + VIP 7 дней + 3 ключа + титул «Чемпион Арены»\n🥈 100 ⭐ + VIP 3 дня · 🥉 50 ⭐\n\n👉 @VoinyEpohBot",
      dm:"⚔️ Запись на Арену открыта!\n\nСегодня в 20:30 по Минску — турнир на 30 мест. Победителю 200 ⭐ + VIP 7 дней + 3 ключа.\n\nЗаймёшь место заранее? 👇"},
-    {id:"arena-20261129-1600",at:Date.UTC(2026,10,29,13),window:45*60e3,photo:"event-assets/arena-2026-11-29-day.jpg",btn,url,
+    {id:"arena-20261202-1600",at:Date.UTC(2026,11,2,13),window:45*60e3,photo:"event-assets/arena-2026-12-02-day.jpg",btn,url,
      chan:"🏟 МЕСТА НА АРЕНУ РАЗБИРАЮТ!\n\nДо старта 4,5 часа. В бою решают три вещи: порядок карт, стойка (Натиск, Стена или Обман) и загадка — верный ответ даёт +25% к урону.\n\nЕщё не записался? Жми «Участвовать» 👇\n\n⏰ Старт в 20:30 по Минску."},
-    {id:"arena-20261129-2020",at:Date.UTC(2026,10,29,17,20),window:10*60e3,photo:"event-assets/arena-2026-11-29-reminder.jpg",btn,url,
+    {id:"arena-20261202-2020",at:Date.UTC(2026,11,2,17,20),window:10*60e3,photo:"event-assets/arena-2026-12-02-reminder.jpg",btn,url,
      chan:"⏰ ДО АРЕНЫ 10 МИНУТ!\n\nПроверь отряд: какие три карты и в каком порядке пойдут в бой. Есть свободное место? Жми «Участвовать» и подтверждай!\n\nВ 20:30 по Минску соберём сетку, если все 30 мест заняты. Иначе запись продлится до 20:45.\n\n🥇 Победителю — 200 ⭐, VIP на 7 дней и 3 ключа.",
      dm:"⏰ До Арены 10 минут!\n\nПроверь отряд и подтверди участие — в 20:30 по Минску собираем сетку. Победителю 200 ⭐ 👇"}
   ];
@@ -2518,7 +2518,7 @@ async function promoApi(env,me,a,p){const now=Date.now();
   if(a==="promo_use"){const code=promoKey(p.code);if(!code)fail("Введи промокод");
     if(code===RETURN30.code)return return30Claim(env,me,now);
     if(code===RETURN2.code)return return2Claim(env,me,now);
-    await d1201Code(env,code,now);
+    await d1201Code(env,code,now);await d1202Code(env,me,code,now);
     const reaction=R30_REACTIONS.find(R=>R.code===code);
     if(reaction&&!(await kvGet(env,"react_release:"+reaction.id)))fail("Промокод ещё не опубликован — дождись "+reaction.goal+" реакций в канале");
     if(code===promoKey(REACT4.code)&&!(await kvGet(env,"react_release:"+REACT4.id)))fail("Промокод ещё не опубликован — дождись 40 реакций в канале");
@@ -3620,10 +3620,10 @@ async function payApply(env,pid){const P=await env.DB.prepare("SELECT * FROM pay
 /* оплата прошла, а выдача упала (сервер перезапускался): добиваем раз в 5 секунд. И один раз включаем платежи в вебхуке бота */
 async function payTick(env){
   for(const r of (await env.DB.prepare("SELECT id FROM payments WHERE status IN ('paid','er_refund') AND paid<? LIMIT 3").bind(Date.now()-20e3).all()).results){try{await payApply(env,r.id)}catch(e){console.error("payment retry",r.id,e.message)}}
-  if(!env.BOT_TOKEN||env.DEV==="1"||await cached("hookpay",600e3,()=>kvGet(env,"hook_pay_v3")))return;
+  if(!env.BOT_TOKEN||env.DEV==="1"||await cached("hookpay",600e3,()=>kvGet(env,"hook_pay_v4")))return;
   const w=await tgApi(env,"getWebhookInfo",{});if(!w.ok||!w.result||!w.result.url)return;
-  const r=await tgApi(env,"setWebhook",{url:w.result.url,secret_token:await hookSecret(env),allowed_updates:["message","pre_checkout_query","message_reaction_count"]});
-  if(r.ok){await kvSet(env,"hook_pay_v3",{t:Date.now()});delete topCache.hookpay}}
+  const r=await tgApi(env,"setWebhook",{url:w.result.url,secret_token:await hookSecret(env),allowed_updates:["message","pre_checkout_query","message_reaction_count","poll_answer"]});
+  if(r.ok){await kvSet(env,"hook_pay_v4",{t:Date.now()});delete topCache.hookpay}}
 async function payStatus(env,me,p){const P=await env.DB.prepare("SELECT id,item,status,res FROM payments WHERE id=? AND uid=?").bind(p.pid|0,me.id).first();if(!P)fail("Нет такого счёта");
   return {pid:P.id,item:P.item,status:P.status,res:P.res?JSON.parse(P.res):null}}
 /* топ донатеров месяца (без администраторов) и «Король Эпох» — первое место */
@@ -3663,7 +3663,7 @@ async function exportChunk(env,url){
 async function maintenance(env){return cached("maint",5e3,async()=>{try{const m=await kvGet(env,"maintenance");return !!(m&&m.on)}catch(e){return false}})}
 async function hookSecret(env){return hex(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode("hook:"+env.BOT_TOKEN)))).slice(0,48)}
 async function setup(env,origin){const out={};
-  out.webhook=await tgApi(env,"setWebhook",{url:origin+"/tg",secret_token:await hookSecret(env),allowed_updates:["message","pre_checkout_query","message_reaction_count"]});
+  out.webhook=await tgApi(env,"setWebhook",{url:origin+"/tg",secret_token:await hookSecret(env),allowed_updates:["message","pre_checkout_query","message_reaction_count","poll_answer"]});
   out.name=await tgApi(env,"setMyName",{name:BOT_TEXT.name});
   out.short=await tgApi(env,"setMyShortDescription",{short_description:BOT_TEXT.short});
   out.desc=await tgApi(env,"setMyDescription",{description:BOT_TEXT.desc});
@@ -3702,6 +3702,7 @@ async function modChat(env,m){const chat=m.chat.id,u=m.from;if(!u||u.is_bot&&u.u
   if(r.ok)setTimeout(()=>tgApi(env,"deleteMessage",{chat_id:chat,message_id:r.result.message_id}).catch(()=>{}),30e3)}
 async function onUpdate(env,upd){
   if(upd.pre_checkout_query)return preCheckout(env,upd.pre_checkout_query);
+  if(upd.poll_answer){try{await d1202PollAnswer(env,upd.poll_answer)}catch(e){console.error("d1202 poll",e)}return}
   if(upd.message_reaction_count){
     try{await birthdayReaction(env,upd.message_reaction_count)}catch(e){console.error("birthday reaction",e)}
     try{await fire30React(env,upd.message_reaction_count)}catch(e){console.error("f30r",e)}
@@ -5027,6 +5028,63 @@ let albumFixDone=false;
 async function albumFixTick(env){if(albumFixDone)return;albumFixDone=true;
  const r=await env.DB.prepare("INSERT OR IGNORE INTO kv(k,v) VALUES('album-fix:20261201','1')").run();if(!r.meta.changes)return;
  await env.DB.prepare("UPDATE users SET album=(SELECT COUNT(DISTINCT h) FROM cards WHERE owner=users.id AND h IN ("+ALBUM.join(",")+")) WHERE EXISTS(SELECT 1 FROM cards WHERE owner=users.id)").run()}
+/* 🎉 02.12 — «Чья тень?» (09:00) и «Битва эпох» (13:00 опрос в чате, 19:00 ответ + личный промокод угадавшим). Время по Минску */
+const D1202_IMG="https://raw.githubusercontent.com/prostovladon-prog/kruti-kvartiru-/main/event-assets/";
+const D1202={
+ shadow:{at:Date.UTC(2026,11,2,6,0),photo:"d1202-shadow.jpg",text:"🌑 ЧЬЯ ЭТО ТЕНЬ?\n\nЭтот воин есть в игре. Узнаёшь его по силуэту?\n\n1️⃣ Анубис\n2️⃣ Минотавр\n3️⃣ Цербер\n4️⃣ Берсерк\n\n🎟 Ответ — это промокод! Введи имя воина в игре: «Ещё → Промокод».\nПервые 50 угадавших получат 10 прокруток 🎴\n\n👉 @VoinyEpohBot"},
+ battle:{at:Date.UTC(2026,11,2,10,0),photo:"d1202-battle.jpg",
+  chan:"⚔️ БИТВА ЭПОХ\n\nСпартанец против Самурая. Один на один, без армий.\n\nКто победит? Голосуй в опросе в нашем чате 👇\n\n⏰ В 19:00 по Минску покажем правильный ответ — по силе карт в игре.\n🎟 Кто угадает, тому бот пришлёт личный промокод на 15 прокруток!",
+  chat:"⚔️ БИТВА ЭПОХ\n\nСпартанец против Самурая. Один на один, без армий.\n\nГолосуй в опросе ниже 👇\n\n⏰ В 19:00 по Минску — правильный ответ (по силе карт в игре).\n🎟 Кто угадает, тому бот пришлёт личный промокод на 15 прокруток! Чтобы он пришёл, у тебя должен быть запущен @VoinyEpohBot."},
+ result:{at:Date.UTC(2026,11,2,16,0),photo:"d1202-result.jpg",
+  text:"✅ ОТВЕТ: ПОБЕДИЛ СПАРТАНЕЦ!\n\nПо характеристикам карт в игре: 🛡 Спартанец — 23, ⚔️ Самурай — 22. Победа в одно очко! Щит и строй оказались чуть сильнее катаны.\n\n🎟 Все, кто выбрал Спартанца в опросе, уже получили личный промокод от бота. Проверь личку @VoinyEpohBot!"}
+};
+const D1202_POLL={question:"⚔️ Кто победит: Спартанец или Самурай?",options:[{text:"🛡 Спартанец"},{text:"⚔️ Самурай"}],right:0};
+const D1202_CODES=[{code:"АНУБИС",from:Date.UTC(2026,11,2,6,0),until:Date.UTC(2026,11,2,21,0),sp:10,mx:50},{code:"СПАРТА",from:Date.UTC(2026,11,2,16,0),until:Date.UTC(2026,11,3,21,0),sp:15,mx:0,win:1}];
+async function d1202Code(env,me,code,now){const R=D1202_CODES.find(x=>x.code===code);if(!R)return;
+ if(now<R.from)fail("Такого промокода нет. Проверь, как он написан");
+ if(R.win){const v=await kvGet(env,"be1202v:"+me.id);if(!v||v.o!==D1202_POLL.right)fail("Этот промокод — только для тех, кто угадал в опросе «Битва эпох» в чате")}
+ await env.DB.prepare("INSERT OR IGNORE INTO promo(code,sp,cash,mx,until,created,off) VALUES(?,?,0,?,?,?,0)").bind(R.code,R.sp,R.mx,R.until,now).run()}
+async function d1202PollAnswer(env,pa){const P=await kvGet(env,"be1202:poll");if(!P||pa.poll_id!==P.pid||!pa.user)return;
+ if(Date.now()>=D1202.result.at)return;const uid=pa.user.id;
+ if(!pa.option_ids||!pa.option_ids.length){await env.DB.prepare("DELETE FROM kv WHERE k=?").bind("be1202v:"+uid).run();return}
+ await kvSet(env,"be1202v:"+uid,{o:pa.option_ids[0],t:Date.now()})}
+let d1202Busy=0;
+async function d1202Tick(env){
+ if(!env.BOT_TOKEN||env.DEV==="1"||d1202Busy)return;const now=Date.now();d1202Busy=1;
+ try{
+  const ch=env.CHANNEL||CHANNEL,chat=env.CHAT||CHAT,S=D1202.shadow,B=D1202.battle,R=D1202.result;
+  if(now>=S.at&&now<S.at+3*36e5){await recruitSend(env,"d1202-09:ch",ch,S.text,D1202_IMG+S.photo);await recruitSend(env,"d1202-09:chat",chat,S.text,D1202_IMG+S.photo)}
+  if(now>=B.at&&now<B.at+3*36e5){
+   /* в чат — картинка и неанонимный опрос от бота (так видно, кто за кого) */
+   if(await recruitSend(env,"d1202-13:chat",chat,B.chat,D1202_IMG+B.photo)){
+    let P=await kvGet(env,"be1202:poll");
+    if(!P||(!P.pid&&(P.n||0)<5&&now-(P.t||0)>60e3)){
+     const lock=await env.DB.prepare("INSERT OR IGNORE INTO kv(k,v) VALUES('be1202:lock',?)").bind(String(now)).run();
+     if(lock.meta.changes||(P&&!P.pid)){
+      P={n:((P&&P.n)||0)+1,t:now};await kvSet(env,"be1202:poll",P);
+      const r=await tgApi(env,"sendPoll",{chat_id:chat,question:D1202_POLL.question,options:D1202_POLL.options,is_anonymous:false});
+      if(r&&r.ok&&r.result&&r.result.poll){P.pid=r.result.poll.id;P.mid=r.result.message_id;P.chat=r.result.chat.id;P.user=r.result.chat.username||"";await kvSet(env,"be1202:poll",P)}}}
+   }
+   /* в канал — картинка со ссылкой на опрос в чате */
+   const P=await kvGet(env,"be1202:poll");
+   if(P&&P.mid)await d1202ChanBattle(env,ch,"https://t.me/"+String(CHAT).replace("@","")+"/"+P.mid);
+  }
+  if(now>=R.at&&now<R.at+3*36e5){
+   const P=await kvGet(env,"be1202:poll");
+   if(P&&P.mid&&!(await kvGet(env,"be1202:stop"))){await kvSet(env,"be1202:stop",{t:now});try{await tgApi(env,"stopPoll",{chat_id:P.chat||chat,message_id:P.mid})}catch(e){}}
+   await recruitSend(env,"d1202-19:ch",ch,R.text,D1202_IMG+R.photo);await recruitSend(env,"d1202-19:chat",chat,R.text,D1202_IMG+R.photo);
+   /* личные промокоды угадавшим — по 25 за тик */
+   const W=(await env.DB.prepare("SELECT k FROM kv WHERE k>='be1202v:' AND k<'be1202v;' AND json_extract(v,'$.o')=? AND k NOT IN (SELECT substr(k,10) FROM kv WHERE k>='be1202dm:' AND k<'be1202dm;') LIMIT 25").bind(D1202_POLL.right).all()).results;
+   for(const w of W){const uid=Number(w.k.slice(8));await env.DB.prepare("INSERT OR IGNORE INTO kv(k,v) VALUES(?,?)").bind("be1202dm:"+w.k,String(now)).run();
+    try{await notify(env,uid,"🎉 Ты угадал в «Битве эпох» — победил Спартанец!\n\n🎟 Твой личный промокод: СПАРТА\n15 прокруток 🎴\n\nВведи его в игре: «Ещё → Промокод». Действует до 04.12 00:00 по Минску.")}catch(e){}}
+  }
+ }finally{d1202Busy=0}
+}
+async function d1202ChanBattle(env,ch,link){
+ const key="d1202-13:ch";if(await kvGet(env,key))return;
+ const lock=await env.DB.prepare("INSERT OR IGNORE INTO kv(k,v) VALUES(?,?)").bind(key+":lock",String(Date.now())).run();if(!lock.meta.changes)return;
+ const r=await tgApi(env,"sendPhoto",{chat_id:ch,photo:D1202_IMG+D1202.battle.photo,caption:D1202.battle.chan,reply_markup:{inline_keyboard:[[{text:"🗳 Голосовать в чате",url:link}],[{text:"⚔️ Открыть игру",url:"https://t.me/VoinyEpohBot"}]]}});
+ if(r&&r.ok)await kvSet(env,key,{mid:r.result.message_id});else await env.DB.prepare("DELETE FROM kv WHERE k=?").bind(key+":lock").run()}
 async function d1201Tick(env){
  if(!env.BOT_TOKEN||env.DEV==="1")return;const now=Date.now();
  for(const P of D1201){if(now<P.at||now>=P.at+3*36e5)continue;
@@ -5073,7 +5131,7 @@ async function winterGiftDmTick(env,now){
 let kn26Busy=false;async function kn26Tick(env){if(kn26Busy)return;kn26Busy=true;const now=Date.now();
  try{for(const B of [KNP1,KNP2,ARP1,ARP2])if(now>=B.at&&now<B.at+3*36e5)await blastRun(env,B);
   for(const R of [KN_REACT,R28A,R28B,...R30_REACTIONS])if(R.on&&now>=R.at&&now<R.until){await blastRun(env,R);const st=await kvGet(env,"blast:"+R.id);if(st&&st.mid&&(st.rc||0)>=R.goal&&st.rev!==1)await reactionCodePost(env,R,st)}
-  await winterGiftDmTick(env,now);if(now>=HUNT2.at&&now<HUNT2.until)await blastRun(env,HUNTP2);if(now>=DCAID.at&&now<DCAID.at+3*36e5)await blastRun(env,DCAID);await qz29Tick(env);await upd29Tick(env);return30Tick(env).catch(e=>console.error("return 1130",e));return2Tick(env).catch(e=>console.error("return 1201",e));d1201Tick(env).catch(e=>console.error("d1201",e));albumFixTick(env).catch(e=>console.error("album fix",e));dedTick(env).catch(e=>console.error("dm",e))}finally{kn26Busy=false}}
+  await winterGiftDmTick(env,now);if(now>=HUNT2.at&&now<HUNT2.until)await blastRun(env,HUNTP2);if(now>=DCAID.at&&now<DCAID.at+3*36e5)await blastRun(env,DCAID);await qz29Tick(env);await upd29Tick(env);return30Tick(env).catch(e=>console.error("return 1130",e));return2Tick(env).catch(e=>console.error("return 1201",e));d1201Tick(env).catch(e=>console.error("d1201",e));d1202Tick(env).catch(e=>console.error("d1202",e));albumFixTick(env).catch(e=>console.error("album fix",e));dedTick(env).catch(e=>console.error("dm",e))}finally{kn26Busy=false}}
 let towerReactBusy=false;
 async function towerReactTick(env){
   const now=Date.now();
