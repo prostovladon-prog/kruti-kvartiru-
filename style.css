@@ -3993,3 +3993,26 @@ body:has(#sec-spin:not([hidden]) #chal[data-birthday]:not([hidden]))::after{
 .whbox .ag-l{display:block;color:#ffe9a8;font-size:13px;font-weight:800;margin:12px 0 6px}
 [data-frame=ep_pharaoh]{--edge:repeating-linear-gradient(90deg,#ffd23a 0 8px,#1a4aa8 8px 16px),linear-gradient(135deg,#ffe9a0,#0a1a4a);box-shadow:6px 6px 0 var(--ink),0 0 22px rgba(255,210,58,.85)}
 [data-frame=ep_valkyrie]{--edge:linear-gradient(135deg,#ffffff,#c8a0ff 35%,#ff6ab0 60%,#3a1a6a);box-shadow:6px 6px 0 var(--ink),0 0 22px rgba(255,106,176,.85)}
+
+/* 🤝 День союзников */
+.allybox .al-sec{background:#0c1230;border:2px solid #2a6ad0;border-radius:14px;padding:10px;margin:8px 0}
+.allybox .al-kz{border-color:#ffd23a;background:linear-gradient(180deg,#2a1a04,#0c0a18)}
+.allybox .al-h{font-family:var(--display);font-size:18px;color:#7ad0ff;letter-spacing:.5px}.allybox .al-kz .al-h{color:#ffd23a}
+.allybox .al-s{font-size:11px;color:#c8d0f0;margin:3px 0 6px;line-height:1.35}
+.allybox .al-big{text-align:center;margin:4px 0}.allybox .al-big b{display:block;font-family:var(--display);font-size:34px;color:#fff;line-height:1}.allybox .al-big small{font-size:11px;color:#aeb8e0}
+.allybox .al-bar{position:relative;height:12px;border-radius:8px;background:#1a2250;margin:8px 4px 22px}
+.allybox .al-bar i{position:absolute;left:0;top:0;bottom:0;border-radius:8px;background:linear-gradient(90deg,#2a8aff,#7ad0ff)}
+.allybox .al-bar.al-gold i{background:linear-gradient(90deg,#ff9a1a,#ffd23a)}
+.allybox .al-bar em{position:absolute;top:14px;transform:translateX(-100%);font-style:normal;font-size:10px;font-weight:900;color:#7a86b8;white-space:nowrap}.allybox .al-bar em.on{color:#ffd23a}
+.allybox .al-tab{width:100%;border-collapse:collapse;font-size:11px;text-align:center;margin:4px 0}.allybox .al-tab th{color:#7a86b8;font-weight:800}
+.allybox .al-tab td{padding:3px;border-top:1px solid #1a2250;color:#dfe6ff}.allybox .al-tab tr.on td{background:#2a3a10;color:#ffd23a;font-weight:900}
+.allybox .al-top div{display:flex;align-items:center;gap:6px;padding:4px 6px;border-radius:8px;font-size:12px}.allybox .al-top div.me{background:#1a2a60}
+.allybox .al-top b{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.allybox .al-top em{font-style:normal;color:#7ad0ff;font-weight:900}
+.allybox .al-top p{font-size:11px;color:#aeb8e0;text-align:center;margin:4px 0}
+.allybox .al-my{font-size:12px;color:#dfe6ff;text-align:center;margin:6px 0}
+.allybox .al-gift{display:flex;align-items:center;gap:8px;padding:7px;border-radius:10px;background:#140e04;border:1.5px solid #3a2a10;margin:5px 0;opacity:.75}
+.allybox .al-gift.open{opacity:1;border-color:#ffd23a;box-shadow:0 0 12px #ffd23a55}.allybox .al-gift>i{font-style:normal;font-size:22px}
+.allybox .al-gift>div{flex:1}.allybox .al-gift b{display:block;font-size:13px;color:#ffd23a}.allybox .al-gift small{font-size:11px;color:#f0e0c0}
+.allybox .al-get{background:#ffd23a;color:#2a1400;border:0;border-radius:9px;padding:7px 11px;font-weight:900}
+.allybox .al-ok{font-size:11px;color:#3ad06a;font-weight:900}.allybox .al-wait{font-size:10px;color:#a89a7a}
+.allybox .al-note{font-size:10px;color:#a89a7a;text-align:center;margin-top:6px}

@@ -4592,7 +4592,9 @@ const RF={start:Date.UTC(2026,10,9,4,30),giftCut:Date.UTC(2026,10,9,5,0),gift2Cu
 async function rfInfo(env,uid){const e=await env.DB.prepare("SELECT SUM(CASE WHEN (COALESCE(json_extract(state,'$.nOp'),0)>=? AND COALESCE(json_extract(state,'$.subGot2'),0)=1 AND COALESCE(nick,'')<>'') THEN 1 ELSE 0 END) AS ok,COUNT(*) AS all_ FROM users WHERE ref=? AND created>=?").bind(RF.op,uid,RF.start).first()||{};
   const u=await env.DB.prepare("SELECT (SELECT COUNT(*) FROM rf_spin WHERE uid=? AND g NOT LIKE '%*') AS used,(SELECT COUNT(*) FROM rf_spin WHERE uid=? AND g IN ('rc*','pl*')) AS gu,(SELECT COUNT(*) FROM rf_spin WHERE uid=? AND g LIKE '%2*') AS gu2,(SELECT created FROM users WHERE id=?) AS cr").bind(uid,uid,uid,uid).first()||{};
   /* подарочные прокрутки: №1 (5 ⭐) и №2 «2000 игроков» (10 ⭐) — вне статистики и шансов */
-  const g1=(u.cr||0)<RF.giftCut&&!u.gu?1:0,g2=(u.cr||0)<RF.gift2Cut&&!u.gu2?1:0,used=u.used||0,gift=g1+g2,x=(await kvGet(env,"rfx:"+uid))||0;return {ok:e.ok||0,x,pend:(e.all_||0)-(e.ok||0),used,gift,g1,g2,left:Math.max(0,(e.ok||0)+x-used)+gift}}
+  const g1=(u.cr||0)<RF.giftCut&&!u.gu?1:0,g2=(u.cr||0)<RF.gift2Cut&&!u.gu2?1:0,used=u.used||0,gift=g1+g2,x=(await kvGet(env,"rfx:"+uid))||0;const cap=(await kvGet(env,"rfcap:"+uid))||{n:0,b:0},cu=(await env.DB.prepare("SELECT k FROM rf_spin WHERE uid=? AND g IN ('rc~*','pl~*')").bind(uid).all()).results,
+    cw=cu.reduce((a,r)=>a+((RF.P.find(x=>x.k===r.k)||{}).st||0),0),cl=Math.max(0,cap.n-cu.length),nl=Math.max(0,(e.ok||0)+x-used);
+  return {ok:e.ok||0,x,pend:(e.all_||0)-(e.ok||0),used,gift,g1,g2,nl,cl,cb:Math.max(0,cap.b-cw),capN:cap.n,left:nl+gift+cl}}
 async function rfApi(env,me,a,p){const now=Date.now();
   if(a==="rf_get"){const I=await rfInfo(env,me.id);
     const fr=(await env.DB.prepare("SELECT COALESCE(nick,name) AS name,COALESCE(json_extract(state,'$.nOp'),0) AS op,COALESCE(json_extract(state,'$.subGot2'),0) AS sub,CASE WHEN COALESCE(nick,'')<>'' THEN 1 ELSE 0 END AS nk FROM users WHERE ref=? AND created>=? ORDER BY created DESC LIMIT 30").bind(me.id,RF.start).all()).results;
@@ -4616,8 +4618,11 @@ async function rfApi(env,me,a,p){const now=Date.now();
     const last=(await env.DB.prepare("SELECT k FROM rf_spin WHERE uid=? AND g NOT LIKE '%*' ORDER BY id DESC LIMIT 2").bind(me.id).all()).results;const pity=last.length===2&&last.every(x=>x.k==="0");
     const L=RF.P.filter(x=>!(pity&&x.k==="0"));let r=Math.random()*L.reduce((a,x)=>a+x.w,0),P=L[0];for(const x of L){if(r<x.w){P=x;break}r-=x.w}
     /* подарочная первая прокрутка для всех игроков: всегда 5 ⭐, на шансы и счётчики не влияет */
-    const gs=I.gift&&I.left-I.gift<1,gm=I.g1?g+"*":g+"2*";if(gs)P=RF.P.find(x=>x.k===(I.g1?"s5":"s10"));
+    const gs=I.gift&&I.nl<1,gm=I.g1?g+"*":g+"2*";if(gs)P=RF.P.find(x=>x.k===(I.g1?"s5":"s10"));
+    /* подарочные крутки Казны эпох — идут после обычных */
+    const cs=!gs&&I.nl<1&&I.cl>0;if(cs){const L2=RF.P.filter(x=>x.k==="0"||(x.st&&!x.x2&&!x.bon&&!x.gift&&!x.chest&&x.st<=I.cb));let r2=Math.random()*L2.reduce((a,x)=>a+x.w,0);P=L2[0];for(const x of L2){if(r2<x.w){P=x;break}r2-=x.w}}
     const ins=gs?await env.DB.prepare("INSERT INTO rf_spin(uid,g,k,code,t) SELECT ?,?,?,?,? WHERE NOT EXISTS(SELECT 1 FROM rf_spin WHERE uid=? AND g IN (?,?)) RETURNING id").bind(me.id,gm,P.k,null,now,me.id,I.g1?"rc*":"rc2*",I.g1?"pl*":"pl2*").first()
+      :cs?await env.DB.prepare("INSERT INTO rf_spin(uid,g,k,code,t) SELECT ?,?,?,?,? WHERE (SELECT COUNT(*) FROM rf_spin WHERE uid=? AND g IN ('rc~*','pl~*'))<? RETURNING id").bind(me.id,g+"~*",P.k,null,now,me.id,I.capN).first()
       :await env.DB.prepare("INSERT INTO rf_spin(uid,g,k,code,t) SELECT ?,?,?,?,? WHERE (SELECT COUNT(*) FROM rf_spin WHERE uid=? AND g NOT LIKE '%*')<? RETURNING id").bind(me.id,g,P.k,null,now,me.id,I.ok+(I.x||0)).first();if(!ins||!ins.id)fail("Нет прокруток");
     let code=null;if(P.k!=="0"){for(let i=0;i<5&&!code;i++){const c="РЕФ"+Math.random().toString(36).slice(2,8).toUpperCase();const q=await env.DB.prepare("INSERT OR IGNORE INTO promo(code,sp,cash,mx,until,created,off,x2,bon,bmin,st,gift,chest) VALUES(?,0,0,1,?,?,0,?,?,0,?,?,?)").bind(c,P.x2||P.bon?now+3*864e5:0,now,P.x2||0,P.bon||0,P.st||0,P.gift?1:0,P.chest||null).run();if(q.meta&&q.meta.changes===1)code=c}}
     if(code)await env.DB.prepare("UPDATE rf_spin SET code=? WHERE id=?").bind(code,ins.id).run();
@@ -7348,6 +7353,69 @@ async function d1202ChanBattle(env,ch,link){
  const lock=await env.DB.prepare("INSERT OR IGNORE INTO kv(k,v) VALUES(?,?)").bind(key+":lock",String(Date.now())).run();if(!lock.meta.changes)return;
  const r=await tgApi(env,"sendPhoto",{chat_id:ch,photo:D1202_IMG+D1202.battle.photo,caption:D1202.battle.chan,reply_markup:{inline_keyboard:[[{text:"🗳 Голосовать в чате",url:link}],[{text:"⚔️ Открыть игру",url:"https://t.me/VoinyEpohBot"}]]}});
  if(r&&r.ok)await kvSet(env,key,{mid:r.result.message_id});else await env.DB.prepare("DELETE FROM kv WHERE k=?").bind(key+":lock").run()}
+/* 🤝 02.12 «ДЕНЬ СОЮЗНИКОВ» (08:00–23:59 по Минску)
+   Сбор войска: новые игроки по приглашениям (аккаунт создан в окне, ≥10 открытий). Ступени 15/25/50/100 → звёзды топ-3 пригласивших.
+   Казна эпох: все покупки за ⭐ за день. 5 000 / 15 000 / 30 000 → подарок КАЖДОМУ игроку (забрать до 03.12 24:00). */
+const ALLY={id:"ally1202",start:Date.UTC(2026,11,2,5,0),end:Date.UTC(2026,11,2,20,59),claimUntil:Date.UTC(2026,11,3,21,0),op:10,
+ steps:[{n:15,pr:[500,200,100]},{n:25,pr:[700,300,200]},{n:50,pr:[1100,500,300]},{n:100,pr:[1500,700,500]}],
+ kz:[{n:5000,sp:40,st:20,cs:0,cb:0},{n:15000,sp:60,st:40,cs:2,cb:15},{n:30000,sp:70,st:50,cs:4,cb:30}]};
+async function allyTotals(env){return cached("ally",env.TEST==="1"?0:5e3,async()=>{
+ const T=(await env.DB.prepare("SELECT u.ref AS uid,COALESCE(i.nick,i.name) AS name,COUNT(*) AS n,MIN(u.created) AS t FROM users u JOIN users i ON i.id=u.ref WHERE u.ref IS NOT NULL AND u.ref<>u.id AND u.created>=? AND u.created<? AND COALESCE(json_extract(u.state,'$.nOp'),0)>=? GROUP BY u.ref ORDER BY n DESC,t ASC LIMIT 10").bind(ALLY.start,ALLY.end,ALLY.op).all()).results;
+ const tot=((await env.DB.prepare("SELECT COUNT(*) AS n FROM users WHERE ref IS NOT NULL AND ref<>id AND created>=? AND created<? AND COALESCE(json_extract(state,'$.nOp'),0)>=?").bind(ALLY.start,ALLY.end,ALLY.op).first())||{}).n||0;
+ const sum=((await env.DB.prepare("SELECT COALESCE(SUM(stars),0) AS s FROM payments WHERE status IN ('paid','done') AND COALESCE(charge,'')<>'bal' AND paid>=? AND paid<?").bind(ALLY.start,ALLY.end).first())||{}).s||0;
+ return {tot,sum,top:T}})}
+const allyStep=tot=>{let S=null;for(const x of ALLY.steps)if(tot>=x.n)S=x;return S};
+async function allyApi(env,me,a,p){const now=Date.now();
+ if(now<ALLY.start-6*36e5||now>=ALLY.claimUntil)fail("День союзников сейчас не идёт");
+ if(a==="ally_claim"){const k=p.k|0,K=ALLY.kz[k];if(!K)fail("Нет такого подарка");if(now<ALLY.start)fail("Ещё не началось");
+  const T=await allyTotals(env);if(T.sum<K.n)fail("Казна ещё не набрала "+K.n.toLocaleString("ru")+" ⭐");
+  const u=await env.DB.prepare("SELECT created,COALESCE(json_extract(state,'$.nOp'),0) AS op FROM users WHERE id=?").bind(me.id).first();
+  if(!u||u.created>=ALLY.end)fail("Подарок казны — для тех, кто играл в День союзников");
+  if(u.op<ALLY.op)fail("Сначала открой "+ALLY.op+" карт — и подарок твой");
+  const g=await env.DB.prepare("INSERT OR IGNORE INTO kv(k,v) VALUES(?,?)").bind(ALLY.id+":c"+k+":"+me.id,String(now)).run();if(!g.meta.changes)fail("Этот подарок ты уже забрал");
+  await doAction(env,me,"tour_prize",{sp:K.sp,cash:0},{tour:1});
+  await env.DB.prepare("UPDATE users SET star_bal=star_bal+? WHERE id=?").bind(K.st,me.id).run();
+  if(K.cs){const c=(await kvGet(env,"rfcap:"+me.id))||{n:0,b:0};c.n+=K.cs;c.b+=K.cb;await kvSet(env,"rfcap:"+me.id,c)}
+  const r=await allyApi(env,me,"ally_get",{});r.got={sp:K.sp,st:K.st,cs:K.cs};return r}
+ const T=await allyTotals(env);
+ const my=(await env.DB.prepare("SELECT SUM(CASE WHEN COALESCE(json_extract(state,'$.nOp'),0)>=? THEN 1 ELSE 0 END) AS ok,COUNT(*) AS all_ FROM users WHERE ref=? AND id<>ref AND created>=? AND created<?").bind(ALLY.op,me.id,ALLY.start,ALLY.end).first())||{};
+ const got=[];for(let k=0;k<ALLY.kz.length;k++)got.push(await kvGet(env,ALLY.id+":c"+k+":"+me.id)?1:0);
+ return {start:ALLY.start,end:ALLY.end,claimUntil:ALLY.claimUntil,op:ALLY.op,steps:ALLY.steps,kz:ALLY.kz.map(x=>({n:x.n,sp:x.sp,st:x.st,cs:x.cs})),
+  tot:T.tot,sum:T.sum,top:T.top.slice(0,5).map(x=>({name:x.name,n:x.n,me:x.uid===me.id?1:0})),my:{ok:my.ok||0,pend:(my.all_||0)-(my.ok||0)},got,uid:me.id}}
+/* итоги: звёзды топ-3 пригласивших по достигнутой ступени (через 10 минут после конца — новички успевают докрутить) */
+let allyBusy=0;
+async function allyTick(env){const now=Date.now();if(allyBusy||now<ALLY.end+10*60e3||now>=ALLY.end+3*864e5)return;allyBusy=1;
+ try{if(await kvGet(env,ALLY.id+":paid"))return;
+  const lock=await env.DB.prepare("INSERT OR IGNORE INTO kv(k,v) VALUES(?,?)").bind(ALLY.id+":paylock",String(now)).run();if(!lock.meta.changes)return;
+  delete topCache.ally;const T=await allyTotals(env),S=allyStep(T.tot),W=[];
+  if(S)for(let i=0;i<3&&i<T.top.length;i++){const w=T.top[i],st=S.pr[i];
+   await env.DB.prepare("UPDATE users SET star_bal=star_bal+? WHERE id=?").bind(st,w.uid).run();W.push({uid:w.uid,name:w.name,n:w.n,st});
+   try{await notify(env,w.uid,["🥇","🥈","🥉"][i]+" Ты на "+(i+1)+" месте в «Сборе войска»!\n\nТы привёл "+w.n+" новых воинов.\n⭐ "+st+" звёзд уже на твоём игровом балансе. Спасибо, союзник!")}catch(e){}}
+  await kvSet(env,ALLY.id+":paid",{t:now,tot:T.tot,sum:T.sum,step:S?S.n:0,W});
+  if(env.BOT_TOKEN&&env.DEV!=="1"){const kz=ALLY.kz.filter(x=>T.sum>=x.n).length;
+   const txt="🤝 ИТОГИ ДНЯ СОЮЗНИКОВ\n\n👥 Сбор войска: пришло "+T.tot+" новых воинов"+(S?" — ступень "+S.n+" взята!":"")+"\n"+(W.length?W.map((w,i)=>["🥇","🥈","🥉"][i]+" "+w.name+" — "+w.n+" друзей · "+w.st+" ⭐").join("\n"):"До первой ступени не хватило совсем чуть-чуть.")+
+    "\n\n💰 Казна эпох: "+T.sum.toLocaleString("ru")+" ⭐ — "+(kz?"открыто подарков: "+kz+" из 3. Забирай свои в игре до 03.12 23:59!":"подарки не открылись.")+"\n\nСпасибо всем союзникам ❤️\n👉 @VoinyEpohBot";
+   await recruitSend(env,ALLY.id+":res:ch",env.CHANNEL||CHANNEL,txt,"https://raw.githubusercontent.com/prostovladon-prog/kruti-kvartiru-/main/event-assets/ally-2026-12-02.jpg");
+}
+ }finally{allyBusy=0}}
+/* 4 поста за день — в канал и в личку бота всем: 08:00 старт, 12:00, 17:00, 22:00 (живые цифры) */
+const ALLY_IMG="event-assets/ally-2026-12-02.jpg",ALLY_URL="https://t.me/VoinyEpohBot?startapp=ally";
+const ALLY_START_CH="🤝 ДЕНЬ СОЮЗНИКОВ — ТОЛЬКО СЕГОДНЯ, 08:00–23:59 ПО МИНСКУ!\n\n👥 СБОР ВОЙСКА\nЗови друзей в игру. Друг засчитывается, когда откроет 10 карт.\nОбщие ступени: 15 · 25 · 50 · 100 новых воинов. Чем выше ступень — тем больше звёзд топ-3 пригласившим:\n🥇 до 1500 ⭐ · 🥈 до 700 ⭐ · 🥉 до 500 ⭐\n\n💰 КАЗНА ЭПОХ\nВсе покупки за ⭐ сегодня идут в общую казну. Набрали ступень — подарок открывается КАЖДОМУ игроку:\n• 5 000 ⭐ → 40 прокруток + 20 ⭐\n• 15 000 ⭐ → 60 прокруток + 40 ⭐ + 2 крутки в Реф-кейсе\n• 30 000 ⭐ → 70 прокруток + 50 ⭐ + 4 крутки в Реф-кейсе\n\nЖми кнопку 👇";
+const ALLY_START_DM="🤝 Воин, сегодня ДЕНЬ СОЮЗНИКОВ — до 23:59 по Минску!\n\n👥 Зови друзей — топ-3 пригласивших получат до 1500 ⭐.\n💰 Все покупки за день наполняют общую казну — и на 5 000 / 15 000 / 30 000 ⭐ подарки открываются КАЖДОМУ игроку: прокрутки, звёзды и крутки в Реф-кейсе.\n\nЗаходи 👇";
+function allyProgress(T,last){const nx=ALLY.steps.find(x=>T.tot<x.n),kx=ALLY.kz.find(x=>T.sum<x.n),kz=ALLY.kz.filter(x=>T.sum>=x.n).length;
+ return "👥 Сбор войска: "+T.tot+" новых воинов"+(nx?" — до ступени "+nx.n+" осталось "+(nx.n-T.tot):" — взяты ВСЕ ступени!")+"\n"+(T.top.length?T.top.slice(0,3).map((w,i)=>["🥇","🥈","🥉"][i]+" "+w.name+" — "+w.n).join("\n")+"\n":"")+
+  "\n💰 Казна эпох: "+T.sum.toLocaleString("ru")+" ⭐"+(kx?" — до "+(kz?"следующего ":"")+"подарка всем осталось "+(kx.n-T.sum).toLocaleString("ru")+" ⭐":" — ВСЕ подарки открыты!")+(kz?"\n🎁 Открыто подарков: "+kz+" из 3 — забирай в игре!":"")}
+async function allyPostsTick(env){const now=Date.now();if(!env.BOT_TOKEN||env.DEV==="1")return;
+ const P=[{id:"0800",at:ALLY.start},{id:"1200",at:Date.UTC(2026,11,2,9,0)},{id:"1700",at:Date.UTC(2026,11,2,14,0)},{id:"2200",at:Date.UTC(2026,11,2,19,0)}];
+ for(const X of P){if(now<X.at||now>=X.at+2*36e5)continue;
+  let chan,dm;
+  if(X.id==="0800"){chan=ALLY_START_CH;dm=ALLY_START_DM}
+  else{const sv=await kvGet(env,"ally1202-txt:"+X.id);let txt=sv&&sv.txt;
+   if(!txt){const T=await allyTotals(env),head=X.id==="1200"?"🤝 ДЕНЬ СОЮЗНИКОВ: ПОЛДЕНЬ — ЧТО НАБРАЛИ\n\n":X.id==="1700"?"🤝 ДЕНЬ СОЮЗНИКОВ: ДО КОНЦА 7 ЧАСОВ\n\n":"⏰ ДЕНЬ СОЮЗНИКОВ: ОСТАЛОСЬ 2 ЧАСА!\n\n";
+    txt=head+allyProgress(T)+"\n\n"+(X.id==="2200"?"Последний шанс позвать друзей и докинуть в казну — до 23:59 по Минску 👇":"Зови друзей и забирай открытые подарки в игре 👇");
+    await kvSet(env,"ally1202-txt:"+X.id,{txt})}
+   chan=dm=txt}
+  await blastRun(env,{id:"ally1202-"+X.id,at:X.at,window:2*36e5,photo:ALLY_IMG,btn:"🤝 Открыть День союзников",url:ALLY_URL,chan,dm})}}
 async function d1201Tick(env){
  if(!env.BOT_TOKEN||env.DEV==="1")return;const now=Date.now();
  for(const P of D1201){if(now<P.at||now>=P.at+3*36e5)continue;
@@ -7394,7 +7462,7 @@ async function winterGiftDmTick(env,now){
 let kn26Busy=false;async function kn26Tick(env){if(kn26Busy)return;kn26Busy=true;const now=Date.now();
  try{for(const B of [KNP1,KNP2,ARP1,ARP2])if(now>=B.at&&now<B.at+3*36e5)await blastRun(env,B);
   for(const R of [KN_REACT,R28A,R28B,...R30_REACTIONS])if(R.on&&now>=R.at&&now<R.until){await blastRun(env,R);const st=await kvGet(env,"blast:"+R.id);if(st&&st.mid&&(st.rc||0)>=R.goal&&st.rev!==1)await reactionCodePost(env,R,st)}
-  await winterGiftDmTick(env,now);if(now>=HUNT2.at&&now<HUNT2.until)await blastRun(env,HUNTP2);if(now>=DCAID.at&&now<DCAID.at+3*36e5)await blastRun(env,DCAID);await qz29Tick(env);await upd29Tick(env);return30Tick(env).catch(e=>console.error("return 1130",e));return2Tick(env).catch(e=>console.error("return 1201",e));d1201Tick(env).catch(e=>console.error("d1201",e));d1202Tick(env).catch(e=>console.error("d1202",e));albumFixTick(env).catch(e=>console.error("album fix",e));dedTick(env).catch(e=>console.error("dm",e))}finally{kn26Busy=false}}
+  await winterGiftDmTick(env,now);if(now>=HUNT2.at&&now<HUNT2.until)await blastRun(env,HUNTP2);if(now>=DCAID.at&&now<DCAID.at+3*36e5)await blastRun(env,DCAID);await qz29Tick(env);await upd29Tick(env);return30Tick(env).catch(e=>console.error("return 1130",e));return2Tick(env).catch(e=>console.error("return 1201",e));d1201Tick(env).catch(e=>console.error("d1201",e));d1202Tick(env).catch(e=>console.error("d1202",e));allyTick(env).catch(e=>console.error("ally",e));allyPostsTick(env).catch(e=>console.error("allyp",e));albumFixTick(env).catch(e=>console.error("album fix",e));dedTick(env).catch(e=>console.error("dm",e))}finally{kn26Busy=false}}
 let towerReactBusy=false;
 async function towerReactTick(env){
   const now=Date.now();
@@ -9759,6 +9827,7 @@ async function handle(req,env){{
     const a=String(body.a||""),p=body.p||{};
     if(a==="open"||a==="open_multi")CLREQ.set(req,{uid:me.id,n:a==="open"?1:Math.max(1,Math.min(50,+p.n||1))});
 
+    if(a==="ally_get"||a==="ally_claim"){try{return J({ok:true,res:await allyApi(env,me,a,p)})}catch(e){if(e instanceof GameError)return J({ok:false,err:e.message});throw e}}
     if(/^ded_(state|wish|gift)$/.test(a)){try{return J({ok:true,res:await dedApi(env,me,a,p)})}catch(e){if(e instanceof GameError)return J({ok:false,err:e.message});throw e}}
     if(a==="pc_avatar"){try{return J({ok:true,res:await pcAvatarSend(env,me,p)})}catch(e){if(e instanceof GameError)return J({ok:false,err:e.message});throw e}}
     if(/^profile_contest_(get|join|draw|reroll|award)$/.test(a)){

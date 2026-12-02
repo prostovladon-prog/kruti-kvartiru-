@@ -33,6 +33,7 @@ const MENU_GROUPS=[
   {k:"promo",ic:"🎟",n:"Промокод",c:["#c8ffe0","#1a9a6a"]}]],
  ["💬 Сообщество",[
   {k:"friends",ic:"👥",n:"Друзья",c:["#c8ffd8","#1a8a4a"]},
+  {k:"ally",ic:"🤝",n:"День союзников",c:["#d0f0ff","#1a6ad0"]},
   {k:"dedm",ic:"🎅",n:"Дед Мороз",c:["#ffe0e0","#c8202a"]},
   {k:"avatar-contest",ic:"🎨",n:"Конкурс аватарок",c:["#ffd23f","#d02a89"]},
   {k:"chat",ic:"💬",n:"Чат",c:["#9fe0ff","#1f6fd0"]},
@@ -52,6 +53,7 @@ function menuGo(k){menuClose();hap&&hap("light");
   if(k==="gold")return openGold();
   if(k==="don")return openGold("flex");
   if(k==="promo")return promoOpen();
+  if(k==="ally")return typeof allyOpen==="function"&&allyOpen();
   if(k==="dedm")return typeof dedOpen==="function"&&dedOpen();
   if(k==="riddle")return rdOpen();
   if(k==="vote")return vtOpen();
