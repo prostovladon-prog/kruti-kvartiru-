@@ -5222,7 +5222,7 @@ async function winterGiftDmTick(env,now){
 let kn26Busy=false;async function kn26Tick(env){if(kn26Busy)return;kn26Busy=true;const now=Date.now();
  try{for(const B of [KNP1,KNP2,ARP1,ARP2])if(now>=B.at&&now<B.at+3*36e5)await blastRun(env,B);
   for(const R of [KN_REACT,R28A,R28B,...R30_REACTIONS])if(R.on&&now>=R.at&&now<R.until){await blastRun(env,R);const st=await kvGet(env,"blast:"+R.id);if(st&&st.mid&&(st.rc||0)>=R.goal&&st.rev!==1)await reactionCodePost(env,R,st)}
-  await winterGiftDmTick(env,now);if(now>=HUNT2.at&&now<HUNT2.until)await blastRun(env,HUNTP2);if(now>=DCAID.at&&now<DCAID.at+3*36e5)await blastRun(env,DCAID);await qz29Tick(env);await upd29Tick(env);return30Tick(env).catch(e=>console.error("return 1130",e));return2Tick(env).catch(e=>console.error("return 1201",e));d1201Tick(env).catch(e=>console.error("d1201",e));d1202Tick(env).catch(e=>console.error("d1202",e));allyTick(env).catch(e=>console.error("ally",e));allyPostsTick(env).catch(e=>console.error("allyp",e));albumFixTick(env).catch(e=>console.error("album fix",e));dedTick(env).catch(e=>console.error("dm",e))}finally{kn26Busy=false}}
+  await winterGiftDmTick(env,now);if(now>=HUNT2.at&&now<HUNT2.until)await blastRun(env,HUNTP2);if(now>=DCAID.at&&now<DCAID.at+3*36e5)await blastRun(env,DCAID);await qz29Tick(env);await upd29Tick(env);return30Tick(env).catch(e=>console.error("return 1130",e));return2Tick(env).catch(e=>console.error("return 1201",e));d1201Tick(env).catch(e=>console.error("d1201",e));d1202Tick(env).catch(e=>console.error("d1202",e));pcResultTick(env).catch(e=>console.error("pcres",e));allyTick(env).catch(e=>console.error("ally",e));allyPostsTick(env).catch(e=>console.error("allyp",e));albumFixTick(env).catch(e=>console.error("album fix",e));dedTick(env).catch(e=>console.error("dm",e))}finally{kn26Busy=false}}
 let towerReactBusy=false;
 async function towerReactTick(env){
   const now=Date.now();
@@ -5356,6 +5356,19 @@ async function fire30React(env,R){
   if(n>=G)await reactionCodePost(env,B,st);
 }
 async function blast2Tick(env){if(!BLAST2.on||b2Busy)return;b2Busy=true;try{await blastRun(env,BLAST2)}finally{b2Busy=false}}
+/* 🏆 итоги конкурса аватарок: как только админ выдал призы — пост в канал и чат + сообщение всем игрокам (один раз) */
+let pcResBusy=0;
+async function pcResultTick(env){const C=PROFILE_CONTEST,now=Date.now();if(pcResBusy||now<C.end||now>=C.end+3*864e5||!env.BOT_TOKEN||env.DEV==="1"&&!env.NOTIFY_TEST)return;
+ const W=await kvGet(env,C.prefix+"result");if(!W||!W.length)return;pcResBusy=1;
+ try{let T=await kvGet(env,C.prefix+"post");
+  if(!T){const med=["🥇","🥈","🥉"],L=[];
+   for(let i=0;i<W.length;i++){const u=await env.DB.prepare("SELECT COALESCE(nick,name) AS n FROM users WHERE id=?").bind(W[i].uid).first();L.push(med[i]+" "+((u&&u.n)||W[i].name||"Игрок")+" — "+W[i].stars+" ⭐")}
+   const body="🏆 ИТОГИ КОНКУРСА АВАТАРОК!\n\n"+L.join("\n")+"\n\nПоздравляем победителей — звёзды уже на игровом балансе! 🎉\n\nСпасибо всем, кто поставил аватарку «Воины Эпох» — вы лучшие ❤️ Следующий конкурс уже скоро, следи за каналом!";
+   T={chan:body+"\n\n👉 @VoinyEpohBot",dm:body};await kvSet(env,C.prefix+"post",T)}
+  const img="event-assets/avatar-contest-results-2026-12-02.jpg";
+  await blastRun(env,{id:"pc-res-20261202",chan:T.chan,dm:T.dm,photo:img,btn:"⚔️ Открыть игру",url:"https://t.me/VoinyEpohBot"});
+  await recruitSend(env,"pc-res-20261202:chat",env.CHAT||CHAT,T.chan,"https://raw.githubusercontent.com/prostovladon-prog/kruti-kvartiru-/main/"+img);
+ }finally{pcResBusy=0}}
 async function blastRun(env,BLAST2){const channel=env.CHANNEL||CHANNEL;if(!env.BOT_TOKEN||env.DEV==="1"&&!env.NOTIFY_TEST)return;const now=Date.now();
   try{const k="blast:"+BLAST2.id,st=(await kvGet(env,k))||{ch:0,chn:0,cht:0,after:0,done:0,n:0};if(!BLAST2.chan)st.ch=1;if(!BLAST2.dm)st.done=1;if(st.done&&st.ch)return;
     if(!st.ch&&st.chn<20&&now-st.cht>30e3){st.chn++;st.cht=now;await kvSet(env,k,st);const kb={inline_keyboard:[[{text:BLAST2.btn,url:BLAST2.url||"https://t.me/VoinyEpohBot"}]]};
