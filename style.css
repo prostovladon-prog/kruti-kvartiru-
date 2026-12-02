@@ -4085,3 +4085,16 @@ body:has(#sec-spin:not([hidden]) #chal[data-birthday]:not([hidden]))::after{
 .b3-entry{display:flex;align-items:center;gap:10px;width:100%;padding:8px 12px;margin-bottom:10px;border-radius:14px;border:2px solid #ffd23a;background:linear-gradient(135deg,#4a1a6a,#8a2a0a);color:#fff;text-align:left}
 .b3-eb{width:54px;height:54px;flex:none;border-radius:10px;overflow:hidden}.b3-eb img{width:100%;height:100%;object-fit:cover}.b3-eb.nf b{font-size:34px}
 .b3-entry span{flex:1;min-width:0}.b3-entry b{display:block;font-family:var(--display);font-size:20px;color:#ffd23a}.b3-entry small{display:block;font-size:12px;opacity:.95;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.b3-entry em{font-style:normal;font-size:26px;color:#ffd23a}
+/* Dragon backdrop picker and arena surround */
+.dgbg>svg{display:block;width:100%;height:100%}
+.dgbg-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:10px 0}
+.dgbg-option{min-width:0;padding:5px 5px 9px;border:2px solid #53608e;border-radius:14px;background:#141832;color:#fff}
+.dgbg-option[aria-pressed=true]{border-color:#ffd60a;color:#ffe27c}
+.dgbg-option span{display:block;aspect-ratio:4/3;overflow:hidden;border-radius:9px;margin-bottom:7px;background:radial-gradient(ellipse,#fdac43,#562145 70%,#171632)}
+.dgbg-option svg{display:block;width:100%;height:100%}
+.dgbg-option b{display:block;font-size:clamp(11px,3vw,14px);overflow-wrap:anywhere}
+.dg-item-art{display:block;width:100%;height:100%;object-fit:contain}
+.dg-breed-gallery{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:10px 0}
+.dg-breed-gallery figure{margin:0;min-width:0;overflow:hidden;border:2px solid #53608e;border-radius:14px;background:radial-gradient(ellipse at 50% 40%,#34376a,#141832 76%);text-align:center}
+.dg-breed-gallery img{display:block;width:100%;aspect-ratio:1;object-fit:contain}
+.dg-breed-gallery figcaption{padding:0 4px 9px;color:#ffe27c;font-size:clamp(12px,3.4vw,15px);font-weight:800;overflow-wrap:anywhere}

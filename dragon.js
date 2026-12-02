@@ -9,6 +9,41 @@ const dgFmt=n=>fmtN(n||0);
 const dgBr=D=>DG_BREED[D.b]||DG_BREED[0];
 /* ---------- рисунок дракона ---------- */
 /* цвет глаз у каждой породы */
+const DG_BACKDROPS={
+ native:["Логово дракона",null],
+ snow:["Снежный перевал",["#151b49","#67c5e9","#d4f3ff"]],
+ fire:["Огненная крепость",["#290e32","#ff682d","#ffe193"]],
+ night:["Башни под луной",["#100e30","#5f48be","#a7a8f9"]]
+};
+const dgBgKey=()=>"voiny:dragon-bg:"+(S?.uid||"local");
+let dgBgChoice=null;
+function dgBgGet(){
+ const key=dgBgKey();
+ if(dgBgChoice?.key===key)return dgBgChoice.value;
+ let value="native";
+ try{const saved=localStorage.getItem(key);if(Object.hasOwn(DG_BACKDROPS,saved))value=saved}catch(e){}
+ dgBgChoice={key,value};
+ return value;
+}
+function dgBgArt(id){
+ const C=DG_BACKDROPS[id][1];
+ if(!C)return "";
+ return `<svg viewBox="0 0 300 260" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+ <path fill="${C[0]}" d="M0 0h300v260H0z"/>
+ <circle fill="${C[2]}" cx="221" cy="65" r="36" opacity=".93"/>
+ <path fill="${C[1]}" d="M0 153 32 90l33 45 45-72 59 75 37-33 60 42 34-49v162H0z" opacity=".64"/>
+ <path fill="${C[2]}" d="m15 124 17-34 19 26-17-5-7 10zm72-25 23-36 33 42-31-12-16 10zm99 25 20-19 31 22-22-7-10 7z" opacity=".56"/>
+ <path fill="${C[0]}" d="M0 191l19-12 13-37 17 42 22-6 15 13 45-4 29-9 43 10 18-12 24 9 15-45 20 41 20-4v83H0z"/>
+ ${id==="snow"?'<path d="M0 194l26-12 44 2 34-14 54 8 38-5 28 9 35-7 41 6v28H0z" fill="#c5f0ff" opacity=".52"/><path d="M21 182l15-43 15 41zm228 0 13-46 15 43z" fill="#091a33"/>':id==="fire"?'<path d="M0 191V97h23v17h18V83h16v31h17V97h22v96zm223 0v-64h20v12h14v-26h16v26h12v-12h15v66z" fill="#2d1029"/><path d="M0 211l47-6 27 11 44-11 53 16 37-15 51 9 41-12" stroke="#ff8850" fill="none" stroke-width="3"/>':'<path d="M0 195v-58h21v-27l14-27 14 27v27h25v58zm208 0v-48h19v-38l17-31 17 31v38h39v48z" fill="#100e30"/><path d="M33 120v14m211-14v14m27 24v11" stroke="#ffda9b" stroke-width="3"/>'}
+ <path fill="${C[1]}" d="M0 210q70-27 150-17t150-3v70H0z" opacity=".26"/>
+ <path fill="none" stroke="${C[2]}" stroke-width="2" stroke-linecap="round" opacity=".65" d="M22 37h4m52 17h5m57-18h5m-21 75h5m142 12h4m15-74h4M45 215l26-4m166 16 29-6"/>
+ </svg>`;
+}
+function dgBgHTML(){
+ const on=dgBgGet();
+ return '<div class="dgbg-grid">'+Object.entries(DG_BACKDROPS).map(([id,[name]])=>
+  '<button type="button" class="dgbg-option" data-dgbg="'+id+'" aria-pressed="'+(id===on)+'"><span>'+dgBgArt(id)+'</span><b>'+name+'</b></button>').join("")+'</div>';
+}
 const DG_EYE={fire:["#fff3a0","#ff9f0a","#a34a00"],ice:["#d8f6ff","#3fb8ff","#0a4a9a"],swamp:["#eaffb0","#7fd23a","#2a6a10"],storm:["#f0e8ff","#b59bff","#4a2aa8"],shadow:["#ffd0ec","#ff4fa8","#7a0a4a"],gold:["#d8fbff","#2fc8ff","#0a5a9a"],star:["#fff0fa","#ff7ad9","#7a1a8a"]};
 /* рисунок дракона. Слои: сияние, хвост, крылья, тело, голова — каждый можно анимировать отдельно.
    Стадии 0–2 милые (круглые глаза, щёчки), 3–4 серьёзные (брови, зрачки-щели, лапы упёрты в землю), 5–6 опасные (горящие глаза, оскал, шипы, шрам) */
@@ -21,6 +56,11 @@ function dgParts(D,o){o=o||{};const u="dg"+(++dgUid),s=dgStage(D.lv),B=dgLook(D)
   const st=`stroke="${DG_INK}" stroke-linejoin="round" stroke-linecap="round"`;
   const E={};dgEq(D).forEach(it=>E[it.s]=it);const sb=dgSetBonus(dgEq(D));
   const gc=it=>it?dgSetOf(it.t).c:null,rc=it=>it?DG_R[it.r].c:null,f=n=>(+n).toFixed(1);
+  const armorMark=(item,x,y,r=8)=>{
+    const set=dgSetOf(item.t).k;
+    const symbol={fire:"M0 -6 4 0 0 5 -4 0Z",ice:"M0 -6V6M-5 -3l10 6m0-6-10 6",storm:"M2 -6 -4 1H0l-2 5 6-8H1Z",shadow:"M3 -5A5 5 0 1 0 3 5Q-1 0 3-5Z",gold:"M-5 3 -5-3 -2 0 0-4 2 0 5-3 5 3Z",olymp:"M0 -5 4 -2 3 4 -3 4 -4-2Z"}[set]||"M0 -5 4 0 0 5 -4 0Z";
+    return `<g transform="translate(${x} ${y}) scale(${r/8})"><circle r="8" fill="${shade(gc(item),-.62)}" stroke="${shade(gc(item),.58)}" stroke-width="1.7"/><path d="${symbol}" fill="${set==="ice"?"none":rc(item)}" stroke="${shade(gc(item),.82)}" stroke-width="1.1" stroke-linejoin="round"/></g>`;
+  };
   const k=[.82,.83,.84,.84,.83,.82,.82][s],hS=[1.3,1.18,1.06,.98,.93,.92,.92][s],lift=[0,4,8,10,11,11,11][s],wS=[.5,.66,.82,.96,1.06,1.14,1.2][s],hL=[0,.45,.65,.85,1,1.12,1.2][s];
   const G=(x,y)=>[150+(x-150)*k,150+(y-150)*k],P=(x,y)=>{const [X,Y]=G(x,y);return [+(X/3).toFixed(2),+(Y/2.6).toFixed(2)]};
   const by=124-lift*.4,hy=96-lift,HP=(lx,ly)=>P(150+lx*hS,hy+ly*hS);
@@ -47,6 +87,7 @@ function dgParts(D,o){o=o||{};const u="dg"+(++dgUid),s=dgStage(D.lv),B=dgLook(D)
     return `<g transform="translate(${sx} 152) scale(${sd*wS} ${wS})"><path d="${Pw}" fill="url(#w${u})" ${st}/>${mem?`<path d="${Pw}" fill="${mem}" opacity=".42"/>`:""}<path d="M14 18 C34 2 42 -14 48 -40 C60 -30 74 -16 88 6 C60 2 34 8 14 18 Z" fill="#000" opacity=".12"/>
       <path d="M8 26 C30 4 40 -12 46 -40 M46 -40 C60 -46 72 -52 86 -58 M46 -40 C66 -36 82 -32 96 -28 M46 -40 C62 -18 76 -2 90 12" fill="none" stroke="${shade(c0,-.3)}" stroke-width="${fierce?3.4:2.6}"/>
       <path d="M0 0 C8 -30 30 -62 64 -84" fill="none" stroke="${DG_INK}" stroke-width="${gw?10:9}" stroke-linecap="round"/><path d="M0 0 C8 -30 30 -62 64 -84" fill="none" stroke="${gw?gc(gw):c0}" stroke-width="${gw?6:5}" stroke-linecap="round"/><path d="M4 -8 C12 -34 30 -58 58 -78" fill="none" stroke="#fff" stroke-width="1.8" opacity=".5"/>
+      ${gw?`<path d="M7 -5Q21-51 59-77L54-62Q30-45 21-12Z" fill="${shade(mem,-.37)}" ${st} stroke-width="2.1"/>${armorMark(gw,29,-39,7)}`:""}
       ${fierce?`<path d="M46 -40 l-6 -12 l12 6 Z M64 -84 l2 -14 l8 10 Z" fill="${gw?rc(gw):"#fff3dc"}" ${st} stroke-width="2.2"/>`:`<circle cx="64" cy="-84" r="${gw?5:4}" fill="${gw?rc(gw):"#fff4dc"}" ${st} stroke-width="2.4"/>`}</g>`};
   /* когти */
   const clawC=E.claws?gc(E.claws):null,cl=(x,y,big)=>[-1,0,1].map(i=>big?`<path d="M${f(x+i*8-3)} ${f(y-2)} q1 9 -3 13 q8 -2 9 -13 Z" fill="${clawC||"url(#k"+u+")"}" ${st} stroke-width="2"/>`:`<path d="M${f(x+i*7-3)} ${f(y)} q3 7 6 0 Z" fill="${clawC||"#fff7e6"}" ${st} stroke-width="2"/>`).join("");
@@ -64,13 +105,16 @@ function dgParts(D,o){o=o||{};const u="dg"+(++dgUid),s=dgStage(D.lv),B=dgLook(D)
   b+=[-1,1].map(sd=>`<ellipse cx="${150+sd*44}" cy="232" rx="${fierce?23:20}" ry="10" fill="url(#b${u})" ${st}/>`+cl(150+sd*44,238,fierce)).join("");
   if(fierce)b+=[-1,1].map(sd=>`<path d="M${150+sd*(bw-8)} ${f(by+8)} l${sd*4} -16 l${sd*10} 12 Z M${150+sd*(bw-20)} ${f(by+2)} l${sd*2} -12 l${sd*8} 9 Z" fill="${c2}" ${st} stroke-width="2.4"/>`).join("");
   if(E.body)b+=`<path d="M150 ${f(by+16)} C182 ${f(by+16)} 194 176 188 206 Q150 220 112 206 C106 176 118 ${f(by+16)} 150 ${f(by+16)} Z" fill="url(#a${u})" ${st}/><path d="M118 ${f(by+40)} Q150 ${f(by+50)} 182 ${f(by+40)} M114 ${f(by+60)} Q150 ${f(by+70)} 186 ${f(by+60)}" fill="none" stroke="${rc(E.body)}" stroke-width="3"/>${[-24,0,24].map(x=>`<circle cx="${150+x}" cy="${f(by+30+Math.abs(x)*.2)}" r="3.4" fill="${rc(E.body)}" ${st} stroke-width="1.6"/>`).join("")}${gloss(136,by+30,14,7,.55)}`;
+  if(E.body)b+=`<path d="M117 ${f(by+43)}l10 7 23 5 23-5 10-7M121 ${f(by+62)}l29 10 29-10" fill="none" stroke="${shade(gc(E.body),.55)}" stroke-width="2"/>`+armorMark(E.body,150,by+48,12);
   /* передние лапы: малыш держит их на животике, взрослый упирается в землю */
   if(!fierce)b+=[-1,1].map(sd=>`<path d="M${150+sd*40} ${f(by+30)} C${150+sd*46} ${f(by+56)} ${150+sd*34} ${f(by+74)} ${150+sd*16} ${f(by+76)} C${150+sd*10} ${f(by+68)} ${150+sd*18} ${f(by+60)} ${150+sd*24} ${f(by+52)} Z" fill="url(#b${u})" ${st}/><ellipse cx="${150+sd*15}" cy="${f(by+76)}" rx="10" ry="8" fill="url(#b${u})" ${st}/>${gloss(150+sd*15-3,by+73,4,2.5,.6)}`+cl(150+sd*15,by+82,0)).join("");
   else b+=[-1,1].map(sd=>ao(`M${150+sd*22} ${f(by+40)} C${150+sd*20} 190 ${150+sd*18} 214 ${150+sd*18} 226 L${150+sd*30} 226 Z`,.35)+`<path d="M${150+sd*54} ${f(by+16)} C${150+sd*62} ${f(by+46)} ${150+sd*50} 196 ${150+sd*44} 226 L${150+sd*16} 226 C${150+sd*18} 204 ${150+sd*22} ${f(by+54)} ${150+sd*28} ${f(by+26)} Z" fill="url(#b${u})" ${st}/><path d="M${150+sd*30} ${f(by+60)} Q${150+sd*40} ${f(by+66)} ${150+sd*50} ${f(by+58)}" fill="none" stroke="${shade(c0,-.35)}" stroke-width="2.4"/><path d="M${150+sd*50} ${f(by+28)} C${150+sd*56} ${f(by+56)} ${150+sd*48} 196 ${150+sd*42} 220" fill="none" stroke="#fff" stroke-width="2.6" opacity=".35"/><ellipse cx="${150+sd*30}" cy="230" rx="19" ry="9.5" fill="url(#b${u})" ${st}/>${gloss(150+sd*30-6,226,7,3,.5)}`+cl(150+sd*30,236,1)).join("");
   if(E.claws)b+=[-1,1].map(sd=>fierce?`<path d="M${150+sd*12} 212 h${sd*20}" stroke="${DG_INK}" stroke-width="9" stroke-linecap="round"/><path d="M${150+sd*12} 212 h${sd*20}" stroke="${gc(E.claws)}" stroke-width="5" stroke-linecap="round"/>`:`<path d="M${150+sd*30} ${f(by+60)} l${sd*14} 6" stroke="${DG_INK}" stroke-width="8" stroke-linecap="round"/><path d="M${150+sd*30} ${f(by+60)} l${sd*14} 6" stroke="${gc(E.claws)}" stroke-width="4.5" stroke-linecap="round"/>`).join("");
+  if(E.claws)b+=[-1,1].map(sd=>armorMark(E.claws,fierce?150+sd*25:150+sd*35,fierce?212:by+62,5)).join("");
   /* шея */
   b+=`<path d="M124 ${f(by+14)} Q128 ${f(hy+22)} 136 ${f(hy+26)} L164 ${f(hy+26)} Q172 ${f(hy+22)} 176 ${f(by+14)} Z" fill="url(#b${u})" ${st}/><path d="M138 ${f(by+14)} Q140 ${f(hy+32)} 146 ${f(hy+30)} L154 ${f(hy+30)} Q160 ${f(hy+32)} 162 ${f(by+14)} Z" fill="url(#l${u})" opacity=".9"/>`;
   if(E.amul)b+=`<path d="M132 ${f(hy+40)} Q150 ${f(hy+58)} 168 ${f(hy+40)}" fill="none" stroke="${DG_INK}" stroke-width="5"/><path d="M132 ${f(hy+40)} Q150 ${f(hy+58)} 168 ${f(hy+40)}" fill="none" stroke="#e8b33a" stroke-width="2.6"/>`+(E.amul.r>=3?`<circle cx="150" cy="${f(hy+56)}" r="15" fill="${rc(E.amul)}" opacity=".45" filter="url(#s${u})"/>`:"")+`<path d="M150 ${f(hy+46)} l9 10 l-9 12 l-9 -12 Z" fill="${rc(E.amul)}" ${st} stroke-width="2.4"/><circle cx="147" cy="${f(hy+54)}" r="2.4" fill="#fff"/>`;
+  if(E.amul)b+=armorMark(E.amul,150,hy+56,7);
   /* голова (вокруг 0,0) */
   let h="";const hornF=`url(#k${u})`;
   h+=ao(`M-40 30 Q0 62 40 30 Q0 50 -40 30 Z`,.0);
@@ -79,6 +123,7 @@ function dgParts(D,o){o=o||{};const u="dg"+(++dgUid),s=dgStage(D.lv),B=dgLook(D)
   else h+=[-1,1].map(sd=>`<g transform="scale(${sd} 1)"><path d="M14 -36 C${f(16+10*hL)} ${f(-52-10*hL)} ${f(36+16*hL)} ${f(-62-14*hL)} ${f(54+24*hL)} ${f(-62-20*hL)} C${f(44+12*hL)} ${f(-52-10*hL)} 40 -44 34 -32 Z" fill="${hornF}" ${st} stroke-width="2.8"/>${[.25,.45,.65].map(t=>`<path d="M${f(18+t*(36+20*hL))} ${f(-40-t*(22+16*hL))} l${f(5+t*3)} 3" stroke="#7a5a3a" stroke-width="1.8" opacity=".6"/>`).join("")}${deadly?`<path d="M30 -38 C40 -58 56 -70 70 -74" fill="none" stroke="#fff" stroke-width="2" opacity=".5"/>`:""}</g>`).join("");
   if(s>=4)h+=[-1,1].map(sd=>`<path d="M${sd*42} -18 l${sd*20} -8 l${sd*-12} 15 Z M${sd*46} 4 l${sd*16} 2 l${sd*-14} 8 Z" fill="${hornF}" ${st} stroke-width="2.3"/>`).join("");
   h+=`<path d="${fierce?"M0 -46 C36 -46 56 -24 54 2 C52 22 38 34 0 36 C-38 34 -52 22 -54 2 C-56 -24 -36 -46 0 -46 Z":"M0 -46 C34 -46 54 -22 52 4 C50 26 30 38 0 38 C-30 38 -50 26 -52 4 C-54 -22 -34 -46 0 -46 Z"}" fill="url(#b${u})" ${st}/>`;
+  h+=`<path d="M-38-21q9-8 19-6m38 0q10-2 19 6M-43 11l8 4m-7 4 8 3m77-11-8 4m7 4-8 3" fill="none" stroke="${shade(c0,.48)}" opacity=".68" stroke-width="${fierce?2.6:1.8}" stroke-linecap="round"/>`;
   h+=gloss(-22,-30,16,9,.55)+`<path d="M44 -12 C50 0 48 14 40 24" fill="none" stroke="#fff" stroke-width="2.6" opacity=".3"/>`;
   if(s>=2&&!E.head)h+=(deadly?[-24,-12,0,12,24]:[-14,0,14]).map(x=>`<path d="M${x-5} ${-44+Math.abs(x)*.12} L${x} ${-(fierce?62:56)+Math.abs(x)*.3} L${x+5} ${-44+Math.abs(x)*.12} Z" fill="${c2}" ${st} stroke-width="2.2"/>`).join("");
   /* морда */
@@ -102,6 +147,7 @@ function dgParts(D,o){o=o||{};const u="dg"+(++dgUid),s=dgStage(D.lv),B=dgLook(D)
      `<path d="M${x-sd*19} ${y+lidIn+(deadly?1:3)} L${x+sd*17} ${y-ry-(deadly?6:3)} L${x+sd*20} ${y-ry-(deadly?12:8)} L${x-sd*20} ${y+lidIn-(deadly?8:5)} Z" fill="${c2}" ${st} stroke-width="2.6"/>`+
      (deadly&&sd<0?`<path d="M${x-8} ${y-20} L${x+6} ${y+16}" stroke="${shade(c1,.6)}" stroke-width="3" opacity=".9"/>`:"")};
   h+=`<g class="dg-eyes">${eye(-1)}${eye(1)}</g>`;
+  if(E.head)h+=armorMark(E.head,0,-33,8);
   const head=`<g transform="translate(150 ${f(hy)}) scale(${hS})">${h}</g>`;
   const pts={nose:[HP(-9,22),HP(9,22)],mouth:HP(0,fierce?46:42),neck:P(150,hy+34*hS),eyes:[HP(-21,-6),HP(21,-6)],top:HP(0,-50),hw:hS,glow:s>=5?glowC:null,s,acc:B.acc,evo:D.evo||null};
   if(o.mini)return `<svg viewBox="0 0 300 260" aria-hidden="true"><defs>${defs}${aura?`<radialGradient id="g${u}"><stop offset="0" stop-color="${sb.n>=5?dgSetOf(sb.k).c:(s>=6?"#ff3b1a":c1)}" stop-opacity=".75"/><stop offset="1" stop-color="${c1}" stop-opacity="0"/></radialGradient>`:""}</defs>${aura?`<circle cx="150" cy="132" r="112" fill="url(#g${u})"/>`:""}<g transform="translate(150 150) scale(${k}) translate(-150 -150)" stroke-width="3.4">${tail}${wing(-1)}${wing(1)}${b}${head}</g></svg>`;
@@ -128,6 +174,11 @@ function dgStageHTML(D){const P=dgParts(D),T=P.pts,pc=a=>`left:${a[0]}%;top:${a[
 function dgBreath(){const f=document.querySelector("#dg-stage .dgf");if(!f)return;const m=(f.dataset.mouth||"50,50").split(",").map(Number),s=+(f.className.match(/s(\d)/)||[0,0])[1];
   const e=document.createElement("i");e.className=s>=3?"dgfire":"dgpuff";e.style.left=m[0]+"%";e.style.top=m[1]+"%";f.querySelector(".dghd").appendChild(e);setTimeout(()=>e.remove(),s>=3?900:1100)}
 /* ---------- иконки снаряжения ---------- */
+function dgItemArt(it){
+ const set=DG_SET.find(x=>x.k===it.t),slot=DG_SLOT.find(x=>x.k===it.s);
+ if(!set||!slot)return dgItemSVG(it);
+ return '<img class="dg-item-art" src="assets/dragon/equipment/'+set.k+'/'+slot.k+'.webp" alt="" loading="lazy" decoding="async">';
+}
 function dgItemSVG(it){const c=dgSetOf(it.t).c,r=DG_R[it.r].c,id="di"+(++dgUid),st=`stroke="${DG_INK}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"`;
   const sh={head:`<path d="M10 40 Q10 14 32 12 Q54 14 54 40 Q44 34 32 34 Q20 34 10 40 Z" fill="url(#${id})" ${st}/><path d="M24 14 L32 2 L40 14 Z" fill="${r}" ${st}/><path d="M12 38 Q32 28 52 38" fill="none" stroke="${r}" stroke-width="3"/>`,
    body:`<path d="M14 14 Q32 6 50 14 L48 44 Q32 58 16 44 Z" fill="url(#${id})" ${st}/><path d="M18 26 Q32 20 46 26 M19 36 Q32 30 45 36" fill="none" stroke="${r}" stroke-width="3"/><circle cx="32" cy="46" r="3" fill="${r}"/>`,
@@ -135,7 +186,7 @@ function dgItemSVG(it){const c=dgSetOf(it.t).c,r=DG_R[it.r].c,id="di"+(++dgUid),
    claws:`<path d="M12 50 Q14 22 22 10 Q24 30 20 50 Z M28 52 Q30 20 38 6 Q40 30 36 52 Z M44 50 Q46 24 54 14 Q54 32 52 50 Z" fill="url(#${id})" ${st}/><path d="M8 52 H58" stroke="${r}" stroke-width="5" stroke-linecap="round"/>`,
    amul:`<path d="M14 8 Q32 34 50 8" fill="none" stroke="#e8b33a" stroke-width="4"/><path d="M32 22 L46 38 L32 58 L18 38 Z" fill="url(#${id})" ${st}/><path d="M32 30 L39 38 L32 48 L25 38 Z" fill="${r}"/><circle cx="29" cy="34" r="2.4" fill="#fff"/>`}[it.s]||"";
   return `<svg viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${shade(c,.35)}"/><stop offset=".55" stop-color="${c}"/><stop offset="1" stop-color="${shade(c,-.45)}"/></linearGradient></defs>${sh}</svg>`}
-function dgItemTile(it,o){o=o||{};const D=dgOf(),on=D&&D.eq&&D.eq[it.s]===it.id;return `<button type="button" class="dgi r${it.r}${on?" on":""}${o.sel?" sel":""}" data-it="${it.id}" style="--rc:${DG_R[it.r].c}">${dgItemSVG(it)}${it.lv?`<em>+${it.lv}</em>`:""}${on?'<i class="dgi-on">✓</i>':""}<small>${dgFmt(dgItemPow(it))}</small></button>`}
+function dgItemTile(it,o){o=o||{};const D=dgOf(),on=D&&D.eq&&D.eq[it.s]===it.id;return `<button type="button" class="dgi r${it.r}${on?" on":""}${o.sel?" sel":""}" data-it="${it.id}" style="--rc:${DG_R[it.r].c}">${dgItemArt(it)}${it.lv?`<em>+${it.lv}</em>`:""}${on?'<i class="dgi-on">✓</i>':""}<small>${dgFmt(dgItemPow(it))}</small></button>`}
 /* ---------- тайное яйцо ---------- */
 function dgEggSVG(fr){const cr=["M100 18 L94 44 L108 60 L96 84 L104 98","M34 128 L58 132 L54 150 L78 160 L74 176","M166 112 L144 124 L152 142 L128 152 L134 168"];
   return `<svg viewBox="0 0 200 240" aria-hidden="true"><defs><radialGradient id="dgeg" cx=".38" cy=".3" r=".85"><stop offset="0" stop-color="#6a4ac0"/><stop offset=".55" stop-color="#2a1a5a"/><stop offset="1" stop-color="#0d0828"/></radialGradient></defs>
@@ -169,11 +220,11 @@ function renderDragon(){const R=$("dg-root");if(!R||!S)return;dgNav();if($("sec-
   if(dgKey!==kk||!$("dg-stage")){dgKey=kk;R.innerHTML=`<div class="dgm" style="--c0:${B.c[0]};--c1:${B.c[1]};--c2:${B.c[2]}">
     <div class="dgh"><div class="dgh-l"><button type="button" class="dgn" id="dg-name"></button><span class="dgst" id="dg-st"></span></div><div class="dgh-p"><small>мощь</small><b id="dg-pow"></b></div></div>
     <div class="dglv"><b id="dg-lv"></b><div class="dgbar"><i id="dg-xp"></i></div><small id="dg-xpt"></small></div>
-    <div class="dgstage" id="dg-stage"><div class="dgbg"></div>${dgStageHTML(D)}<div class="dghs" id="dg-hs"></div><div class="dgtip" id="dg-tip">Погладь меня! 💜</div><div class="dgmood" id="dg-mood"></div><div class="dgzz" id="dg-zz">Z<i>z</i><b>z</b></div><div class="dgaway" id="dg-away"></div></div><div id="dg-morn"></div><div class="dgexp" id="dg-exp"></div>
+    <div class="dgstage" id="dg-stage"><div class="dgbg" id="dg-bg">${dgBgArt(dgBgGet())}</div>${dgStageHTML(D)}<div class="dghs" id="dg-hs"></div><div class="dgtip" id="dg-tip">Погладь меня! 💜</div><div class="dgmood" id="dg-mood"></div><div class="dgzz" id="dg-zz">Z<i>z</i><b>z</b></div><div class="dgaway" id="dg-away"></div></div><div id="dg-morn"></div><div class="dgexp" id="dg-exp"></div>
     <div class="dgsat"><div><span>🍖 Сытость</span><b id="dg-satn"></b></div><div class="dgbar sat"><i id="dg-sat"></i></div><div><span>💜 Ласка сегодня</span><b id="dg-tp"></b></div></div>
     <div class="dgact"><button type="button" id="dg-feed"><i>🍖</i><b>Покормить</b><small id="dg-feed-t"></small></button><button type="button" id="dg-gift"><i>🎁</i><b>Дар дракона</b><small id="dg-gift-t"></small></button><button type="button" id="dg-nest"><i>🪺</i><b>Гнездо</b><small id="dg-nest-t"></small></button></div>
     <div class="dgbuff" id="dg-buff"></div>
-    <div id="dg-evo"></div><div class="dgseg six" id="dg-seg"><button type="button" data-d="arena">⚔️ Арена</button><button type="button" data-d="gear">🛡 Вещи</button><button type="button" data-d="gem">💎 Гемы</button><button type="button" data-d="skin">🎨 Облики</button><button type="button" data-d="chest">🎁 Сундуки</button><button type="button" data-d="top">🏆 Топ</button><button type="button" data-d="how">📜 Рост</button></div>
+    <div id="dg-evo"></div><div class="dgseg six" id="dg-seg"><button type="button" data-d="arena">⚔️ Арена</button><button type="button" data-d="gear">🛡 Вещи</button><button type="button" data-d="gem">💎 Гемы</button><button type="button" data-d="skin">🎨 Облики</button><button type="button" data-d="bg">🏞 Фоны</button><button type="button" data-d="breeds">🐉 Породы</button><button type="button" data-d="chest">🎁 Сундуки</button><button type="button" data-d="top">🏆 Топ</button><button type="button" data-d="how">📜 Рост</button></div>
     <div id="dg-sub"></div>
     <button type="button" class="craftbtn dgbrag" id="dg-brag">📣 Похвастаться драконом</button></div>`;
     $("dg-stage").onclick=dgPet;$("dg-name").onclick=dgRename;$("dg-feed").onclick=dgFeedSheet;$("dg-gift").onclick=dgGift;$("dg-nest").onclick=dgNest;$("dg-brag").onclick=dgBrag;
@@ -228,6 +279,11 @@ function dgSubDraw(){const el=$("dg-sub"),D=dgOf();if(!el||!D)return;document.qu
      '<div class="dgch apple"><div class="dgch-i big">🍏</div><div><h4>'+DG_SHOP.apple.n+'</h4><p>Каждое: +2 500 опыта и полная сытость. У тебя: '+(D.ap||0)+'</p><button type="button" class="buy" data-shop="apple">⭐ '+DG_SHOP.apple.stars+'</button></div></div>'+
      '<div class="dgch reborn"><div class="dgch-i big">🔮</div><div><h4>'+DG_SHOP.reborn.n+'</h4><p>Дракон перерождается в новую породу — только редкая или выше: '+DG_REB_P.map((p,r)=>p?DG_BR_R[r].toLowerCase()+" "+p+"%":"").filter(Boolean).join(", ")+'. Уровень и снаряжение остаются.</p><button type="button" class="buy" data-shop="reborn">⭐ '+DG_SHOP.reborn.stars+'</button></div></div>'}
   else if(dgSub==="skin"){el.innerHTML=dgSkinHTML()}
+  else if(dgSub==="bg"){el.innerHTML=dgBgHTML()}
+  else if(dgSub==="breeds"){
+    el.innerHTML='<div class="dg-breed-gallery">'+DG_BREED.map(b=>
+      '<figure><img src="assets/dragon/dragons/'+b.k+'.webp" alt="" loading="lazy" decoding="async"><figcaption>'+b.n+'</figcaption></figure>').join("")+'</div>';
+  }
   else if(dgSub==="gem"){el.innerHTML=dgGemHTML()}
   else if(dgSub==="arena"){el.innerHTML='<div id="dga-root">'+(dgaD?dgaHTML():'<p class="cln">Загружаю арену…</p>')+'</div>';dgaLoad()}
   else if(dgSub==="top"){el.innerHTML='<div class="dgtop" id="dg-top">'+(dgTopD?dgTopHTML():'<p class="cln">Загружаю…</p>')+'</div>';if(ONLINE)act("dg_top").then(r=>{if(!r)return;dgTopD=r;const t=$("dg-top");if(t&&dgSub==="top"){t.innerHTML=dgTopHTML();hydrateDgTop()}});else{dgTopD={list:[{uid:S.uid,name:S.name,pow:dgPower(D),lv:D.lv,b:D.b,dn:D.name,me:1,eq:[]}],place:1,total:1};el.querySelector("#dg-top").innerHTML=dgTopHTML()}}
@@ -245,6 +301,12 @@ async function dgSubClick(e){const D=dgOf();if(!D)return;const t=e.target.closes
   if(t.dataset.ch){const k=t.dataset.ch,K=DG_CHEST[k];if(K.stars)return buyItem({item:"dg",k});t.disabled=true;const r=await act("dg_open",{k});if(!r){t.disabled=false;return}dgReveal(r.item,K.n,k);dgKey="";renderAll();return}
   if(t.dataset.shop)return buyItem({item:"dg",k:t.dataset.shop});
   if(t.dataset.view)return dgViewSheet(+t.dataset.view);
+  if(Object.hasOwn(DG_BACKDROPS,t.dataset.dgbg)){
+    const id=t.dataset.dgbg,key=dgBgKey();dgBgChoice={key,value:id};
+    try{localStorage.setItem(key,id)}catch(e){}
+    const bg=$("dg-bg");if(bg)bg.innerHTML=dgBgArt(id);
+    dgSubDraw();return;
+  }
   if(t.dataset.skbuy)return buyItem({item:"dgskin",k:t.dataset.skbuy});
   if(t.dataset.gsock!==undefined){const i=+t.dataset.gsock,cur=(D.sock||[])[i];if(cur){t.disabled=true;const r=await act("dg_gem_set",{i,g:null});if(r){toast("Гем вынут и лежит в шкатулке");dgKey="";renderAll()}else t.disabled=false}else toast("Выбери гем ниже — он встанет сюда");return}
   if(t.dataset.gput){const g=t.dataset.gput,n=dgSockN(D),so=D.sock||[];let i=-1;for(let k=0;k<n;k++)if(!so[k]){i=k;break}if(i<0)i=0;t.disabled=true;const r=await act("dg_gem_set",{i,g});if(r){sfx.reveal&&sfx.reveal(1);hapN("success");toast("💎 "+dgGemName(g)+" вставлен — дракон засиял!");dgKey="";renderAll();setTimeout(()=>{const st=$("dg-stage");if(st)st.scrollIntoView({block:"center",behavior:"smooth"})},150)}else t.disabled=false;return}
@@ -253,7 +315,7 @@ async function dgSubClick(e){const D=dgOf();if(!D)return;const t=e.target.closes
   if(t.dataset.dga)return dgaPre(+t.dataset.dga);
   if(t.dataset.dgarf){dgaD=null;dgSubDraw();return}}
 function dgItemSheet(id){const D=dgOf(),it=D&&(D.inv||[]).find(x=>x.id===id);if(!it)return;const m=$("modal"),sh=$("msheet"),on=D.eq&&D.eq[it.s]===it.id,cost=dgUpCost(it);m.hidden=false;
-  sh.innerHTML='<div class="box nickbox dgis" style="--rc:'+DG_R[it.r].c+'"><div class="dgis-i r'+it.r+'">'+dgItemSVG(it)+'</div><h3>'+dgItemName(it)+(it.lv?' +'+it.lv:'')+'</h3><p class="dgis-r"><b style="color:'+DG_R[it.r].c+'">'+DG_R[it.r].n+'</b> · '+dgSetOf(it.t).ic+' комплект '+dgSetOf(it.t).n+' · '+dgSlotOf(it.s).n+'</p><div class="dgis-p">Мощь <b>'+dgFmt(dgItemPow(it))+'</b>'+(it.lv<DG.upMax?' → '+dgFmt(dgItemPow(Object.assign({},it,{lv:it.lv+1}))):'')+'</div>'+
+  sh.innerHTML='<div class="box nickbox dgis" style="--rc:'+DG_R[it.r].c+'"><div class="dgis-i r'+it.r+'">'+dgItemArt(it)+'</div><h3>'+dgItemName(it)+(it.lv?' +'+it.lv:'')+'</h3><p class="dgis-r"><b style="color:'+DG_R[it.r].c+'">'+DG_R[it.r].n+'</b> · '+dgSetOf(it.t).ic+' комплект '+dgSetOf(it.t).n+' · '+dgSlotOf(it.s).n+'</p><div class="dgis-p">Мощь <b>'+dgFmt(dgItemPow(it))+'</b>'+(it.lv<DG.upMax?' → '+dgFmt(dgItemPow(Object.assign({},it,{lv:it.lv+1}))):'')+'</div>'+
    '<button type="button" class="craftbtn" id="dgis-eq">'+(on?"Снять":"Надеть")+'</button>'+(it.lv<DG.upMax?'<button type="button" class="craftbtn" id="dgis-up"'+((D.sh||0)<cost?" disabled":"")+'>⬆️ Улучшить до +'+(it.lv+1)+' · '+DG_SCI+' '+dgFmt(cost)+'</button>':'<p class="cln">Улучшено до максимума</p>')+
    (on?'':'<button type="button" class="craftbtn ghost" id="dgis-dis">♻️ Разобрать → '+DG_SCI+' '+dgFmt(Math.round(DG_R[it.r].dis*(1+.5*(it.lv||0))))+'</button>')+'<button type="button" class="ghost" id="dgis-x">Закрыть</button></div>';
   $("dgis-eq").onclick=async()=>{const r=await act("dg_equip",{id});if(!r)return;hap("medium");closeModal();dgKey="";renderAll();toast((on?"Снято":"Надето")+" · мощь "+dgFmt(r.pow))};
@@ -264,10 +326,10 @@ function dgReveal(it,title,k){const m=$("modal"),sh=$("msheet");m.hidden=false;
   sh.innerHTML='<div class="box nickbox dgrev"><small>'+escH(title)+'</small><div class="dgrev-ch">'+chestSVG("dg_"+(k||"nest"),150)+'</div><p class="cln">Открываем…</p></div>';hap("heavy");try{sfx.rumble(1);setTimeout(()=>sfx.rumble(3),300)}catch(e){}
   setTimeout(()=>{if($("modal").hidden)return;try{it.r>=3?sfx.fanfare():sfx.reveal(it.r)}catch(e){}hapN("success");dgRevealItem(it,title)},950)}
 function dgRevealItem(it,title){const sh=$("msheet");
-  sh.innerHTML='<div class="box nickbox dgrev r'+it.r+'" style="--rc:'+DG_R[it.r].c+'"><small>'+escH(title)+'</small><div class="dgrev-w">'+(it.r>=3?'<i class="dgrev-rays"></i>':'')+'<div class="dgrev-i">'+dgItemSVG(it)+'</div></div><h3>'+dgItemName(it)+'</h3><p><b style="color:'+DG_R[it.r].c+'">'+DG_R[it.r].n+'</b> · мощь '+dgFmt(dgItemPow(it))+'</p><button type="button" class="craftbtn" id="dgr-eq">Надеть</button><button type="button" class="ghost" id="dgr-x">В сумку</button></div>';
+  sh.innerHTML='<div class="box nickbox dgrev r'+it.r+'" style="--rc:'+DG_R[it.r].c+'"><small>'+escH(title)+'</small><div class="dgrev-w">'+(it.r>=3?'<i class="dgrev-rays"></i>':'')+'<div class="dgrev-i">'+dgItemArt(it)+'</div></div><h3>'+dgItemName(it)+'</h3><p><b style="color:'+DG_R[it.r].c+'">'+DG_R[it.r].n+'</b> · мощь '+dgFmt(dgItemPow(it))+'</p><button type="button" class="craftbtn" id="dgr-eq">Надеть</button><button type="button" class="ghost" id="dgr-x">В сумку</button></div>';
   $("dgr-eq").onclick=async()=>{const r=await act("dg_equip",{id:it.id});closeModal();if(r){dgKey="";renderAll();toast("Надето · мощь "+dgFmt(r.pow))}};$("dgr-x").onclick=closeModal}
 async function dgViewSheet(uid){const r=await act("dg_view",{uid});if(!r)return;const V=r.dg,m=$("modal"),sh=$("msheet");m.hidden=false;const D={b:V.b,lv:V.lv,inv:V.eq.map((x,j)=>({id:j+1,s:x.s,r:x.r,t:x.t,lv:x.lv})),eq:{}};D.inv.forEach(x=>D.eq[x.s]=x.id);const B=DG_BREED[V.b];
-  sh.innerHTML='<div class="box nickbox dgview" style="--c0:'+B.c[0]+';--c1:'+B.c[1]+'"><h3>'+escH(V.name||B.n+" дракон")+'</h3><p>'+escH(r.name)+' · '+DG_STAGE[V.stage].n+' · ур. '+V.lv+'</p><div class="dgview-a">'+dgMini(D)+'</div><p><span style="color:'+DG_R[B.r].c+'">'+B.n+' ('+DG_BR_R[B.r].toLowerCase()+')</span> · мощь <b>'+dgFmt(V.pow)+'</b></p><div class="dgview-eq">'+D.inv.map(it=>'<span class="dgi r'+it.r+'" style="--rc:'+DG_R[it.r].c+'">'+dgItemSVG(it)+(it.lv?'<em>+'+it.lv+'</em>':'')+'</span>').join("")+'</div><button type="button" class="ghost" id="dgv-x">Закрыть</button></div>';$("dgv-x").onclick=closeModal}
+  sh.innerHTML='<div class="box nickbox dgview" style="--c0:'+B.c[0]+';--c1:'+B.c[1]+'"><h3>'+escH(V.name||B.n+" дракон")+'</h3><p>'+escH(r.name)+' · '+DG_STAGE[V.stage].n+' · ур. '+V.lv+'</p><div class="dgview-a">'+dgMini(D)+'</div><p><span style="color:'+DG_R[B.r].c+'">'+B.n+' ('+DG_BR_R[B.r].toLowerCase()+')</span> · мощь <b>'+dgFmt(V.pow)+'</b></p><div class="dgview-eq">'+D.inv.map(it=>'<span class="dgi r'+it.r+'" style="--rc:'+DG_R[it.r].c+'">'+dgItemArt(it)+(it.lv?'<em>+'+it.lv+'</em>':'')+'</span>').join("")+'</div><button type="button" class="ghost" id="dgv-x">Закрыть</button></div>';$("dgv-x").onclick=closeModal}
 function dgRename(){const D=dgOf();if(!D)return;dgNameSheet(D.name||"","Как зовут твоего дракона?")}
 function dgNameSheet(v,title){const m=$("modal"),sh=$("msheet");m.hidden=false;sh.innerHTML='<div class="box nickbox"><h3>'+title+'</h3><input type="text" id="dgn-i" maxlength="'+DG.nameMax+'" placeholder="Например, Искра" value="'+escH(v)+'"><button type="button" class="craftbtn" id="dgn-ok">Сохранить</button><button type="button" class="ghost" id="dgn-x">Позже</button></div>';
   $("dgn-ok").onclick=async()=>{const r=await act("dg_name",{name:$("dgn-i").value});if(!r)return;closeModal();dgKey="";renderAll();toast("🐉 Теперь его зовут "+r.name+"!")};$("dgn-x").onclick=closeModal;setTimeout(()=>{try{$("dgn-i").focus()}catch(e){}},200)}
