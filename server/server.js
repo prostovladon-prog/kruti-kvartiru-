@@ -2577,7 +2577,8 @@ async function subCheck(env,me){
 
 /* 🎁 бонус за приход по рекламной ссылке (только новым игрокам): t.me/VoinyEpohBot?start=a_<метка> */
 const AD_BONUS={kartochki:{code:"kartochki",name:"Чат коллекционеров футбольных карточек",from:"от чата коллекционеров",sp:30},
- strike:{code:"strike",name:"Компьютерный клуб Strike Arena — QR на экранах",from:"от компьютерного клуба Strike Arena",sp:30}};
+ strike:{code:"strike",name:"Компьютерный клуб Strike Arena — QR на экранах",from:"от компьютерного клуба Strike Arena",sp:30},
+ oshibka:{code:"oshibka",name:"Реклама «Ошибка печати» (гифка с Тором, 02.12)",from:"по рекламе «Ошибка печати»",sp:10}};
 async function adEnsure(env){if(adEnsure.ok)return;for(const B of Object.values(AD_BONUS))await env.DB.prepare("INSERT OR IGNORE INTO ad_links(code,name,created) VALUES(?,?,?)").bind(B.code,B.name,Date.now()).run();adEnsure.ok=1}
 /* статистика рекламы с подарком — простыми словами */
 async function adNow(env){await adEnsure(env);const out=[],d0=dayNum(Date.now())*864e5-TZ;
