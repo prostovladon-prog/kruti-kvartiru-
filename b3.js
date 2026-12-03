@@ -1,7 +1,7 @@
-/* ⚔️ Битва Трёх (с 04.12.2026): карты → рыцарь → дракон. Застава защищается без тебя, Корона даёт +4 ⭐ в час.
+/* ⚔️ Битва Трёх (с 03.12.2026): карты → рыцарь → дракон. Застава защищается без тебя, Корона даёт +4 ⭐ в час.
    Картинки лежат в assets/b3/ — если файла ещё нет, вместо него показывается эмодзи. */
 (function(){
-const B3_START=Date.UTC(2026,11,4,9,0),B3_BAR_END=Date.UTC(2026,11,10,21,0),IMG="assets/b3/";
+const B3_START=Date.UTC(2026,11,3,8,0),B3_BAR_END=Date.UTC(2026,11,10,21,0),IMG="assets/b3/";
 const esc=t=>String(t==null?"":t).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const CL=["💪","🛡","🌀"],CLN=["Сила","Стойкость","Ловкость"],EL={fire:"🔥 Огонь",ice:"❄️ Лёд",storm:"⚡ Буря"};
 const MV={s:"🗡 Удар",d:"🛡 Защита",c:"🎭 Хитрость"},TAC={rush:"💥 Натиск",trick:"🌀 Хитрость",guard:"🛡 Оборона"};
@@ -25,7 +25,7 @@ function crownBox(){const C=CR||R.crown,now=Date.now(),gl=C.gs+R.cfg.guardAfter-
   return h}
 function hub(){if(!R)return;const M=R.me,now=Date.now();
   let h='<div class="box b3box"><div class="b3-hero">'+pic("banner.jpg","⚔️","b3-ban")+'<div class="b3-ht"><h3>Битва Трёх</h3><small>🃏 карты → 🛡 рыцарь → 🐉 дракон</small></div></div>';
-  if(!R.open)h+='<div class="b3-soon">⏳ Старт 4 декабря в 12:00 по Минску. Собери Заставу заранее — первые бои начнутся сразу!</div>';
+  if(!R.open)h+='<div class="b3-soon">⏳ Старт 3 декабря в 11:00 по Минску. Собери Заставу заранее — первые бои начнутся сразу!</div>';
   h+=crownBox();
   h+='<div class="b3-btns"><button type="button" class="b3-b" id="b3-raid"'+(R.open?"":" disabled")+'><i>⚔️</i><b>Набег</b><small>'+M.att+' из '+R.cfg.att+'</small></button>'+
      '<button type="button" class="b3-b" id="b3-set"><i>'+pic("outpost.png","🏰")+'</i><b>Застава</b><small>'+(M.saved?"готова":"собери!")+'</small></button>'+
@@ -118,7 +118,7 @@ async function crownPoll(){if(typeof S==="undefined"||!S||typeof ONLINE!=="undef
 function crownLine(){const C=CR;if(!C)return "";return C.uid>0?(C.me?"👑 Ты король! +4 ⭐ в час":"👑 "+esc(C.name)+" · правит "+dur(Date.now()-C.since)):"👑 Трон свободен — победи Стража"}
 function b3Entry(){const sec=$("sec-duel");if(!sec)return;let E=$("b3-entry");
   if(!E){E=document.createElement("button");E.type="button";E.id="b3-entry";E.className="b3-entry";E.onclick=()=>b3Open();sec.prepend(E)}else if(sec.firstElementChild!==E)sec.prepend(E);
-  const on=Date.now()>=B3_START;E.innerHTML=pic("banner.jpg","⚔️","b3-eb")+'<span><b>Битва Трёх</b><small>'+(on?(crownLine()||"карты → рыцарь → дракон"):"старт 4.12 в 12:00 · собери Заставу")+'</small></span><em>›</em>'}
+  const on=Date.now()>=B3_START;E.innerHTML=pic("banner.jpg","⚔️","b3-eb")+'<span><b>Битва Трёх</b><small>'+(on?(crownLine()||"карты → рыцарь → дракон"):"старт 3.12 в 11:00 · собери Заставу")+'</small></span><em>›</em>'}
 function b3Bar(){const sp=$("sec-spin");if(!sp||typeof S==="undefined"||!S)return;const now=Date.now();
   if(now<B3_START||now>=B3_BAR_END){$("b3-slide")&&$("b3-slide").remove();return}
   try{if(typeof EVENT_BARS!=="undefined"&&!EVENT_BARS.includes("b3-slide"))EVENT_BARS.unshift("b3-slide")}catch(e){}

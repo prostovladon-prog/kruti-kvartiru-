@@ -4279,16 +4279,16 @@ async function sqPay(env){let R=await kvGet(env,SQ.id+":res");
   "\n\n🎁 "+R.n5+" игроков с 5+ билетами получили по 20 прокруток.\n\nПризы уже начислены. До новых конкурсов!";
  await blastRun(env,{id:SQ.id+"-res",photo:SQ.img+"sq-2026-12-03-results.jpg",btn:"⚔️ Открыть игру",url:"https://t.me/VoinyEpohBot",chan:t+"\n\n👉 @VoinyEpohBot",dm:t});
  await recruitSend(env,SQ.id+"-res:chat",env.CHAT||CHAT,t,"https://raw.githubusercontent.com/prostovladon-prog/kruti-kvartiru-/main/"+SQ.img+"sq-2026-12-03-results.jpg")}
-/* ---------- ⚔️ БИТВА ТРЁХ (с 04.12.2026): карты → рыцарь → дракон, Застава и Корона ----------
+/* ---------- ⚔️ БИТВА ТРЁХ (с 03.12.2026): карты → рыцарь → дракон, Застава и Корона ----------
    Бой из трёх актов. Акт 1 — три пары карт (Сила бьёт Ловкость, Ловкость — Стойкость, Стойкость — Силу).
    Акт 2 — рыцари, три хода (Удар/Защита/Хитрость). Акт 3 — драконы (стихия + тактика). Кто выиграл 2 акта из 3 — победил.
    Победитель акта получает «натиск» +10% на следующий акт. Застава — твой отряд, который защищается, пока тебя нет.
    Корона одна на всю игру: владелец получает 1 ⭐ каждые 15 минут (4 ⭐ в час). Если 5 часов никто её не забрал —
    нападает Страж Короны, и с каждой отбитой волной он сильнее (×1.25). */
-const B3={start:Date.UTC(2026,11,4,9,0),att:8,cra:4,perOpp:2,shield:3,newb:3*864e5,active:14*864e5,
+const B3={start:Date.UTC(2026,11,3,8,0),att:8,cra:4,perOpp:2,shield:3,newb:3*864e5,active:14*864e5,
  win:{cash:60,sl:10},lose:{cash:10,sl:-3},def:{cash:30,sl:5},defLose:{sl:-5},crownWin:{sl:20},spinMax:4,triumph:1.5,
  cls:1.3,kn:1.5,mom:1.1,per:15*6e4,guardAfter:5*36e5,guardGrow:1.25,chatGap:15*6e4,
- posts:{launch:Date.UTC(2026,11,4,9,0),dayH:17,lastDay:Date.UTC(2026,11,10,21,0)},img:"event-assets/"};
+ posts:{launch:Date.UTC(2026,11,3,8,0),dayH:17,lastDay:Date.UTC(2026,11,10,21,0)},img:"event-assets/"};
 const B3_CL=["💪 Сила","🛡 Стойкость","🌀 Ловкость"],B3_BEAT={0:2,2:1,1:0};
 const B3_LINK="https://t.me/VoinyEpohBot?startapp=b3";
 const b3Cl=c=>{const s=c&&c.stats||[0,0,0,0,0],v=[s[0]||0,((s[1]||0)+(s[3]||0))/2,((s[2]||0)+(s[4]||0))/2];return v[0]>=v[1]&&v[0]>=v[2]?0:v[1]>=v[2]?1:2};
@@ -4364,7 +4364,7 @@ async function b3Api(env,me,a,p){const now=Date.now(),day=mskDay(now);
   await env.DB.prepare("UPDATE b3_users SET rs=? WHERE uid=?").bind(now,me.id).run();
   return {list:R.map(x=>({id:x.id,t:x.t,def:x.d===me.id?1:0,who:x.d===me.id?(x.an||"Воин"):x.d?(x.dn||"Воин"):"Страж Короны",won:x.d===me.id?(x.win?0:1):x.win,crown:x.crown,n:x.n,dr:x.dr,
    rv:x.d===me.id&&x.win&&!x.rv&&x.a>0&&now-x.t<864e5?1:0,isNew:x.d===me.id&&x.t>(u.rs||0)?1:0}))}}
- if(now<B3.start)fail("Битва Трёх откроется 4 декабря в 12:00 по Минску. Пока собери Заставу!");
+ if(now<B3.start)fail("Битва Трёх откроется 3 декабря в 11:00 по Минску. Пока собери Заставу!");
  if(a==="b3_find"){const u=await b3Row(env,me.id,day);if(u.ft&&now-u.ft<15e3&&!p.keep)fail("Подожди пару секунд");
   if(p.keep&&u.opp){try{const O=JSON.parse(u.opp);if(O.t>now-30*6e4)return {list:O.list}}catch(e){}}
   const mine=await b3Squad(env,me.id,b3Setup(u));if(mine.c.length<3)fail("Нужно минимум 3 свободные карты");
@@ -4429,7 +4429,7 @@ let b3Busy=false;async function b3Tick(env){const now=Date.now();if(b3Busy||now<
      await b3Chat(env,"🛡 Король "+C.name+" отбил Стража Короны (волна "+C.wave+")! Корона держится уже "+b3Dur(now-C.since)+". Кто сможет его свергнуть?")}}});
   await b3Posts(env,now)}finally{b3Busy=false}}
 async function b3Posts(env,now){if(!env.BOT_TOKEN||env.DEV==="1"&&!env.NOTIFY_TEST)return;
- const L="⚔️ БИТВА ТРЁХ — НОВЫЙ РЕЖИМ В «ВОИНАХ ЭПОХ»!\n\nТвои карты, твой рыцарь и твой дракон теперь сражаются вместе. Один бой — три акта:\n🃏 Акт 1 — карты: Сила бьёт Ловкость, Ловкость — Стойкость, Стойкость — Силу\n🛡 Акт 2 — рыцари: Удар, Защита или Хитрость\n🐉 Акт 3 — драконы: стихия и тактика\nВыиграл 2 акта из 3 — победа!\n\n🏰 ЗАСТАВА — твой отряд защищается, даже когда тебя нет в игре. Отбил набег — монеты капают тебе.\n\n👑 КОРОНА — одна на всю игру. Пока она у тебя — +4 ⭐ каждый час на игровой баланс! Её можно отнять в бою. А если 5 часов никто не смог — за ней приходит Страж Короны.\n\nКто станет первым королём? Вкладка «Бой» 👇";
+ const L="⚔️ БИТВА ТРЁХ — НОВЫЙ РЕЖИМ В «ВОИНАХ ЭПОХ»!\n\nТвои карты, твой рыцарь и твой дракон теперь сражаются вместе. Один бой — три акта:\n🃏 Акт 1 — карты: Сила бьёт Ловкость, Ловкость — Стойкость, Стойкость — Силу\n🛡 Акт 2 — рыцари: Удар, Защита или Хитрость\n🐉 Акт 3 — драконы: стихия и тактика\nВыиграл 2 акта из 3 — победа!\n\n🏰 ЗАСТАВА — твой отряд защищается, даже когда тебя нет в игре. Отбил набег — монеты капают тебе.\n\n👑 КОРОНА — одна на всю игру. Пока она у тебя — +4 ⭐ каждый час на игровой баланс! Её можно отнять в бою. А если 5 часов никто не смог — за ней приходит Страж Короны.\n\n🐉 И бонус: у драконов новые доспехи и фоны логова — загляни во вкладку «Рыцарь».\n\nКто станет первым королём? Вкладка «Бой» 👇";
  if(now>=B3.posts.launch&&now<B3.posts.launch+3*36e5)await blastRun(env,{id:"b3-launch",at:B3.posts.launch,window:3*36e5,photo:B3.img+"b3-launch.jpg",btn:"👑 Забрать Корону",url:B3_LINK,chan:L+"\n\n👉 @VoinyEpohBot",dm:L});
  const H=new Date(now+3*36e5),hh=H.getUTCHours();if(hh!==20||now>B3.posts.lastDay)return;const day=mskDay(now),k="b3_eve:"+day;if(await kvGet(env,k))return;
  const lock=await env.DB.prepare("INSERT OR IGNORE INTO kv(k,v) VALUES(?,?)").bind(k+":lock",String(now)).run();if(!lock.meta.changes)return;
