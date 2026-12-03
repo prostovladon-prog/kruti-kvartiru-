@@ -3,7 +3,7 @@
 (function(){
 const open={live:false,now:false};
 function cxDraw(){const sp=$("sec-spin");if(!sp||typeof S==="undefined"||!S)return;
-  try{for(const id of ["ded-slide","ally-slide"])if(typeof EVENT_BARS!=="undefined"&&!EVENT_BARS.includes(id))EVENT_BARS.unshift(id)}catch(e){}
+  try{for(const id of ["ded-slide"])if(typeof EVENT_BARS!=="undefined"&&!EVENT_BARS.includes(id))EVENT_BARS.unshift(id)}catch(e){}
   try{if(typeof evCar==="function")evCar()}catch(e){}
   let R=$("cx-row");
   if(!R){R=document.createElement("div");R.id="cx-row";R.className="cx-row";

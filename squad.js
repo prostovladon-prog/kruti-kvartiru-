@@ -21,11 +21,13 @@ async function squadOpen(){
   const inv=$("sq-inv");if(inv)inv.onclick=()=>{const url="https://t.me/VoinyEpohBot?startapp=r_"+R.uid;if(typeof sendLink==="function")sendLink("⚔️ Залетай в «Воины Эпох» — собираю войско! Открой 10 карт, подпишись на канал и чат — и позови своих друзей 🔥",url)};
 }
 window.squadOpen=squadOpen;
+window.squadVisible=sqVisible;
+window.squadTeaser=()=>Date.now()<SQ_END?'друг = 2 🎟 · 1500 ⭐ за 1 место':'итоги конкурса';
 function sqBar(){const sp=$("sec-spin");if(!sp||typeof S==="undefined"||!S)return;
-  if(!sqVisible()){$("sq-slide")&&$("sq-slide").remove();return}
+  if(!sqVisible()){const slide=$("sq-slide");if(slide){slide.remove();if(typeof evCar==="function")evCar()}return}
   try{if(typeof EVENT_BARS!=="undefined"&&!EVENT_BARS.includes("sq-slide"))EVENT_BARS.unshift("sq-slide")}catch(e){}
   if($("sq-slide"))return;const b=document.createElement("button");b.type="button";b.id="sq-slide";b.className="lot-bar";
-  b.innerHTML='<i aria-hidden="true">⚔️</i><span><b>Собери войско</b><small>'+(Date.now()<SQ_END?'друг = 2 🎟 · 1500 ⭐ за 1 место':'итоги конкурса')+'</small></span><em aria-hidden="true">›</em>';
+  b.innerHTML='<i aria-hidden="true">⚔️</i><span><b>Собери войско</b><small>'+window.squadTeaser()+'</small></span><em aria-hidden="true">›</em>';
   b.onclick=()=>squadOpen();sp.insertBefore(b,sp.firstChild);if(typeof evCar==="function")evCar()}
 setInterval(sqBar,3000);
 {const q=(()=>{try{return new URLSearchParams(location.search).get("startapp")||(tg&&tg.initDataUnsafe&&tg.initDataUnsafe.start_param)||""}catch(e){return ""}})();

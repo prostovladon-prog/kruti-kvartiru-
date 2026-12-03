@@ -37,12 +37,6 @@ async function allyOpen(a="ally_get",p={}){
   sh.querySelectorAll(".al-get").forEach(b=>b.onclick=()=>allyOpen("ally_claim",{k:+b.dataset.k}));
 }
 window.allyOpen=allyOpen;window.allyVisible=alVisible;
-function allyBar(){const sp=$("sec-spin");if(!sp||typeof S==="undefined"||!S)return;
-  if(!alVisible()){$("ally-slide")&&$("ally-slide").remove();return}
-  if($("ally-slide"))return;const b=document.createElement("button");b.type="button";b.id="ally-slide";b.className="lot-bar";
-  b.innerHTML='<i aria-hidden="true">🤝</i><span><b>День союзников</b><small>'+(Date.now()<AL_END?'зови друзей · общая казна · подарки всем':'забери подарки казны до 23:59')+'</small></span><em aria-hidden="true">›</em>';
-  b.onclick=()=>allyOpen();sp.insertBefore(b,sp.firstChild);if(typeof evCar==="function")evCar()}
-setInterval(allyBar,3000);
 {const q=(()=>{try{return new URLSearchParams(location.search).get("startapp")||(tg&&tg.initDataUnsafe&&tg.initDataUnsafe.start_param)||""}catch(e){return ""}})();
  if(q==="ally"&&alVisible()){const tm=setInterval(()=>{if(typeof S==="undefined"||!S||$("boot"))return;clearInterval(tm);allyOpen()},500)}}
 })();

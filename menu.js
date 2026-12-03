@@ -35,9 +35,7 @@ const MENU_GROUPS=[
  ["💬 Сообщество",[
   {k:"friends",ic:"👥",n:"Друзья",c:["#c8ffd8","#1a8a4a"]},
   {k:"squad",ic:"⚔️",n:"Собери войско",c:["#ffe0d0","#c8402a"]},
-  {k:"ally",ic:"🤝",n:"День союзников",c:["#d0f0ff","#1a6ad0"]},
   {k:"dedm",ic:"🎅",n:"Дед Мороз",c:["#ffe0e0","#c8202a"]},
-  {k:"avatar-contest",ic:"🎨",n:"Конкурс аватарок",c:["#ffd23f","#d02a89"]},
   {k:"chat",ic:"💬",n:"Чат",c:["#9fe0ff","#1f6fd0"]},
   {k:"dm",ic:"✉️",n:"Сообщения",c:["#ffd0f0","#c03a8a"]},
   {k:"votes",ic:"🗳",n:"Голосование",c:["#ffd0c0","#d03a1a"]},
@@ -57,7 +55,6 @@ function menuGo(k){menuClose();hap&&hap("light");
   if(k==="promo")return promoOpen();
   if(k==="b3")return typeof b3Open==="function"&&b3Open();
   if(k==="squad")return typeof squadOpen==="function"&&squadOpen();
-  if(k==="ally")return typeof allyOpen==="function"&&allyOpen();
   if(k==="dedm")return typeof dedOpen==="function"&&dedOpen();
   if(k==="riddle")return rdOpen();
   if(k==="vote")return vtOpen();
@@ -84,7 +81,6 @@ function menuGo(k){menuClose();hap&&hap("light");
   if(k==="duel")return goSub("duel");
   if(k==="ads")return adOpen();
   if(k==="contest"){setTab("spin");setTimeout(()=>{const e=$("chal");if(e&&!e.hidden)e.scrollIntoView({block:"start"})},60);return}
-  if(k==="avatar-contest"){profileContestOpen();return}
   setTab(k)}
 /* что ждёт игрока: красные точки на плитках и на кнопке «Ещё» */
 function menuBadges(){const b={};if(!S)return b;const now=NOW();
@@ -104,9 +100,8 @@ function menuOpen(){let d=$("drw");if(!d){d=document.createElement("div");d.id="
   const B=menuBadges(),on=!ONLINE||!!(S&&S.shopOn);let h="";
   if(S&&typeof chData!=="undefined"&&chData&&$("chal")&&!$("chal").hidden)h+='<button type="button" class="drw-ban" data-go="contest"><i>🏆</i><span><b>Идёт конкурс!</b><small>Участвуй и забирай призы</small></span><em>›</em></button>';
   if(S&&S.vts&&S.vts.length){const n=S.vts.filter(x=>!x.ch).length;h+='<button type="button" class="drw-ban vt'+(n?' pulse':'')+'" data-go="votes"><i>🗳</i><span><b>Голосование'+(n?' — голосуй!':' ✅')+'</b><small>'+(n?S.vts.filter(x=>!x.ch).map(x=>x.title).join(" · ")+' · выбери свой вариант':'Ты проголосовал везде — смотри результаты')+'</small></span><em>›</em></button>'}
-  if(S&&ONLINE&&profileContestVisible()){
-    h+='<button type="button" class="drw-ban" data-go="avatar-contest" style="background:linear-gradient(135deg,#6c2399,#b64024)"><i>🎨</i><span><b>Конкурс аватарок</b><small>700 ⭐ · 300 ⭐ · 200 ⭐ · <span data-profile-contest-count>'+profileContestCountText()+'</span></small></span><em>›</em></button>';
-    profileContestRefresh();
+  if(S&&ONLINE&&window.squadVisible?.()){
+    h+='<button type="button" class="drw-ban" data-go="squad" style="background:linear-gradient(135deg,#6c2399,#b64024)"><i>⚔️</i><span><b>Собери войско</b><small>'+window.squadTeaser()+'</small></span><em>›</em></button>';
   }
   if(S&&S.ft&&!S.ft.ch)h+='<button type="button" class="drw-ban vt pulse" data-go="ftu"><i>🏆</i><span><b>Кто победит в бою '+S.ft.n+'?</b><small>'+ftuN(S.ft.a)+' vs '+ftuN(S.ft.b)+' · угадай и получи 🎴</small></span><em>›</em></button>';
   if(S&&S.poll&&!S.poll.v)h+='<button type="button" class="drw-ban vt pulse" data-go="poll"><i>📊</i><span><b>Опрос: '+escH(S.poll.q.slice(0,60))+'</b><small>Ответь в чате — твой голос важен</small></span></button>';
@@ -119,7 +114,7 @@ function menuOpen(){let d=$("drw");if(!d){d=document.createElement("div");d.id="
   if(S&&S.admin)h+='<button type="button" class="drw-ban adm" data-go="ads"><i>📈</i><span><b>Реклама: ссылки и статистика</b><small>Переходы → Старт → зашли в игру → играют</small></span><em>›</em></button>';
   {let F=[];try{F=JSON.parse(localStorage.getItem("we-fav")||"[]")}catch(e){}const all=MENU_GROUPS.flatMap(x=>x[1]),fi=F.map(k=>all.find(it=>it.k===k)).filter(Boolean);
     h+='<div class="drw-g">⭐ Избранное <button type="button" class="drw-fe'+(window.FAVE?' on':'')+'" data-go="favedit">'+(window.FAVE?'✅ Готово':'✏️ Настроить')+'</button></div>'+(window.FAVE?'<p class="drw-fh">Нажимай на разделы ниже — они добавятся в избранное или уберутся из него</p>':'')+(fi.length?'<div class="drw-t">'+fi.map(it=>'<button type="button" class="drw-i" data-go="'+it.k+'" style="--a:'+it.c[0]+';--b:'+it.c[1]+'"><i>'+it.ic+'</i><span>'+it.n+'</span></button>').join("")+'</div>':(window.FAVE?'':'<p class="drw-fh">Нажми «Настроить», чтобы закрепить любимые разделы сверху</p>'))}
-  MENU_GROUPS.forEach(([g,L])=>{const items=L.filter(it=>(it.k!=="gold"||on)&&(it.k!=="avatar-contest"||profileContestVisible()));if(!items.length)return;h+='<div class="drw-g">'+g+'</div><div class="drw-t">'+items.map(it=>'<button type="button" class="drw-i'+(window.FAVE&&(localStorage.getItem("we-fav")||"").includes('"'+it.k+'"')?' fav':'')+'" data-go="'+it.k+'" style="--a:'+it.c[0]+';--b:'+it.c[1]+'"><i>'+it.ic+'</i><span>'+it.n+'</span>'+(B[it.k]?'<em>'+B[it.k]+'</em>':it.k==="gold"&&S&&!S.newbie?'<em class="sale">−50%</em>':'')+'</button>').join("")+'</div>'});
+  MENU_GROUPS.forEach(([g,L])=>{const items=L.filter(it=>(it.k!=="gold"||on)&&(it.k!=="squad"||window.squadVisible?.()));if(!items.length)return;h+='<div class="drw-g">'+g+'</div><div class="drw-t">'+items.map(it=>'<button type="button" class="drw-i'+(window.FAVE&&(localStorage.getItem("we-fav")||"").includes('"'+it.k+'"')?' fav':'')+'" data-go="'+it.k+'" style="--a:'+it.c[0]+';--b:'+it.c[1]+'"><i>'+it.ic+'</i><span>'+it.n+'</span>'+(B[it.k]?'<em>'+B[it.k]+'</em>':it.k==="gold"&&S&&!S.newbie?'<em class="sale">−50%</em>':'')+'</button>').join("")+'</div>'});
   d.querySelector(".drw-b").innerHTML=h;d.hidden=false;document.body.classList.add("drw-on");requestAnimationFrame(()=>d.classList.add("on"));$("tab-more").setAttribute("aria-expanded","true")}
 function menuClose(){const d=$("drw");if(!d||!d.classList.contains("on"))return;d.classList.remove("on");document.body.classList.remove("drw-on");$("tab-more").setAttribute("aria-expanded","false");setTimeout(()=>{if(!d.classList.contains("on"))d.hidden=true},260)}
 $("tab-more").onclick=()=>{const d=$("drw");if(d&&d.classList.contains("on"))menuClose();else menuOpen()};
@@ -1158,7 +1153,6 @@ const GUIDE=[
  {k:"dragon",ic:"🐉",n:"Выведи своего дракона",d:"Он растёт, дерётся на арене и держит логова",ok:()=>!!S.dg,go:()=>setTab("dragon")},
  {k:"map",ic:"🗺",n:"Захвати регион на карте мира",d:"Поставь флаг — регион приносит монеты каждый час",ok:()=>gFlag("map"),go:()=>{gSet("map");try{openMap()}catch(e){}}},
  {k:"hof",ic:"🏛",n:"Поставь карты в Зал славы",d:"Дорогие карты сами приносят монеты",ok:()=>(S.hof||[]).length>0,go:()=>hofOpen()},
- {k:"ally",ic:"🤝",n:"Найди напарника",d:"Земли союзов берут только вдвоём",ok:()=>gFlag("ally")||!!(typeof AL!=="undefined"&&AL&&AL.mate),go:()=>{gSet("ally");try{mapView="a";openMap()}catch(e){}}},
  {k:"luck",ic:"🍀",n:"Надень оберег удачи",d:"Час повышенных шансов на Голограмму и Золото",ok:()=>!!S.luckN||(S.luckU||0)>0,go:()=>luckOpen()}];
 const gFlag=k=>{try{return localStorage.getItem("we-g-"+k)==="1"}catch(e){return false}},gSet=k=>{try{localStorage.setItem("we-g-"+k,"1")}catch(e){}};
 function guideOpen(){const m=$("modal"),sh=$("msheet");m.hidden=false;const done=GUIDE.filter(g=>g.ok()).length,nx=GUIDE.find(g=>!g.ok());
@@ -1276,35 +1270,12 @@ if(new URLSearchParams(location.search).get("war")){const t=setInterval(()=>{if(
 /* ===================== 🎟 БИЛЕТНАЯ ГОНКА ===================== */
 const profileContestStart=Date.UTC(2026,10,30,6),profileContestEnd=Date.UTC(2026,11,2,19);
 const profileContestVisible=()=>Date.now()>=profileContestStart-3*3600e3&&Date.now()<profileContestEnd+2*864e5;
-let profileContestCount=null,profileContestRefreshAt=0;
+let profileContestCount=null;
 function profileContestCountText(){return profileContestCount===null?"Счётчик загружается…":"Участников: "+fmtN(profileContestCount)}
 function profileContestUpdateCount(t){
   if(!t||typeof t.participants!=="number")return;
   profileContestCount=t.participants;
   document.querySelectorAll("[data-profile-contest-count]").forEach(el=>{el.textContent=profileContestCountText()});
-}
-async function profileContestRefresh(){
-  if(Date.now()-profileContestRefreshAt<15000)return;
-  profileContestRefreshAt=Date.now();
-  const t=await act("profile_contest_get",{},12000);
-  profileContestUpdateCount(t);
-}
-function profileContestBar(){
-  const sp=$("sec-spin");if(!sp||!S||!ONLINE)return;
-  let b=$("tk-bar");
-  const active=Date.now()<profileContestEnd&&profileContestVisible();
-  if(!active&&$("profile-contest-slide")){$("profile-contest-slide").remove();if(typeof evCar==="function")evCar()}
-  if(!profileContestVisible()){b?.remove();return}
-  if(active&&!$("profile-contest-slide")){
-    const slide=document.createElement("button");slide.type="button";slide.id="profile-contest-slide";slide.className="lot-bar";
-    slide.innerHTML='<i aria-hidden="true">🎨</i><span><b>Конкурс аватарок</b><small>700 ⭐ · 300 ⭐ · 200 ⭐ · до 2.12, 22:00</small></span><em aria-hidden="true">›</em>';
-    slide.onclick=()=>profileContestOpen();sp.appendChild(slide);if(typeof evCar==="function")evCar();
-  }
-  if(b)return;
-  b=document.createElement("div");b.id="tk-bar";b.className="tk-contest profile-contest-banner";
-  const anchor=$("chal");if(anchor?.parentNode===sp)anchor.before(b);else sp.appendChild(b);
-  b.innerHTML='<div class="tkc-head"><h3>🎨 КОНКУРС АВАТАРОК</h3><b>ДО 2 ДЕКАБРЯ · 22:00 МСК</b></div><p>Сделай аватарку «Воины Эпох» со своим ником, поставь её в Telegram и добавь @VoinyEpohBot в имя или «О себе».</p><div class="tkc-foot"><span>Призы · 700 ⭐ · 300 ⭐ · 200 ⭐</span><button type="button">Участвовать →</button></div>';
-  b.querySelector("button").onclick=()=>profileContestOpen();
 }
 async function profileContestOpen(action="get",payload={}){
   if(!ONLINE){toast("Открой игру через Telegram");return}
@@ -1336,7 +1307,6 @@ async function profileContestOpen(action="get",payload={}){
   const award=$("profile-contest-award");if(award)award.onclick=()=>{if(confirm("Выдать призы этим трём игрокам?"))run(award,"award",{})};
   sh.querySelectorAll("[data-pc-reroll]").forEach(b=>b.onclick=()=>{if(confirm("Перевыбрать "+b.dataset.pcReroll+" место?"))run(b,"reroll",{place:+b.dataset.pcReroll})});
 }
-setInterval(profileContestBar,3000);
 {const q=new URLSearchParams(location.search).get("startapp")||(()=>{try{return tg&&tg.initDataUnsafe&&tg.initDataUnsafe.start_param||INITP.get("start_param")}catch(e){return ""}})();
  if((q==="profilecontest"||new URLSearchParams(location.search).has("profilecontest"))&&profileContestVisible()){
   const timer=setInterval(()=>{if(!S||!ONLINE||$("boot"))return;clearInterval(timer);profileContestOpen()},500);
