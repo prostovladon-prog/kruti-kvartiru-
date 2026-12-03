@@ -85,9 +85,11 @@ function dcDraw(tick){const sh=$("msheet"),now=Date.now(),L0=(S.dcs||(S.dc?[S.dc
   if(tick){L0.forEach((D,i)=>{const e=$("dc-t"+i);if(e)e.textContent=now<D.at?"старт через "+dcT(D.at-now):now<D.until?"осталось "+dcT(D.until-now):"завершено"});if($("dc-x"))return}
   let h='<div class="gemw"><div class="gem-h"><b>🌙 Карта дня'+(L0.length>1?' · '+L0.length+' карты':'')+'</b><button type="button" class="ghost" id="dc-x">✕</button></div>';
   h+=dspBox(L0);
+  if(now>=SMITH_DAY.end)h+='<div id="dc-smith-gift"></div>';
   L0.forEach((D,i)=>{if(!HEROES[D.h])return;const H=HEROES[D.h],on=now>=D.at&&now<D.until,L=D.left||{buy:0,spin:0};
     h+='<div class="dc-card"><div class="dc-mc">'+dcFace(D.h,i)+'</div><div><b class="dc-n">'+escH(H[0])+'</b><small>'+escH(H[1])+' · Ошибка печати</small><p>'+escH(H[3])+'</p><span class="dc-t" id="dc-t'+i+'"></span></div></div>';
     h+='<div class="dc-left"><div class="'+(L.buy?"":"off")+'">⭐ За звёзды<b>'+(L.buy?"1 из 1":"продано")+'</b></div><div class="'+(L.spin?"":"off")+'">🎰 Из прокрута<b>'+(D.ns?"не выпадает":L.spin?(isZeusDay(D)?"доступна":"1 из 1"):"выбита")+'</b></div></div>';
+    if(D.h===SMITH_H)h+='<p class="dc-so">40 ⭐ и 5 прокрутов в день на каждый экземпляр, 30 дней. Если второй не выбьют до 23:59, получателя выберет покупатель первого.</p>';
     if(D.ns)h+='<div class="dc-so">💀 '+escH(H[0])+' продаётся <b>только за звёзды</b> — в Особом прокруте не выпадает.</div>';
     if(isZeusDay(D))h+='<div class="dc-so">🎰 Карту можно выбить в Особом прокруте. Экземпляр за звёзды доступен отдельно.</div>';
     else if(D.h===DEDM)h+='<div class="dc-ded"><b class="dd-h">❗ ОДИН НА ВСЮ ИГРУ</b><p>«Ошибка печати» <b>№ 1</b>, 1 из 1. Второго Деда Мороза не будет никогда — ни в карте дня, ни в магазине, ни в будущем.</p>'+
@@ -106,6 +108,19 @@ function dcDraw(tick){const sh=$("msheet"),now=Date.now(),L0=(S.dcs||(S.dc?[S.dc
   sh.innerHTML=h+'</div>';dcDraw(1);$("dc-x").onclick=closeModal;
   sh.querySelectorAll(".dc-buy").forEach(b=>b.onclick=()=>buyItem({item:"daycard",h:+b.dataset.h}));
   if($("dc-ded"))$("dc-ded").onclick=()=>{if(typeof dedOpen==="function")dedOpen()};
+  const smithHost=$("dc-smith-gift");
+  if(smithHost&&ONLINE)act("dc_smith_state",{}).then(r=>{
+    if(!r?.gift||!smithHost.isConnected)return;
+    smithHost.innerHTML='<div class="dc-so"><b>Подарить второго Кузнеца Полуночи</b><p>Впиши точный игровой ник получателя.</p><input id="dc-smith-nick" maxlength="40" placeholder="Ник в игре"><button class="mini2" type="button" id="dc-smith-send">Подарить</button></div>';
+    $("dc-smith-send").onclick=async e=>{
+      const nick=$("dc-smith-nick").value.trim();
+      if(!nick||!confirm("Подарить карту игроку "+nick+"?"))return;
+      const button=e.currentTarget;button.disabled=true;
+      const sent=await act("dc_smith_gift",{nick});
+      if(sent){toast("Карта подарена");if(smithHost.isConnected)smithHost.replaceChildren()}
+      else button.disabled=false;
+    };
+  });
   if($("dc-bsp"))$("dc-bsp").onclick=async()=>{if(!confirm("Купить "+DSP_BUY.n+" Особых прокрута за "+DSP_BUY.cash.toLocaleString("ru")+" монет?"))return;$("dc-bsp").disabled=true;const r=await act("dsp_buy",{});if(r)toast("🎰 +"+r.dsp+" Особых прокрута!");dcDraw()};
   sh.querySelectorAll(".dqr-c").forEach(b=>b.onclick=async()=>{b.disabled=true;const r=await act("dqr_claim",{i:+b.dataset.dqr});if(r){try{hap("medium")}catch(e){}toast("🎰 +"+r.dsp+" Особый прокрут!")}dcDraw()});
   sh.querySelectorAll(".dq-c").forEach(b=>b.onclick=async()=>{b.disabled=true;const r=await act("dq_claim",{i:+b.dataset.dq});if(r){try{hap("medium")}catch(e){}toast("🎰 +1 Особый прокрут!")}dcDraw()});

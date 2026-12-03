@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 import path from "node:path";
 
 const dir = path.dirname(fileURLToPath(import.meta.url));
-const {default:worker, epochRiftPostTick, preCheckout, GOLD_COMP, HEROES, BASE, rollHalf, RIFT, doAction, tkAct, upd29Tick, hadesRaffleTick, fire30React, return30Tick, createUser, ref20Award, REF30} = await import("data:text/javascript;base64," + Buffer.from(readFileSync(path.join(dir, "worker.js"), "utf8") + "\nexport {epochRiftPostTick, preCheckout, GOLD_COMP, HEROES, BASE, rollHalf, RIFT, doAction, tkAct, upd29Tick, hadesRaffleTick, fire30React, return30Tick, createUser, ref20Award, REF30};").toString("base64"));
+const {default:worker, epochRiftPostTick, preCheckout, GOLD_COMP, HEROES, BASE, rollHalf, RIFT, doAction, tkAct, upd29Tick, hadesRaffleTick, fire30React, return30Tick, createUser, ref20Award, REF30, SMITH_DAY, SMITH_H, smithGift, smithTick, dayCardMake} = await import("data:text/javascript;base64," + Buffer.from(readFileSync(path.join(dir, "worker.js"), "utf8") + "\nexport {epochRiftPostTick, preCheckout, GOLD_COMP, HEROES, BASE, rollHalf, RIFT, doAction, tkAct, upd29Tick, hadesRaffleTick, fire30React, return30Tick, createUser, ref20Award, REF30, SMITH_DAY, SMITH_H, smithGift, smithTick, dayCardMake};").toString("base64"));
 
 const db = new DatabaseSync(":memory:");
 db.exec(readFileSync(path.join(dir, "schema.sql"), "utf8"));
@@ -703,6 +703,31 @@ sec("Декабрьская акция: 30 звёзд за друга");
   Date.now=()=>REF30.end;
   await ref20Award(env,late,joined,REF30);
   ok(balance()===before+30,"после 23:59 начисления прекращаются");
+}
+
+sec("Кузнец Полуночи");
+{
+  const buyer=89001, recipient=89002, D=SMITH_DAY;
+  Date.now=()=>D.start;
+  await call(buyer,"sync");await call(recipient,"sync");
+  db.prepare("UPDATE users SET nick_key='smith-test' WHERE id=?").run(recipient);
+  const ctx={issuedOf:()=>0,nextNo:()=>1,newId:()=>1,snFree:()=>true,takeSn:()=>{}};
+  const bought=dayCardMake(ctx,SMITH_H,"dbuy"),spun=dayCardMake(ctx,SMITH_H,"dspin");
+  ok(D.stars===3999&&bought.no===1&&spun.no===2&&bought.v===1888888&&bought.sn!==spun.sn,"два отдельных экземпляра, цена и оценка");
+  db.prepare("INSERT INTO kv(k,v) VALUES(?,?)").run("dc:claimed:"+SMITH_H+":dbuy",JSON.stringify({uid:buyer,t:D.start,how:"dbuy"}));
+  db.prepare("INSERT INTO cards(owner,h,f,no,sn,v,stats,created,how) VALUES(?,?,4,1,?,?,?,?, 'dbuy')").run(buyer,SMITH_H,bought.sn,bought.v,JSON.stringify(bought.stats),D.start);
+  const balance=uid=>db.prepare("SELECT star_bal,gift_spins FROM users WHERE id=?").get(uid);
+  const before=balance(buyer);
+  await smithTick(env);
+  Date.now=()=>D.start+60000;
+  await smithTick(env);
+  const after=balance(buyer);
+  ok(after.star_bal===before.star_bal+40&&after.gift_spins===before.gift_spins+5,"ежедневная награда начисляется один раз");
+  const early=await smithGift(env,buyer,"smith-test").then(()=>false,()=>true);
+  Date.now=()=>D.end;
+  const outcomes=await Promise.allSettled([smithGift(env,buyer,"smith-test"),smithGift(env,buyer,"smith-test")]);
+  const gift=db.prepare("SELECT no FROM cards WHERE h=? AND owner=?").get(SMITH_H,recipient);
+  ok(early&&outcomes.filter(x=>x.status==="fulfilled").length===1&&gift?.no===2,"выдача только после закрытия и только один раз");
 }
 
 Date.now = realNow;
