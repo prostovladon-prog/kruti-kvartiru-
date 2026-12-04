@@ -1289,7 +1289,7 @@ setInterval(gateHomeBar,5000);
             '<button type="button" class="ghost" data-fp-balance="'+id+'">Оплатить с игрового баланса</button>':'')+'</section>';
       }).join("")+'<button type="button" class="ghost" id="fp-refresh">Обновить наличие</button></div>';
     $("fp-close").onclick=()=>{revision++;closeModal()};
-    $("fp-refresh").onclick=open;
+    $("fp-refresh").onclick=()=>open(true);
     sh.querySelectorAll("[data-fp-pay]").forEach(b=>b.onclick=async()=>{
       b.disabled=true;
       try{await buyItem({item:b.dataset.fpPay})}finally{if(b.isConnected)b.disabled=false}
@@ -1303,11 +1303,18 @@ setInterval(gateHomeBar,5000);
     });
     hydrate(sh);
   }
-  async function open(){
+  async function open(keepScroll=false){
     if(busy||!S||!ONLINE)return;busy=true;
     const version=++revision;
-    try{const R=await act("fp_get",{});if(R&&version===revision){$("modal").hidden=false;draw(R)}}
-    finally{busy=false}
+    try{
+      const R=await act("fp_get",{});
+      if(R&&version===revision){
+        const modal=$("modal"),top=keepScroll===true?modal.scrollTop:0;
+        modal.hidden=false;
+        draw(R);
+        modal.scrollTop=top;
+      }
+    }finally{busy=false}
   }
   window.fpOpen=open;
   function banner(){

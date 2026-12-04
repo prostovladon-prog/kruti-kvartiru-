@@ -4107,7 +4107,14 @@ body:has(#sec-spin:not([hidden]) #chal[data-birthday]:not([hidden]))::after{
 .seal-answer button,.seal-task button{white-space:nowrap}
 .north-gate-card .art::before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#ff792b72 0%,#ff9b3030 47%,#71daff30 53%,#347aff72 100%);pointer-events:none}
 .north-gate-card .hero img{object-fit:contain}
+.modal:has(.fp-box){
+  align-items:flex-start;
+  padding-top:calc(16px + max(var(--st,env(safe-area-inset-top,0px)),var(--tg-safe-area-inset-top,0px)) + var(--tg-content-safe-area-inset-top,0px));
+  overscroll-behavior-y:contain;
+}
 .fp-box{display:block}
+.fp-product>.rowb>b,.fp-hero>div>b{color:#fff0ce}
+.fp-product p{color:#cfbce5}
 .fp-cover{display:block;width:100%;aspect-ratio:2/1;object-fit:cover;object-position:center 30%;border:1px solid #df9e65;border-radius:12px}
 .fp-product{padding:10px;margin:12px 0;border:1px solid #9d6b72;border-radius:12px;background:#19132e}
 .fp-product>.rowb>span{color:#ffdb6b;white-space:nowrap;margin-left:6px}
