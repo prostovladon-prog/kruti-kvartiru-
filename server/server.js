@@ -3224,7 +3224,18 @@ function sealMarks(env,uid,now,kind,data={},ver=null){
  return result;
 }
 async function sealState(env,uid){
- const now=Date.now(),p=await env.DB.prepare(SEAL_STATS).bind(...sealRange(uid)).first();
+ const now=Date.now();
+ if(sealLive(now)&&!isAdmin(env,uid)){
+  const from=SEAL.start-8*3600e3;
+  const history=[
+   ["kn","SELECT DISTINCT b FROM kn_duels WHERE a=? AND day=? AND b>0 AND b<>a AND win=1 AND t>=? AND t<? LIMIT 4",[uid,mskDay(SEAL.start),from,SEAL.start]],
+   ["dg","SELECT DISTINCT b FROM dg_fights WHERE a=? AND b>0 AND b<>a AND win=1 AND t>=? AND t<? LIMIT 3",[uid,from,SEAL.start]]
+  ];
+  await env.DB.batch(history.map(([kind,sql,args])=>env.DB.prepare(
+   "INSERT OR IGNORE INTO kv(k,v) SELECT ?||b,? FROM ("+sql+")"
+  ).bind(sealPrefix(uid)+kind+":",JSON.stringify({k:kind,n:1}),...args)));
+ }
+ const p=await env.DB.prepare(SEAL_STATS).bind(...sealRange(uid)).first();
  const top=(await env.DB.prepare("SELECT a.place,a.uid,COALESCE(u.nick,u.name,'Игрок') AS name,a.stars_paid AND a.chest_paid AS paid FROM tk_awards a JOIN users u ON u.id=a.uid WHERE a.cid=? ORDER BY a.place").bind(SEAL.id).all()).results;
  const known=(await env.DB.prepare("SELECT k FROM kv WHERE k>=? AND k<?").bind(sealPrefix(uid)+"answer:",sealPrefix(uid)+"answer:~").all()).results;
  return {now,start:SEAL.start,end:SEAL.end,final:now>=SEAL.final,ended:now>=SEAL.end||top.length>=3,p,need:SEAL.need,prizes:SEAL.prizes,

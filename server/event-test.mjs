@@ -740,7 +740,12 @@ sec("Печать Трёх");
   const early=await sealAnswer(env,U[0],{i:3,answer:"амулет"}).then(()=>false,()=>true);
   await add(U[0],"tap",{n:700});
   await add(U[0],"open",{n:30},Date.now(),-123);
+  for(const at of [SEAL.start-1,SEAL.start-2,SEAL.start-9*3600e3]){
+    await env.DB.prepare("INSERT INTO dg_fights(a,b,win,t) VALUES(?,?,1,?)")
+      .bind(U[0],at===SEAL.start-9*3600e3?90001:90000,at).run();
+  }
   const earlyState=await sealState(env,U[0]);
+  ok(earlyState.p.dg===1&&(await sealState(env,U[0])).p.dg===1,"history counts unique wins since midnight and is idempotent");
   ok(early&&!earlyState.final&&!earlyState.fields[3].open&&earlyState.p.tap===0&&earlyState.p.open===0,"финал скрыт, старые тапы и проигравшая запись не считаются");
   Date.now=()=>SEAL.final;
   for(const uid of U){

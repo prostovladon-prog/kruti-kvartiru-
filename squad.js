@@ -43,7 +43,7 @@ setInterval(sqBar,3000);
   const icons=["🥇","🥈","🥉"];
   function draw(R){
     const sh=$("msheet"),p=R.p,need=R.need;
-    const task=(key,label,go)=>'<div class="sq-pr seal-task"><span>'+label+'</span><b>'+Math.min(p[key],need[key])+'/'+need[key]+'</b><button class="mini2" type="button" data-seal-go="'+go+'">Открыть</button></div>';
+    const task=(key,label,go,cta="Открыть режим")=>'<div class="sq-pr seal-task"><span>'+label+'</span><b>'+Math.min(p[key],need[key])+'/'+need[key]+'</b><button class="mini2" type="button" data-seal-go="'+go+'">'+cta+'</button></div>';
     const field=(i,label)=>{
       const F=R.fields[i];
       if(F.done)return '<div class="seal-answer"><b>✅ '+label+'</b></div>';
@@ -59,9 +59,9 @@ setInterval(sqBar,3000);
       }).join("")+'</div>'+
       '<div class="sq-sec"><div class="sq-h">ОСКОЛКИ</div>'+
       task("open","🎴 Открыть карты","spin")+task("duel","⚔️ Победы картами","duel")+
-      task("kn","🛡 Победы рыцарем","kn")+task("dg","🐉 Арена драконов / Покорение","dg")+
+      task("kn","🛡 Победы рыцарем","kn")+task("dg","🐉 Осколок дракона","dg","На Арену")+
       '<button type="button" class="btn" data-seal-go="conq">Открыть карту Покорения</button>'+
-      '<p class="sq-rules">В PvP нужны разные соперники. Дуэли карт — без ставки. Для осколка дракона также подходят победы на разных точках Покорения, если у тебя есть дракон. Даже если он в походе.</p></div>'+
+      '<p class="sq-rules">Открытия карт и дуэли без ставки считаются с 08:00 по Минску. У рыцаря и на Арене драконов засчитываются твои победы над разными игроками с полуночи. Попытки расходуются по обычным правилам. Если у дракона закончились бои или он в походе, добери победы на разных точках Покорения после обновления. Осколки засчитываются автоматически.</p></div>'+
       '<div class="sq-sec"><div class="sq-h">🧩 РУНЫ ИЗ КАНАЛА · '+Math.min(p.rune,need.rune)+'/3</div>'+
       field(0,"Загадка № 1")+field(1,"Загадка № 2")+field(2,"Загадка № 3")+'</div>'+
       '<div class="sq-sec"><div class="sq-h">'+(R.final?'🔓':'🔒')+' ПОСЛЕДНЯЯ ПЕЧАТЬ</div>'+
@@ -69,7 +69,7 @@ setInterval(sqBar,3000);
         '<p class="sq-rules">Три разных соперника и три разные характеристики, выбранные перед боем.</p>'+
         task("tap","👆 Тапы в лагере","camp")+field(3,"Финальная загадка"):'<p class="sq-rules">Откроется сегодня. Следи за конкурсом и каналом.</p>')+'</div>'+
       '<p class="sq-rules">Место фиксируется автоматически, когда выполнены все задания. Звёзды — на игровой баланс, сундук — в призы.</p>'+
-      '<div class="seal-actions"><button type="button" class="ghost" id="seal-refresh">Обновить</button><button type="button" class="ghost" id="seal-close">Закрыть</button></div></div>';
+      '<div class="seal-actions"><button type="button" class="ghost" id="seal-refresh">Обновить прогресс</button><button type="button" class="ghost" id="seal-close">Закрыть</button></div></div>';
     $("seal-close").onclick=closeModal;
     $("seal-refresh").onclick=open;
     sh.querySelectorAll("[data-seal-go]").forEach(b=>b.onclick=()=>{
