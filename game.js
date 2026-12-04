@@ -2571,12 +2571,12 @@ async function renderTop(force){loadDtop(force);renderAdmin();$("my-nick").textC
 document.querySelectorAll("#top-seg button").forEach(b=>b.onclick=()=>{tpView=b.dataset.v;renderTop()});
 
 /* ---------- вкладки ---------- */
-const SUBS={cards:[["col","🗂 Мои"],["album","📖 Альбом"],["castle","🏰 Замок"],["craft","⚒ Крафт"]],fight:[["duel","⚔️ Бой"],["epoch-rift","⚔️ Раскол эпох"],["camp","🎯 Лагерь"]],prof:[["prof","👤 Профиль"],["pass","🎖 Пропуск"],["top","🏆 Топ"]]};
+const SUBS={cards:[["col","🗂 Мои"],["album","📖 Альбом"],["castle","🏰 Замок"],["craft","⚒ Крафт"]],fight:[["duel","⚔️ Бой"],["epoch-rift","⚔️ Раскол эпох"],["conq","🗺 Покорение"],["camp","🎯 Лагерь"]],prof:[["prof","👤 Профиль"],["pass","🎖 Пропуск"],["top","🏆 Топ"]]};
 const GRP={col:"cards",album:"cards",castle:"cards",craft:"cards",duel:"fight",camp:"fight",conq:"fight","epoch-rift":"fight",prof:"prof",pass:"prof",top:"prof"},lastSub={};
 function drawSub(t){document.querySelectorAll(".subnav").forEach(e=>e.remove());const g=GRP[t];if(!g)return;const d=document.createElement("div");d.className="subnav";
   d.innerHTML=SUBS[g].map(([k,n])=>'<button type="button" data-sub="'+k+'" aria-pressed="'+(k===t)+'">'+n+'</button>').join("");$("sec-"+t).prepend(d);
   d.onclick=e=>{const b=e.target.closest("[data-sub]");if(!b||b.dataset.sub===t)return;goSub(b.dataset.sub)}}
-function goSub(k){if(k==="camp")openCamp();else if(k==="prof")openShelf();else if(k==="clan")openClan();else if(k==="conq")openConq();else if(k==="epoch-rift")window.openEpochRift();else if(k==="pass")openPass();else setTab(k)}
+function goSub(k){if(k==="camp")openCamp();else if(k==="prof")openShelf();else if(k==="clan")openClan();else if(k==="conq")openConq(true);else if(k==="epoch-rift")window.openEpochRift();else if(k==="pass")openPass();else setTab(k)}
 function setTab(t){if(t!=="col"&&colPick){colPick=false;colSel.clear();colBar()}if(t!=="camp"&&$("sec-camp")&&!$("sec-camp").hidden)campFlush();["spin","duel","album","castle","craft","shop","col","top","camp","gold","cas","prof","clan","conq","epoch-rift","pass","quest","odds","dragon"].forEach(k=>{const e=$("sec-"+k);if(e)e.hidden=k!==t});
   const grp=GRP[t]||t,nv=["cas","gold","prof","quest","odds"].includes(grp)?"more":grp;["spin","cards","fight","clan","dragon","shop","more"].forEach(n=>{const b=$("tab-"+n);if(b)b.setAttribute("aria-selected",n===nv)});if(GRP[t])lastSub[grp]=t;drawSub(t);renderAll();scrollTo(0,0)}
 $("tab-spin").onclick=()=>setTab("spin");$("tab-gold").onclick=()=>openGold("chest");$("fchest").onclick=()=>openGold("chest");$("tab-cards").onclick=()=>setTab(lastSub.cards||"col");$("tab-fight").onclick=()=>goSub(lastSub.fight||"duel");$("tab-cas").onclick=()=>{if(typeof openCas==="function"&&ONLINE)openCas("rc");else setTab("cas")};$("tab-shop").onclick=()=>setTab("shop");$("tab-clan").onclick=()=>{try{menuClose()}catch(e){}goSub("clan")};$("tab-prof").onclick=()=>goSub(lastSub.prof||"prof");
