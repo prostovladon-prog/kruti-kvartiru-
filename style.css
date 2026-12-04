@@ -4105,3 +4105,5 @@ body:has(#sec-spin:not([hidden]) #chal[data-birthday]:not([hidden]))::after{
 .seal-answer>div,.seal-actions{display:flex;gap:6px}
 .seal-answer input{flex:1;min-width:0;border:1px solid #695e8a;border-radius:8px;padding:8px;background:#19142f;color:#fff}
 .seal-answer button,.seal-task button{white-space:nowrap}
+.north-gate-card .art::before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#ff792b72 0%,#ff9b3030 47%,#71daff30 53%,#347aff72 100%);pointer-events:none}
+.north-gate-card .hero img{object-fit:contain}

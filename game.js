@@ -779,6 +779,7 @@ function pirateDetails(W){
   return fx;
 }
 function portrait(h,c,mini){
+  if(h===GATE_H)return '<img class="pt" src="assets/north-gate.webp" style="object-fit:contain" alt="">';
   if(h===SMITH_H)return '<img class="pt" src="assets/midnight-smith.webp" style="object-fit:contain" alt="">';
   if(HEROES[h][4].rift)return riftPortrait(HEROES[h][4].rift,"rift"+h+"_"+(++portrait.n));
   if(HEROES[h][4].relic)return relicPortrait(HEROES[h][4].relic,"relic"+h+"_"+(++portrait.n));
@@ -1025,6 +1026,7 @@ Object.assign(ERA_SC,{"Предания Угарита":"persia","Предани
 const STAT_IC=["⚔️","🛡","💨","❤️","🔥"],STAT_MAX=1300;
 function faceV2(root,c){const q=s=>root.querySelector(s),H=HEROES[c.h],t=H[2],art=q(".art");
   root.classList.add("t"+t);
+  root.classList.toggle("north-gate-card",c.h===GATE_H);
   if(!root.querySelector(":scope>.gm"))root.insertAdjacentHTML("afterbegin",'<i class="gm g1"></i><i class="gm g2"></i><i class="gm g3"></i><i class="gm g4"></i>');
   let sc=q(".scene");if(!sc){art.insertAdjacentHTML("afterbegin",'<svg class="scene" viewBox="0 0 300 270" preserveAspectRatio="xMidYMid slice" aria-hidden="true"></svg><div class="xr"></div><div class="xa"></div>');sc=q(".scene")}
   const k=ERA_SC[H[1]]||"castle";if(sc.dataset.k!==k){sc.innerHTML=SCENES[k];sc.dataset.k=k}
@@ -1126,7 +1128,7 @@ function fillFace(root,c){
   const pw=q(".power");pw.textContent=H[3];if(st>=3){const eb=document.createElement("b");eb.textContent="«"+epithet(c)+"» ";pw.prepend(eb)}
   q(".stats").innerHTML=["Атака","Броня","Скорость","Выносливость","Боевой дух"].map((n,i)=>`<span>${n}</span><span class="num">${c.stats?eff(c,i):"?"}</span>`).join("");
   const lb=q(".lvl");lb.hidden=lvl(c)<=1;lb.textContent="Ур. "+lvl(c);
-  q(".finish").textContent=c.h===SMITH_H?"Ошибка печати "+c.no+"/2":compFin(c)||(F.dia&&DIA[c.h]?"💎 "+DIA[c.h].n+" "+c.no+"/"+DIA[c.h].run:F.k+(HEROES[c.h]&&HEROES[c.h][4].sale?" · № "+c.no:F.run===Infinity?"":" "+c.no+"/"+F.run));
+  q(".finish").textContent=(c.h===SMITH_H||c.h===GATE_H)?"Ошибка печати "+c.no+"/2":compFin(c)||(F.dia&&DIA[c.h]?"💎 "+DIA[c.h].n+" "+c.no+"/"+DIA[c.h].run:F.k+(HEROES[c.h]&&HEROES[c.h][4].sale?" · № "+c.no:F.run===Infinity?"":" "+c.no+"/"+F.run));
   const sn=c.sn||"482913",cl=classify(sn),se=q(".foot .sn");
   se.innerHTML="<small>№</small>"+fmtSn(sn);se.classList.toggle("nice",!!cl);
   const rb=q(".ribbon");rb.hidden=!cl&&!c.cust;if(c.cust)rb.textContent=c.nick==="Хранитель Башни"?"🏰 Хранитель Башни":"✍️ Именной номер";else if(cl)rb.textContent=cl.k+", ×"+cl.m;

@@ -85,10 +85,12 @@ function dcDraw(tick){const sh=$("msheet"),now=Date.now(),L0=(S.dcs||(S.dc?[S.dc
   if(tick){L0.forEach((D,i)=>{const e=$("dc-t"+i);if(e)e.textContent=now<D.at?"старт через "+dcT(D.at-now):now<D.until?"осталось "+dcT(D.until-now):"завершено"});if($("dc-x"))return}
   let h='<div class="gemw"><div class="gem-h"><b>🌙 Карта дня'+(L0.length>1?' · '+L0.length+' карты':'')+'</b><button type="button" class="ghost" id="dc-x">✕</button></div>';
   h+=dspBox(L0);
+  if(now>=GATE_DAY.start&&now<Date.UTC(2026,11,11,21))h+='<section id="dc-north-gate"></section>';
   if(now>=SMITH_DAY.end)h+='<div id="dc-smith-gift"></div>';
   L0.forEach((D,i)=>{if(!HEROES[D.h])return;const H=HEROES[D.h],on=now>=D.at&&now<D.until,L=D.left||{buy:0,spin:0};
     h+='<div class="dc-card"><div class="dc-mc">'+dcFace(D.h,i)+'</div><div><b class="dc-n">'+escH(H[0])+'</b><small>'+escH(H[1])+' · Ошибка печати</small><p>'+escH(H[3])+'</p><span class="dc-t" id="dc-t'+i+'"></span></div></div>';
     h+='<div class="dc-left"><div class="'+(L.buy?"":"off")+'">⭐ За звёзды<b>'+(L.buy?"1 из 1":"продано")+'</b></div><div class="'+(L.spin?"":"off")+'">🎰 Из прокрута<b>'+(D.ns?"не выпадает":L.spin?(isZeusDay(D)?"доступна":"1 из 1"):"выбита")+'</b></div></div>';
+    if(D.h===GATE_H)h+='<p class="dc-so">🧩 Три дня по Малому сундуку в «Призы». С 5 декабря владельцы открывают общие испытания врат.</p>';
     if(D.h===SMITH_H)h+='<p class="dc-so">40 ⭐ и 5 прокрутов в день на каждый экземпляр, 30 дней. Если второй не выбьют до 23:59, получателя выберет покупатель первого.</p>';
     if(D.ns)h+='<div class="dc-so">💀 '+escH(H[0])+' продаётся <b>только за звёзды</b> — в Особом прокруте не выпадает.</div>';
     if(isZeusDay(D))h+='<div class="dc-so">🎰 Карту можно выбить в Особом прокруте. Экземпляр за звёзды доступен отдельно.</div>';
@@ -108,6 +110,8 @@ function dcDraw(tick){const sh=$("msheet"),now=Date.now(),L0=(S.dcs||(S.dc?[S.dc
   sh.innerHTML=h+'</div>';dcDraw(1);$("dc-x").onclick=closeModal;
   sh.querySelectorAll(".dc-buy").forEach(b=>b.onclick=()=>buyItem({item:"daycard",h:+b.dataset.h}));
   if($("dc-ded"))$("dc-ded").onclick=()=>{if(typeof dedOpen==="function")dedOpen()};
+  const gateHost=$("dc-north-gate");
+  if(gateHost&&ONLINE)act("gate_state",{}).then(drawGateState);
   const smithHost=$("dc-smith-gift");
   if(smithHost&&ONLINE)act("dc_smith_state",{}).then(r=>{
     if(!r?.gift||!smithHost.isConnected)return;
@@ -125,6 +129,29 @@ function dcDraw(tick){const sh=$("msheet"),now=Date.now(),L0=(S.dcs||(S.dc?[S.dc
   sh.querySelectorAll(".dqr-c").forEach(b=>b.onclick=async()=>{b.disabled=true;const r=await act("dqr_claim",{i:+b.dataset.dqr});if(r){try{hap("medium")}catch(e){}toast("🎰 +"+r.dsp+" Особый прокрут!")}dcDraw()});
   sh.querySelectorAll(".dq-c").forEach(b=>b.onclick=async()=>{b.disabled=true;const r=await act("dq_claim",{i:+b.dataset.dq});if(r){try{hap("medium")}catch(e){}toast("🎰 +1 Особый прокрут!")}dcDraw()});
   try{dspBind()}catch(e){}}
+function drawGateState(R){
+ const el=$("dc-north-gate");if(!R||!el)return;
+ const C=R.course;
+ const active=C&&Date.now()<C.end;
+ el.innerHTML='<div class="dc-so"><b>🛡 Хранитель Северных Врат</b>'+
+  (R.mine.length?'<p>'+R.mine.map(c=>'Экземпляр '+c.no+'/2 · тайник '+c.n+'/3 сундуков').join('<br>')+'</p>':'')+
+  (R.held?'<p>🏅 Врата удержаны вчера: испытание прошли 20 игроков или больше.</p>':'')+
+  (C?'<p><b>'+escH(C.label)+'</b> · открыл '+escH(C.name)+'<br>'+(!active?'Испытание завершено':C.done?'✅ 5 прокрутов начислены':Math.min(C.n,2)+'/2 побед над разными игроками')+' · выполнили '+C.players+'</p>':
+    '<p>'+(R.turn?'Сегодня открывает '+escH(R.turn)+'. ':'')+'Выбор испытания с 18:00 до 22:00 по Минску.</p>')+
+  (R.choose?Object.entries(R.modes).map(([mode,name])=>'<button class="mini2" type="button" data-gate-mode="'+mode+'">'+escH(name)+'</button>').join(""):
+    active&&!C.done?'<button class="mini2" type="button" id="gate-go">В бой</button>':'')+'</div>';
+ el.querySelectorAll("[data-gate-mode]").forEach(b=>b.onclick=async()=>{
+  if(!confirm("Открыть "+R.modes[b.dataset.gateMode]+" на два часа?"))return;
+  b.disabled=true;
+  try{const next=await act("gate_choose",{mode:b.dataset.gateMode});if(next&&el.isConnected)drawGateState(next)}
+  finally{if(b.isConnected)b.disabled=false}
+ });
+ const go=$("gate-go");if(go)go.onclick=()=>{closeModal();
+  if(C.mode==="kn")return window.knOpen?.("duel");
+  if(C.mode==="dg"){dgSub="arena";setTab("dragon");dgSubDraw();return}
+  duMode=0;duRecovery=null;btView="duel";setTab("duel");renderBattle();
+ };
+}
 {const _mg=menuGo;menuGo=function(k){if(k==="dcard"){menuClose();return dcOpen()}return _mg.apply(this,arguments)}}
 /* ===== Избранное в «Ещё» и вкладка «Пополнить» ===== */
 window.FAVE=false;
@@ -1214,3 +1241,23 @@ DETAILED["Локи"]=id=>{const u="lk"+String(id).replace(/[^a-z0-9_]/gi,""),R='
   /* блик */
   '<rect x="-120" y="0" width="80" height="200" fill="url(#'+u+'sh)" transform="skewX(-18)"><animate attributeName="x" values="-120;-120;260" keyTimes="0;.7;1" dur="4s" '+R+'/></rect>'+
   '</svg>'};
+
+let gateHomeNext=0,gateHomeBusy=false;
+async function gateHomeBar(){
+  const now=Date.now(),local=new Date(now+3*36e5),sp=$("sec-spin"),old=$("northgate-slide");
+  const visible=now>=Date.UTC(2026,11,5,15)&&now<Date.UTC(2026,11,11,21)&&local.getUTCHours()>=18;
+  if(!visible){if(old){old.remove();evCar()}return}
+  if(!S||!ONLINE||!sp||sp.hidden||gateHomeBusy||now<gateHomeNext)return;
+  gateHomeNext=now+60000;gateHomeBusy=true;
+  try{
+    const R=await act("gate_state",{}),C=R?.course;
+    if(!R)return;
+    const b=old||document.createElement("button");
+    b.id="northgate-slide";b.type="button";b.className="lot-bar";
+    b.innerHTML='<i aria-hidden="true">🛡</i><span><b>Северные Врата</b><small>'+
+      (C&&now<C.end?escH(C.name)+' открыл '+escH(C.label.toLowerCase())+' · 5 прокрутов':R.turn?'Открывает '+escH(R.turn):'Общее испытание')+'</small></span><em aria-hidden="true">›</em>';
+    b.onclick=dcOpen;
+    if(!old){if(!EVENT_BARS.includes(b.id))EVENT_BARS.unshift(b.id);sp.prepend(b);evCar()}
+  }finally{gateHomeBusy=false}
+}
+setInterval(gateHomeBar,5000);

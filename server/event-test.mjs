@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 import path from "node:path";
 
 const dir = path.dirname(fileURLToPath(import.meta.url));
-const {default:worker, epochRiftPostTick, preCheckout, GOLD_COMP, HEROES, BASE, rollHalf, RIFT, doAction, tkAct, upd29Tick, hadesRaffleTick, fire30React, return30Tick, createUser, ref20Award, REF30, SMITH_DAY, SMITH_H, smithGift, smithTick, dayCardMake, SEAL, sealMarks, sealState, sealAnswer, sealPay} = await import("data:text/javascript;base64," + Buffer.from(readFileSync(path.join(dir, "worker.js"), "utf8") + "\nexport {epochRiftPostTick, preCheckout, GOLD_COMP, HEROES, BASE, rollHalf, RIFT, doAction, tkAct, upd29Tick, hadesRaffleTick, fire30React, return30Tick, createUser, ref20Award, REF30, SMITH_DAY, SMITH_H, smithGift, smithTick, dayCardMake, SEAL, sealMarks, sealState, sealAnswer, sealPay};").toString("base64"));
+const {default:worker, epochRiftPostTick, preCheckout, GOLD_COMP, HEROES, BASE, rollHalf, RIFT, doAction, tkAct, upd29Tick, hadesRaffleTick, fire30React, return30Tick, createUser, ref20Award, REF30, SMITH_DAY, SMITH_H, smithGift, smithTick, dayCardMake, SEAL, sealMarks, sealState, sealAnswer, sealPay, GATE_DAY, GATE_H, gateGiveChest, gateChoose, gateState, gateWinSql} = await import("data:text/javascript;base64," + Buffer.from(readFileSync(path.join(dir, "worker.js"), "utf8") + "\nexport {epochRiftPostTick, preCheckout, GOLD_COMP, HEROES, BASE, rollHalf, RIFT, doAction, tkAct, upd29Tick, hadesRaffleTick, fire30React, return30Tick, createUser, ref20Award, REF30, SMITH_DAY, SMITH_H, smithGift, smithTick, dayCardMake, SEAL, sealMarks, sealState, sealAnswer, sealPay, GATE_DAY, GATE_H, gateGiveChest, gateChoose, gateState, gateWinSql};").toString("base64"));
 
 const db = new DatabaseSync(":memory:");
 db.exec(readFileSync(path.join(dir, "schema.sql"), "utf8"));
@@ -770,6 +770,44 @@ sec("Печать Трёх");
     const u=db.prepare("SELECT star_bal,state FROM users WHERE id=?").get(x.uid);
     return u.star_bal===SEAL.prizes[i].stars&&JSON.parse(u.state).prz.length===1;
   }),"повтор обработки не дублирует звёзды и сундуки");
+}
+
+sec("Хранитель Северных Врат");
+{
+  const buyer=89211, spinner=89212, player=89213, recipient=89214, opps=[89215,89216];
+  const D=GATE_DAY;
+  Date.now=()=>D.start;
+  for(const uid of [buyer,spinner,player,recipient,...opps])await call(uid,"sync");
+  const make=how=>dayCardMake({issuedOf:()=>0,nextNo:()=>1,newId:()=>1,snFree:()=>true,takeSn:()=>{}},GATE_H,how);
+  const insert=(owner,c)=>Number(db.prepare("INSERT INTO cards(owner,h,f,no,sn,v,stats,created,how) VALUES(?,?,?,?,?,?,?,?,?)")
+   .run(owner,GATE_H,c.f,c.no,c.sn,c.v,JSON.stringify(c.stats),D.start,c.how).lastInsertRowid);
+  const first=make("dbuy"),second=make("dspin"),card=insert(buyer,first);
+  insert(spinner,second);
+  ok(D.stars===3999&&first.no===1&&second.no===2&&first.sn!==second.sn,"цена 3999 и две отдельные ошибки печати");
+  const c={id:card,owner:buyer,created:D.start};
+  await Promise.all([gateGiveChest(env,c,D.start),gateGiveChest(env,c,D.start)]);
+  const state=uid=>JSON.parse(db.prepare("SELECT state FROM users WHERE id=?").get(uid).state);
+  ok(state(buyer).prz.length===1&&state(buyer).prz[0].k==="small","один Малый сундук лежит в призах до открытия");
+  db.prepare("UPDATE cards SET owner=? WHERE id=?").run(recipient,card);
+  Date.now=()=>D.start+864e5;
+  ok(!await gateGiveChest(env,c,Date.now()),"прошлый владелец больше не получает тайник");
+  await gateGiveChest(env,{...c,owner:recipient},Date.now());
+  const wrong=await gateChoose(env,spinner,"duel").then(()=>false,()=>true);
+  await gateChoose(env,recipient,"duel");
+  const before=db.prepare("SELECT gift_spins FROM users WHERE id=?").get(player).gift_spins;
+  await env.DB.batch(gateWinSql(env,player,Date.now(),"duel",opps[0]));
+  await env.DB.batch(gateWinSql(env,player,Date.now(),"duel",opps[0]));
+  await env.DB.batch(gateWinSql(env,player,Date.now(),"kn",opps[1]));
+  ok(wrong&&!(await gateState(env,player)).course.done,"выбирает текущий владелец, повтор и чужой режим не засчитываются");
+  await env.DB.batch(gateWinSql(env,player,Date.now(),"duel",opps[1]));
+  await env.DB.batch(gateWinSql(env,player,Date.now(),"duel",opps[1]));
+  ok((await gateState(env,player)).course.done&&db.prepare("SELECT gift_spins FROM users WHERE id=?").get(player).gift_spins===before+5,"ровно пять прокрутов за две победы");
+  Date.now=()=>D.start+2*864e5;
+  await gateChoose(env,spinner,"dg");
+  await gateGiveChest(env,{...c,owner:recipient},Date.now());
+  Date.now=()=>D.start+3*864e5;
+  await gateGiveChest(env,{...c,owner:recipient},Date.now());
+  ok(state(recipient).prz.length===2&&state(buyer).prz.length===1,"тайник ограничен тремя днями на экземпляр, независимо от передачи карты");
 }
 
 Date.now = realNow;

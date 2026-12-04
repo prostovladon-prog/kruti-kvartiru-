@@ -337,6 +337,8 @@ const NY26_FIRST=HEROES.length;
  ["Всадник Дикой охоты","Зимние легенды",4,"Мчится по небу в зимнюю бурю. Услышал топот над крышей — не выходи из дома.",{comp:1,ny26:1,helm:"knight",weapon:"spear",armor:"mail",hue:260,cape:"#141018",glow:"#7a5aff",x:["horse"],p:[8,7,8,6,7]}],
  ["Волчий князь Зимы","Зимние легенды",4,"Повелитель белых волков. Где он прошёл, на снегу остаются только волчьи следы.",{comp:1,ny26:1,helm:"wolfhood",weapon:"sword",armor:"mail",hue:205,cape:"#dfeaf4",x:["wolf"],p:[8,7,7,7,7]}]
 ].forEach(H=>HEROES.push(H));
+const GATE_H=HEROES.length;
+HEROES.push(["Хранитель Северных Врат","Зимние легенды",4,"«Три печати»",{day:24,don:1,own:1,sale:1,hid:1,hue:205,p:[8,9,7,8,8]}]);
 const NY26=HEROES.map((H,i)=>i).filter(i=>HEROES[i][4].ny26), NY26_BASE=NY26.filter(i=>HEROES[i][4].base), NY26_COMP=NY26.filter(i=>HEROES[i][4].comp);
 
 const COLLAB=HEROES.findIndex(H=>H[4].collab), isCollab=c=>!!(c&&HEROES[c.h]&&HEROES[c.h][4].collab);
@@ -770,7 +772,7 @@ function touch(st,now){refill(st,now);checkStreak(st,now);day(st,now);boss(st,no
    ctx даёт доступ к общему миру: сколько экземпляров уже выпущено и какие номера заняты.
    ctx = {now, issuedOf(h,f), nextNo(h,f), snFree(sn), takeSn(sn), newId(), events:[], test} */
 function genNumber(ctx,f){
-  const free=n=>ctx.snFree(n)&&!SMITH_DAY.snBuy.includes(n)&&!SMITH_DAY.snSpin.includes(n);
+  const free=n=>ctx.snFree(n)&&!SMITH_DAY.snBuy.includes(n)&&!SMITH_DAY.snSpin.includes(n)&&!GATE_DAY.snBuy.includes(n)&&!GATE_DAY.snSpin.includes(n);
   if(ctx.luck||Math.random()<NICE_P[f]){
     const w=ctx.luck?NICE.map((x,i)=>i<3?8:i<6?5:1):NICE.map((x,i)=>i<3?(f>=3?6:f===2?1.5:.3):i<6?(f>=2?4:1.2):3);
     for(let t=0;t<6;t++){const c=NICE[pick(w)],opts=c.gen().filter(free);if(opts.length){const n=opts[Math.floor(Math.random()*opts.length)];ctx.takeSn(n);return n}}
@@ -956,10 +958,14 @@ const SMITH_DAY={name:"Кузнец Полуночи",start:Date.UTC(2026,11,3,1
  snBuy:Array.from({length:10},(_,i)=>String(31201+i*10).padStart(6,"0")),
  snSpin:Array.from({length:10},(_,i)=>String(31202+i*10).padStart(6,"0")),
  value:1888888,stats:[596,611,426,615,486],dailyStars:40,dailySpins:5,days:30};
+const GATE_DAY={name:"Хранитель Северных Врат",start:Date.UTC(2026,11,4,15),end:Date.UTC(2026,11,4,21),stars:3999,
+ snBuy:Array.from({length:10},(_,i)=>String(41201+i*10).padStart(6,"0")),
+ snSpin:Array.from({length:10},(_,i)=>String(41202+i*10).padStart(6,"0")),
+ value:1888888,stats:[567,620,522,573,594]};
 const repeatDaySpin=edition=>edition===HADES_DAY;
 function dayEdition(h){
   const H=HEROES[h];if(!H?.[4].day)return null;
-  return h===SMITH_H?SMITH_DAY:H[0]===SON_SHOGUN.name?SON_SHOGUN:H[0]===DOMOVOY_DAY.name?DOMOVOY_DAY:H[0]===ZEUS_DAY.name?ZEUS_DAY:H[0]===HADES_DAY.name?HADES_DAY:null;
+  return h===GATE_H?GATE_DAY:h===SMITH_H?SMITH_DAY:H[0]===SON_SHOGUN.name?SON_SHOGUN:H[0]===DOMOVOY_DAY.name?DOMOVOY_DAY:H[0]===ZEUS_DAY.name?ZEUS_DAY:H[0]===HADES_DAY.name?HADES_DAY:null;
 }
 function dayCardMake(ctx,h,how){
   const edition=dayEdition(h),opts=HEROES[h][4];
@@ -967,7 +973,7 @@ function dayCardMake(ctx,h,how){
   const sn=list?list.find(n=>ctx.snFree(n)):opts[how==="dspin"?"sn2":"sn"];
   if(edition&&(!sn||!ctx.snFree(sn)))fail("Уникальный номер карты дня уже занят");
   const c=makeCard(ctx,h,4,edition?{stats:edition.stats}:null);c.how=how;dcSn(ctx,c,sn);
-  if(edition){if(c.sn!==sn)fail("Уникальный номер карты дня уже занят");c.v=edition.value;if(edition===SMITH_DAY)c.no=how==="dspin"?2:1}
+  if(edition){if(c.sn!==sn)fail("Уникальный номер карты дня уже занят");c.v=edition.value;if(edition===SMITH_DAY||edition===GATE_DAY)c.no=how==="dspin"?2:1}
   return c;
 }
 function xhApply(X){for(const k in X||{}){const H=HEROES[+k],x=X[k];if(!H||!H[4].day||!x)continue;H[0]=String(x.n||"Карта дня").slice(0,40);H[1]=String(x.e||"Карта дня").slice(0,40);H[3]=String(x.d||"").slice(0,200);
