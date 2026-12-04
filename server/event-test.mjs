@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 import path from "node:path";
 
 const dir = path.dirname(fileURLToPath(import.meta.url));
-const {default:worker, epochRiftPostTick, preCheckout, GOLD_COMP, HEROES, BASE, rollHalf, RIFT, doAction, tkAct, upd29Tick, hadesRaffleTick, fire30React, return30Tick, createUser, ref20Award, REF30, SMITH_DAY, SMITH_H, smithGift, smithTick, dayCardMake, SEAL, sealMarks, sealState, sealAnswer, sealPay, GATE_DAY, GATE_H, gateGiveChest, gateChoose, gateState, gateWinSql} = await import("data:text/javascript;base64," + Buffer.from(readFileSync(path.join(dir, "worker.js"), "utf8") + "\nexport {epochRiftPostTick, preCheckout, GOLD_COMP, HEROES, BASE, rollHalf, RIFT, doAction, tkAct, upd29Tick, hadesRaffleTick, fire30React, return30Tick, createUser, ref20Award, REF30, SMITH_DAY, SMITH_H, smithGift, smithTick, dayCardMake, SEAL, sealMarks, sealState, sealAnswer, sealPay, GATE_DAY, GATE_H, gateGiveChest, gateChoose, gateState, gateWinSql};").toString("base64"));
+const {default:worker, epochRiftPostTick, preCheckout, GOLD_COMP, HEROES, BASE, rollHalf, RIFT, doAction, tkAct, upd29Tick, hadesRaffleTick, fire30React, return30Tick, createUser, ref20Award, REF30, SMITH_DAY, SMITH_H, smithGift, smithTick, dayCardMake, SEAL, sealMarks, sealState, sealAnswer, sealPay, GATE_DAY, GATE_H, gateGiveChest, gateChoose, gateState, gateWinSql, FP_PRODUCTS, FP_START, FP_END, fpQuote, fpReserve, fpApply, fpLeft} = await import("data:text/javascript;base64," + Buffer.from(readFileSync(path.join(dir, "worker.js"), "utf8") + "\nexport {epochRiftPostTick, preCheckout, GOLD_COMP, HEROES, BASE, rollHalf, RIFT, doAction, tkAct, upd29Tick, hadesRaffleTick, fire30React, return30Tick, createUser, ref20Award, REF30, SMITH_DAY, SMITH_H, smithGift, smithTick, dayCardMake, SEAL, sealMarks, sealState, sealAnswer, sealPay, GATE_DAY, GATE_H, gateGiveChest, gateChoose, gateState, gateWinSql, FP_PRODUCTS, FP_START, FP_END, fpQuote, fpReserve, fpApply, fpLeft};").toString("base64"));
 
 const db = new DatabaseSync(":memory:");
 db.exec(readFileSync(path.join(dir, "schema.sql"), "utf8"));
@@ -808,6 +808,33 @@ sec("Хранитель Северных Врат");
   Date.now=()=>D.start+3*864e5;
   await gateGiveChest(env,{...c,owner:recipient},Date.now());
   ok(state(recipient).prz.length===2&&state(buyer).prz.length===1,"тайник ограничен тремя днями на экземпляр, независимо от передачи карты");
+}
+
+sec("Запретный тираж");
+{
+  const A=89301,B=89302;
+  Date.now=()=>FP_START-1;
+  await call(A,"sync");await call(B,"sync");
+  for(const id of [A,B])db.prepare("UPDATE users SET star_bal=20000,nick=? WHERE id=?").run("Печать"+id,id);
+  ok(!(await call(A,"pay_bal",{item:"fp_key"})).ok,"покупка до старта закрыта");
+  Date.now=()=>FP_START;
+  const bought=await Promise.all([call(A,"pay_bal",{item:"fp_key"}),call(B,"pay_bal",{item:"fp_key"})]);
+  const win=bought.find(x=>x.res?.status==="done");
+  const minted=db.prepare("SELECT owner,nick,f,stats FROM cards WHERE h=?").all(FP_PRODUCTS.fp_key.heroes[0]);
+  ok(bought.filter(x=>x.res?.status==="done").length===1&&minted.length===1&&minted[0].nick==="Печать"+minted[0].owner&&minted[0].f===4&&JSON.parse(minted[0].stats)[4]===675,"две одновременные покупки выдают одну именную карту с заявленным статом");
+  ok(!!win?.res?.res?.cards?.length,"квитанция содержит созданную карту");
+  const owner=minted[0].owner===A?B:A;
+  const quote=await fpQuote(env,owner,"fp_burnt"),pending=await fpReserve(env,owner,quote,Date.now());
+  ok(await fpLeft(env,"fp_burnt")===0&&!(await call(A,"pay_bal",{item:"fp_burnt"})).ok,"счёт резервирует последний сундук и защищает от покупки с баланса");
+  db.prepare("UPDATE payments SET status='paid',charge='sim',paid=? WHERE id=?").run(Date.now(),pending.id);
+  const payment=db.prepare("SELECT * FROM payments WHERE id=?").get(pending.id);
+  await Promise.all([fpApply(env,payment),fpApply(env,payment)]);
+  await fpApply(env,payment);
+  const cards=db.prepare("SELECT f,h FROM cards WHERE how=?").all("fp:"+pending.id);
+  const u=JSON.parse(db.prepare("SELECT state FROM users WHERE id=?").get(owner).state);
+  ok(cards.length===2&&cards.every(c=>c.f===4&&FP_PRODUCTS.fp_burnt.heroes.includes(c.h))&&u.frames.filter(x=>x==="fp_burnt").length===1,"повтор платежа не дублирует две гарантированные карты и рамку");
+  Date.now=()=>FP_END;
+  ok(!(await call(owner,"pay_bal",{item:"fp_double"})).ok,"покупка после полуночи запрещена");
 }
 
 Date.now = realNow;

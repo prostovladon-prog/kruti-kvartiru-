@@ -1027,6 +1027,7 @@ const STAT_IC=["⚔️","🛡","💨","❤️","🔥"],STAT_MAX=1300;
 function faceV2(root,c){const q=s=>root.querySelector(s),H=HEROES[c.h],t=H[2],art=q(".art");
   root.classList.add("t"+t);
   root.classList.toggle("north-gate-card",c.h===GATE_H);
+  if(H[4].fp)root.dataset.fpInk=String(H[4].fpInk);else delete root.dataset.fpInk;
   if(!root.querySelector(":scope>.gm"))root.insertAdjacentHTML("afterbegin",'<i class="gm g1"></i><i class="gm g2"></i><i class="gm g3"></i><i class="gm g4"></i>');
   let sc=q(".scene");if(!sc){art.insertAdjacentHTML("afterbegin",'<svg class="scene" viewBox="0 0 300 270" preserveAspectRatio="xMidYMid slice" aria-hidden="true"></svg><div class="xr"></div><div class="xa"></div>');sc=q(".scene")}
   const k=ERA_SC[H[1]]||"castle";if(sc.dataset.k!==k){sc.innerHTML=SCENES[k];sc.dataset.k=k}
@@ -1123,17 +1124,19 @@ function fillFace(root,c){
   const q=s=>root.querySelector(s),H=HEROES[c.h],T=tierOf(c.h),F=FIN[c.f],st=c.stars||0;
   root.className="face front "+F.cls+(st?" star"+st:"")+(H[4].rl?" mega":"");root.style.setProperty("--hc",T.c);
   root.style.removeProperty("--edge");if(c.frame&&FRAMES[c.frame])root.dataset.frame=c.frame;else delete root.dataset.frame;
-  q(".top b").textContent=H[0];q(".top b").classList.toggle("lng",H[0].length>12);q(".top span").textContent=repeatDaySpin(dayEdition(c.h))?"⚡ КАРТА ДНЯ":dayEdition(c.h)?"🔥 "+c.no+" ИЗ 2":H[4].relic?"✨ 0,0001%":isComp(c.h)?"🧩 СОСТАВНОЙ":HEROES[c.h][4].one?"🔥 1 ИЗ 1":HEROES[c.h][4].duo?"♊ БЛИЗНЕЦ":HEROES[c.h][4].don?"⭐ ДОНАТ":HEROES[c.h][4].fan?"👑 ФАН №"+(c.no||1):HEROES[c.h][4].dgc?"🐉 "+(HEROES.filter(H=>H[4].dgc).indexOf(HEROES[c.h])+1)+"/7":"№ "+String(baseNo(c.h)).padStart(2,"0")+"/"+NHEROES;
+  q(".top b").textContent=H[0];q(".top b").classList.toggle("lng",H[0].length>12);q(".top span").textContent=H[4].fp?"🔥 "+c.no+" ИЗ "+H[4].fp:repeatDaySpin(dayEdition(c.h))?"⚡ КАРТА ДНЯ":dayEdition(c.h)?"🔥 "+c.no+" ИЗ 2":H[4].relic?"✨ 0,0001%":isComp(c.h)?"🧩 СОСТАВНОЙ":HEROES[c.h][4].one?"🔥 1 ИЗ 1":HEROES[c.h][4].duo?"♊ БЛИЗНЕЦ":HEROES[c.h][4].don?"⭐ ДОНАТ":HEROES[c.h][4].fan?"👑 ФАН №"+(c.no||1):HEROES[c.h][4].dgc?"🐉 "+(HEROES.filter(H=>H[4].dgc).indexOf(HEROES[c.h])+1)+"/7":"№ "+String(baseNo(c.h)).padStart(2,"0")+"/"+NHEROES;
   q(".hero").innerHTML=portrait(c.h,c);q(".era").textContent=H[1];q(".tier").textContent=T.k;
   const pw=q(".power");pw.textContent=H[3];if(st>=3){const eb=document.createElement("b");eb.textContent="«"+epithet(c)+"» ";pw.prepend(eb)}
   q(".stats").innerHTML=["Атака","Броня","Скорость","Выносливость","Боевой дух"].map((n,i)=>`<span>${n}</span><span class="num">${c.stats?eff(c,i):"?"}</span>`).join("");
   const lb=q(".lvl");lb.hidden=lvl(c)<=1;lb.textContent="Ур. "+lvl(c);
-  q(".finish").textContent=(c.h===SMITH_H||c.h===GATE_H)?"Ошибка печати "+c.no+"/2":compFin(c)||(F.dia&&DIA[c.h]?"💎 "+DIA[c.h].n+" "+c.no+"/"+DIA[c.h].run:F.k+(HEROES[c.h]&&HEROES[c.h][4].sale?" · № "+c.no:F.run===Infinity?"":" "+c.no+"/"+F.run));
+  q(".finish").textContent=H[4].fp?"Ошибка печати "+c.no+"/"+H[4].fp:(c.h===SMITH_H||c.h===GATE_H)?"Ошибка печати "+c.no+"/2":compFin(c)||(F.dia&&DIA[c.h]?"💎 "+DIA[c.h].n+" "+c.no+"/"+DIA[c.h].run:F.k+(HEROES[c.h]&&HEROES[c.h][4].sale?" · № "+c.no:F.run===Infinity?"":" "+c.no+"/"+F.run));
   const sn=c.sn||"482913",cl=classify(sn),se=q(".foot .sn");
-  se.innerHTML="<small>№</small>"+fmtSn(sn);se.classList.toggle("nice",!!cl);
+  se.innerHTML="<small>№</small>"+(H[4].fp?escH(sn):fmtSn(sn));se.classList.toggle("nice",!!cl);
   const rb=q(".ribbon");rb.hidden=!cl&&!c.cust;if(c.cust)rb.textContent=c.nick==="Хранитель Башни"?"🏰 Хранитель Башни":"✍️ Именной номер";else if(cl)rb.textContent=cl.k+", ×"+cl.m;
   q(".foot b").textContent=fmt(c.v);
   const art=q(".art");
+  if(H[4].fp&&c.nick){let sig=art.querySelector(".fp-sign");if(!sig){sig=document.createElement("div");sig.className="fp-sign";art.appendChild(sig)}sig.textContent="Имя первого владельца: "+c.nick}
+  else art.querySelector(".fp-sign")?.remove();
   {let nb=art&&art.querySelector(".ownnick");if(H[4].nick){if(!nb){nb=document.createElement("div");nb.className="ownnick";art.appendChild(nb)}nb.textContent="👑 "+H[4].nick}else if(nb)nb.remove()}
   let sb=q(".stars");if(!sb){sb=document.createElement("div");sb.className="stars";art.appendChild(sb)}
   sb.hidden=!st;sb.innerHTML="★".repeat(st)+"<i>"+"★".repeat(STAR_MAX-st)+"</i>";
@@ -2250,6 +2253,7 @@ async function openParam(p){
     if(window.twOpen)open();else document.addEventListener("DOMContentLoaded",open,{once:true});
     return;
   }
+  if(p==="forbidden"){window.fpOpen?.();return}
   if(p==="seal"){window.sealOpen?.();return}
   if(p==="dayzeus"){dcOpen();return}
   if(p==="profilecontest"){profileContestOpen();return}

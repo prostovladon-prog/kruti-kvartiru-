@@ -54,6 +54,7 @@ function menuGo(k){menuClose();hap&&hap("light");
   if(k==="don")return openGold("flex");
   if(k==="promo")return promoOpen();
   if(k==="b3")return typeof b3Open==="function"&&b3Open();
+  if(k==="forbidden")return window.fpOpen?.();
   if(k==="seal")return window.sealOpen?.();
   if(k==="squad")return typeof squadOpen==="function"&&squadOpen();
   if(k==="dedm")return typeof dedOpen==="function"&&dedOpen();
@@ -101,6 +102,7 @@ function menuOpen(){let d=$("drw");if(!d){d=document.createElement("div");d.id="
   const B=menuBadges(),on=!ONLINE||!!(S&&S.shopOn);let h="";
   if(S&&typeof chData!=="undefined"&&chData&&$("chal")&&!$("chal").hidden)h+='<button type="button" class="drw-ban" data-go="contest"><i>🏆</i><span><b>Идёт конкурс!</b><small>Участвуй и забирай призы</small></span><em>›</em></button>';
   if(S&&S.vts&&S.vts.length){const n=S.vts.filter(x=>!x.ch).length;h+='<button type="button" class="drw-ban vt'+(n?' pulse':'')+'" data-go="votes"><i>🗳</i><span><b>Голосование'+(n?' — голосуй!':' ✅')+'</b><small>'+(n?S.vts.filter(x=>!x.ch).map(x=>x.title).join(" · ")+' · выбери свой вариант':'Ты проголосовал везде — смотри результаты')+'</small></span><em>›</em></button>'}
+  if(S&&ONLINE&&fpLive(Date.now()))h+='<button type="button" class="drw-ban" data-go="forbidden" style="background:linear-gradient(135deg,#441b5f,#a8312c)"><i>🖨</i><span><b>Запретный тираж</b><small>Ошибки печати и два сундука · до полуночи</small></span><em>›</em></button>';
   if(S&&ONLINE&&window.sealVisible?.())h+='<button type="button" class="drw-ban" data-go="seal" style="background:linear-gradient(135deg,#35217c,#b6582a)"><i>⚔️</i><span><b>Печать Трёх</b><small>Задания · загадки · три призовых места</small></span><em>›</em></button>';
   if(S&&ONLINE&&window.squadVisible?.()){
     h+='<button type="button" class="drw-ban" data-go="squad" style="background:linear-gradient(135deg,#6c2399,#b64024)"><i>⚔️</i><span><b>Собери войско</b><small>'+window.squadTeaser()+'</small></span><em>›</em></button>';

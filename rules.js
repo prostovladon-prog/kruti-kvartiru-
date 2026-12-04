@@ -342,6 +342,29 @@ HEROES.push(["Хранитель Северных Врат","Зимние лег
 const NY26=HEROES.map((H,i)=>i).filter(i=>HEROES[i][4].ny26), NY26_BASE=NY26.filter(i=>HEROES[i][4].base), NY26_COMP=NY26.filter(i=>HEROES[i][4].comp);
 
 const COLLAB=HEROES.findIndex(H=>H[4].collab), isCollab=c=>!!(c&&HEROES[c.h]&&HEROES[c.h][4].collab);
+const FP_START=Date.UTC(2026,11,4,11,30),FP_END=Date.UTC(2026,11,4,21);
+const FP_FIRST=HEROES.length;
+const FP_ROSTER=[
+ ["Морозный Инквизитор","«Суд инея»",10,[594,645,542,592,582],{helm:"hood",weapon:"staff",armor:"plate",cape:"#284a86",hue:205,glow:"#81e7ff",fierce:1}],
+ ["Палач Затмения","«Чёрный полдень»",5,[660,568,576,590,560],{helm:"crownhell",weapon:"scythe",armor:"plate",cape:"#382659",hue:286,glow:"#d779ff",fierce:1}],
+ ["Последний Ключник","«Последний поворот»",1,[598,607,546,591,675],{helm:"diadem",weapon:"staff",armor:"plate",cape:"#78551a",hue:45,glow:"#ffe789",gold:1}],
+ ["Страж Чёрного Льда","«Несломленный»",3,[566,650,532,602,568],{helm:"knight",weapon:"sword",shield:"kite",armor:"plate",cape:"#24284b",hue:224,glow:"#83e2fc"}],
+ ["Всадник Метели","«Шаг сквозь снег»",3,[588,540,649,575,570],{helm:"viking",weapon:"spear",armor:"mail",cape:"#d0e0fa",hue:190,glow:"#d7f2ff"}],
+ ["Кузнец Пепла","«Удар раскалённой стали»",1,[669,592,544,597,593],{helm:"hood",weapon:"club",armor:"plate",cape:"#592414",hue:15,glow:"#ff9451",beard:"#823115"}],
+ ["Ледяной Регент","«Бессонная стража»",1,[575,608,546,665,608],{helm:"diadem",weapon:"sword",armor:"plate",cape:"#2e5973",hue:199,glow:"#a6ebff"}]
+];
+for(const [i,[name,desc,run,stats,look]] of FP_ROSTER.entries()){
+ HEROES.push([name,"Запретный тираж",4,desc,{...look,fp:run,fpInk:i,sale:1,own:1,p:[8,8,8,8,8],fpStats:stats}]);
+}
+const FP_PRODUCTS={
+ fp_ice:{n:"Морозный Инквизитор",stars:1999,run:10,heroes:[FP_FIRST]},
+ fp_eclipse:{n:"Палач Затмения",stars:3499,run:5,heroes:[FP_FIRST+1]},
+ fp_key:{n:"Последний Ключник",stars:5999,run:1,heroes:[FP_FIRST+2],signed:true},
+ fp_double:{n:"Сундук двойного оттиска",stars:4499,run:3,heroes:[FP_FIRST+3,FP_FIRST+4]},
+ fp_burnt:{n:"Сундук сожжённой печати",stars:7999,run:1,heroes:[FP_FIRST+5,FP_FIRST+6],frame:"fp_burnt"}
+};
+const fpLive=t=>t>=FP_START&&t<FP_END;
+
 const NBASE=32;          // первые 32 воина + новые с флагом base — это альбом и прокрутки
 const isBase=h=>h<NBASE||!!(HEROES[h]&&HEROES[h][4].base), BASE=HEROES.map((H,i)=>i).filter(isBase), baseNo=h=>BASE.indexOf(h)+1;
 /* альбом = все воины, которые выпадают в прокрутах: обычные + карты драконов */
@@ -427,7 +450,7 @@ const RELICS=HEROES.map((H,i)=>i).filter(i=>HEROES[i][4].relic),RELIC_P=.00001,R
 FIN.push({k:"Мегаредкая",cls:"relic",w:0,m:2000,run:Infinity,col:"#7dfcff",excl:1});
 const relicChest=I=>!!(I.cards||I.goldb||I.collb||I.roul||I.twins||I.errq);
 function rollRelic(ctx){return makeCard(ctx,RELICS[Math.floor(Math.random()*RELICS.length)],RELIC_F)}
-const isDia=h=>!!DIA[h], finRun=c=>HEROES[c.h]?.[4]?.towerChamp?1:c.f===DIA_F&&DIA[c.h]?DIA[c.h].run:FIN[c.f].run;
+const isDia=h=>!!DIA[h], finRun=c=>c.f===4&&HEROES[c.h]?.[4]?.fp?HEROES[c.h][4].fp:HEROES[c.h]?.[4]?.towerChamp?1:c.f===DIA_F&&DIA[c.h]?DIA[c.h].run:FIN[c.f].run;
 /* три карточки «Основатель»: создаются сервером один раз, лежат в казне игры, пока их не заработают */
 const FOUNDERS=[{h:30,sn:"111111",stats:[640,640,600,620,660]},{h:31,sn:"222222",stats:[560,600,600,640,720]},{h:23,sn:"333333",stats:[620,580,640,600,660]}], FOUNDER_REFS=15;
 const HW=[10,4.5,1.15,.25,.045];   // при 10 прокрутках раз в 4 часа редкие выпадают чуть реже          // вес выпадения воина по его редкости
@@ -568,7 +591,7 @@ const clanHp=(n,lvl)=>Math.round(CLAN.hp*Math.max(2,n)*Math.pow(CLAN.grow,lvl-1)
 function clanDmg(cards){const top=(cards||[]).filter(c=>!away(c)&&!c.part&&!FIN[c.f].excl).map(c=>eff(c,0)).sort((a,b)=>b-a).slice(0,3);
   let d=top.reduce((a,v)=>a+v*(1.6+Math.random()*.8),0);const crit=Math.random()<.18;if(crit)d*=2.5;return {dmg:Math.max(10,Math.round(d)),crit}}
 const MILES=[{p:.25,t:"3 прокрутки"},{p:.5,t:"Гарантированная эпическая"},{p:.75,t:"500 🪙 и 3 прокрутки"},{p:1,t:"Легендарная карточка"}];
-const FRAMES={bronze:{k:"Бронзовая",cost:100,bg:"linear-gradient(135deg,#f3c58b,#a8642a 50%,#e6a96a)"},silver:{k:"Серебряная",cost:300,bg:"linear-gradient(135deg,#ffffff,#9aa6bf 45%,#f2f4fa 60%,#7d8aa3)"},
+const FRAMES={fp_burnt:{k:"Сожжённая печать",cost:0,only:"fp_burnt",bg:"linear-gradient(135deg,#ffda8a,#a52b1e 36%,#2d1344 69%,#ff9150)"},bronze:{k:"Бронзовая",cost:100,bg:"linear-gradient(135deg,#f3c58b,#a8642a 50%,#e6a96a)"},silver:{k:"Серебряная",cost:300,bg:"linear-gradient(135deg,#ffffff,#9aa6bf 45%,#f2f4fa 60%,#7d8aa3)"},
   fire:{k:"Огненная",cost:1000,bg:"linear-gradient(180deg,#ffe14d,#ff7a1a 45%,#d0141f)"},night:{k:"Звёздная ночь",cost:2000,bg:"radial-gradient(#fff 1px,transparent 1.6px) 0 0/10px 10px,linear-gradient(135deg,#0d1030,#3b2a8c)"},
   rainbow:{k:"Радужная",cost:4000,bg:"conic-gradient(#ff5f6d,#ffc371,#47e891,#3ab0ff,#c56bff,#ff5f6d)"},
   season:{k:"Сезонная",cost:0,only:"season",bg:"conic-gradient(from 30deg,#3aa0ff,#bf5af2,#ff3b6b,#ffd23f,#34c759,#3aa0ff)"},
@@ -978,6 +1001,7 @@ function dayCardMake(ctx,h,how){
 }
 function xhApply(X){for(const k in X||{}){const H=HEROES[+k],x=X[k];if(!H||!H[4].day||!x)continue;H[0]=String(x.n||"Карта дня").slice(0,40);H[1]=String(x.e||"Карта дня").slice(0,40);H[3]=String(x.d||"").slice(0,200);
   const o=x.o||{};for(const q of ["helm","weapon","armor","shield","cape","hair","hairc","glow","crest","fierce","female","gold","hue","skin","skinc","beard","x","p","sn","sn2"])if(o[q]!=null)H[4][q]=o[q];H[4].hid=x.on?0:1}}
+for(const [id,item] of Object.entries(FP_PRODUCTS))SHOP[id]={...item,off:1,fp:true,d:[]};
 SHOP.kolobok={n:"Колобок · Ошибка печати",stars:1700,kolo:1,until:Date.UTC(2026,10,12,20,59),d:["🟡 <b>Колобок</b> — анимированная «Ошибка печати»","продаётся <b>только сегодня</b> до 23:59","потом пропадёт — вернётся ли, неизвестно"]};
 SHOP.refbox={n:"Сундук друга",stars:0,noBuy:1,cards:3,epic:1,d:["🃏 <b>3</b> карточки","минимум <b>1 эпическая</b>","даётся за каждого приглашённого друга"]};
 Object.assign(SHOP,{

@@ -1261,3 +1261,62 @@ async function gateHomeBar(){
   }finally{gateHomeBusy=false}
 }
 setInterval(gateHomeBar,5000);
+
+/* Витрина Запретного тиража */
+(function(){
+  let busy=false,revision=0;
+  const labels=["Атака","Броня","Скорость","Выносливость","Боевой дух"];
+  const mark=["❄️","🌘","🔑","🎁","🔥"];
+  function draw(R){
+    const sh=$("msheet"),live=fpLive(R.now);
+    const hero=h=>{
+      const H=HEROES[h],O=H[4],stats=O.fpStats;
+      const preview={id:"fp-demo-"+h,h,f:4,no:1,sn:"ЗТ-ОБРАЗЕЦ",hue:O.hue,v:0,stats,xp:0,wins:0,stars:0};
+      return '<div class="fp-hero"><div class="fp-mini">'+miniSlot(preview)+'</div><div><b>'+escH(H[0])+'</b>'+
+        '<small>Ошибка печати · тираж '+O.fp+'</small><div class="fp-stats">'+labels.map((l,i)=>'<span>'+l+' <b>'+stats[i]+'</b></span>').join("")+'</div></div></div>';
+    };
+    sh.innerHTML='<div class="box nickbox grant fp-box"><div class="gem-h"><b>🖨 Запретный тираж</b><button type="button" class="ghost" id="fp-close">✕</button></div>'+
+      '<img class="fp-cover" src="event-assets/forbidden-print-2026-12-04.jpg" alt="Запретный тираж">'+
+      '<p class="gem-p">'+(live?"Открыто до полуночи по Минску. Карты и содержимое сундуков указаны заранее.":R.now<R.start?"Откроется 4 декабря в 14:30 по Минску.":"Витрина закрыта. Новые экземпляры не выпускаются.")+'</p>'+
+      Object.entries(FP_PRODUCTS).map(([id,P],i)=>{
+        const left=R.left[id]||0;
+        return '<section class="fp-product"><div class="rowb"><b>'+mark[i]+' '+escH(P.n)+'</b><span>'+fmtN(P.stars)+' ⭐</span></div>'+
+          '<small>'+(live?'Свободно: '+left+' из '+P.run:'Тираж: '+P.run)+'</small>'+
+          P.heroes.map(hero).join("")+
+          (P.signed?'<p>На карте навсегда останется ник первого покупателя.</p>':'')+
+          (P.frame?'<p>В комплекте рамка «Сожжённая печать».</p>':'')+
+          (live&&left?'<button type="button" class="craftbtn" data-fp-pay="'+id+'">Купить за '+fmtN(P.stars)+' ⭐</button>'+
+            '<button type="button" class="ghost" data-fp-balance="'+id+'">Оплатить с игрового баланса</button>':'')+'</section>';
+      }).join("")+'<button type="button" class="ghost" id="fp-refresh">Обновить наличие</button></div>';
+    $("fp-close").onclick=()=>{revision++;closeModal()};
+    $("fp-refresh").onclick=open;
+    sh.querySelectorAll("[data-fp-pay]").forEach(b=>b.onclick=async()=>{
+      b.disabled=true;
+      try{await buyItem({item:b.dataset.fpPay})}finally{if(b.isConnected)b.disabled=false}
+    });
+    sh.querySelectorAll("[data-fp-balance]").forEach(b=>b.onclick=async()=>{
+      const id=b.dataset.fpBalance,I=FP_PRODUCTS[id];
+      if(!confirm("Купить «"+I.n+"» за "+fmtN(I.stars)+" ⭐ с игрового баланса?"))return;
+      b.disabled=true;
+      try{const result=await act("pay_bal",{item:id});if(result)payShow(result)}
+      finally{if(b.isConnected)b.disabled=false}
+    });
+    hydrate(sh);
+  }
+  async function open(){
+    if(busy||!S||!ONLINE)return;busy=true;
+    const version=++revision;
+    try{const R=await act("fp_get",{});if(R&&version===revision){$("modal").hidden=false;draw(R)}}
+    finally{busy=false}
+  }
+  window.fpOpen=open;
+  function banner(){
+    const old=$("fp-slide"),sp=$("sec-spin");
+    if(!fpLive(Date.now())){if(old){old.remove();evCar()}return}
+    if(!sp||!S||!ONLINE||old)return;
+    const b=document.createElement("button");b.id="fp-slide";b.type="button";b.className="lot-bar";
+    b.innerHTML='<i aria-hidden="true">🖨</i><span><b>Запретный тираж</b><small>Три карты и два сундука · до полуночи</small></span><em aria-hidden="true">›</em>';
+    b.onclick=open;if(!EVENT_BARS.includes(b.id))EVENT_BARS.unshift(b.id);sp.prepend(b);evCar();
+  }
+  setInterval(banner,3000);
+})();
