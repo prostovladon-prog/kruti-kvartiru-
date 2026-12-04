@@ -274,7 +274,7 @@ async function dgaApi(env,me,a,p){const now=Date.now(),wk=mskWeek(now);
     return {r:myR,w:meU.dgr_wk===wk?meU.dgr_w:0,l:meU.dgr_wk===wk?meU.dgr_l:0,place,opp,top,hist,left,day:DGA.day,prize:DGA.prize,wkLeft:Math.max(0,end-now),el:dgEl(myD),pow:dgPower(myD)}}
   if(a==="dga_fight"){const oid=Math.floor(+p.uid||0);if(!oid||oid===me.id)fail("Выбери соперника");
     if(oid<0){const W=dgaWild(-oid,dgPower(myD),myD.lv),oD=Object.assign({},W.D,{__pow:W.pow});await doAction(env,me,"dga_apply",{},{dga:{check:1}});
-      const F=dgaSim(myD,oD,String(p.tac||"")),exp=1/(1+Math.pow(10,0)),dA=Math.round(DGA.k*.5*((F.win?1:0)-exp));const R=(await doAction(env,me,"dga_apply",{},{dga:{win:F.win}})).res;
+      const F=dgaSim(myD,oD,String(p.tac||"")),exp=1/(1+Math.pow(10,0)),dA=Math.round(DGA.k*.5*((F.win?1:0)-exp));const R=(await doAction(env,me,"dga_apply",{},{dga:{win:F.win,sealWild:-oid}})).res;
       await env.DB.prepare("UPDATE users SET dgr=?,dgr_wk=?,dgr_w=CASE WHEN dgr_wk=? THEN dgr_w ELSE 0 END+?,dgr_l=CASE WHEN dgr_wk=? THEN dgr_l ELSE 0 END+? WHERE id=?").bind(Math.max(0,myR+dA),wk,wk,F.win,wk,1-F.win,me.id).run();
       return {...F,dA,r:Math.max(0,myR+dA),sh:R.sh,xp:R.xp,left:R.left,opp:{uid:oid,name:W.name,b:W.b,lv:W.lv,skin:null,evo:W.evo,dn:""},pa:dgPower(myD),pb:W.pow}}
     const o=await env.DB.prepare("SELECT id,state,dgr,dgr_wk,COALESCE(nick,name) AS name FROM users WHERE id=? AND dg_pow>0").bind(oid).first();if(!o)fail("У этого игрока нет дракона");
@@ -1314,6 +1314,7 @@ async function doAction0(env,me,name,p,extra){try{await xhLoad(env)}catch(e){}le
       stm.push(...gateWinSql(env,me.id,ctx.now,"duel",ctx.oppUid,nv));
     if(sealLive(ctx.now)){
       if(name==="open"||name==="open_multi")stm.push(...sealMarks(env,me.id,ctx.now,"open",{n:out.res.cards?.length||(out.res.card?1:0)},nv));
+      if(name==="dga_apply"&&ctx.dga?.win&&ctx.dga.sealWild)stm.push(...sealMarks(env,me.id,ctx.now,"dg",{wild:ctx.dga.sealWild},nv));
       if(name==="conq_fight"&&st.dg&&out.res.win)stm.push(...sealMarks(env,me.id,ctx.now,"dg",{region:out.res.n},nv));
       if(name==="camp_tap")stm.push(...sealMarks(env,me.id,ctx.now,"tap",{n:out.res.n},nv));
       if((name==="duel"||name==="fduel")&&!ctx.recovery&&!p.mode&&out.res.w>out.res.l)
@@ -3210,11 +3211,12 @@ function sealMarks(env,uid,now,kind,data={},ver=null){
    ON CONFLICT(k) DO UPDATE SET v=json_set(kv.v,'$.n',MIN(?,json_extract(kv.v,'$.n')+json_extract(excluded.v,'$.n')))`)
    .bind(prefix+kind,JSON.stringify({k:kind,n:Math.min(data.n,SEAL.need[kind])}),...proof,SEAL.need[kind]));
  }else{
-  const {opp,card,stat,region}=data;
+  const {opp,card,stat,region,wild}=data;
   const mapWin=kind==="dg"&&Number.isInteger(region)&&region>=0;
-  if(!mapWin&&(!(opp>0)||opp===uid))return [];
+  const wildWin=kind==="dg"&&Number.isSafeInteger(wild)&&wild>0;
+  if(!mapWin&&!wildWin&&(!(opp>0)||opp===uid))return [];
   result.push(env.DB.prepare(`INSERT OR IGNORE INTO kv(k,v) SELECT ?,? WHERE ${guard}`)
-   .bind(prefix+kind+":"+(mapWin?"map:"+region:opp),JSON.stringify({k:kind,n:1}),...proof));
+   .bind(prefix+kind+":"+(mapWin?"map:"+region:wildWin?"wild:"+wild:opp),JSON.stringify({k:kind,n:1}),...proof));
   if(kind==="duel"&&now>=SEAL.final&&card>0&&Number.isInteger(stat)&&stat>=0&&stat<5)
    result.push(env.DB.prepare(`INSERT OR IGNORE INTO kv(k,v) SELECT ?,? WHERE ${guard}
     AND NOT EXISTS(SELECT 1 FROM kv WHERE k>=? AND k<? AND (json_extract(v,'$.card')=? OR json_extract(v,'$.stat')=?))`)
@@ -3228,8 +3230,8 @@ async function sealState(env,uid){
  if(sealLive(now)&&!isAdmin(env,uid)){
   const from=SEAL.start-8*3600e3;
   const history=[
-   ["kn","SELECT DISTINCT b FROM kn_duels WHERE a=? AND day=? AND b>0 AND b<>a AND win=1 AND t>=? AND t<? LIMIT 4",[uid,mskDay(SEAL.start),from,SEAL.start]],
-   ["dg","SELECT DISTINCT b FROM dg_fights WHERE a=? AND b>0 AND b<>a AND win=1 AND t>=? AND t<? LIMIT 3",[uid,from,SEAL.start]]
+   ["kn","SELECT DISTINCT b FROM kn_duels WHERE a=? AND day=? AND b>0 AND b<>a AND win=1 AND t>=? AND t<? LIMIT 4",[uid,mskDay(SEAL.start),from,now+1]],
+   ["dg","SELECT DISTINCT b FROM dg_fights WHERE a=? AND b>0 AND b<>a AND win=1 AND t>=? AND t<? LIMIT 3",[uid,from,now+1]]
   ];
   await env.DB.batch(history.map(([kind,sql,args])=>env.DB.prepare(
    "INSERT OR IGNORE INTO kv(k,v) SELECT ?||b,? FROM ("+sql+")"
