@@ -406,11 +406,11 @@
     body.innerHTML = '<div style="padding:20px;color:#c9d1e6">Загрузка ивента…</div>';
     try {
       await load();
-      if (sec.hidden) return;
+      if (sec.hidden || !sec.dataset.epochEvent) return;
       paint();
       try { if (!localStorage.getItem('ev_intro_v1')) intro(); } catch {}
     } catch (e) {
-      if (sec.hidden) return;
+      if (sec.hidden || !sec.dataset.epochEvent) return;
       body.innerHTML = '<div style="padding:20px;color:#fff">' + esc(e.message) +
         '<br><button type="button" class="mini2" id="ev-retry">Повторить</button></div>';
       body.querySelector('#ev-retry').onclick = openConq;

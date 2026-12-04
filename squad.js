@@ -59,8 +59,9 @@ setInterval(sqBar,3000);
       }).join("")+'</div>'+
       '<div class="sq-sec"><div class="sq-h">ОСКОЛКИ</div>'+
       task("open","🎴 Открыть карты","spin")+task("duel","⚔️ Победы картами","duel")+
-      task("kn","🛡 Победы рыцарем","kn")+task("dg","🐉 Победы драконом","dg")+
-      '<p class="sq-rules">Засчитываются победы над разными игроками в каждом режиме. Дуэли карт — без ставки.</p></div>'+
+      task("kn","🛡 Победы рыцарем","kn")+task("dg","🐉 Арена драконов / Покорение","dg")+
+      '<button type="button" class="btn" data-seal-go="conq">Открыть карту Покорения</button>'+
+      '<p class="sq-rules">В PvP нужны разные соперники. Дуэли карт — без ставки. Для осколка дракона также подходят победы на разных точках Покорения, если у тебя есть дракон. Даже если он в походе.</p></div>'+
       '<div class="sq-sec"><div class="sq-h">🧩 РУНЫ ИЗ КАНАЛА · '+Math.min(p.rune,need.rune)+'/3</div>'+
       field(0,"Загадка № 1")+field(1,"Загадка № 2")+field(2,"Загадка № 3")+'</div>'+
       '<div class="sq-sec"><div class="sq-h">'+(R.final?'🔓':'🔒')+' ПОСЛЕДНЯЯ ПЕЧАТЬ</div>'+
@@ -76,6 +77,7 @@ setInterval(sqBar,3000);
       const go=b.dataset.sealGo;
       if(go==="camp")return openCamp();
       if(go==="kn")return window.knOpen?.("duel");
+      if(go==="conq")return openConq(true);
       if(go==="dg"){dgSub="arena";setTab("dragon");dgSubDraw();return}
       if(go==="duel"){duMode=0;duRecovery=null;btView="duel";setTab("duel");renderBattle();return}
       setTab("spin");

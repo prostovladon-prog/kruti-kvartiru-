@@ -3644,6 +3644,7 @@ async function doAction0(env,me,name,p,extra){try{await xhLoad(env)}catch(e){}le
       stm.push(...gateWinSql(env,me.id,ctx.now,"duel",ctx.oppUid,nv));
     if(sealLive(ctx.now)){
       if(name==="open"||name==="open_multi")stm.push(...sealMarks(env,me.id,ctx.now,"open",{n:out.res.cards?.length||(out.res.card?1:0)},nv));
+      if(name==="conq_fight"&&st.dg&&out.res.win)stm.push(...sealMarks(env,me.id,ctx.now,"dg",{region:out.res.n},nv));
       if(name==="camp_tap")stm.push(...sealMarks(env,me.id,ctx.now,"tap",{n:out.res.n},nv));
       if((name==="duel"||name==="fduel")&&!ctx.recovery&&!p.mode&&out.res.w>out.res.l)
         stm.push(...sealMarks(env,me.id,ctx.now,"duel",{opp:ctx.oppUid,card:out.res.me?.id,stat:out.res.picks?.[0]},nv));
@@ -5539,10 +5540,11 @@ function sealMarks(env,uid,now,kind,data={},ver=null){
    ON CONFLICT(k) DO UPDATE SET v=json_set(kv.v,'$.n',MIN(?,json_extract(kv.v,'$.n')+json_extract(excluded.v,'$.n')))`)
    .bind(prefix+kind,JSON.stringify({k:kind,n:Math.min(data.n,SEAL.need[kind])}),...proof,SEAL.need[kind]));
  }else{
-  const {opp,card,stat}=data;
-  if(!(opp>0)||opp===uid)return [];
+  const {opp,card,stat,region}=data;
+  const mapWin=kind==="dg"&&Number.isInteger(region)&&region>=0;
+  if(!mapWin&&(!(opp>0)||opp===uid))return [];
   result.push(env.DB.prepare(`INSERT OR IGNORE INTO kv(k,v) SELECT ?,? WHERE ${guard}`)
-   .bind(prefix+kind+":"+opp,JSON.stringify({k:kind,n:1}),...proof));
+   .bind(prefix+kind+":"+(mapWin?"map:"+region:opp),JSON.stringify({k:kind,n:1}),...proof));
   if(kind==="duel"&&now>=SEAL.final&&card>0&&Number.isInteger(stat)&&stat>=0&&stat<5)
    result.push(env.DB.prepare(`INSERT OR IGNORE INTO kv(k,v) SELECT ?,? WHERE ${guard}
     AND NOT EXISTS(SELECT 1 FROM kv WHERE k>=? AND k<? AND (json_extract(v,'$.card')=? OR json_extract(v,'$.stat')=?))`)
