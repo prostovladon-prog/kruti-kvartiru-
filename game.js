@@ -2248,6 +2248,7 @@ async function openParam(p){
     if(window.twOpen)open();else document.addEventListener("DOMContentLoaded",open,{once:true});
     return;
   }
+  if(p==="seal"){window.sealOpen?.();return}
   if(p==="dayzeus"){dcOpen();return}
   if(p==="profilecontest"){profileContestOpen();return}
   if(p.startsWith("r_"))return;   // приглашение: сервер уже засчитал его при первом входе

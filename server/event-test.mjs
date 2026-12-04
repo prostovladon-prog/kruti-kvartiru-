@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 import path from "node:path";
 
 const dir = path.dirname(fileURLToPath(import.meta.url));
-const {default:worker, epochRiftPostTick, preCheckout, GOLD_COMP, HEROES, BASE, rollHalf, RIFT, doAction, tkAct, upd29Tick, hadesRaffleTick, fire30React, return30Tick, createUser, ref20Award, REF30, SMITH_DAY, SMITH_H, smithGift, smithTick, dayCardMake} = await import("data:text/javascript;base64," + Buffer.from(readFileSync(path.join(dir, "worker.js"), "utf8") + "\nexport {epochRiftPostTick, preCheckout, GOLD_COMP, HEROES, BASE, rollHalf, RIFT, doAction, tkAct, upd29Tick, hadesRaffleTick, fire30React, return30Tick, createUser, ref20Award, REF30, SMITH_DAY, SMITH_H, smithGift, smithTick, dayCardMake};").toString("base64"));
+const {default:worker, epochRiftPostTick, preCheckout, GOLD_COMP, HEROES, BASE, rollHalf, RIFT, doAction, tkAct, upd29Tick, hadesRaffleTick, fire30React, return30Tick, createUser, ref20Award, REF30, SMITH_DAY, SMITH_H, smithGift, smithTick, dayCardMake, SEAL, sealMarks, sealState, sealAnswer, sealPay} = await import("data:text/javascript;base64," + Buffer.from(readFileSync(path.join(dir, "worker.js"), "utf8") + "\nexport {epochRiftPostTick, preCheckout, GOLD_COMP, HEROES, BASE, rollHalf, RIFT, doAction, tkAct, upd29Tick, hadesRaffleTick, fire30React, return30Tick, createUser, ref20Award, REF30, SMITH_DAY, SMITH_H, smithGift, smithTick, dayCardMake, SEAL, sealMarks, sealState, sealAnswer, sealPay};").toString("base64"));
 
 const db = new DatabaseSync(":memory:");
 db.exec(readFileSync(path.join(dir, "schema.sql"), "utf8"));
@@ -728,6 +728,48 @@ sec("Кузнец Полуночи");
   const outcomes=await Promise.allSettled([smithGift(env,buyer,"smith-test"),smithGift(env,buyer,"smith-test")]);
   const gift=db.prepare("SELECT no FROM cards WHERE h=? AND owner=?").get(SMITH_H,recipient);
   ok(early&&outcomes.filter(x=>x.status==="fulfilled").length===1&&gift?.no===2,"выдача только после закрытия и только один раз");
+}
+
+sec("Печать Трёх");
+{
+  const U=[89140,89139,89138,89137];
+  Date.now=()=>SEAL.start;
+  for(const uid of U)await call(uid,"sync");
+  const add=async(uid,k,data,at=Date.now(),ver=null)=>dbx(sealMarks(env,uid,at,k,data,ver));
+  const dbx=async rows=>{if(rows.length)await env.DB.batch(rows)};
+  const early=await sealAnswer(env,U[0],{i:3,answer:"амулет"}).then(()=>false,()=>true);
+  await add(U[0],"tap",{n:700});
+  await add(U[0],"open",{n:30},Date.now(),-123);
+  const earlyState=await sealState(env,U[0]);
+  ok(early&&!earlyState.final&&!earlyState.fields[3].open&&earlyState.p.tap===0&&earlyState.p.open===0,"финал скрыт, старые тапы и проигравшая запись не считаются");
+  Date.now=()=>SEAL.final;
+  for(const uid of U){
+    await add(uid,"open",{n:30});
+    for(let i=0;i<5;i++)await add(uid,"duel",{opp:90000+i},SEAL.start);
+    for(let i=0;i<4;i++)await add(uid,"kn",{opp:90000+i});
+    for(let i=0;i<3;i++)await add(uid,"dg",{opp:90000+i});
+    await add(uid,"tap",{n:700});
+    await add(uid,"duel",{opp:90010,card:1,stat:0});
+    await add(uid,"duel",{opp:90011,card:1,stat:1});
+    await add(uid,"duel",{opp:90012,card:2,stat:0});
+    ok((await sealState(env,uid)).p.final===1,"повтор карты или характеристики не даёт победу финала");
+    await add(uid,"duel",{opp:90013,card:2,stat:1});
+    await add(uid,"duel",{opp:90014,card:3,stat:2});
+    for(const [i,answer] of ["Тор","рыцарь","половинки"].entries())await sealAnswer(env,uid,{i,answer});
+  }
+  const bad=await sealAnswer(env,U[0],{i:3,answer:"щит"}).then(()=>false,()=>true);
+  const throttled=await sealAnswer(env,U[0],{i:3,answer:"амулет"}).then(()=>false,()=>true);
+  Date.now=()=>SEAL.final+30000;
+  for(const uid of U.slice(0,3))await sealAnswer(env,uid,{i:3,answer:"АМУЛЕТ!"});
+  const fourth=await sealAnswer(env,U[3],{i:3,answer:"амулет"}).then(()=>false,()=>true);
+  const rows=()=>db.prepare("SELECT uid,place,stars,chest FROM tk_awards WHERE cid=? ORDER BY place").all(SEAL.id);
+  ok(bad&&throttled&&fourth&&rows().map(r=>r.uid).join()===U.slice(0,3).join(),"ранжирование по завершению, лимит попыток и только три места");
+  await sealPay(env);
+  await sealPay(env);
+  ok(rows().every((x,i)=>{
+    const u=db.prepare("SELECT star_bal,state FROM users WHERE id=?").get(x.uid);
+    return u.star_bal===SEAL.prizes[i].stars&&JSON.parse(u.state).prz.length===1;
+  }),"повтор обработки не дублирует звёзды и сундуки");
 }
 
 Date.now = realNow;

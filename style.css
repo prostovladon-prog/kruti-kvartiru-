@@ -4098,3 +4098,10 @@ body:has(#sec-spin:not([hidden]) #chal[data-birthday]:not([hidden]))::after{
 .dg-breed-gallery figure{margin:0;min-width:0;overflow:hidden;border:2px solid #53608e;border-radius:14px;background:radial-gradient(ellipse at 50% 40%,#34376a,#141832 76%);text-align:center}
 .dg-breed-gallery img{display:block;width:100%;aspect-ratio:1;object-fit:contain}
 .dg-breed-gallery figcaption{padding:0 4px 9px;color:#ffe27c;font-size:clamp(12px,3.4vw,15px);font-weight:800;overflow-wrap:anywhere}
+.seal-cover{display:block;width:100%;aspect-ratio:2/1;object-fit:cover;object-position:50% 36%;border:1px solid #d2a658;border-radius:13px}
+.seal-box .sq-pr small{display:block;margin-top:3px;color:#c8d3ff}
+.seal-task b{white-space:nowrap;color:#ffde65;margin-left:auto}
+.seal-answer{display:grid;gap:6px;margin:8px 0;padding:9px;border:1px solid #695e8a;border-radius:10px}
+.seal-answer>div,.seal-actions{display:flex;gap:6px}
+.seal-answer input{flex:1;min-width:0;border:1px solid #695e8a;border-radius:8px;padding:8px;background:#19142f;color:#fff}
+.seal-answer button,.seal-task button{white-space:nowrap}

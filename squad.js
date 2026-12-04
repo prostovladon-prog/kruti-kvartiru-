@@ -33,3 +33,86 @@ setInterval(sqBar,3000);
 {const q=(()=>{try{return new URLSearchParams(location.search).get("startapp")||(tg&&tg.initDataUnsafe&&tg.initDataUnsafe.start_param)||""}catch(e){return ""}})();
  if(q==="squad"&&sqVisible()){const tm=setInterval(()=>{if(typeof S==="undefined"||!S||$("boot"))return;clearInterval(tm);squadOpen()},500)}}
 })();
+
+/* Печать Трёх: задания и прогресс всегда подтверждает сервер. */
+(function(){
+  const begin=Date.UTC(2026,11,4,5),hide=Date.UTC(2026,11,6,21);
+  const visible=()=>Date.now()>=begin&&Date.now()<hide;
+  let loading=false;
+  const esc=value=>String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const icons=["🥇","🥈","🥉"];
+  function draw(R){
+    const sh=$("msheet"),p=R.p,need=R.need;
+    const task=(key,label,go)=>'<div class="sq-pr seal-task"><span>'+label+'</span><b>'+Math.min(p[key],need[key])+'/'+need[key]+'</b><button class="mini2" type="button" data-seal-go="'+go+'">Открыть</button></div>';
+    const field=(i,label)=>{
+      const F=R.fields[i];
+      if(F.done)return '<div class="seal-answer"><b>✅ '+label+'</b></div>';
+      if(!F.open||R.ended)return '<div class="seal-answer"><b>'+label+'</b><small>'+(F.open?'Ответ не принят':'🔒 Ещё закрыто')+'</small></div>';
+      return '<form class="seal-answer" data-seal-answer="'+i+'"><label for="seal-answer-'+i+'">'+label+'</label><div><input id="seal-answer-'+i+'" maxlength="80" placeholder="Ответ из канала" required><button class="mini2" type="submit">Проверить</button></div></form>';
+    };
+    sh.innerHTML='<div class="box nickbox tkbox sqbox seal-box">'+
+      '<small class="tk-k">'+(R.ended?'🏁 КОНКУРС ЗАКРЫТ':'ДО ПОЛУНОЧИ ПО МИНСКУ')+'</small><h3>⚔️ Печать Трёх</h3>'+
+      '<img class="seal-cover" src="event-assets/seal-2026-12-04-launch.jpg" alt="">'+
+      '<div class="sq-sec"><div class="sq-h">🏆 МЕСТА '+R.top.length+'/3</div>'+R.prizes.map((P,i)=>{
+        const w=R.top.find(x=>x.place===i+1);
+        return '<div class="sq-pr"><i>'+icons[i]+'</i><span><b>'+(w?esc(w.name)+(w.me?' · Ты':''):'Место свободно')+'</b><small>'+P.stars+' ⭐ + '+esc(P.label)+(w?(w.paid?' · выдано':' · начисляется'):'')+'</small></span></div>';
+      }).join("")+'</div>'+
+      '<div class="sq-sec"><div class="sq-h">ОСКОЛКИ</div>'+
+      task("open","🎴 Открыть карты","spin")+task("duel","⚔️ Победы картами","duel")+
+      task("kn","🛡 Победы рыцарем","kn")+task("dg","🐉 Победы драконом","dg")+
+      '<p class="sq-rules">Засчитываются победы над разными игроками в каждом режиме. Дуэли карт — без ставки.</p></div>'+
+      '<div class="sq-sec"><div class="sq-h">🧩 РУНЫ ИЗ КАНАЛА · '+Math.min(p.rune,need.rune)+'/3</div>'+
+      field(0,"Загадка № 1")+field(1,"Загадка № 2")+field(2,"Загадка № 3")+'</div>'+
+      '<div class="sq-sec"><div class="sq-h">'+(R.final?'🔓':'🔒')+' ПОСЛЕДНЯЯ ПЕЧАТЬ</div>'+
+      (R.final?task("final","Победы тремя разными картами","duel")+
+        '<p class="sq-rules">Три разных соперника и три разные характеристики, выбранные перед боем.</p>'+
+        task("tap","👆 Тапы в лагере","camp")+field(3,"Финальная загадка"):'<p class="sq-rules">Откроется сегодня. Следи за конкурсом и каналом.</p>')+'</div>'+
+      '<p class="sq-rules">Место фиксируется автоматически, когда выполнены все задания. Звёзды — на игровой баланс, сундук — в призы.</p>'+
+      '<div class="seal-actions"><button type="button" class="ghost" id="seal-refresh">Обновить</button><button type="button" class="ghost" id="seal-close">Закрыть</button></div></div>';
+    $("seal-close").onclick=closeModal;
+    $("seal-refresh").onclick=open;
+    sh.querySelectorAll("[data-seal-go]").forEach(b=>b.onclick=()=>{
+      closeModal();
+      const go=b.dataset.sealGo;
+      if(go==="camp")return openCamp();
+      if(go==="kn")return window.knOpen?.("duel");
+      if(go==="dg"){dgSub="arena";setTab("dragon");dgSubDraw();return}
+      if(go==="duel"){duMode=0;duRecovery=null;btView="duel";setTab("duel");renderBattle();return}
+      setTab("spin");
+    });
+    sh.querySelectorAll("[data-seal-answer]").forEach(form=>form.onsubmit=async e=>{
+      e.preventDefault();const b=form.querySelector("button"),input=form.querySelector("input");
+      b.disabled=true;
+      try{
+        const data=await act("seal_answer",{i:+form.dataset.sealAnswer,answer:input.value});
+        if(data&&form.isConnected){toast("✅ Ответ засчитан");draw(data)}
+      }finally{if(b.isConnected)b.disabled=false}
+    });
+  }
+  async function open(){
+    if(!S||!ONLINE||loading)return;
+    loading=true;
+    try{const R=await act("seal_get",{});if(R){$("modal").hidden=false;draw(R)}}finally{loading=false}
+  }
+  setInterval(async()=>{
+    const sheet=document.querySelector(".seal-box");
+    if(!sheet||$("modal").hidden||loading||sheet.querySelector("input:focus, input:not(:placeholder-shown),button:disabled"))return;
+    loading=true;
+    try{const R=await act("seal_get",{});if(R&&sheet.isConnected&&!$("modal").hidden&&!sheet.querySelector("input:focus, input:not(:placeholder-shown),button:disabled"))draw(R)}
+    finally{loading=false}
+  },15000);
+  window.sealOpen=open;
+  window.sealVisible=visible;
+  function banner(){
+    if(!S||!ONLINE)return;
+    const sp=$("sec-spin"),old=$("seal-slide");
+    if(!sp)return;
+    if(!visible()){if(old){old.remove();if(typeof evCar==="function")evCar()}return}
+    if(old)return;
+    if(typeof EVENT_BARS!=="undefined"&&!EVENT_BARS.includes("seal-slide"))EVENT_BARS.unshift("seal-slide");
+    const b=document.createElement("button");b.id="seal-slide";b.type="button";b.className="lot-bar";
+    b.innerHTML='<i aria-hidden="true">⚔️</i><span><b>Печать Трёх</b><small>Задания · загадки · три призовых места</small></span><em aria-hidden="true">›</em>';
+    b.onclick=open;sp.insertBefore(b,sp.firstChild);if(typeof evCar==="function")evCar();
+  }
+  setInterval(banner,3000);
+})();
