@@ -363,6 +363,11 @@ const FP_PRODUCTS={
  fp_double:{n:"Сундук двойного оттиска",stars:4499,run:3,heroes:[FP_FIRST+3,FP_FIRST+4]},
  fp_burnt:{n:"Сундук сожжённой печати",stars:7999,run:1,heroes:[FP_FIRST+5,FP_FIRST+6],frame:"fp_burnt"}
 };
+const THIEF_H=HEROES.length;
+HEROES.push(["Ледяной Вор","Зимние легенды",4,"Спрятал сундук подо льдом. Теперь ворует звёзды из казны игры.",{day:25,don:1,own:1,sale:1,hid:1,hue:199,p:[8,8,10,8,9]}]);
+const THIEF_DAY={start:Date.UTC(2026,11,4,21),end:Date.UTC(2026,11,5,21),stars:4100,ch:.000001,
+ snBuy:["512001"],snSpin:["512002"],value:1888888,stats:[608,579,668,604,625],farm:500};
+const thiefLive=t=>t>=THIEF_DAY.start&&t<THIEF_DAY.end;
 const fpLive=t=>t>=FP_START&&t<FP_END;
 
 const NBASE=32;          // первые 32 воина + новые с флагом base — это альбом и прокрутки
@@ -988,7 +993,7 @@ const GATE_DAY={name:"Хранитель Северных Врат",start:Date.U
 const repeatDaySpin=edition=>edition===HADES_DAY;
 function dayEdition(h){
   const H=HEROES[h];if(!H?.[4].day)return null;
-  return h===GATE_H?GATE_DAY:h===SMITH_H?SMITH_DAY:H[0]===SON_SHOGUN.name?SON_SHOGUN:H[0]===DOMOVOY_DAY.name?DOMOVOY_DAY:H[0]===ZEUS_DAY.name?ZEUS_DAY:H[0]===HADES_DAY.name?HADES_DAY:null;
+  return h===THIEF_H?THIEF_DAY:h===GATE_H?GATE_DAY:h===SMITH_H?SMITH_DAY:H[0]===SON_SHOGUN.name?SON_SHOGUN:H[0]===DOMOVOY_DAY.name?DOMOVOY_DAY:H[0]===ZEUS_DAY.name?ZEUS_DAY:H[0]===HADES_DAY.name?HADES_DAY:null;
 }
 function dayCardMake(ctx,h,how){
   const edition=dayEdition(h),opts=HEROES[h][4];
@@ -996,7 +1001,7 @@ function dayCardMake(ctx,h,how){
   const sn=list?list.find(n=>ctx.snFree(n)):opts[how==="dspin"?"sn2":"sn"];
   if(edition&&(!sn||!ctx.snFree(sn)))fail("Уникальный номер карты дня уже занят");
   const c=makeCard(ctx,h,4,edition?{stats:edition.stats}:null);c.how=how;dcSn(ctx,c,sn);
-  if(edition){if(c.sn!==sn)fail("Уникальный номер карты дня уже занят");c.v=edition.value;if(edition===SMITH_DAY||edition===GATE_DAY)c.no=how==="dspin"?2:1}
+  if(edition){if(c.sn!==sn)fail("Уникальный номер карты дня уже занят");c.v=edition.value;if(edition===SMITH_DAY||edition===GATE_DAY||edition===THIEF_DAY)c.no=how==="dspin"?2:1}
   return c;
 }
 function xhApply(X){for(const k in X||{}){const H=HEROES[+k],x=X[k];if(!H||!H[4].day||!x)continue;H[0]=String(x.n||"Карта дня").slice(0,40);H[1]=String(x.e||"Карта дня").slice(0,40);H[3]=String(x.d||"").slice(0,200);
@@ -1101,7 +1106,10 @@ function rndPick(ex){const r=[0,1,2,3,4].filter(i=>!ex.includes(i));return r[Mat
 const GEM_BEAT={f:"a",a:"e",e:"w",w:"f"};   // 🔥 > 🌪 > 🌍 > 💧 > 🔥
 function gemEl(c){const g=(c&&c.gm||[]).slice().sort((x,y)=>(+y[1]||0)-(+x[1]||0))[0];return g?g[0]:null}
 function gemVs(a,b){const x=gemEl(a),y=gemEl(b);return x&&y&&GEM_BEAT[x]===y?.1:0}
-function fight3(me,opp,picks,k){const ea=gemVs(me,opp),eb=gemVs(opp,me),rounds=picks.map(s=>({a:Math.round(eff(me,s)*(1+(k||0))*(1+ea)),b:Math.round(eff(opp,s)*(1+eb))}));const w=rounds.filter(r=>r.a>r.b).length,l=rounds.filter(r=>r.a<r.b).length;return {rounds,w,l}}
+function fight3(me,opp,picks,k,steal=false){const ea=gemVs(me,opp),eb=gemVs(opp,me),rounds=picks.map(s=>({a:Math.round(eff(me,s)*(1+(k||0))*(1+ea)),b:Math.round(eff(opp,s)*(1+eb))}));if(steal&&me.h===THIEF_H){
+  const r=rounds.find(x=>x.b>x.a&&x.b-x.a<=x.b*.1);
+  if(r){r.stolen=Math.ceil((r.b-r.a)*.6);r.a+=r.stolen;r.b-=r.stolen}
+ }const w=rounds.filter(r=>r.a>r.b).length,l=rounds.filter(r=>r.a<r.b).length;return {rounds,w,l}}
 const snap=c=>JSON.parse(JSON.stringify(c));
 
 /* ---------- действия ----------
@@ -1333,9 +1341,19 @@ function gemAdd(st,g){const I=st.gems||(st.gems={});I[g]=(I[g]||0)+1}
 function gemTake(st,g){const I=st.gems||{};if(!(I[g]>0))fail("Нет такого гема");I[g]--;if(!I[g])delete I[g]}
 const ACTIONS={
   ded_pay(G){if(!G.ctx.dm)fail("Неизвестное действие");pay(G.st,G.p.cash|0);return {}},
-  dsp_roll(G){const {st,ctx}=G;if(ctx.dcLive===false)fail("Особые прокруты работают только пока идёт карта дня. Накопить заранее нельзя — заходи, когда она выйдет");if(!(st.dsp>0))fail("Нет Особых прокрутов. Выполняй задания: каждые "+DSP.per+" задания — 1 прокрут");st.dsp--;
-    const h=ctx.dayH;if(h!=null&&h>=0&&Math.random()<(ctx.dayCh===1?1:(ctx.luck&&h!==DEDM&&dayEdition(h)!==ZEUS_DAY&&!repeatDaySpin(dayEdition(h)))?0.2:(ctx.dayCh!=null?ctx.dayCh:DSP.ch))){const c=h===DEDM?rollOne(ctx,DEDM):dayCardMake(ctx,h,"dspin");if(c){if(h===DEDM)c.how="dspin";G.cards.push(c);noteCard(st,c);return {card:c,win:1}}}
+  dsp_roll(G){const {st,ctx}=G;if(ctx.dcLive===false)fail("Особые прокруты работают только пока идёт карта дня. Накопить заранее нельзя — заходи, когда она выйдет");const Q=dqDay(st,ctx.now);
+    if(ctx.dayH===THIEF_H&&Q.thiefSpins>0)Q.thiefSpins--;
+    else{if(!(st.dsp>0))fail("Нет Особых прокрутов. Выполни задание для нового прокрута");st.dsp--}
+    const h=ctx.dayH;if(h!=null&&h>=0&&Math.random()<(ctx.dayCh===1?1:(ctx.luck&&h!==THIEF_H&&h!==DEDM&&dayEdition(h)!==ZEUS_DAY&&!repeatDaySpin(dayEdition(h)))?0.2:(ctx.dayCh!=null?ctx.dayCh:DSP.ch))){const c=h===DEDM?rollOne(ctx,DEDM):dayCardMake(ctx,h,"dspin");if(c){if(h===DEDM)c.how="dspin";G.cards.push(c);noteCard(st,c);return {card:c,win:1}}}
     return {empty:1,h:h!=null&&h>=0?h:null}},
+  thief_farm(G){
+    const {st,ctx}=G;if(!thiefLive(ctx.now)||!ctx.thiefAvailable)fail("Экземпляр для Особых прокрутов уже недоступен");
+    const Q=dqDay(st,ctx.now),earned=Math.floor(dqProg(st,ctx.now,"tap")/THIEF_DAY.farm),received=Q.thiefEarned||0;
+    if(earned<=received)fail("Продолжай тапать в лагере");
+    Q.thiefEarned=earned;
+    Q.thiefSpins=(Q.thiefSpins||0)+earned-received;
+    return {dsp:earned-received};
+  },
   hades_raffle(G){
     const {st,ctx,p}=G;
     if(!ctx.hadesRaffle||dayEdition(p.h)!==HADES_DAY)fail("Розыгрыш Аида недоступен");
@@ -1447,7 +1465,7 @@ const ACTIONS={
     const real=G.ctx.oppCard||null;
     if(real&&(p.mode||ctx.recovery)&&G.cards.length>=capOf(st))fail("Коллекция заполнена ("+capOf(st)+"). Освободи место, чтобы драться на карточку");
     const opp=real||phantom(oh,Math.random()<.2?1:0),before=snap(me);
-    const dk=dgBonus(st,ctx.now),p2=aiPick(opp,[stat]),p3=rndPick([stat,p2]),picks=[stat,p2,p3],R=fight3(me,opp,picks,dk);
+    const dk=dgBonus(st,ctx.now),p2=aiPick(opp,[stat]),p3=rndPick([stat,p2]),picks=[stat,p2,p3],R=fight3(me,opp,picks,dk,!p.mode&&!ctx.recovery);
     let reward=0,gotCard=null,lostCard=false,dg=null;
     if(ctx.recovery){
       if(R.w>R.l){ctx.takeCard=real.id;gotCard=snap(real);addCard(G,gotCard)}

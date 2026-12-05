@@ -779,6 +779,7 @@ function pirateDetails(W){
   return fx;
 }
 function portrait(h,c,mini){
+  if(h===THIEF_H)return '<img class="pt" src="assets/ice-thief.webp" style="object-fit:contain" alt="">';
   if(h===GATE_H)return '<img class="pt" src="assets/north-gate.webp" style="object-fit:contain" alt="">';
   if(h===SMITH_H)return '<img class="pt" src="assets/midnight-smith.webp" style="object-fit:contain" alt="">';
   if(HEROES[h][4].rift)return riftPortrait(HEROES[h][4].rift,"rift"+h+"_"+(++portrait.n));
@@ -1129,7 +1130,7 @@ function fillFace(root,c){
   const pw=q(".power");pw.textContent=H[3];if(st>=3){const eb=document.createElement("b");eb.textContent="«"+epithet(c)+"» ";pw.prepend(eb)}
   q(".stats").innerHTML=["Атака","Броня","Скорость","Выносливость","Боевой дух"].map((n,i)=>`<span>${n}</span><span class="num">${c.stats?eff(c,i):"?"}</span>`).join("");
   const lb=q(".lvl");lb.hidden=lvl(c)<=1;lb.textContent="Ур. "+lvl(c);
-  q(".finish").textContent=H[4].fp?"Ошибка печати "+c.no+"/"+H[4].fp:(c.h===SMITH_H||c.h===GATE_H)?"Ошибка печати "+c.no+"/2":compFin(c)||(F.dia&&DIA[c.h]?"💎 "+DIA[c.h].n+" "+c.no+"/"+DIA[c.h].run:F.k+(HEROES[c.h]&&HEROES[c.h][4].sale?" · № "+c.no:F.run===Infinity?"":" "+c.no+"/"+F.run));
+  q(".finish").textContent=H[4].fp?"Ошибка печати "+c.no+"/"+H[4].fp:(c.h===SMITH_H||c.h===GATE_H||c.h===THIEF_H)?"Ошибка печати "+c.no+"/2":compFin(c)||(F.dia&&DIA[c.h]?"💎 "+DIA[c.h].n+" "+c.no+"/"+DIA[c.h].run:F.k+(HEROES[c.h]&&HEROES[c.h][4].sale?" · № "+c.no:F.run===Infinity?"":" "+c.no+"/"+F.run));
   const sn=c.sn||"482913",cl=classify(sn),se=q(".foot .sn");
   se.innerHTML="<small>№</small>"+(H[4].fp?escH(sn):fmtSn(sn));se.classList.toggle("nice",!!cl);
   const rb=q(".ribbon");rb.hidden=!cl&&!c.cust;if(c.cust)rb.textContent=c.nick==="Хранитель Башни"?"🏰 Хранитель Башни":"✍️ Именной номер";else if(cl)rb.textContent=cl.k+", ×"+cl.m;
@@ -1374,6 +1375,9 @@ function openCardView(c,o){o=o||{};const m=$("modal"),sh=$("msheet");sh.innerHTM
   const x=document.createElement("button");x.type="button";x.className="x";x.textContent="Закрыть";x.onclick=closeModal;sh.appendChild(x);
   const cv=document.createElement("div");cv.className="cardview";const face=document.createElement("div");face.innerHTML=FACE_TPL;cv.appendChild(face);sh.appendChild(cv);
   const info=document.createElement("div");info.className="cv-info";sh.appendChild(info);
+  if(c.h===THIEF_H&&o.mine&&ONLINE){
+    const heist=document.createElement("section");sh.appendChild(heist);drawThiefHeists(heist,c.id);
+  }
   const fb=document.createElement("div");fb.className="box";sh.appendChild(fb);
   function draw(){const cur=o.mine?(S.cards.find(y=>y.id===c.id)||c):c;fillFace(face,cur);
     const cl=classify(cur.sn);
@@ -1709,7 +1713,7 @@ setInterval(renderFree,1000);
 const RN=["Твой выбор","Выбор соперника","Случайная"];
 function pipsHTML(picks,rounds,cur,shown,labels){shown=shown||[0];labels=labels||RN;return [0,1,2].map(k=>{const r=rounds[k],known=r||shown.includes(k);
   const cls=r?(r.a>r.b?"w":r.a<r.b?"l":"d"):(k===cur?"cur":"");
-  return `<div class="rd ${cls}"><small>Раунд ${k+1}</small><b>${known&&picks[k]!=null?STN[picks[k]]:"?"}</b><span>${r?r.a+" : "+r.b:labels[k]}</span></div>`}).join("")}
+  return `<div class="rd ${cls}"><small>Раунд ${k+1}</small><b>${known&&picks[k]!=null?STN[picks[k]]:"?"}</b><span>${r?r.a+" : "+r.b:labels[k]}</span>${r?.stolen?'<small>🧤 Украл '+r.stolen+'</small>':""}</div>`}).join("")}
 function runBattle(o){const rounds=[];let i=0;const shown=o.shown||[0];
   const pips=()=>{o.roundsEl.innerHTML=pipsHTML(o.picks,rounds,i,shown)};
   const fight=()=>{const s=o.picks[i];if(!shown.includes(i))shown.push(i);pips();o.statusEl.textContent="Раунд "+(i+1)+" — "+STN[s];
@@ -1719,8 +1723,9 @@ function runBattle(o){const rounds=[];let i=0;const shown=o.shown||[0];
     const a=o.rounds[i].a,b=o.rounds[i].b,t0=performance.now(),ms=reduce?0:900;
     (function f(t){const k=ms?Math.min(1,(t-t0)/ms):1,e=1-Math.pow(1-k,3);o.leftEl.querySelector(".v b").textContent=Math.round(a*e);o.rightEl.querySelector(".v b").textContent=Math.round(b*e);
       if(k<1){if(Math.random()<.35)sfx.tick();requestAnimationFrame(f);return}
-      rounds.push({a,b});if(a>b){o.leftEl.classList.add("win");o.rightEl.classList.add("lose");sfx.lock()}else if(a<b){o.rightEl.classList.add("win");o.leftEl.classList.add("lose");tone(220,.18,"square",.06)}
-      o.statusEl.textContent="Раунд "+(i+1)+": "+(a>b?"твой":a<b?"соперника":"ничья")+" ("+a+" : "+b+")";
+      const stolen=o.rounds[i].stolen;
+      rounds.push({a,b,stolen});if(a>b){o.leftEl.classList.add("win");o.rightEl.classList.add("lose");sfx.lock()}else if(a<b){o.rightEl.classList.add("win");o.leftEl.classList.add("lose");tone(220,.18,"square",.06)}
+      o.statusEl.textContent=stolen?"🧤 Карманный трюк: украл "+stolen+" · "+a+" : "+b:"Раунд "+(i+1)+": "+(a>b?"твой":a<b?"соперника":"ничья")+" ("+a+" : "+b+")";
       i++;pips();setTimeout(next,reduce?0:1000)})(t0)};
   const next=()=>{if(i>=3){const w=rounds.filter(r=>r.a>r.b).length,l=rounds.filter(r=>r.a<r.b).length;o.leftEl.classList.remove("win","lose");o.rightEl.classList.remove("win","lose");
       if(w>l){o.leftEl.classList.add("win");o.rightEl.classList.add("lose")}else if(l>w){o.rightEl.classList.add("win");o.leftEl.classList.add("lose")}

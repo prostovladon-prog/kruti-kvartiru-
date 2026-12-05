@@ -81,15 +81,35 @@ let dcTmr=null;
 function dcOpen(){if(!S)return;$("modal").hidden=false;dcDraw();clearInterval(dcTmr);dcTmr=setInterval(()=>{if($("modal").hidden||!$("dc-t")){clearInterval(dcTmr);return}dcDraw(1)},1000)}
 /* настоящая карточка «Ошибка печати» — как она будет выглядеть в коллекции */
 const DCF={};function dcFace(h,i){try{if(!DCF[h]){const edition=dayEdition(h),B=cardBody(h,4,edition?{stats:edition.stats}:null),sn=edition?[].concat(edition.snBuy)[0]:(HEROES[h][4].sn)||"000001";DCF[h]={id:"dc"+h,h,f:4,no:1,sn,hue:B.hue,stats:B.stats,v:edition?edition.value:priceOf(h,4,1,sn,B.top),xp:0,stars:0}}return miniSlot(DCF[h])}catch(e){return portrait(h,null)}}
+function drawThiefHeists(host,only=null){
+  if(!ONLINE)return;
+  act("thief_status",{}).then(cards=>{
+    if(!host.isConnected||!Array.isArray(cards))return;
+    const list=only===null?cards:cards.filter(c=>c.id===only);
+    host.innerHTML=list.map(c=>'<div class="dc-so"><b>🧤 Ограбление казны · № '+c.no+'/2</b><p>'+(c.ready?'Вор готов. Забери 10–100 ⭐ на игровой баланс.':Date.now()>=c.end?'30 дней истекли.':'Следующая вылазка: '+new Date(c.next).toLocaleString("ru-RU",{timeZone:"Europe/Minsk",day:"numeric",month:"long",hour:"2-digit",minute:"2-digit"})+' по Минску.')+'</p>'+(c.ready?'<button type="button" class="mini2" data-thief-heist="'+c.id+'">Украсть звёзды</button>':'')+'</div>').join("");
+    host.querySelectorAll("[data-thief-heist]").forEach(b=>b.onclick=async()=>{
+      b.disabled=true;const r=await act("thief_heist",{id:Number(b.dataset.thiefHeist)});
+      if(r)toast("🧤 Вор принёс "+r.amount+" ⭐");
+      if(host.isConnected)drawThiefHeists(host,only);
+    });
+  });
+}
 function dcDraw(tick){const sh=$("msheet"),now=Date.now(),L0=(S.dcs||(S.dc?[S.dc]:[])).filter(D=>!isZeusDay(D)||dayCardLive(D,now));
   if(tick){L0.forEach((D,i)=>{const e=$("dc-t"+i);if(e)e.textContent=now<D.at?"старт через "+dcT(D.at-now):now<D.until?"осталось "+dcT(D.until-now):"завершено"});if($("dc-x"))return}
   let h='<div class="gemw"><div class="gem-h"><b>🌙 Карта дня'+(L0.length>1?' · '+L0.length+' карты':'')+'</b><button type="button" class="ghost" id="dc-x">✕</button></div>';
   h+=dspBox(L0);
+  if(S.cards?.some(c=>c.h===THIEF_H))h+='<section id="dc-thief-heists"></section>';
   if(now>=GATE_DAY.start&&now<Date.UTC(2026,11,11,21))h+='<section id="dc-north-gate"></section>';
   if(now>=SMITH_DAY.end)h+='<div id="dc-smith-gift"></div>';
   L0.forEach((D,i)=>{if(!HEROES[D.h])return;const H=HEROES[D.h],on=now>=D.at&&now<D.until,L=D.left||{buy:0,spin:0};
     h+='<div class="dc-card"><div class="dc-mc">'+dcFace(D.h,i)+'</div><div><b class="dc-n">'+escH(H[0])+'</b><small>'+escH(H[1])+' · Ошибка печати</small><p>'+escH(H[3])+'</p><span class="dc-t" id="dc-t'+i+'"></span></div></div>';
     h+='<div class="dc-left"><div class="'+(L.buy?"":"off")+'">⭐ За звёзды<b>'+(L.buy?"1 из 1":"продано")+'</b></div><div class="'+(L.spin?"":"off")+'">🎰 Из прокрута<b>'+(D.ns?"не выпадает":L.spin?(isZeusDay(D)?"доступна":"1 из 1"):"выбита")+'</b></div></div>';
+    if(D.h===THIEF_H){
+      const Q=S.dq?.d===today(now)?S.dq:{c:{},got:[]};
+      const progress=(Q.c?.tap||0),can=Math.floor(progress/THIEF_DAY.farm)-(Q.thiefEarned||0);
+      const spins=(Q.thiefSpins||0)+(S.dsp||0),enabled=on&&L.spin;
+      h+='<section class="dc-so thief-day"><b>🧤 Ограбление казны</b><p>Раз в 72 часа в течение 30 дней с выпуска экземпляра. На игровой баланс выпадет 10 ⭐ (70%), 20 ⭐ (26%), 50 ⭐ (3%) или 100 ⭐ (1%). Таймер остаётся у карты при передаче.</p><b>⚔️ Карманный трюк</b><p>В обычной дуэли без ставки один раз за бой Вор забирает 60% разницы в первом проигранном раунде, если отставание до 10%.</p><p>Атака 608 · Броня 579 · Скорость 668 · Выносливость 604 · Боевой дух 625.</p><b>🎰 1 шанс на миллион</b><p>Каждые 500 тапов в лагере дают +1 Особый прокрут на Вора. Задание можно повторять без лимита. Прокруты за это задание работают только на Вора.</p><p>Тапы до следующего прокрута: '+(progress%THIEF_DAY.farm)+' / '+THIEF_DAY.farm+'. Доступно попыток: '+spins+'.</p><button type="button" class="mini2" id="thief-farm"'+(enabled&&can>0?'':' disabled')+'>Забрать '+Math.max(1,can)+' 🎰</button> <button type="button" class="mini2" id="thief-roll"'+(enabled&&spins>0?'':' disabled')+'>Крутить на Вора</button></section>';
+    }
     if(D.h===GATE_H)h+='<p class="dc-so">🧩 Три дня по Малому сундуку в «Призы». С 5 декабря владельцы открывают общие испытания врат.</p>';
     if(D.h===SMITH_H)h+='<p class="dc-so">40 ⭐ и 5 прокрутов в день на каждый экземпляр, 30 дней. Если второй не выбьют до 23:59, получателя выберет покупатель первого.</p>';
     if(D.ns)h+='<div class="dc-so">💀 '+escH(H[0])+' продаётся <b>только за звёзды</b> — в Особом прокруте не выпадает.</div>';
@@ -99,8 +119,8 @@ function dcDraw(tick){const sh=$("msheet"),now=Date.now(),L0=(S.dcs||(S.dc?[S.dc
       '<b class="dd-s">⭐ Плюшки Деда Мороза</b><ul><li>⭐ <b>100 звёзд</b> на баланс каждый день до Нового года</li><li>🎴 <b>25 прокруток</b> каждый день</li><li>👑 Единственная карточка, которой нет ни у кого больше</li></ul>'+
       '<b class="dd-s">Как получить</b><ul><li>🎰 Выбить в Особом прокруте — шанс <b>1 на миллион</b></li><li>⭐ Купить за <b>'+fmtN(D.stars)+' звёзд</b> — кнопка ниже, только сегодня до 00:00</li></ul><p>💰 Цена на самой карте — <b>9 999 999 🪙</b>.</p>'+
       '<button type="button" class="mini2" id="dc-ded">🎅 Открыть вкладку Деда Мороза</button></div>';
-    else if(!D.ns)h+='<div class="dc-so">🎰 '+escH(H[0])+(D.so?' <b>не продаётся</b> — только выбить в Особом прокруте, всего 1 экземпляр.':D.one?' — <b>одна карта на всю игру</b>: достанется первому покупателю за ⭐ или победителю Особого прокрута.':' — второй экземпляр выбивается в Особом прокруте, даже если первый уже купили за ⭐.')+' Шанс <b>'+String(+((D.ch||0)*100).toFixed(2)).replace(".",",")+'%</b> за прокрут'+(D.guarantee?' до последнего часа. В последний час — <b>100%</b> для первого Особого прокрута, если экземпляр из прокрута ещё не выбили.':': <b>одинаковый весь вечер</b>, от времени не зависит.')+'</div>';
-    if(!D.so)h+='<button type="button" class="gem-go dc-buy" data-h="'+D.h+'"'+(on&&L.buy?"":" disabled")+'>⭐ Купить «'+escH(H[0])+'» за '+(D.stars||SHOP.daycard.stars)+'<small>достанется тому, кто оплатит первым · с '+dcHM(D.at)+' до '+dcHM(D.until)+'</small></button>'});
+    else if(!D.ns&&D.h!==THIEF_H)h+='<div class="dc-so">🎰 '+escH(H[0])+(D.so?' <b>не продаётся</b> — только выбить в Особом прокруте, всего 1 экземпляр.':D.one?' — <b>одна карта на всю игру</b>: достанется первому покупателю за ⭐ или победителю Особого прокрута.':' — второй экземпляр выбивается в Особом прокруте, даже если первый уже купили за ⭐.')+' Шанс <b>'+String(+((D.ch||0)*100).toFixed(2)).replace(".",",")+'%</b> за прокрут'+(D.guarantee?' до последнего часа. В последний час — <b>100%</b> для первого Особого прокрута, если экземпляр из прокрута ещё не выбили.':': <b>одинаковый весь вечер</b>, от времени не зависит.')+'</div>';
+    if(!D.so)h+='<button type="button" class="gem-go dc-buy" data-h="'+D.h+'"'+(on&&L.buy?"":" disabled")+'>⭐ Купить «'+escH(H[0])+'» за '+(D.stars||SHOP.daycard.stars)+'<small>достанется тому, кто оплатит первым · '+(D.h===THIEF_H?'до 23:59 по Минску':'с '+dcHM(D.at)+' до '+dcHM(D.until))+'</small></button>'});
   if(!L0.length)h+='<p class="gem-p">Сегодня карты дня нет. Загляни вечером!</p>';
   {const Q=S.dq&&S.dq.d===today(now)?S.dq:{c:{},got:[]};h+='<div class="dq"><b class="dq-h">🎯 Задания за Особые прокруты</b>'+DQ.map((T,i)=>{const v=Math.min(T.n,dqProg(S,now,T.k)),ok=v>=T.n,got=Q.got.includes(i);return '<div class="dq-r'+(got?' got':'')+'"><i>'+T.ic+'</i><span>'+T.t+'<u><em style="width:'+Math.round(v/T.n*100)+'%"></em></u><small>'+v+' / '+T.n+'</small></span>'+(got?'<b>✅</b>':'<button type="button" class="mini2 dq-c" data-dq="'+i+'"'+(ok?'':' disabled')+'>+1 🎰</button>')+'</div>'}).join("")+
     '<b class="dq-h" style="margin-top:6px">♾ Можно много раз (очень сложно)</b>'+DQR.map((T,i)=>{const p=dqProg(S,now,T.k),got=(Q.rg||{})[T.k]||0,can=Math.floor(p/T.per)-got,v=Math.max(0,p-got*T.per);return '<div class="dq-r"><i>'+T.ic+'</i><span>'+T.t+' = +1 🎰<u><em style="width:'+Math.min(100,Math.round(v/T.per*100))+'%"></em></u><small>'+(T.k==="ws"?"серия сейчас: "+((Q.ws)||0)+" / 30 (проигрыш — с нуля)":Math.min(T.per,v)+' / '+T.per)+(got?' · получено ×'+got:'')+'</small></span><button type="button" class="mini2 dqr-c" data-dqr="'+i+'"'+(can>0?'':' disabled')+'>+'+Math.max(1,can)+' 🎰</button></div>'}).join("")+
@@ -110,6 +130,15 @@ function dcDraw(tick){const sh=$("msheet"),now=Date.now(),L0=(S.dcs||(S.dc?[S.dc
   sh.innerHTML=h+'</div>';dcDraw(1);$("dc-x").onclick=closeModal;
   sh.querySelectorAll(".dc-buy").forEach(b=>b.onclick=()=>buyItem({item:"daycard",h:+b.dataset.h}));
   if($("dc-ded"))$("dc-ded").onclick=()=>{if(typeof dedOpen==="function")dedOpen()};
+  const thiefHost=$("dc-thief-heists");if(thiefHost)drawThiefHeists(thiefHost);
+  const farm=$("thief-farm");if(farm)farm.onclick=async()=>{
+    farm.disabled=true;const r=await act("thief_farm",{});if(r)toast("🎰 +"+r.dsp+" прокрут на Вора");dcDraw();
+  };
+  const roll=$("thief-roll");if(roll)roll.onclick=async()=>{
+    roll.disabled=true;const r=await act("dsp_roll",{h:THIEF_H});
+    if(r){if(r.win){epicFx(r.card,4);toast("🧤 Ледяной Вор в коллекции!")}else toast("💨 Пусто. Попробуй ещё!")}
+    dcDraw();
+  };
   const gateHost=$("dc-north-gate");
   if(gateHost&&ONLINE)act("gate_state",{}).then(drawGateState);
   const smithHost=$("dc-smith-gift");
@@ -307,7 +336,7 @@ const LURE=["💀 Кощей — карта дня","🔥 Мифический �
   const off=()=>{st.classList.remove("lure")};st.addEventListener("click",off,{once:true});const ob=$("open");if(ob)ob.addEventListener("click",off,{once:true})}catch(e){}})();
 
 /* ===== Особый прокрут: барабан прямо в окне «Карта дня» — выпадает карта или «пусто» ===== */
-function dspCands(L0){return (L0||S.dcs||[]).filter(x=>!x.ns&&x.left&&x.left.spin&&HEROES[x.h])}
+function dspCands(L0){return (L0||S.dcs||[]).filter(x=>x.h!==THIEF_H&&!x.ns&&x.left&&x.left.spin&&HEROES[x.h])}
 function dspTile(x){return x==null?'<div class="rl-i rl-e"><b>💨</b><small>ПУСТО</small></div>':'<div class="rl-i"><div class="rl-p">'+portrait(x,null)+'</div><small>'+escH(HEROES[x][0])+'</small></div>'}
 function dspBox(L0){const C=dspCands(L0),n=S.dsp||0;let strip=[];for(let i=0;i<5;i++)strip.push(i%2&&C.length?C[i%C.length].h:null);
   return '<div class="dspb" id="dspb"><div class="dspb-h"><b>🎰 ОСОБЫЙ ПРОКРУТ</b><em>у тебя: '+n+'</em></div>'+

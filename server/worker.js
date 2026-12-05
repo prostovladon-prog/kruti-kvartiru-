@@ -365,6 +365,11 @@ const FP_PRODUCTS={
  fp_double:{n:"Сундук двойного оттиска",stars:4499,run:3,heroes:[FP_FIRST+3,FP_FIRST+4]},
  fp_burnt:{n:"Сундук сожжённой печати",stars:7999,run:1,heroes:[FP_FIRST+5,FP_FIRST+6],frame:"fp_burnt"}
 };
+const THIEF_H=HEROES.length;
+HEROES.push(["Ледяной Вор","Зимние легенды",4,"Спрятал сундук подо льдом. Теперь ворует звёзды из казны игры.",{day:25,don:1,own:1,sale:1,hid:1,hue:199,p:[8,8,10,8,9]}]);
+const THIEF_DAY={start:Date.UTC(2026,11,4,21),end:Date.UTC(2026,11,5,21),stars:4100,ch:.000001,
+ snBuy:["512001"],snSpin:["512002"],value:1888888,stats:[608,579,668,604,625],farm:500};
+const thiefLive=t=>t>=THIEF_DAY.start&&t<THIEF_DAY.end;
 const fpLive=t=>t>=FP_START&&t<FP_END;
 
 const NBASE=32;          // первые 32 воина + новые с флагом base — это альбом и прокрутки
@@ -990,7 +995,7 @@ const GATE_DAY={name:"Хранитель Северных Врат",start:Date.U
 const repeatDaySpin=edition=>edition===HADES_DAY;
 function dayEdition(h){
   const H=HEROES[h];if(!H?.[4].day)return null;
-  return h===GATE_H?GATE_DAY:h===SMITH_H?SMITH_DAY:H[0]===SON_SHOGUN.name?SON_SHOGUN:H[0]===DOMOVOY_DAY.name?DOMOVOY_DAY:H[0]===ZEUS_DAY.name?ZEUS_DAY:H[0]===HADES_DAY.name?HADES_DAY:null;
+  return h===THIEF_H?THIEF_DAY:h===GATE_H?GATE_DAY:h===SMITH_H?SMITH_DAY:H[0]===SON_SHOGUN.name?SON_SHOGUN:H[0]===DOMOVOY_DAY.name?DOMOVOY_DAY:H[0]===ZEUS_DAY.name?ZEUS_DAY:H[0]===HADES_DAY.name?HADES_DAY:null;
 }
 function dayCardMake(ctx,h,how){
   const edition=dayEdition(h),opts=HEROES[h][4];
@@ -998,7 +1003,7 @@ function dayCardMake(ctx,h,how){
   const sn=list?list.find(n=>ctx.snFree(n)):opts[how==="dspin"?"sn2":"sn"];
   if(edition&&(!sn||!ctx.snFree(sn)))fail("Уникальный номер карты дня уже занят");
   const c=makeCard(ctx,h,4,edition?{stats:edition.stats}:null);c.how=how;dcSn(ctx,c,sn);
-  if(edition){if(c.sn!==sn)fail("Уникальный номер карты дня уже занят");c.v=edition.value;if(edition===SMITH_DAY||edition===GATE_DAY)c.no=how==="dspin"?2:1}
+  if(edition){if(c.sn!==sn)fail("Уникальный номер карты дня уже занят");c.v=edition.value;if(edition===SMITH_DAY||edition===GATE_DAY||edition===THIEF_DAY)c.no=how==="dspin"?2:1}
   return c;
 }
 function xhApply(X){for(const k in X||{}){const H=HEROES[+k],x=X[k];if(!H||!H[4].day||!x)continue;H[0]=String(x.n||"Карта дня").slice(0,40);H[1]=String(x.e||"Карта дня").slice(0,40);H[3]=String(x.d||"").slice(0,200);
@@ -1103,7 +1108,10 @@ function rndPick(ex){const r=[0,1,2,3,4].filter(i=>!ex.includes(i));return r[Mat
 const GEM_BEAT={f:"a",a:"e",e:"w",w:"f"};   // 🔥 > 🌪 > 🌍 > 💧 > 🔥
 function gemEl(c){const g=(c&&c.gm||[]).slice().sort((x,y)=>(+y[1]||0)-(+x[1]||0))[0];return g?g[0]:null}
 function gemVs(a,b){const x=gemEl(a),y=gemEl(b);return x&&y&&GEM_BEAT[x]===y?.1:0}
-function fight3(me,opp,picks,k){const ea=gemVs(me,opp),eb=gemVs(opp,me),rounds=picks.map(s=>({a:Math.round(eff(me,s)*(1+(k||0))*(1+ea)),b:Math.round(eff(opp,s)*(1+eb))}));const w=rounds.filter(r=>r.a>r.b).length,l=rounds.filter(r=>r.a<r.b).length;return {rounds,w,l}}
+function fight3(me,opp,picks,k,steal=false){const ea=gemVs(me,opp),eb=gemVs(opp,me),rounds=picks.map(s=>({a:Math.round(eff(me,s)*(1+(k||0))*(1+ea)),b:Math.round(eff(opp,s)*(1+eb))}));if(steal&&me.h===THIEF_H){
+  const r=rounds.find(x=>x.b>x.a&&x.b-x.a<=x.b*.1);
+  if(r){r.stolen=Math.ceil((r.b-r.a)*.6);r.a+=r.stolen;r.b-=r.stolen}
+ }const w=rounds.filter(r=>r.a>r.b).length,l=rounds.filter(r=>r.a<r.b).length;return {rounds,w,l}}
 const snap=c=>JSON.parse(JSON.stringify(c));
 
 /* ---------- действия ----------
@@ -1335,9 +1343,19 @@ function gemAdd(st,g){const I=st.gems||(st.gems={});I[g]=(I[g]||0)+1}
 function gemTake(st,g){const I=st.gems||{};if(!(I[g]>0))fail("Нет такого гема");I[g]--;if(!I[g])delete I[g]}
 const ACTIONS={
   ded_pay(G){if(!G.ctx.dm)fail("Неизвестное действие");pay(G.st,G.p.cash|0);return {}},
-  dsp_roll(G){const {st,ctx}=G;if(ctx.dcLive===false)fail("Особые прокруты работают только пока идёт карта дня. Накопить заранее нельзя — заходи, когда она выйдет");if(!(st.dsp>0))fail("Нет Особых прокрутов. Выполняй задания: каждые "+DSP.per+" задания — 1 прокрут");st.dsp--;
-    const h=ctx.dayH;if(h!=null&&h>=0&&Math.random()<(ctx.dayCh===1?1:(ctx.luck&&h!==DEDM&&dayEdition(h)!==ZEUS_DAY&&!repeatDaySpin(dayEdition(h)))?0.2:(ctx.dayCh!=null?ctx.dayCh:DSP.ch))){const c=h===DEDM?rollOne(ctx,DEDM):dayCardMake(ctx,h,"dspin");if(c){if(h===DEDM)c.how="dspin";G.cards.push(c);noteCard(st,c);return {card:c,win:1}}}
+  dsp_roll(G){const {st,ctx}=G;if(ctx.dcLive===false)fail("Особые прокруты работают только пока идёт карта дня. Накопить заранее нельзя — заходи, когда она выйдет");const Q=dqDay(st,ctx.now);
+    if(ctx.dayH===THIEF_H&&Q.thiefSpins>0)Q.thiefSpins--;
+    else{if(!(st.dsp>0))fail("Нет Особых прокрутов. Выполни задание для нового прокрута");st.dsp--}
+    const h=ctx.dayH;if(h!=null&&h>=0&&Math.random()<(ctx.dayCh===1?1:(ctx.luck&&h!==THIEF_H&&h!==DEDM&&dayEdition(h)!==ZEUS_DAY&&!repeatDaySpin(dayEdition(h)))?0.2:(ctx.dayCh!=null?ctx.dayCh:DSP.ch))){const c=h===DEDM?rollOne(ctx,DEDM):dayCardMake(ctx,h,"dspin");if(c){if(h===DEDM)c.how="dspin";G.cards.push(c);noteCard(st,c);return {card:c,win:1}}}
     return {empty:1,h:h!=null&&h>=0?h:null}},
+  thief_farm(G){
+    const {st,ctx}=G;if(!thiefLive(ctx.now)||!ctx.thiefAvailable)fail("Экземпляр для Особых прокрутов уже недоступен");
+    const Q=dqDay(st,ctx.now),earned=Math.floor(dqProg(st,ctx.now,"tap")/THIEF_DAY.farm),received=Q.thiefEarned||0;
+    if(earned<=received)fail("Продолжай тапать в лагере");
+    Q.thiefEarned=earned;
+    Q.thiefSpins=(Q.thiefSpins||0)+earned-received;
+    return {dsp:earned-received};
+  },
   hades_raffle(G){
     const {st,ctx,p}=G;
     if(!ctx.hadesRaffle||dayEdition(p.h)!==HADES_DAY)fail("Розыгрыш Аида недоступен");
@@ -1449,7 +1467,7 @@ const ACTIONS={
     const real=G.ctx.oppCard||null;
     if(real&&(p.mode||ctx.recovery)&&G.cards.length>=capOf(st))fail("Коллекция заполнена ("+capOf(st)+"). Освободи место, чтобы драться на карточку");
     const opp=real||phantom(oh,Math.random()<.2?1:0),before=snap(me);
-    const dk=dgBonus(st,ctx.now),p2=aiPick(opp,[stat]),p3=rndPick([stat,p2]),picks=[stat,p2,p3],R=fight3(me,opp,picks,dk);
+    const dk=dgBonus(st,ctx.now),p2=aiPick(opp,[stat]),p3=rndPick([stat,p2]),picks=[stat,p2,p3],R=fight3(me,opp,picks,dk,!p.mode&&!ctx.recovery);
     let reward=0,gotCard=null,lostCard=false,dg=null;
     if(ctx.recovery){
       if(R.w>R.l){ctx.takeCard=real.id;gotCard=snap(real);addCard(G,gotCard)}
@@ -3625,7 +3643,8 @@ async function doAction0(env,me,name,p,extra){try{await xhLoad(env)}catch(e){}le
     const st=JSON.parse(u.state||"{}");st.cash=u.cash;try{ctx.dcLive=DCS.some(X=>dcOn(X.h))}catch(e){}if(extra)Object.assign(ctx,extra);
     st.vipUntil=u.vip_until||0;st.vipT=u.vip_t||0;st.golemUntil=u.golem_until||0;ctx.admin=isAdmin(env,me.id);ctx.noRare=env.NO_RARE==="1";ctx.luck=ctx.admin&&(st.luckUntil||0)>ctx.now;ctx.pioneer=!!u.pioneer;ctx.nick=!!u.nick;ctx.created=u.created||Date.now();
     const gift=u.gift_spins||0;st.spins=(st.spins??0)+gift;   // прокрутки за приглашённых друзей
-    if(name==="open"||name==="open_multi")ctx.dmCh=dmChance(ctx.now);if(name==="dg_hatch")ctx.dgFr=await dgFriends(env,me.id);if(name==="dsp_roll"){await xhLoad(env,1);const C=[];for(const X of DCS)if(dcOn(X.h)&&!(X.lk&&Date.now()<X.lk)&&(await dcLeft(env,0,X.h)).spin>0)C.push(X);if(!C.length)fail("Карту дня уже забрали или её время закончилось — Особый прокрут сохранён");const X=C[Math.floor(Math.random()*C.length)];ctx.dayH=X.h;ctx.dayCh=dcChance(X);if(ctx.dayCh===1&&X.gAt){const g=await env.DB.prepare("INSERT OR IGNORE INTO kv(k,v) VALUES(?,?)").bind("dc:g:"+X.h+":"+X.at,JSON.stringify({uid:me.id,t:Date.now()})).run();if(!(g.meta&&g.meta.changes))ctx.dayCh=repeatDaySpin(dayEdition(X.h))?.000001:(X.ch||DSP.ch)}if(C.every(D=>repeatDaySpin(dayEdition(D.h))))ctx.dayCh*=C.length}
+    if(name==="open"||name==="open_multi")ctx.dmCh=dmChance(ctx.now);if(name==="dg_hatch")ctx.dgFr=await dgFriends(env,me.id);if(name==="thief_farm"){await xhLoad(env,1);ctx.thiefAvailable=(await dcLeft(env,0,THIEF_H)).spin>0}
+    if(name==="dsp_roll"){await xhLoad(env,1);const C=[];for(const X of DCS)if((p.h===THIEF_H?X.h===THIEF_H:X.h!==THIEF_H)&&dcOn(X.h)&&!(X.lk&&Date.now()<X.lk)&&(await dcLeft(env,0,X.h)).spin>0)C.push(X);if(!C.length)fail("Карту дня уже забрали или её время закончилось — Особый прокрут сохранён");const X=C[Math.floor(Math.random()*C.length)];ctx.dayH=X.h;ctx.dayCh=dcChance(X);if(ctx.dayCh===1&&X.gAt){const g=await env.DB.prepare("INSERT OR IGNORE INTO kv(k,v) VALUES(?,?)").bind("dc:g:"+X.h+":"+X.at,JSON.stringify({uid:me.id,t:Date.now()})).run();if(!(g.meta&&g.meta.changes))ctx.dayCh=repeatDaySpin(dayEdition(X.h))?.000001:(X.ch||DSP.ch)}if(C.every(D=>repeatDaySpin(dayEdition(D.h))))ctx.dayCh*=C.length}
     const before=new Map(cards.map(c=>[c.id,JSON.stringify(c)]));
     const birthdayAction=birthdayActions.has(name),comebackAction=comebackActions.has(name);
     const out=comebackAction?{cards,res:comebackReward(name,st,p,ctx)}:birthdayAction?{cards,res:await birthdayReward(env,name,st,p,ctx.now)}:
@@ -6037,6 +6056,9 @@ async function xhLoad(env,force){if(!force&&Date.now()-XHT<15e3)return;XHT=Date.
   XH[SMITH_H]={n:SMITH_DAY.name,e:"Зимняя битва",d:"«Удар двенадцати»",o:{hue:213},on:1};
   if(Date.now()>=SMITH_DAY.start-20*36e5&&Date.now()<SMITH_DAY.end+36e5)
     DCS.unshift({h:SMITH_H,at:SMITH_DAY.start,until:SMITH_DAY.end,stars:SMITH_DAY.stars,ch:DSP.ch});
+  XH[THIEF_H]={n:"Ледяной Вор",e:"Зимние легенды",d:"Спрятал сундук подо льдом. Теперь ворует звёзды из казны игры.",o:{hue:199},on:1};
+  if(thiefLive(Date.now()))
+    DCS.unshift({h:THIEF_H,at:THIEF_DAY.start,until:THIEF_DAY.end,stars:THIEF_DAY.stars,ch:THIEF_DAY.ch});
   XH[GATE_H]={n:GATE_DAY.name,e:"Зимние легенды",d:"«Три печати»",o:{hue:205},on:1};
   if(Date.now()>=GATE_DAY.start-20*36e5&&Date.now()<GATE_DAY.end+36e5)
     DCS.unshift({h:GATE_H,at:GATE_DAY.start,until:GATE_DAY.end,stars:GATE_DAY.stars,ch:DSP.ch});
@@ -6045,6 +6067,7 @@ async function xhLoad(env,force){if(!force&&Date.now()-XHT<15e3)return;XHT=Date.
 const dcOf=h=>DCS.find(x=>x.h===h)||null,dcOn=h=>{const X=h!=null?dcOf(h):DC;return !!(X&&Date.now()>=X.at&&Date.now()<X.until)};
 async function dcLeft(env,except,h){const X=h!=null?dcOf(h):DC;if(!X)return {buy:0,spin:0};const sold=((await env.DB.prepare("SELECT COUNT(*) AS n FROM payments WHERE item='daycard' AND created>=? AND id<>? AND COALESCE(json_extract(p,'$.h'),?)=? AND (status IN ('paid','done') OR (status='new' AND created>?))").bind(X.at-36e5,except||0,DCS[0]?DCS[0].h:X.h,X.h,Date.now()-PAY_HOLD).first())||{}).n||0;
   const edition=dayEdition(X.h);
+  if(X.h===THIEF_H)return {buy:+!(sold||await kvGet(env,"dc:claimed:"+THIEF_H+":dbuy")),spin:+!await kvGet(env,"dc:claimed:"+THIEF_H+":dspin")};
   if(X.h===GATE_H)return {buy:+!(sold||await kvGet(env,"dc:claimed:"+GATE_H+":dbuy")),spin:+!await kvGet(env,"dc:claimed:"+GATE_H+":dspin")};
   if(X.h===SMITH_H)return {buy:+!(sold||await kvGet(env,smithClaim("dbuy"))),spin:+!await kvGet(env,smithClaim("dspin"))};
   if(X.h===DEDM){if(await env.DB.prepare("SELECT 1 FROM cards WHERE h=? LIMIT 1").bind(DEDM).first())return {buy:0,spin:0};return {buy:sold?0:1,spin:sold?0:1}}
@@ -6077,6 +6100,50 @@ function dcPublicHeroes(){
     const {ch,...visible}=hero;return [id,visible];
   }));
 }
+const THIEF_COOLDOWN=3*864e5,THIEF_LIFETIME=30*864e5;
+const thiefClaimKey=id=>"ice-thief:heist:"+id;
+async function thiefStatus(env,uid,now=Date.now()){
+ const rows=(await env.DB.prepare("SELECT c.id,c.no,c.created,k.v FROM cards c LEFT JOIN kv k ON k.k='ice-thief:heist:'||c.id WHERE c.owner=? AND c.h=? ORDER BY c.no").bind(uid,THIEF_H).all()).results;
+ return rows.map(c=>{
+  const end=c.created+THIEF_LIFETIME,next=c.v?JSON.parse(c.v).t+THIEF_COOLDOWN:c.created;
+  return {id:c.id,no:c.no,end,next,ready:now>=next&&now<end};
+ });
+}
+async function thiefHeist(env,uid,id){
+ if(!Number.isSafeInteger(id)||id<=0)fail("Выбери экземпляр Ледяного Вора");
+ const now=Date.now(),roll=Math.random(),amount=roll<.7?10:roll<.96?20:roll<.99?50:100;
+ const key=thiefClaimKey(id),value=JSON.stringify({t:now,token:crypto.randomUUID()});
+ const receipt="EXISTS(SELECT 1 FROM kv WHERE k=? AND v=?)";
+ const rows=await env.DB.batch([
+  env.DB.prepare(`INSERT INTO kv(k,v)
+   SELECT ?,? WHERE EXISTS(SELECT 1 FROM cards WHERE id=? AND h=? AND owner=? AND created<=? AND created>?)
+   AND EXISTS(SELECT 1 FROM users WHERE id=? AND banned=0)
+   ON CONFLICT(k) DO UPDATE SET v=excluded.v WHERE json_extract(kv.v,'$.t')<=?`)
+   .bind(key,value,id,THIEF_H,uid,now,now-THIEF_LIFETIME,uid,now-THIEF_COOLDOWN),
+  env.DB.prepare("UPDATE users SET star_bal=COALESCE(star_bal,0)+? WHERE id=? AND "+receipt).bind(amount,uid,key,value),
+  env.DB.prepare("INSERT INTO star_grants(uid,amt,note,t,by) SELECT ?,?,'Ледяной Вор',?,0 WHERE "+receipt).bind(uid,amount,now,key,value)
+ ]);
+ if(!rows[0].meta.changes)fail("Этот экземпляр ещё отдыхает, сменил владельца или завершил 30-дневный срок");
+ return {amount,cards:await thiefStatus(env,uid,now)};
+}
+const THIEF_POSTS=[
+ {at:THIEF_DAY.start,id:"launch",text:"🧤 ЛЕДЯНОЙ ВОР — КАРТА ДНЯ\n\nСундук он спрятал, теперь полез в игровую казну. «Ошибка печати», всего два экземпляра. Один за 4 100 ⭐, второй — из Особого прокрута с шансом 1 на миллион.\n\n⭐ Раз в 72 часа в течение 30 дней владелец может забрать 10–100 ⭐ на игровой баланс. В 96% случаев выпадет 10 или 20 ⭐.\n\n🎰 Каждые 500 тапов в лагере дают +1 Особый прокрут на Вора. Задание повторяется без лимита, пока доступен экземпляр.\n\nКарта дня доступна до 23:59 по Минску."},
+ {at:Date.UTC(2026,11,5,14),id:"farm",text:"🏕 Ледяной Вор оставил следы в лагере.\n\nКаждые 500 тапов дают +1 Особый прокрут на Вора. Открывай «Карту дня», забирай накопленные прокруты и повторяй задание сколько хочешь.\n\nШанс на отдельном прокруте — 1 на миллион. Смотри в игре, свободен ли экземпляр."},
+ {at:Date.UTC(2026,11,5,19,30),id:"last",text:"🌙 До 23:59 по Минску можно попытаться поймать Ледяного Вора.\n\nПроверь наличие в «Карте дня»: экземпляр за 4 100 ⭐ и отдельный экземпляр из Особых прокрутов.\n\nВ дуэли без ставки Вор может один раз вытащить проигранный раунд «Карманным трюком». А владелец раз в 72 часа может забрать звёзды из игровой казны — чаще всего 10 или 20 ⭐."}
+];
+let thiefPostsBusy=false;
+async function thiefPosts(env){
+ const now=Date.now();
+ if(thiefPostsBusy||!thiefLive(now)||!env.BOT_TOKEN||env.DEV==="1")return;
+ thiefPostsBusy=true;
+ try{
+  const launch=await kvGet(env,"blast:ice-thief-20261205-launch");
+  const post=launch?.ch?THIEF_POSTS.filter(x=>now>=x.at).at(-1):THIEF_POSTS[0];
+  await blastRun(env,{id:"ice-thief-20261205-"+post.id,photo:"event-assets/ice-thief-2026-12-05.jpg",photoOnly:true,
+   btn:"🧤 Открыть карту дня",url:"https://t.me/VoinyEpohBot?startapp=dayzeus",chan:post.text,dm:post.text});
+ }finally{thiefPostsBusy=false}
+}
+
 const GATE_POST={
  title:"🛡 ХРАНИТЕЛЬ СЕВЕРНЫХ ВРАТ — КАРТА ДНЯ",
  photo:"https://raw.githubusercontent.com/prostovladon-prog/kruti-kvartiru-/main/event-assets/north-gate-2026-12-04.jpg",
@@ -6225,7 +6292,7 @@ async function dcApi(env,me,a,p){await xhLoad(env,1);
   if(a==="dc_smith_gift")return smithGift(env,me.id,p.nick);
   if(a==="dc_state")return {dc:DC&&repeatDaySpin(dayEdition(DC.h))?{...DC,ch:undefined}:DC,xh:dcPublicHeroes(),on:dcOn(),left:await dcLeft(env)};
   if(!isAdmin(env,me.id))fail("Только для админа");
-  if(a==="dc_set"){const used=new Set(Object.keys(XH).map(Number));let h=p.h!=null&&+p.h!==SMITH_H&&+p.h!==GATE_H&&HEROES[p.h]&&HEROES[p.h][4].day?+p.h:DAY_SLOTS.find(i=>!used.has(i));if(h==null)fail("Слоты карты дня закончились — попроси добавить ещё");
+  if(a==="dc_set"){const used=new Set(Object.keys(XH).map(Number));let h=p.h!=null&&+p.h!==SMITH_H&&+p.h!==GATE_H&&+p.h!==THIEF_H&&HEROES[p.h]&&HEROES[p.h][4].day?+p.h:DAY_SLOTS.find(i=>i!==THIEF_H&&!used.has(i));if(h==null)fail("Слоты карты дня закончились — попроси добавить ещё");
     const o={};for(const q of ["helm","weapon","armor","shield","cape","hair","hairc","glow","hue","skin","female","gold","fierce"])if(p.o&&p.o[q]!=null&&p.o[q]!=="")o[q]=p.o[q];
     XH[h]={n:String(p.n||"").slice(0,40)||"Карта дня",e:String(p.e||"").slice(0,40),d:String(p.d||"").slice(0,200),o,on:1};await kvSet(env,"xh",XH);
     const now=Date.now(),msk=new Date(now+3*36e5);let at=Date.UTC(msk.getUTCFullYear(),msk.getUTCMonth(),msk.getUTCDate(),16,0);if(p.now)at=now;else if(now>at+4*36e5)at+=864e5;
@@ -8985,7 +9052,7 @@ async function sonReleaseTick(env){const now=Date.now(),at=Date.UTC(2026,10,22,1
 }
 
 export default {
-  async tick(env){await ensureSchema(env);if(await maintenance(env))return;fpBlast(env).catch(e=>console.error("forbidden print blast",e));gateTick(env).catch(e=>console.error("gate tick",e));sealPay(env).catch(e=>console.error("seal prizes",e));sealPosts(env).catch(e=>console.error("seal posts",e));huntTick(env).catch(e=>console.error("ice hunt",e));smithTick(env).catch(e=>console.error("smith tick",e));ref20CheckTick(env).catch(e=>console.error("ref20 check",e));ref20SendTick(env).catch(e=>console.error("ref20 send",e));hadesRaffleTick(env).catch(e=>console.error("hades raffle",e));epochRiftPostTick(env).catch(e=>console.error("epoch rift post",e));epochRiftRaceTick(env).catch(e=>console.error("epoch rift race",e));try{await evAnnounce(env)}catch(e){console.error('evpost',e)}try{await towerLaunchTick(env)}catch(e){console.error('tower launch',e)}try{await friendContestPostsTick(env)}catch(e){console.error('friend contest posts',e)}try{await arnTick(env)}catch(e){console.error('arena',e)}try{await arnPostsTick(env)}catch(e){console.error('arena posts',e)}try{await towerReactTick(env)}catch(e){console.error('tower reactions',e)}try{await evRewardTick(env)}catch(e){console.error('evreward',e)}try{await evSettle(env)}catch(e){console.error('evsettle',e)}try{await comebackTick(env)}catch(e){console.error("comeback",e)}try{await riftReleaseTick(env)}catch(e){console.error("rift release",e)}try{await relicReleaseTick(env)}catch(e){console.error("relic release",e)}try{await sonReleaseTick(env)}catch(e){console.error("son release",e)}try{await recruitComms(env)}catch(e){console.error("recruit media",e)}try{await recruitTick(env)}catch(e){console.error("recruit",e)}try{await birthdayQuizTick(env)}catch(e){console.error("birthday quiz",e)}try{await birthdayPrintTick(env)}catch(e){console.error("birthday prints",e)}try{await birthdayMediaTick(env)}catch(e){console.error("birthday media",e)}try{await admGrants(env)}catch(e){console.error("grants",e)}try{await catSnFix(env)}catch(e){console.error("catsn",e)}try{await blast2Tick(env)}catch(e){console.error("blast2",e)}/* fire30Tick was removed; reaction updates are handled by fire30React. */try{await dcAnnTick(env)}catch(e){console.error("dca",e)}try{await dcLiveTick(env)}catch(e){console.error("dcl",e)}try{await fun18Tick(env)}catch(e){console.error("f18",e)}try{await react4Tick(env)}catch(e){console.error("react4",e)}try{await upd18Tick(env)}catch(e){console.error("u18",e)}try{await p200nTick(env)}catch(e){console.error("p2n",e)}try{await abnTick(env)}catch(e){console.error("abn",e)}try{if(!(await kvGet(env,"drfix1811"))){await kvSet(env,"drfix1811",1);const L=(await env.DB.prepare("SELECT id,stats FROM cards WHERE h=104").all()).results;const M=[1,.86,.86,.72,.79];for(const c of L){const st=JSON.parse(c.stats).map((v,i)=>Math.round(v*M[i]));await env.DB.prepare("UPDATE cards SET stats=? WHERE id=?").bind(JSON.stringify(st),c.id).run()}console.log("drfix: Дракула ослаблен",L.length)}}catch(e){console.error("drfix",e)}try{const k=Math.floor(Date.now()/6e5);if(k!==mapFixK){mapFixK=k;const r=await env.DB.prepare("UPDATE cards SET away=0,dest=NULL WHERE dest LIKE 'map:%' AND NOT EXISTS(SELECT 1 FROM map_reg r WHERE r.card=cards.id)").run();if(r.meta&&r.meta.changes)console.log("mapfix: освобождено карточек",r.meta.changes)}}catch(e){console.error("mapfix",e)}try{await st3xTick(env)}catch(e){console.error("st3x",e)}try{await pmFixTick(env)}catch(e){console.error("pmfix",e)}try{await vcBlastTick(env)}catch(e){console.error("vcb",e)}try{await vcCancel(env)}catch(e){console.error("vcc",e)}try{await casBlastTick(env)}catch(e){console.error("casb",e)}try{await k2000Tick(env)}catch(e){console.error("k2000",e)}try{await p250Tick(env)}catch(e){console.error("p250",e)}try{await p150Tick(env)}catch(e){console.error("p150",e)}try{await trackSeed(env)}catch(e){console.error("trk",e)}try{await nochSeed(env)}catch(e){console.error("noch",e)}try{await banOnce(env)}catch(e){console.error("ban",e)}try{await d2Tick(env)}catch(e){console.error("d2",e)}try{await f3Tick(env)}catch(e){console.error("f3",e)}try{await koloTick(env)}catch(e){console.error("kolo",e)}try{await pollSeed(env)}catch(e){console.error("pollseed",e)}try{await upTick(env)}catch(e){console.error("upv",e)}try{await up2Tick(env)}catch(e){console.error("upv2",e)}try{await n2Tick(env)}catch(e){console.error("n2",e)}try{await kotNerf(env)}catch(e){console.error("kot",e)}try{await cwTick(env)}catch(e){console.error("cw",e)}try{await p300Tick(env)}catch(e){console.error("p300",e)}try{await ftAuto(env)}catch(e){console.error("ftauto",e)}try{await profileContestTick(env)}catch(e){console.error("profile contest",e)}try{await tkFinish(env,TK_OLD);await tkFinish(env,WBE)}catch(e){console.error("tkfin",e)}try{await lotTick(env)}catch(e){console.error("lot",e)}try{await blastLotTick(env)}catch(e){console.error("blot",e)}try{await chPostOnce(env)}catch(e){console.error("chpost",e)}try{await p200Tick(env)}catch(e){console.error("p200",e)}try{await dgaWeekTick(env)}catch(e){console.error("dgaw",e)}try{await kingTick(env)}catch(e){console.error("king",e)}try{await ref3Tick(env)}catch(e){console.error("ref3",e)}try{await dmBlast(env)}catch(e){console.error("dmb",e)}await tourTick(env);try{await chalTick(env)}catch(e){console.error("chal",e)}try{await fixTsar(env)}catch(e){console.error("fix",e)}try{await resendWinners(env)}catch(e){console.error("rsw",e)}try{await payTick(env)}catch(e){console.error("pay",e)}try{await lotBlast(env)}catch(e){console.error("blast",e)}try{await updBlast(env)}catch(e){console.error("upd",e)}try{await cbTick(env)}catch(e){console.error("cb",e)}try{await clanWeekTick(env)}catch(e){console.error("clanw",e)}try{await dtopTick(env)}catch(e){console.error("dtop",e)}try{await rkFix202612(env).then(()=>rkSeasonTick(env)).catch(e=>console.error("rkseason",e));rkTick(env);await rkSeasonTick(env)}catch(e){console.error("rk",e)}try{await aucTick(env)}catch(e){console.error("auc",e)}try{await ttkTick(env)}catch(e){console.error("ttk",e)}try{await kn26Tick(env)}catch(e){console.error("kn26",e)}try{await knHonorWeekTick(env)}catch(e){console.error("knhon",e)}try{await keeperFixTick(env)}catch(e){console.error("keeperfix",e)}},
+  async tick(env){await ensureSchema(env);if(await maintenance(env))return;fpBlast(env).catch(e=>console.error("forbidden print blast",e));gateTick(env).catch(e=>console.error("gate tick",e));thiefPosts(env).catch(e=>console.error("thief posts",e));sealPay(env).catch(e=>console.error("seal prizes",e));sealPosts(env).catch(e=>console.error("seal posts",e));huntTick(env).catch(e=>console.error("ice hunt",e));smithTick(env).catch(e=>console.error("smith tick",e));ref20CheckTick(env).catch(e=>console.error("ref20 check",e));ref20SendTick(env).catch(e=>console.error("ref20 send",e));hadesRaffleTick(env).catch(e=>console.error("hades raffle",e));epochRiftPostTick(env).catch(e=>console.error("epoch rift post",e));epochRiftRaceTick(env).catch(e=>console.error("epoch rift race",e));try{await evAnnounce(env)}catch(e){console.error('evpost',e)}try{await towerLaunchTick(env)}catch(e){console.error('tower launch',e)}try{await friendContestPostsTick(env)}catch(e){console.error('friend contest posts',e)}try{await arnTick(env)}catch(e){console.error('arena',e)}try{await arnPostsTick(env)}catch(e){console.error('arena posts',e)}try{await towerReactTick(env)}catch(e){console.error('tower reactions',e)}try{await evRewardTick(env)}catch(e){console.error('evreward',e)}try{await evSettle(env)}catch(e){console.error('evsettle',e)}try{await comebackTick(env)}catch(e){console.error("comeback",e)}try{await riftReleaseTick(env)}catch(e){console.error("rift release",e)}try{await relicReleaseTick(env)}catch(e){console.error("relic release",e)}try{await sonReleaseTick(env)}catch(e){console.error("son release",e)}try{await recruitComms(env)}catch(e){console.error("recruit media",e)}try{await recruitTick(env)}catch(e){console.error("recruit",e)}try{await birthdayQuizTick(env)}catch(e){console.error("birthday quiz",e)}try{await birthdayPrintTick(env)}catch(e){console.error("birthday prints",e)}try{await birthdayMediaTick(env)}catch(e){console.error("birthday media",e)}try{await admGrants(env)}catch(e){console.error("grants",e)}try{await catSnFix(env)}catch(e){console.error("catsn",e)}try{await blast2Tick(env)}catch(e){console.error("blast2",e)}/* fire30Tick was removed; reaction updates are handled by fire30React. */try{await dcAnnTick(env)}catch(e){console.error("dca",e)}try{await dcLiveTick(env)}catch(e){console.error("dcl",e)}try{await fun18Tick(env)}catch(e){console.error("f18",e)}try{await react4Tick(env)}catch(e){console.error("react4",e)}try{await upd18Tick(env)}catch(e){console.error("u18",e)}try{await p200nTick(env)}catch(e){console.error("p2n",e)}try{await abnTick(env)}catch(e){console.error("abn",e)}try{if(!(await kvGet(env,"drfix1811"))){await kvSet(env,"drfix1811",1);const L=(await env.DB.prepare("SELECT id,stats FROM cards WHERE h=104").all()).results;const M=[1,.86,.86,.72,.79];for(const c of L){const st=JSON.parse(c.stats).map((v,i)=>Math.round(v*M[i]));await env.DB.prepare("UPDATE cards SET stats=? WHERE id=?").bind(JSON.stringify(st),c.id).run()}console.log("drfix: Дракула ослаблен",L.length)}}catch(e){console.error("drfix",e)}try{const k=Math.floor(Date.now()/6e5);if(k!==mapFixK){mapFixK=k;const r=await env.DB.prepare("UPDATE cards SET away=0,dest=NULL WHERE dest LIKE 'map:%' AND NOT EXISTS(SELECT 1 FROM map_reg r WHERE r.card=cards.id)").run();if(r.meta&&r.meta.changes)console.log("mapfix: освобождено карточек",r.meta.changes)}}catch(e){console.error("mapfix",e)}try{await st3xTick(env)}catch(e){console.error("st3x",e)}try{await pmFixTick(env)}catch(e){console.error("pmfix",e)}try{await vcBlastTick(env)}catch(e){console.error("vcb",e)}try{await vcCancel(env)}catch(e){console.error("vcc",e)}try{await casBlastTick(env)}catch(e){console.error("casb",e)}try{await k2000Tick(env)}catch(e){console.error("k2000",e)}try{await p250Tick(env)}catch(e){console.error("p250",e)}try{await p150Tick(env)}catch(e){console.error("p150",e)}try{await trackSeed(env)}catch(e){console.error("trk",e)}try{await nochSeed(env)}catch(e){console.error("noch",e)}try{await banOnce(env)}catch(e){console.error("ban",e)}try{await d2Tick(env)}catch(e){console.error("d2",e)}try{await f3Tick(env)}catch(e){console.error("f3",e)}try{await koloTick(env)}catch(e){console.error("kolo",e)}try{await pollSeed(env)}catch(e){console.error("pollseed",e)}try{await upTick(env)}catch(e){console.error("upv",e)}try{await up2Tick(env)}catch(e){console.error("upv2",e)}try{await n2Tick(env)}catch(e){console.error("n2",e)}try{await kotNerf(env)}catch(e){console.error("kot",e)}try{await cwTick(env)}catch(e){console.error("cw",e)}try{await p300Tick(env)}catch(e){console.error("p300",e)}try{await ftAuto(env)}catch(e){console.error("ftauto",e)}try{await profileContestTick(env)}catch(e){console.error("profile contest",e)}try{await tkFinish(env,TK_OLD);await tkFinish(env,WBE)}catch(e){console.error("tkfin",e)}try{await lotTick(env)}catch(e){console.error("lot",e)}try{await blastLotTick(env)}catch(e){console.error("blot",e)}try{await chPostOnce(env)}catch(e){console.error("chpost",e)}try{await p200Tick(env)}catch(e){console.error("p200",e)}try{await dgaWeekTick(env)}catch(e){console.error("dgaw",e)}try{await kingTick(env)}catch(e){console.error("king",e)}try{await ref3Tick(env)}catch(e){console.error("ref3",e)}try{await dmBlast(env)}catch(e){console.error("dmb",e)}await tourTick(env);try{await chalTick(env)}catch(e){console.error("chal",e)}try{await fixTsar(env)}catch(e){console.error("fix",e)}try{await resendWinners(env)}catch(e){console.error("rsw",e)}try{await payTick(env)}catch(e){console.error("pay",e)}try{await lotBlast(env)}catch(e){console.error("blast",e)}try{await updBlast(env)}catch(e){console.error("upd",e)}try{await cbTick(env)}catch(e){console.error("cb",e)}try{await clanWeekTick(env)}catch(e){console.error("clanw",e)}try{await dtopTick(env)}catch(e){console.error("dtop",e)}try{await rkFix202612(env).then(()=>rkSeasonTick(env)).catch(e=>console.error("rkseason",e));rkTick(env);await rkSeasonTick(env)}catch(e){console.error("rk",e)}try{await aucTick(env)}catch(e){console.error("auc",e)}try{await ttkTick(env)}catch(e){console.error("ttk",e)}try{await kn26Tick(env)}catch(e){console.error("kn26",e)}try{await knHonorWeekTick(env)}catch(e){console.error("knhon",e)}try{await keeperFixTick(env)}catch(e){console.error("keeperfix",e)}},
   async scheduled(event,env,ctx){ctx.waitUntil(reminders(env).catch(e=>console.error("reminders",e)))},
   async fetch(req,env){try{const resp=await handle(req,env);try{await tkAfter(req,env,resp)}catch(e){console.error("tk",e)}return resp}catch(e){console.error("fatal "+String(e&&e.stack||e).replace(/data:text\/javascript;base64,[A-Za-z0-9+\/=]+/g,"worker.js").slice(0,700));return J({ok:false,err:"Сервер перегружен, попробуй через минуту"},503)}}
 };
@@ -10755,6 +10822,8 @@ async function handle(req,env){{
     await trackSrc(env,me);
     try{
       if(a==="community_check"){const res=await communityCheck(env,me);return J({ok:true,res,S:await stateFor(env,me)})}
+      if(a==="thief_status")return J({ok:true,res:await thiefStatus(env,me.id)});
+      if(a==="thief_heist")return J({ok:true,res:await thiefHeist(env,me.id,p.id),S:await stateFor(env,me)});
       if(["hunt_get","hunt_profile","hunt_rune","hunt_claim","hunt_enter"].includes(a))return J({ok:true,res:await huntAction(env,me,a,p)});
       if(a==="seal_get"||a==="seal_answer")return J({ok:true,res:await (a==="seal_get"?sealState(env,me.id):sealAnswer(env,me.id,p))});
       if(a==="recruit_get")return J({ok:true,res:await recruitView(env,me.id)});

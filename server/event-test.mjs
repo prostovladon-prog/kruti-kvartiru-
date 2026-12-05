@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 import path from "node:path";
 
 const dir = path.dirname(fileURLToPath(import.meta.url));
-const {default:worker, epochRiftPostTick, preCheckout, GOLD_COMP, HEROES, BASE, rollHalf, RIFT, doAction, tkAct, upd29Tick, hadesRaffleTick, fire30React, return30Tick, createUser, ref20Award, REF30, SMITH_DAY, SMITH_H, smithGift, smithTick, dayCardMake, SEAL, sealMarks, sealState, sealAnswer, sealPay, GATE_DAY, GATE_H, gateGiveChest, gateChoose, gateState, gateWinSql, FP_PRODUCTS, FP_START, FP_END, fpQuote, fpReserve, fpApply, fpLeft, ICE_HUNT, huntTick, huntMark} = await import("data:text/javascript;base64," + Buffer.from(readFileSync(path.join(dir, "worker.js"), "utf8") + "\nexport {epochRiftPostTick, preCheckout, GOLD_COMP, HEROES, BASE, rollHalf, RIFT, doAction, tkAct, upd29Tick, hadesRaffleTick, fire30React, return30Tick, createUser, ref20Award, REF30, SMITH_DAY, SMITH_H, smithGift, smithTick, dayCardMake, SEAL, sealMarks, sealState, sealAnswer, sealPay, GATE_DAY, GATE_H, gateGiveChest, gateChoose, gateState, gateWinSql, FP_PRODUCTS, FP_START, FP_END, fpQuote, fpReserve, fpApply, fpLeft, ICE_HUNT, huntTick, huntMark};").toString("base64"));
+const {default:worker, epochRiftPostTick, preCheckout, GOLD_COMP, HEROES, BASE, rollHalf, RIFT, doAction, tkAct, upd29Tick, hadesRaffleTick, fire30React, return30Tick, createUser, ref20Award, REF30, SMITH_DAY, SMITH_H, smithGift, smithTick, dayCardMake, SEAL, sealMarks, sealState, sealAnswer, sealPay, GATE_DAY, GATE_H, gateGiveChest, gateChoose, gateState, gateWinSql, FP_PRODUCTS, FP_START, FP_END, fpQuote, fpReserve, fpApply, fpLeft, ICE_HUNT, huntTick, huntMark, THIEF_H, THIEF_DAY, dcChance} = await import("data:text/javascript;base64," + Buffer.from(readFileSync(path.join(dir, "worker.js"), "utf8") + "\nexport {epochRiftPostTick, preCheckout, GOLD_COMP, HEROES, BASE, rollHalf, RIFT, doAction, tkAct, upd29Tick, hadesRaffleTick, fire30React, return30Tick, createUser, ref20Award, REF30, SMITH_DAY, SMITH_H, smithGift, smithTick, dayCardMake, SEAL, sealMarks, sealState, sealAnswer, sealPay, GATE_DAY, GATE_H, gateGiveChest, gateChoose, gateState, gateWinSql, FP_PRODUCTS, FP_START, FP_END, fpQuote, fpReserve, fpApply, fpLeft, ICE_HUNT, huntTick, huntMark, THIEF_H, THIEF_DAY, dcChance};").toString("base64"));
 
 const db = new DatabaseSync(":memory:");
 db.exec(readFileSync(path.join(dir, "schema.sql"), "utf8"));
@@ -867,6 +867,44 @@ sec("Охота на Ледяного Вора");
   await huntTick(env);
   const award=db.prepare("SELECT * FROM tk_awards WHERE cid=?").get(ICE_HUNT.id);
   ok(award?.uid===uid&&award?.stars_paid===1&&award?.chest_paid===1,"после 22:00 выплачен один приз");
+}
+
+sec("Ледяной Вор");
+{
+  const uid=89360,other=89361,start=THIEF_DAY.start+8*3600e3;
+  Date.now=()=>start;
+  await call(uid,"sync");
+  await call(other,"sync");
+  db.prepare("UPDATE users SET star_bal=5000 WHERE id=?").run(uid);
+  const buy=await call(uid,"pay_bal",{item:"daycard",h:THIEF_H});
+  ok(buy.ok,"покупка за 4100 звёзд",buy.err);
+  const card=db.prepare("SELECT id,no,owner,created,how FROM cards WHERE h=? AND owner=?").get(THIEF_H,uid);
+  ok(card?.no===1&&card?.how==="dbuy","куплен первый экземпляр");
+  const cfg=db.prepare("SELECT state FROM users WHERE id=?").get(uid);
+  const st=JSON.parse(cfg.state);
+  st.dq={d:new Date(start).toISOString().slice(0,10),c:{tap:1500},got:[]};
+  db.prepare("UPDATE users SET state=? WHERE id=?").run(JSON.stringify(st),uid);
+  const farm=await call(uid,"thief_farm");
+  ok(farm.ok&&farm.res.dsp===3&&!(await call(uid,"thief_farm")).ok,"500 тапов за попытку, повторная выдача отклонена",farm.err);
+  await call(uid,"dsp_roll",{h:THIEF_H});
+  const stored=JSON.parse(db.prepare("SELECT state FROM users WHERE id=?").get(uid).state);
+  ok(stored.dq.thiefSpins===2&&dcChance({h:THIEF_H,ch:THIEF_DAY.ch})===.000001,"ставка тратит специальную попытку, шанс один на миллион");
+  const random=Math.random;
+  let spin;
+  try{Math.random=()=>0.0000002;spin=await call(uid,"dsp_roll",{h:THIEF_H});}
+  finally{Math.random=random;}
+  ok(spin.ok&&spin.res.card?.no===2&&!(await call(uid,"dsp_roll",{h:THIEF_H})).ok,
+    "второй экземпляр выпадает отдельно, повтор закрыт",spin.err);
+  if(card){
+   const tries=await Promise.all([call(uid,"thief_heist",{id:card.id}),call(uid,"thief_heist",{id:card.id})]);
+   ok(tries.filter(x=>x.ok).length===1&&[10,20,50,100].includes(tries.find(x=>x.ok)?.res.amount),"одновременные запросы платят один раз");
+   db.prepare("UPDATE cards SET owner=? WHERE id=?").run(other,card.id);
+   ok(!(await call(other,"thief_heist",{id:card.id})).ok,"передача карты сохраняет отсчёт");
+   Date.now=()=>start+3*864e5;
+   ok((await call(other,"thief_heist",{id:card.id})).ok,"текущий владелец получает награду через 72 часа");
+   Date.now=()=>start+30*864e5;
+   ok(!(await call(other,"thief_heist",{id:card.id})).ok,"через месяц ограбления недоступны");
+  }
 }
 
 Date.now = realNow;
