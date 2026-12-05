@@ -894,7 +894,7 @@ sec("Ледяной Вор");
   const farm=await call(uid,"thief_farm");
   ok(farm.ok&&farm.res.dsp===3&&!(await call(uid,"thief_farm")).ok,"500 тапов за попытку, повторная выдача отклонена",farm.err);
   const random=Math.random;
-  try{Math.random=()=>.5;await call(uid,"dsp_roll",{h:THIEF_H});}
+  try{Math.random=()=>.5;const generic=await call(uid,"dsp_roll");ok(generic.ok&&generic.res.h===THIEF_H,"верхняя кнопка крутит на единственного доступного Вора",generic.err);}
   finally{Math.random=random;}
   const stored=JSON.parse(db.prepare("SELECT state FROM users WHERE id=?").get(uid).state);
   ok(stored.dq.thiefSpins===2&&dcChance({h:THIEF_H})===.000001,"ставка тратит специальную попытку, шанс один на миллион");

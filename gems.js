@@ -336,13 +336,17 @@ const LURE=["💀 Кощей — карта дня","🔥 Мифический �
   const off=()=>{st.classList.remove("lure")};st.addEventListener("click",off,{once:true});const ob=$("open");if(ob)ob.addEventListener("click",off,{once:true})}catch(e){}})();
 
 /* ===== Особый прокрут: барабан прямо в окне «Карта дня» — выпадает карта или «пусто» ===== */
-function dspCands(L0){return (L0||S.dcs||[]).filter(x=>x.h!==THIEF_H&&!x.ns&&x.left&&x.left.spin&&HEROES[x.h])}
+function dspCands(L0){
+  const now=Date.now(),live=(L0||S.dcs||[]).filter(x=>dayCardLive(x,now)&&!(x.lk&&now<x.lk)&&!x.ns&&x.left?.spin&&HEROES[x.h]);
+  const regular=live.filter(x=>x.h!==THIEF_H);
+  return regular.length?regular:live;
+ }
 function dspTile(x){return x==null?'<div class="rl-i rl-e"><b>💨</b><small>ПУСТО</small></div>':'<div class="rl-i"><div class="rl-p">'+portrait(x,null)+'</div><small>'+escH(HEROES[x][0])+'</small></div>'}
-function dspBox(L0){const C=dspCands(L0),n=S.dsp||0;let strip=[];for(let i=0;i<5;i++)strip.push(i%2&&C.length?C[i%C.length].h:null);
+function dspBox(L0){const C=dspCands(L0),n=(S.dsp||0)+(C[0]?.h===THIEF_H&&S.dq?.d===today(Date.now())?S.dq.thiefSpins||0:0);let strip=[];for(let i=0;i<5;i++)strip.push(i%2&&C.length?C[i%C.length].h:null);
   return '<div class="dspb" id="dspb"><div class="dspb-h"><b>🎰 ОСОБЫЙ ПРОКРУТ</b><em>у тебя: '+n+'</em></div>'+
    '<div class="rl"><div class="rl-s" id="rl-s">'+strip.map(dspTile).join("")+'</div><i class="rl-m"></i></div>'+
-   '<button type="button" class="dspb-go" id="dsp-go"'+(n>0?'':' disabled')+'>'+(n>0?'КРУТИТЬ ×1':'Нет прокрутов — выполни задание ниже 👇')+'</button>'+
-   '<small class="dspb-f">Выпадает карта дня или «пусто». Можно выбить: '+(C.map(x=>escH(HEROES[x.h][0])+' '+(x.rp?Math.round((x.ch||0)*100):(DSP.ch*100).toFixed(1))+'%').join(" · ")||"сейчас нечего")+'</small></div>'}
+   '<button type="button" class="dspb-go" id="dsp-go"'+(n>0&&C.length?'':' disabled')+'>'+(!C.length?'Нет доступных карт':n>0?'КРУТИТЬ ×1':'Нет прокрутов — выполни задание ниже 👇')+'</button>'+
+   '<small class="dspb-f">Выпадает карта дня или «пусто». Можно выбить: '+(C.map(x=>escH(HEROES[x.h][0])+(x.h===THIEF_H?'':' '+(x.rp?Math.round((x.ch||0)*100):(DSP.ch*100).toFixed(1))+'%')).join(" · ")||"сейчас нечего")+'</small></div>'}
 let dspBusy=false;
 function dspBind(){const b=$("dsp-go");if(!b)return;b.onclick=async()=>{if(dspBusy)return;dspBusy=true;b.disabled=true;const C=dspCands();
   const r=await act("dsp_roll",{});if(!r){dspBusy=false;dcDraw();return}
