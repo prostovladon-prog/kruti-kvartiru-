@@ -886,12 +886,13 @@ sec("Ледяной Вор");
   db.prepare("UPDATE users SET state=? WHERE id=?").run(JSON.stringify(st),uid);
   const farm=await call(uid,"thief_farm");
   ok(farm.ok&&farm.res.dsp===3&&!(await call(uid,"thief_farm")).ok,"500 тапов за попытку, повторная выдача отклонена",farm.err);
-  await call(uid,"dsp_roll",{h:THIEF_H});
+  const random=Math.random;
+  try{Math.random=()=>.5;await call(uid,"dsp_roll",{h:THIEF_H});}
+  finally{Math.random=random;}
   const stored=JSON.parse(db.prepare("SELECT state FROM users WHERE id=?").get(uid).state);
   ok(stored.dq.thiefSpins===2&&dcChance({h:THIEF_H,ch:THIEF_DAY.ch})===.000001,"ставка тратит специальную попытку, шанс один на миллион");
-  const random=Math.random;
-  let spin;
-  try{Math.random=()=>0.0000002;spin=await call(uid,"dsp_roll",{h:THIEF_H});}
+  let spin,calls=0;
+  try{Math.random=()=>++calls<=10?0.0000002:random();spin=await call(uid,"dsp_roll",{h:THIEF_H});}
   finally{Math.random=random;}
   ok(spin.ok&&spin.res.card?.no===2&&!(await call(uid,"dsp_roll",{h:THIEF_H})).ok,
     "второй экземпляр выпадает отдельно, повтор закрыт",spin.err);

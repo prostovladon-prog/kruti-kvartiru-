@@ -800,7 +800,7 @@ function touch(st,now){refill(st,now);checkStreak(st,now);day(st,now);boss(st,no
    ctx даёт доступ к общему миру: сколько экземпляров уже выпущено и какие номера заняты.
    ctx = {now, issuedOf(h,f), nextNo(h,f), snFree(sn), takeSn(sn), newId(), events:[], test} */
 function genNumber(ctx,f){
-  const free=n=>ctx.snFree(n)&&!SMITH_DAY.snBuy.includes(n)&&!SMITH_DAY.snSpin.includes(n)&&!GATE_DAY.snBuy.includes(n)&&!GATE_DAY.snSpin.includes(n);
+  const free=n=>ctx.snFree(n)&&!SMITH_DAY.snBuy.includes(n)&&!SMITH_DAY.snSpin.includes(n)&&!GATE_DAY.snBuy.includes(n)&&!GATE_DAY.snSpin.includes(n)&&!THIEF_DAY.snBuy.includes(n)&&!THIEF_DAY.snSpin.includes(n);
   if(ctx.luck||Math.random()<NICE_P[f]){
     const w=ctx.luck?NICE.map((x,i)=>i<3?8:i<6?5:1):NICE.map((x,i)=>i<3?(f>=3?6:f===2?1.5:.3):i<6?(f>=2?4:1.2):3);
     for(let t=0;t<6;t++){const c=NICE[pick(w)],opts=c.gen().filter(free);if(opts.length){const n=opts[Math.floor(Math.random()*opts.length)];ctx.takeSn(n);return n}}
