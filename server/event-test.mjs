@@ -931,6 +931,29 @@ sec("Промокод за пополнение на 20 минут");
   ok(!(await call(89402,"promo_use",{code})).ok&&(await call(late,"promo_x2")).res.bon===0,"просроченный код и активированный бонус исчезли");
 }
 
+sec("Тренировка и новые достижения");
+{
+  const uid=89420,opp=89421;
+  await call(uid,"sync");
+  const opened=await call(uid,"open");
+  const card=db.prepare("SELECT id,xp FROM cards WHERE owner=? ORDER BY id DESC LIMIT 1").get(uid);
+  const gain=await call(uid,"train",{id:card?.id});
+  ok(opened.ok&&gain.ok&&db.prepare("SELECT xp FROM cards WHERE id=?").get(card?.id)?.xp===card?.xp+50,"тренер из карточки использует действующий серверный расчёт");
+  ok(!(await call(uid,"ach",{id:"collector_1000"})).ok,"награда до порога закрыта");
+  const u=db.prepare("SELECT state FROM users WHERE id=?").get(uid),st=JSON.parse(u.state);
+  st.nOp=5000;
+  db.prepare("UPDATE users SET state=? WHERE id=?").run(JSON.stringify(st),uid);
+  db.prepare("INSERT INTO kv(k,v) VALUES(?,?)").run("dc:claimed:test:ach:dspin",JSON.stringify({uid,how:"dspin"}));
+  const legend=await call(uid,"ach",{id:"print_1"});
+  const receipt=await call(uid,"ach",{id:"collector_5000"});
+  const after=JSON.parse(db.prepare("SELECT state FROM users WHERE id=?").get(uid).state);
+  ok(legend.ok&&after.titles.includes("ach_print")&&receipt.ok&&after.prz.some(x=>x.pid==="ach:collector_5000"),"доказанный Особый прокрут выдаёт титул, старые открытия дают сундук");
+  ok(!(await call(uid,"ach",{id:"collector_5000"})).ok,"сундук за достижение выдаётся один раз");
+  const fight=db.prepare("INSERT INTO fights(att,def,t) VALUES(?,?,?)");
+  for(let i=0;i<100;i++)fight.run(uid,opp,Date.now());
+  ok((await call(uid,"ach_progress")).res.pvp===100&&(await call(uid,"ach",{id:"pvp_100"})).ok,"история PvP засчитывается в ветеранское достижение");
+}
+
 Date.now = realNow;
 console.log(`\n${fails === 0 ? "✅ ИВЕНТ РАБОТАЕТ" : "❌ ЕСТЬ ОШИБКИ"}: провалов ${fails}`);
 process.exit(fails ? 1 : 0);

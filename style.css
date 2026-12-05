@@ -4150,3 +4150,11 @@ body:has(#sec-spin:not([hidden]) #chal[data-birthday]:not([hidden]))::after{
 }
 .face.front.thief-card .art .xr,.face.front.thief-card .art .slash{display:none}
 .face.front.thief-card .art .xa{opacity:.28;animation:none}
+
+.cv-trainer h3,.cv-trainer p{margin:0 0 8px}
+.cv-trainer small{display:block;margin-top:6px}
+.ach-series{margin:10px 0;padding:8px 10px;border:1px solid #d0d8f1;border-radius:12px}
+.ach-series h3{margin:0 0 4px;font-size:15px}
+.ach-series .ach{grid-template-columns:minmax(0,1fr) minmax(0,45%)}
+.ach-series .ach button{white-space:normal;overflow-wrap:anywhere}
+.ach-series-note{display:block;margin:6px 0}

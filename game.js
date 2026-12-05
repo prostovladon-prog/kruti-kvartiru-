@@ -1401,6 +1401,7 @@ function openCardView(c,o){o=o||{};const m=$("modal"),sh=$("msheet");sh.innerHTM
   if(c.h===THIEF_H&&o.mine&&ONLINE){
     const heist=document.createElement("section");sh.appendChild(heist);drawThiefHeists(heist,c.id);
   }
+  const trainer=document.createElement("section");trainer.className="box cv-trainer";trainer.hidden=true;sh.appendChild(trainer);
   const fb=document.createElement("div");fb.className="box";sh.appendChild(fb);
   function draw(){const cur=o.mine?(S.cards.find(y=>y.id===c.id)||c):c;fillFace(face,cur);
     const cl=classify(cur.sn);
@@ -1409,6 +1410,20 @@ function openCardView(c,o){o=o||{};const m=$("modal"),sh=$("msheet");sh.innerHTM
     t.children[1].textContent=(o.owner?"Владелец: "+o.owner+". ":"")+(isCollab(cur)?"Бесценная, 1 из 1, номер А777МР 77. Коллаборация «Воинов Эпох» и «Номерка» — такой больше нет ни у кого.":HEROES[cur.h][4].sale?"Ошибка печати одного дня · экземпляр № "+cur.no+", номер "+fmtSn(cur.sn)+". "+(HEROES[cur.h][4].day?"Карта дня: всего 2 экземпляра, больше не выпускается.":"Продавался только 12.11 — больше не выпускается."):(cur.f===DIA_F&&DIA[cur.h]?"💎 Алмазная серия, «"+DIA[cur.h].n+"»":FIN[cur.f].k)+(FIN[cur.f].run!==Infinity?", "+cur.no+" из "+finRun(cur):"")+", № "+fmtSn(cur.sn)+(cl?" ("+cl.k.toLowerCase()+")":"")+". Таких больше нет ни у кого.");
     {const fl=document.createElement("p");fl.className="cv-flavor";fl.textContent=HEROES[cur.h][3];t.appendChild(fl);const A=abil(cur.h),ab=document.createElement("p");if(isCollab(cur))ab.hidden=true;ab.className="cv-abil";ab.textContent="⚡ Способность в рейтинговом бою: "+A[0]+" "+A[1]+" — "+A[2]+" · "+WC_IC[wclass(cur.h)]+" "+WCLASS[wclass(cur.h)];t.appendChild(ab)}
     info.appendChild(t);
+    trainer.hidden=!o.mine||!!cur.part||!!FIN[cur.f].excl||cur.f===9;
+    if(!trainer.hidden){
+      const next=lvlNext(cur),cost=trainCost(cur),xp=cur.xp||0,ready=next!==null&&!cur.listed&&(S.cash||0)>=cost;
+      trainer.innerHTML='<h3>Уровень '+lvl(cur)+'</h3><p>'+(next===null?'Максимальный уровень':'До уровня '+(lvl(cur)+1)+' осталось '+fmtN(next-xp)+' опыта')+'</p>'+
+        (next===null?'':'<button type="button" class="craftbtn">Тренировать за '+fmt(cost)+'</button><small>+50 опыта'+(cur.listed?' · Карта выставлена на рынке':!ready?' · Не хватает монет':'')+'</small>');
+      const train=trainer.querySelector("button");
+      if(train){train.disabled=!ready;train.onclick=async()=>{
+        train.disabled=true;
+        const result=await act("train",{id:cur.id});
+        if(!trainer.isConnected)return;
+        draw();
+        if(result){sfx.coin();updCash();deferRender();toast("Тренировка: +50 опыта")}
+      };}
+    }
     if(FIN[cur.f].collab){fb.hidden=false;fb.innerHTML='<h3>💎 Бесценная</h3><p>Главный приз розыгрыша — подарок лично от «Номерка». У неё нет оценки: продать её можно только на рынке, и цену назначает сам владелец. В боях не участвует, сжечь или продать системе её нельзя.</p>';return}
     if(cur.f===9){fb.hidden=false;fb.innerHTML='<h3>👑 Карта фаната</h3><p>Именная карта с подписью создателя игры. Номер '+(cur.no||1)+' — только твой и навсегда: её нельзя продать, обменять или сжечь, в боях она не участвует.</p>'}
     else if(FIN[cur.f].excl){fb.hidden=false;fb.innerHTML='<h3>🏆 Трофей</h3><p>Карточка «Основатель» существует в единственном экземпляре. Она для коллекции и понтов: в боях не участвует, продать системе её нельзя, а выставить на рынок можно.</p>';return}
@@ -1867,11 +1882,42 @@ function renderStreak(){if(!S||!S.streak)return;const st=S.streak,box=$("streak"
 $("st-go").onclick=async()=>{const r=await act("streak");if(!r)return;toast((r.n===7?"Неделя подряд! Следующая карточка будет эпической или лучше":"+1 прокрутка за вход")+(r.cash?" · зарплата +"+fmt(r.cash):""));sfx.coin();renderAll()};
 
 /* ---------- достижения + витрина ---------- */
-function renderAch(){const box=$("achs");if(!box)return;box.innerHTML="";const got0=S.ach||{};
-  ACH.forEach(A=>{const ok=A.ok(S,S.cards),got=got0[A.id],el=document.createElement("div");el.className="ach"+(got?" done":"");
-    el.innerHTML=`<b></b><button type="button" class="mini2">${got?"Получено":"+"+A.r+" "+(A.r===1?"прокрутка":A.r<5?"прокрутки":"прокруток")}</button><small></small>`;
-    el.querySelector("b").textContent=(got?"✓ ":"")+A.t;el.querySelector("small").textContent=A.d;
-    const b=el.querySelector("button");b.disabled=!ok||got;b.onclick=async()=>{const r=await act("ach",{id:A.id});if(!r)return;sfx.coin();hapN("success");renderAll();toast("Достижение «"+A.t+"»! +"+A.r)};box.appendChild(el)})}
+let achRemote=null,achRemoteAt=0,achLoading=false;
+function achPrize(A){return A.chest?SHOP[A.chest].n:A.title?'Титул «'+TITLES[A.title].n+'»':'+'+A.r+' 🎴'}
+function renderAch(skipFetch=false){
+  const box=$("achs");if(!box)return;
+  if(ONLINE&&!skipFetch&&!achLoading&&Date.now()-achRemoteAt>60000){
+    achLoading=true;achRemoteAt=Date.now();
+    act("ach_progress",{}).then(R=>{if(R){achRemote=R;if(!$("sec-album").hidden)renderAch(true)}}).finally(()=>{achLoading=false});
+  }
+  box.replaceChildren();
+  const got0=S.ach||{},progress=achSeriesProgress(S,S.cards,achRemote||{});
+  function row(A,host){
+    const ok=A.ok(S,S.cards,achRemote||{},progress),got=got0[A.id],el=document.createElement("div");el.className="ach"+(got?" done":"");
+    el.innerHTML='<b></b><button type="button" class="mini2"></button><small></small>';
+    el.querySelector("b").textContent=(got?"✓ ":"")+A.t;
+    el.querySelector("small").textContent=A.series?A.d+" · "+fmtN(Math.min(progress[A.series],A.n))+" / "+fmtN(A.n):A.d;
+    const b=el.querySelector("button");b.textContent=got?"Получено":achPrize(A);b.disabled=!ok||!!got;
+    b.onclick=async()=>{
+      b.disabled=true;const r=await act("ach",{id:A.id});
+      if(!r){if(b.isConnected)b.disabled=false;return}
+      sfx.coin();hapN("success");renderAll();toast("Награда за «"+A.t+"»: "+achPrize(A));
+    };
+    host.appendChild(el);
+  }
+  for(const group of ACH_SERIES){
+    const section=document.createElement("section");section.className="ach-series";
+    const title=document.createElement("h3");title.textContent=group.name;section.appendChild(title);
+    ACH.filter(A=>A.series===group.id).forEach(A=>row(A,section));
+    if(group.id==="legends"){
+      const note=document.createElement("small");note.className="ach-series-note";note.textContent="Считаются легендарные карты, выпавшие после обновления счётчика.";section.appendChild(note);
+    }
+    box.appendChild(section);
+  }
+  const basic=document.createElement("section");basic.className="ach-series";
+  const title=document.createElement("h3");title.textContent="Остальные достижения";basic.appendChild(title);
+  ACH.filter(A=>!A.series).forEach(A=>row(A,basic));box.appendChild(basic);
+}
 function renderShow(){const box=$("show3");if(!box)return;box.innerHTML="";
   const top=[...S.cards].sort((a,b)=>b.v-a.v).slice(0,3);
   for(let i=0;i<3;i++){const c=top[i],d=document.createElement("div");

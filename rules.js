@@ -525,7 +525,25 @@ const STREAK_CASH=[300,500,800,1200,1600,2200,3000];
 /* 🖨 улучшение «Ошибки печати» в «Золотой брак»: 30 млн, шанс 50% */
 const ERR_UP={cost:3e7,ch:.5};
 const haveSet=cards=>new Set(cards.map(c=>c.h));
-const ACH=[
+const ACH_SERIES=[
+ {id:"collector",name:"🎴 Путь коллекционера",measure:"Открыть карты прокрутками",tiers:[
+  {n:1000,r:25},{n:5000,chest:"royal"},{n:10000,title:"ach_collector"}]},
+ {id:"legends",name:"✨ Счастливая рука",measure:"Выбить легендарных воинов в обычных прокрутках",tiers:[
+  {n:1,chest:"small"},{n:5,chest:"warrior"},{n:25,chest:"royal"}]},
+ {id:"print",name:"🖨 Сбой печати",measure:"Выбить «Ошибку печати» в прокруте",tiers:[
+  {n:1,title:"ach_print"}]},
+ {id:"pvp",name:"⚔️ Ветеран арены",measure:"Сыграть карточные дуэли против игроков",tiers:[
+  {n:100,r:15},{n:500,r:35},{n:1000,title:"ach_veteran"}]},
+ {id:"forge",name:"🔥 Мастер закалки",measure:"Достичь закалки на своей карте",tiers:[
+  {n:3,r:15},{n:5,title:"ach_forge"}]}
+];
+function achSeriesProgress(st,cards,extra={}){
+ return {collector:st.nOp||0,legends:st.achLegends||0,print:Math.max(st.achPrint||0,extra.print||0),
+  pvp:extra.pvp||0,forge:cards.reduce((best,c)=>Math.max(best,c.stars||0),st.achForge||0)};
+}
+const ACH=[...ACH_SERIES.flatMap(S=>S.tiers.map((R,i)=>({...R,id:S.id+"_"+R.n,
+ t:S.name+" "+(i+1),d:S.measure,series:S.id,
+ ok:(st,cards,extra,progress)=> (progress||achSeriesProgress(st,cards,extra))[S.id]>=R.n}))),
  {id:"ep",t:"Первая эпическая",d:"Выбей эпического воина",r:1,ok:(st)=>(st.best||0)>=2},
  {id:"lg",t:"Легенда",d:"Выбей легендарного воина",r:3,ok:(st)=>(st.best||0)>=3},
  {id:"my",t:"Миф",d:"Выбей мифического воина",r:5,ok:(st)=>(st.best||0)>=4},
@@ -1344,7 +1362,7 @@ const ACTIONS={
   dsp_roll(G){const {st,ctx}=G;if(ctx.dcLive===false)fail("Особые прокруты работают только пока идёт карта дня. Накопить заранее нельзя — заходи, когда она выйдет");const Q=dqDay(st,ctx.now);
     if(ctx.dayH===THIEF_H&&Q.thiefSpins>0)Q.thiefSpins--;
     else{if(!(st.dsp>0))fail("Нет Особых прокрутов. Выполни задание для нового прокрута");st.dsp--}
-    const h=ctx.dayH;if(h!=null&&h>=0&&Math.random()<(ctx.dayCh===1?1:(ctx.luck&&h!==THIEF_H&&h!==DEDM&&dayEdition(h)!==ZEUS_DAY&&!repeatDaySpin(dayEdition(h)))?0.2:(ctx.dayCh!=null?ctx.dayCh:DSP.ch))){const c=h===DEDM?rollOne(ctx,DEDM):dayCardMake(ctx,h,"dspin");if(c){if(h===DEDM)c.how="dspin";G.cards.push(c);noteCard(st,c);return {card:c,win:1}}}
+    const h=ctx.dayH;if(h!=null&&h>=0&&Math.random()<(ctx.dayCh===1?1:(ctx.luck&&h!==THIEF_H&&h!==DEDM&&dayEdition(h)!==ZEUS_DAY&&!repeatDaySpin(dayEdition(h)))?0.2:(ctx.dayCh!=null?ctx.dayCh:DSP.ch))){const c=h===DEDM?rollOne(ctx,DEDM):dayCardMake(ctx,h,"dspin");if(c){if(h===DEDM)c.how="dspin";G.cards.push(c);noteCard(st,c);if(c.f===4)st.achPrint=1;return {card:c,win:1}}}
     return {empty:1,h:h!=null&&h>=0?h:null}},
   thief_farm(G){
     const {st,ctx}=G;if(!thiefLive(ctx.now)||!ctx.thiefAvailable)fail("Экземпляр для Особых прокрутов уже недоступен");
@@ -1433,7 +1451,10 @@ const ACTIONS={
     const leg=!c&&(st.lpity||0)>=LPITY-1;   // гарантия легенды: 90-я прокрутка без легендарки — точно легендарка
     ctx.fBoost=(st.luckU||0)>ctx.now;ctx.fForce=(st.fpity||0)>=LUCK.pity-1;if(!c)c=rollCard(ctx,leg?3:epic);ctx.fBoost=ctx.fForce=false;st.fpity=c.f>=2?0:(st.fpity||0)+1;if(epic&&!wel&&(st.guar||0)>0&&HEROES[c.h][2]>=2)st.guar--;
     st.pity=HEROES[c.h][2]>=2?0:(st.pity||0)+1;st.lpity=HEROES[c.h][2]>=3?0:(st.lpity||0)+1;
-    addCard(G,c);day(st,ctx.now).opened++;const R0={card:c};if(wel)R0.wel=1;if(o15)R0.o15=1;return R0},
+    addCard(G,c);
+    if(!c.part&&HEROES[c.h][2]===3)st.achLegends=(st.achLegends||0)+1;
+    if(c.f===4)st.achPrint=1;
+    day(st,ctx.now).opened++;const R0={card:c};if(wel)R0.wel=1;if(o15)R0.o15=1;return R0},
 
   sell(G){const c=burnable(freeCard(G,G.p.id)),got=Math.round(c.v*QUICK*(hhIs(G.ctx.now,"coin")?1.5:1)*100)/100;burn(G,[c.id]);earn(G.st,got);return {got}},
 
@@ -1525,7 +1546,7 @@ const ACTIONS={
   train(G){const c=notHalf(own(G,G.p.id));if(c.listed)fail("Карточка на рынке");if(lvl(c)>=LMAX)fail("Максимальный уровень");pay(G.st,trainCost(c));addXp(G.ctx,c,50);return {}},
   forge(G){const c=notHalf(own(G,G.p.id));if(HEROES[c.h]?.[4]?.towerChamp)fail(NOTRADE_MSG);if(c.listed)fail("Карточка на рынке");const s=c.stars||0;if(s>=STAR_MAX)fail("Уже максимум звёзд");
     if(lvl(c)<STAR_LVL[s])fail("Нужен уровень "+STAR_LVL[s]+". Качай воина в боях, походах и у тренера");
-    pay(G.st,forgeCost(c));c.stars=s+1;c.v=Math.round(c.v*STAR_V*100)/100;return {stars:c.stars,v:c.v}},
+    pay(G.st,forgeCost(c));c.stars=s+1;G.st.achForge=Math.max(G.st.achForge||0,c.stars);c.v=Math.round(c.v*STAR_V*100)/100;return {stars:c.stars,v:c.v}},
   rage(G){const B=boss(G.st,G.ctx.now);if((B.extra||0)>=2)fail("Лимит зелий на сегодня");pay(G.st,150);B.extra=(B.extra||0)+1;return {}},
   map(G){if(G.st.mapDay===today(G.ctx.now))fail("Карта уже куплена");pay(G.st,120);G.st.mapDay=today(G.ctx.now);return {}},
   frame(G){const c=notHalf(own(G,G.p.id)),F=FRAMES[G.p.frame];if(!F)fail("Нет такой рамки");if(F.only==="season"){if(!(G.st.frames||[]).includes("season"))fail("Рамка сезона — награда боевого пропуска")}else if(F.only==="pioneer"){if(!G.ctx.pioneer)fail("Эта рамка только для первых "+PIONEERS+" игроков")}else if(F.only){if(!(G.st.frames||[]).includes(F.only))fail("Сначала получи рамку «"+F.k+"»")}if(c.listed)fail("Карточка на рынке");if(c.frame===G.p.frame)fail("Эта рамка уже надета");pay(G.st,F.cost);c.frame=G.p.frame;return {}},
@@ -1538,7 +1559,17 @@ const ACTIONS={
     if(st.cash<ERR_UP.cost)fail("Нужно "+(ERR_UP.cost/1e6)+" млн 🪙");st.cash=Math.round((st.cash-ERR_UP.cost)*100)/100;
     if(Math.random()>=ERR_UP.ch)return {ok:0};
     const n=makeCard(ctx,c.h,fg,{stats:c.stats,hue:c.hue});n.xp=c.xp||0;n.stars=c.stars||0;n.wins=c.wins||0;n.how="errup";burn(G,[c.id]);G.cards.push(n);noteCard(st,n);return {ok:1,card:n}},
-  ach(G){const A=ACH.find(a=>a.id===G.p.id);if(!A)fail("Нет такого достижения");if(G.st.ach[A.id])fail("Уже получено");if(!A.ok(G.st,G.cards))fail("Достижение ещё не выполнено");G.st.ach[A.id]=1;G.st.spins+=A.r;return {r:A.r,t:A.t}},
+  ach(G){
+    const {st,cards,ctx,p}=G,A=ACH.find(a=>a.id===p.id);if(!A)fail("Нет такого достижения");
+    st.ach=st.ach||{};
+    if(st.ach[A.id])fail("Уже получено");
+    if(!A.ok(st,cards,ctx.achHistory))fail("Достижение ещё не выполнено");
+    if(A.chest)ACTIONS.prize_add({...G,ctx:{...ctx,grant:true},p:{item:A.chest,pid:"ach:"+A.id,src:A.t}});
+    if(A.title)ACTIONS.title_grant({...G,ctx:{...ctx,grant:true},p:{k:A.title,keep:1}});
+    st.ach[A.id]=1;
+    st.spins=(st.spins||0)+(A.r||0);
+    return {r:A.r||0,t:A.t,chest:A.chest||null,title:A.title||null};
+  },
 
   nb_claim(G){const st=G.st,ctx=G.ctx,V=nbView(st,ctx);if(V.done)fail("Все подарки новичка уже получены");if(V.today)fail("Сегодняшний подарок уже забран — приходи завтра");if(!V.can)fail("Следующий подарок откроется завтра");
     const R=NB[V.n],out={day:V.n+1,sp:R.sp||0};st.nb={n:V.n+1,last:today(ctx.now)};if(R.sp)st.spins+=R.sp;if(R.cash){earn(st,R.cash);out.cash=R.cash}if(R.guar){st.guar=(st.guar||0)+R.guar;out.guar=1}
@@ -1784,7 +1815,7 @@ const ACTIONS={
     const s=c.stars||0;if(s>=STAR_MAX)fail("Уже максимум звёзд");const need=s+1,ids=[...new Set(p.ids||[])].filter(x=>x!==c.id);
     if(ids.length!==need)fail("Для ★"+(s+1)+" нужно "+need+" "+(need===1?"копия":"копии")+" этого воина");
     const don=ids.map(id=>{const d=notHalf(burnable(freeCard(G,id)),"Половинки не сжечь");if(d.h!==c.h)fail("Сжечь можно только копии этого же воина");if(FIN[d.f].excl)fail("Эту карточку нельзя сжечь");return d});
-    const sum=don.reduce((a,d)=>a+d.v,0);burn(G,ids);c.stars=s+1;c.v=Math.round((c.v*STAR_V+sum*.2)*100)/100;c.xp=Math.max(c.xp||0,0);
+    const sum=don.reduce((a,d)=>a+d.v,0);burn(G,ids);c.stars=s+1;st.achForge=Math.max(st.achForge||0,c.stars);c.v=Math.round((c.v*STAR_V+sum*.2)*100)/100;c.xp=Math.max(c.xp||0,0);
     passAdd(st,ctx,"up",1);passAdd(st,ctx,"craft",1);return {stars:c.stars,v:c.v,burned:need}},
 
   /* боевой пропуск: забрать награду уровня */
@@ -1901,7 +1932,12 @@ function runAction(name,st,cards,ctx,p){const A=ACTIONS[name];if(!A)fail("Неи
   return {res,cards:G.cards}}
 
 /* титулы за деньги игры: покупаются один раз навсегда, деньги сгорают. Виден рядом с ником в топах, чате и рейтинге */
-const TITLES={merchant:{n:"Купец",ic:"🪙",price:1e5},magnate:{n:"Магнат",ic:"💼",price:1e6},oligarch:{n:"Олигарх",ic:"🏦",price:1e7},tycoon:{n:"Повелитель золота",ic:"👑",price:1e8},season:{n:"Герой сезона",ic:"🎖",price:0,pass:1},
+const TITLES={
+  ach_collector:{n:"Хранитель коллекции",ic:"🎴",price:0,ex:1,how:"открой 10 000 карт"},
+  ach_print:{n:"Поймал ошибку",ic:"🖨",price:0,ex:1,how:"выбей «Ошибку печати»"},
+  ach_veteran:{n:"Ветеран эпох",ic:"⚔️",price:0,ex:1,how:"сыграй 1 000 дуэлей против игроков"},
+  ach_forge:{n:"Мастер закалки",ic:"🔥",price:0,ex:1,how:"получи закалку ★5 на своей карте"},
+  merchant:{n:"Купец",ic:"🪙",price:1e5},magnate:{n:"Магнат",ic:"💼",price:1e6},oligarch:{n:"Олигарх",ic:"🏦",price:1e7},tycoon:{n:"Повелитель золота",ic:"👑",price:1e8},season:{n:"Герой сезона",ic:"🎖",price:0,pass:1},
   immortal:{n:"Бессмертный",ic:"🔥",price:0,stars:300},emperor:{n:"Император",ic:"🏛",price:0,stars:700},author:{n:"Соавтор",ic:"✍️",price:0,stars:2000,month:3},
   patron:{n:"Меценат",ic:"❤️",price:0,sup:1},vstar:{n:"Звезда Эпох",ic:"🎬",price:0,ex:1},keeper:{n:"Хранитель эпох",ic:"🗺",price:0,ex:1,how:"собери все эпохи"},
   firstmonth:{n:"С нами с первого месяца",ic:"🎂",price:0,ex:1,how:"подарок на день рождения игры"},

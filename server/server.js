@@ -48,6 +48,7 @@ const MIGRATIONS=[
     "CREATE TABLE IF NOT EXISTS stats (day TEXT NOT NULL, k TEXT NOT NULL, n INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(day,k))",
     "CREATE TABLE IF NOT EXISTS fights (id INTEGER PRIMARY KEY AUTOINCREMENT, att INTEGER, att_name TEXT, att_card INTEGER, att_h INTEGER, def INTEGER, def_card INTEGER, def_h INTEGER, w INTEGER, l INTEGER, t INTEGER, seen INTEGER NOT NULL DEFAULT 0)",
     "CREATE INDEX IF NOT EXISTS fights_def ON fights(def, t)",
+  "CREATE INDEX IF NOT EXISTS fights_att ON fights(att, def)",
     "CREATE TABLE IF NOT EXISTS chat (id INTEGER PRIMARY KEY AUTOINCREMENT, uid INTEGER, name TEXT, text TEXT, t INTEGER)",
     "CREATE INDEX IF NOT EXISTS chat_uid ON chat(uid, id)",
     "ALTER TABLE users ADD COLUMN muted INTEGER NOT NULL DEFAULT 0",
@@ -438,6 +439,13 @@ async function dgTop(env,me){const rows=(await env.DB.prepare("SELECT id,COALESC
   const total=((await env.DB.prepare("SELECT COUNT(*) AS n FROM users WHERE dg_pow>0").first())||{}).n||0;return {list,place,total}}
 async function dgViewOf(env,uid){const u=await env.DB.prepare("SELECT id,COALESCE(nick,name) AS name,state FROM users WHERE id=?").bind(uid).first();if(!u)fail("Игрок не найден");
   let D=null;try{D=JSON.parse(u.state||"{}").dg}catch(e){}if(!D)fail("У этого игрока ещё нет дракона");return {uid:u.id,name:u.name||"Игрок",dg:dgView(D,Date.now())}}
+async function achHistory(env,uid){
+ const [duels,special]=await Promise.all([
+  env.DB.prepare("SELECT COUNT(*) AS n FROM (SELECT 1 FROM fights WHERE att=? AND def>0 AND def<>? LIMIT 1000)").bind(uid,uid).first(),
+  env.DB.prepare("SELECT 1 AS n FROM kv WHERE k>='dc:claimed:' AND k<'dc:claimed;' AND k LIKE '%:dspin' AND json_valid(v) AND json_extract(v,'$.uid')=? AND json_extract(v,'$.how')='dspin' AND NOT COALESCE(json_extract(v,'$.raffle'),0) LIMIT 1").bind(uid).first()
+ ]);
+ return {pvp:duels?.n||0,print:special?.n||0};
+}
 async function stateFor(env,me){
   let {u,cards}=await loadUser(env,me),pioneerNew=false;
   if(!u.pioneer&&await pioneersCount(env)<PIONEERS){
@@ -1285,6 +1293,7 @@ async function doAction0(env,me,name,p,extra){try{await xhLoad(env)}catch(e){}le
     const {u,cards}=await loadUser(env,me),ctx=await makeCtx(env,env.TEST==="1");try{hhKingSet(await kingDec(env))}catch(e){}
     const st=JSON.parse(u.state||"{}");st.cash=u.cash;try{ctx.dcLive=DCS.some(X=>dcOn(X.h))}catch(e){}if(extra)Object.assign(ctx,extra);
     st.vipUntil=u.vip_until||0;st.vipT=u.vip_t||0;st.golemUntil=u.golem_until||0;ctx.admin=isAdmin(env,me.id);ctx.noRare=env.NO_RARE==="1";ctx.luck=ctx.admin&&(st.luckUntil||0)>ctx.now;ctx.pioneer=!!u.pioneer;ctx.nick=!!u.nick;ctx.created=u.created||Date.now();
+    if(name==="ach"&&ACH.some(a=>a.id===p.id&&(a.series==="pvp"||a.series==="print")))ctx.achHistory=await achHistory(env,me.id);
     const gift=u.gift_spins||0;st.spins=(st.spins??0)+gift;   // прокрутки за приглашённых друзей
     if(name==="open"||name==="open_multi")ctx.dmCh=dmChance(ctx.now);if(name==="dg_hatch")ctx.dgFr=await dgFriends(env,me.id);if(name==="thief_farm"){await xhLoad(env,1);ctx.thiefAvailable=(await dcLeft(env,0,THIEF_H)).spin>0}
     if(name==="dsp_roll"){await xhLoad(env,1);const C=[];for(const X of DCS)if((p.h!==THIEF_H||X.h===THIEF_H)&&dcOn(X.h)&&!(X.lk&&Date.now()<X.lk)&&(await dcLeft(env,0,X.h)).spin>0)C.push(X);if(p.h!==THIEF_H&&C.some(X=>X.h!==THIEF_H)){const i=C.findIndex(X=>X.h===THIEF_H);if(i>=0)C.splice(i,1)}if(!C.length)fail("Карту дня уже забрали или её время закончилось — Особый прокрут сохранён");const X=C[Math.floor(Math.random()*C.length)];ctx.dayH=X.h;ctx.dayCh=dcChance(X);if(ctx.dayCh===1&&X.gAt){const g=await env.DB.prepare("INSERT OR IGNORE INTO kv(k,v) VALUES(?,?)").bind("dc:g:"+X.h+":"+X.at,JSON.stringify({uid:me.id,t:Date.now()})).run();if(!(g.meta&&g.meta.changes))ctx.dayCh=repeatDaySpin(dayEdition(X.h))?.000001:(X.ch||DSP.ch)}if(C.every(D=>repeatDaySpin(dayEdition(D.h))))ctx.dayCh*=C.length}
@@ -8505,6 +8514,7 @@ async function handle(req,env){{
     await trackSrc(env,me);
     try{
       if(a==="community_check"){const res=await communityCheck(env,me);return J({ok:true,res,S:await stateFor(env,me)})}
+      if(a==="ach_progress")return J({ok:true,res:await achHistory(env,me.id)});
       if(a==="thief_status")return J({ok:true,res:await thiefStatus(env,me.id)});
       if(a==="thief_heist")return J({ok:true,res:await thiefHeist(env,me.id,p.id),S:await stateFor(env,me)});
       if(["hunt_get","hunt_profile","hunt_rune","hunt_claim","hunt_enter"].includes(a))return J({ok:true,res:await huntAction(env,me,a,p)});
