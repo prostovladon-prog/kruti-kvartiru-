@@ -367,7 +367,7 @@ const FP_PRODUCTS={
 };
 const THIEF_H=HEROES.length;
 HEROES.push(["Ледяной Вор","Зимние легенды",4,"«Карманный трюк»",{day:25,don:1,own:1,sale:1,hid:1,hue:212,armor:"cloth",cape:"#442652",hairc:"#e8f3ff",glow:"#82e9ff",x:["moon"],p:[8,8,10,8,9]}]);
-const THIEF_DAY={start:Date.UTC(2026,11,4,21),end:Date.UTC(2026,11,5,21),stars:4100,ch:.000001,
+const THIEF_DAY={start:Date.UTC(2026,11,4,21),end:Date.UTC(2026,11,5,21),stars:4100,
  snBuy:["512001"],snSpin:["512002"],value:1888888,stats:[608,579,668,604,625],farm:500};
 const thiefLive=t=>t>=THIEF_DAY.start&&t<THIEF_DAY.end;
 const fpLive=t=>t>=FP_START&&t<FP_END;
@@ -2817,7 +2817,7 @@ async function stateFor(env,me){
   })}catch(e){}
   try{const T=(await kvGet(env,"dia_tmp"))||{};if(T[me.id]>Date.now())S.diaT=T[me.id]}catch(e){}
   S.shN=S.shelfX?15:SHELF_N;   // id запоминается навсегда — смена ника не отнимет алмаз
-  try{await xhLoad(env);S.xh=dcPublicHeroes();const L=[];for(const X of DCS)if(Date.now()<X.until+36e5)L.push({...X,left:await dcLeft(env,0,X.h),ch:(dayEdition(X.h)===ZEUS_DAY||repeatDaySpin(dayEdition(X.h)))?undefined:dcChance(X)});if(L.length){S.dcs=L;S.dc=L[0]}}catch(e){}
+  try{await xhLoad(env);S.xh=dcPublicHeroes();const L=[];for(const X of DCS)if(Date.now()<X.until+36e5)L.push({...X,left:await dcLeft(env,0,X.h),ch:(dayEdition(X.h)===ZEUS_DAY||X.h===THIEF_H||repeatDaySpin(dayEdition(X.h)))?undefined:dcChance(X)});if(L.length){S.dcs=L;S.dc=L[0]}}catch(e){}
   try{const L=await vtState(env,me);S.vts=L;S.vt=L.find(x=>!x.ch)||L[0]||null}catch(e){}
   try{S.ft=await ftState(env,me)}catch(e){}
   try{const R=await rsCount(env,me.id);S.rs={sp:R.sp,act:R.act,pend:R.pend}}catch(e){}
@@ -6058,7 +6058,7 @@ async function xhLoad(env,force){if(!force&&Date.now()-XHT<15e3)return;XHT=Date.
     DCS.unshift({h:SMITH_H,at:SMITH_DAY.start,until:SMITH_DAY.end,stars:SMITH_DAY.stars,ch:DSP.ch});
   XH[THIEF_H]={n:"Ледяной Вор",e:"Зимние легенды",d:"«Карманный трюк»",o:{hue:212},on:1};
   if(thiefLive(Date.now()))
-    DCS.unshift({h:THIEF_H,at:THIEF_DAY.start,until:THIEF_DAY.end,stars:THIEF_DAY.stars,ch:THIEF_DAY.ch});
+    DCS.unshift({h:THIEF_H,at:THIEF_DAY.start,until:THIEF_DAY.end,stars:THIEF_DAY.stars});
   XH[GATE_H]={n:GATE_DAY.name,e:"Зимние легенды",d:"«Три печати»",o:{hue:205},on:1};
   if(Date.now()>=GATE_DAY.start-20*36e5&&Date.now()<GATE_DAY.end+36e5)
     DCS.unshift({h:GATE_H,at:GATE_DAY.start,until:GATE_DAY.end,stars:GATE_DAY.stars,ch:DSP.ch});
@@ -6088,6 +6088,7 @@ async function dcLeft(env,except,h){const X=h!=null?dcOf(h):DC;if(!X)return {buy
 /* шанс Особого прокрута: у карты «только из прокрута» он растёт к концу, чтобы до полуночи её точно кто-то выбил */
 /* шанс Особого прокрута — постоянный весь вечер (раньше рос к концу, и карту забирали те, кто просто ждал) */
 function dcChance(X){
+  if(X.h===THIEF_H)return .000001;
   const now=Date.now();
   if(X.gAt&&now>=X.gAt&&now<X.until)return 1;
   if(repeatDaySpin(dayEdition(X.h)))return .000001;
@@ -6127,8 +6128,8 @@ async function thiefHeist(env,uid,id){
  return {amount,cards:await thiefStatus(env,uid,now)};
 }
 const THIEF_POSTS=[
- {at:THIEF_DAY.start,id:"launch",text:"🧤 ЛЕДЯНОЙ ВОР — КАРТА ДНЯ\n\nСундук он спрятал, теперь полез в игровую казну. «Ошибка печати», всего два экземпляра. Один за 4 100 ⭐, второй — из Особого прокрута с шансом 1 на миллион.\n\n⭐ Раз в 72 часа в течение 30 дней владелец может забрать 10–100 ⭐ на игровой баланс. В 96% случаев выпадет 10 или 20 ⭐.\n\n🎰 Каждые 500 тапов в лагере дают +1 Особый прокрут на Вора. Задание повторяется без лимита, пока доступен экземпляр.\n\nКарта дня доступна до 23:59 по Минску."},
- {at:Date.UTC(2026,11,5,14),id:"farm",text:"🏕 Ледяной Вор оставил следы в лагере.\n\nКаждые 500 тапов дают +1 Особый прокрут на Вора. Открывай «Карту дня», забирай накопленные прокруты и повторяй задание сколько хочешь.\n\nШанс на отдельном прокруте — 1 на миллион. Смотри в игре, свободен ли экземпляр."},
+ {at:THIEF_DAY.start,id:"launch",text:"🧤 ЛЕДЯНОЙ ВОР — КАРТА ДНЯ\n\nСундук он спрятал, теперь полез в игровую казну. «Ошибка печати», всего два экземпляра. Один за 4 100 ⭐, второй — из Особого прокрута.\n\n⭐ Раз в 72 часа в течение 30 дней владелец может забрать 10–100 ⭐ на игровой баланс. В 96% случаев выпадет 10 или 20 ⭐.\n\n🎰 Каждые 500 тапов в лагере дают +1 Особый прокрут на Вора. Задание повторяется без лимита, пока доступен экземпляр.\n\nКарта дня доступна до 23:59 по Минску."},
+ {at:Date.UTC(2026,11,5,14),id:"farm",text:"🏕 Ледяной Вор оставил следы в лагере.\n\nКаждые 500 тапов дают +1 Особый прокрут на Вора. Открывай «Карту дня», забирай накопленные прокруты и повторяй задание сколько хочешь.\n\nСмотри в игре, свободен ли экземпляр."},
  {at:Date.UTC(2026,11,5,19,30),id:"last",text:"🌙 До 23:59 по Минску можно попытаться поймать Ледяного Вора.\n\nПроверь наличие в «Карте дня»: экземпляр за 4 100 ⭐ и отдельный экземпляр из Особых прокрутов.\n\nВ дуэли без ставки Вор может один раз вытащить проигранный раунд «Карманным трюком». А владелец раз в 72 часа может забрать звёзды из игровой казны — чаще всего 10 или 20 ⭐."}
 ];
 let thiefPostsBusy=false;
@@ -6137,10 +6138,16 @@ async function thiefPosts(env){
  if(thiefPostsBusy||!thiefLive(now)||!env.BOT_TOKEN||env.DEV==="1")return;
  thiefPostsBusy=true;
  try{
-  const launch=await kvGet(env,"blast:ice-thief-20261205-launch");
-  const post=launch?.ch?THIEF_POSTS.filter(x=>now>=x.at).at(-1):THIEF_POSTS[0];
-  await blastRun(env,{id:"ice-thief-20261205-"+post.id,photo:"event-assets/ice-thief-2026-12-05.jpg",photoOnly:true,
-   btn:"🧤 Открыть карту дня",url:"https://t.me/VoinyEpohBot?startapp=dayzeus",chan:post.text,dm:post.text});
+  const id="ice-thief-20261205",photo="event-assets/ice-thief-2026-12-05.jpg";
+  const btn="🧤 Открыть карту дня",url="https://t.me/VoinyEpohBot?startapp=dayzeus";
+  const launch=THIEF_POSTS[0];
+  const sent=await recruitSend(env,id+":launch-revised",env.CHANNEL||CHANNEL,launch.text,
+   "https://raw.githubusercontent.com/prostovladon-prog/kruti-kvartiru-/main/"+photo,
+   {inline_keyboard:[[{text:btn,url}]]});
+  if(!sent)return;
+  const post=THIEF_POSTS.filter(x=>now>=x.at).at(-1);
+  await blastRun(env,{id:id+"-"+post.id,photo,photoOnly:true,btn,url,
+   chan:post===launch?null:post.text,dm:post.text});
  }finally{thiefPostsBusy=false}
 }
 

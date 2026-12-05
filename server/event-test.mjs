@@ -890,7 +890,7 @@ sec("Ледяной Вор");
   try{Math.random=()=>.5;await call(uid,"dsp_roll",{h:THIEF_H});}
   finally{Math.random=random;}
   const stored=JSON.parse(db.prepare("SELECT state FROM users WHERE id=?").get(uid).state);
-  ok(stored.dq.thiefSpins===2&&dcChance({h:THIEF_H,ch:THIEF_DAY.ch})===.000001,"ставка тратит специальную попытку, шанс один на миллион");
+  ok(stored.dq.thiefSpins===2&&dcChance({h:THIEF_H})===.000001,"ставка тратит специальную попытку, шанс один на миллион");
   let spin,calls=0;
   try{Math.random=()=>++calls<=10?0.0000002:random();spin=await call(uid,"dsp_roll",{h:THIEF_H});}
   finally{Math.random=random;}
