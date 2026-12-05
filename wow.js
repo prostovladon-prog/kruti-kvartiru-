@@ -1110,11 +1110,11 @@ document.addEventListener("click",e=>{if(e.target.closest("#cap-open")){e.stopPr
 /* ---------- 💎 Сокровищница: Алмазная серия — 40 ошибок печати, выпадают в прокрутке и сундуках ---------- */
 {const _rg=renderGold;renderGold=function(){if(goldTab!=="dia")return _rg.apply(this,arguments);const B=$("gold-body");if(!B||!S)return;
   document.querySelectorAll("#gold-seg button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.g===goldTab));const L=(goldData&&goldData.dia)||{};
-  const hs=Object.keys(DIA).map(Number).sort((a,b)=>DIA[a].run-DIA[b].run||HEROES[b][2]-HEROES[a][2]);
+  const hs=Object.keys(DIA).map(Number).sort((a,b)=>Number(Object.hasOwn(DIA_DEC5,b))-Number(Object.hasOwn(DIA_DEC5,a))||DIA[a].run-DIA[b].run||HEROES[b][2]-HEROES[a][2]);
   const tot=hs.reduce((a,h)=>a+DIA[h].run,0),left=hs.reduce((a,h)=>a+(L[h]!=null?L[h]:DIA[h].run),0);
   let v='<div class="diahd"><div class="diagem">'+DIA_GEM+'</div><h3>Алмазная серия</h3><p>'+hs.length+' «ошибок печати» с крошечным тиражом. В каждой спрятан <b>бриллиант</b>, у каждой — свой брак печати. Не продаются — их можно только <b>выбить</b>.</p><div class="diahow"><span>🎴 в прокрутке · 1 из 2000</span><span>🎁 Легендарный сундук · 2%</span><span>🎁 Мифический сундук · 5%</span></div><div class="dialeft">осталось в мире: <b>'+left+'</b> из '+tot+'</div></div><div class="diag">';
   for(const h of hs){const D=DIA[h],l=L[h]!=null?L[h]:D.run,c=demoOne(h,DIA_F);c.no=Math.min(D.run,D.run-l+1);
-    v+='<div class="diac'+(l<=0?" sold":"")+'">'+miniSlot(c)+'<b>'+HEROES[h][0]+'</b><small>«'+D.n+'»</small><div class="dial"><i style="width:'+Math.round(l/D.run*100)+'%"></i></div><small class="diaq">'+(l>0?'осталось '+l+' из '+D.run:'все '+D.run+' уже у игроков')+'</small></div>'}
+    v+='<div class="diac'+(l<=0?" sold":"")+'">'+miniSlot(c)+'<b>'+HEROES[h][0]+(Object.hasOwn(DIA_DEC5,h)?' <span class="dia-new">NEW</span>':'')+'</b><small>«'+D.n+'»</small><div class="dial"><i style="width:'+Math.round(l/D.run*100)+'%"></i></div><small class="diaq">'+(l>0?'осталось '+l+' из '+D.run:'все '+D.run+' уже у игроков')+'</small></div>'}
   B.innerHTML=v+'</div>'}}
 
 /* ===================== 🚀 ОНЛАЙН-РАКЕТКА: общие раунды для всех игроков ===================== */

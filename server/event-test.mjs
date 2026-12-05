@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 import path from "node:path";
 
 const dir = path.dirname(fileURLToPath(import.meta.url));
-const {default:worker, epochRiftPostTick, preCheckout, GOLD_COMP, HEROES, BASE, rollHalf, RIFT, doAction, tkAct, upd29Tick, hadesRaffleTick, fire30React, return30Tick, createUser, ref20Award, REF30, SMITH_DAY, SMITH_H, smithGift, smithTick, dayCardMake, SEAL, sealMarks, sealState, sealAnswer, sealPay, GATE_DAY, GATE_H, gateGiveChest, gateChoose, gateState, gateWinSql, FP_PRODUCTS, FP_START, FP_END, fpQuote, fpReserve, fpApply, fpLeft, ICE_HUNT, huntTick, huntMark, THIEF_H, THIEF_DAY, dcChance, FLASH_TOPUPS, flashTopupTick, payApply} = await import("data:text/javascript;base64," + Buffer.from(readFileSync(path.join(dir, "worker.js"), "utf8") + "\nexport {epochRiftPostTick, preCheckout, GOLD_COMP, HEROES, BASE, rollHalf, RIFT, doAction, tkAct, upd29Tick, hadesRaffleTick, fire30React, return30Tick, createUser, ref20Award, REF30, SMITH_DAY, SMITH_H, smithGift, smithTick, dayCardMake, SEAL, sealMarks, sealState, sealAnswer, sealPay, GATE_DAY, GATE_H, gateGiveChest, gateChoose, gateState, gateWinSql, FP_PRODUCTS, FP_START, FP_END, fpQuote, fpReserve, fpApply, fpLeft, ICE_HUNT, huntTick, huntMark, THIEF_H, THIEF_DAY, dcChance, FLASH_TOPUPS, flashTopupTick, payApply};").toString("base64"));
+const {default:worker, epochRiftPostTick, preCheckout, GOLD_COMP, HEROES, BASE, rollHalf, RIFT, doAction, tkAct, upd29Tick, hadesRaffleTick, fire30React, return30Tick, createUser, ref20Award, REF30, SMITH_DAY, SMITH_H, smithGift, smithTick, dayCardMake, SEAL, sealMarks, sealState, sealAnswer, sealPay, GATE_DAY, GATE_H, gateGiveChest, gateChoose, gateState, gateWinSql, FP_PRODUCTS, FP_START, FP_END, fpQuote, fpReserve, fpApply, fpLeft, ICE_HUNT, huntTick, huntMark, THIEF_H, THIEF_DAY, dcChance, FLASH_TOPUPS, flashTopupTick, payApply, DIA, DIA_F, DIA_DEC5, DIA_P, isBase, makeDia, rollDia} = await import("data:text/javascript;base64," + Buffer.from(readFileSync(path.join(dir, "worker.js"), "utf8") + "\nexport {epochRiftPostTick, preCheckout, GOLD_COMP, HEROES, BASE, rollHalf, RIFT, doAction, tkAct, upd29Tick, hadesRaffleTick, fire30React, return30Tick, createUser, ref20Award, REF30, SMITH_DAY, SMITH_H, smithGift, smithTick, dayCardMake, SEAL, sealMarks, sealState, sealAnswer, sealPay, GATE_DAY, GATE_H, gateGiveChest, gateChoose, gateState, gateWinSql, FP_PRODUCTS, FP_START, FP_END, fpQuote, fpReserve, fpApply, fpLeft, ICE_HUNT, huntTick, huntMark, THIEF_H, THIEF_DAY, dcChance, FLASH_TOPUPS, flashTopupTick, payApply, DIA, DIA_F, DIA_DEC5, DIA_P, isBase, makeDia, rollDia};").toString("base64"));
 
 const db = new DatabaseSync(":memory:");
 db.exec(readFileSync(path.join(dir, "schema.sql"), "utf8"));
@@ -952,6 +952,22 @@ sec("Тренировка и новые достижения");
   const fight=db.prepare("INSERT INTO fights(att,def,t) VALUES(?,?,?)");
   for(let i=0;i<100;i++)fight.run(uid,opp,Date.now());
   ok((await call(uid,"ach_progress")).res.pvp===100&&(await call(uid,"ach",{id:"pvp_100"})).ok,"история PvP засчитывается в ветеранское достижение");
+}
+
+sec("30 новых Алмазных ошибок");
+{
+  const heroes=Object.keys(DIA_DEC5).map(Number);
+  ok(heroes.length===30&&heroes.every(h=>isBase(h)&&DIA[h]===DIA_DEC5[h]),"тридцать новых позиций в общем алмазном пуле");
+  const issued=new Map(Object.entries(DIA).map(([h,x])=>[Number(h),x.run]));
+  const serials=new Set();
+  const ctx={issuedOf:h=>issued.get(h)||0,nextNo:h=>{const n=(issued.get(h)||0)+1;issued.set(h,n);return n},
+   snFree:n=>!serials.has(n),takeSn:n=>serials.add(n),newId:()=>"dia-proof-"+serials.size};
+  for(const h of heroes)issued.set(h,DIA[h].run-1);
+  const cards=heroes.map(()=>rollDia(ctx));
+  ok(cards.every(c=>c?.f===DIA_F&&c.no===DIA[c.h].run)&&new Set(cards.map(c=>c.h)).size===30&&rollDia(ctx)===null,"все новые карты выпадают через обычный пул, исчерпанные тиражи пропускаются");
+  let limited=false;
+  try{makeDia(ctx,heroes[0])}catch(e){limited=true}
+  ok(limited&&DIA_P.spin===.0005&&DIA_P.legend===.02&&DIA_P.empire===.03&&DIA_P.mythic===.05,"лимит защищён и шансы источников сохранены");
 }
 
 Date.now = realNow;

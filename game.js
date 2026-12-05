@@ -1051,6 +1051,7 @@ function faceV2(root,c){const q=s=>root.querySelector(s),H=HEROES[c.h],t=H[2],ar
   root.classList.add("t"+t);
   root.classList.toggle("north-gate-card",c.h===GATE_H);
   root.classList.toggle("thief-card",c.h===THIEF_H);
+  root.classList.toggle("dia-dec5",c.f===DIA_F&&Object.hasOwn(DIA_DEC5,c.h));
   if(H[4].fp)root.dataset.fpInk=String(H[4].fpInk);else delete root.dataset.fpInk;
   if(!root.querySelector(":scope>.gm"))root.insertAdjacentHTML("afterbegin",'<i class="gm g1"></i><i class="gm g2"></i><i class="gm g3"></i><i class="gm g4"></i>');
   let sc=q(".scene");if(!sc){art.insertAdjacentHTML("afterbegin",'<svg class="scene" viewBox="0 0 300 270" preserveAspectRatio="xMidYMid slice" aria-hidden="true"></svg><div class="xr"></div><div class="xa"></div>');sc=q(".scene")}
@@ -2328,6 +2329,7 @@ async function openParam(p){
     return;
   }
   if(p==="forbidden"){window.fpOpen?.();return}
+  if(p==="diamonds"){openGold("dia");return}
   if(p==="icehunt"){window.huntOpen?.();return}
   if(p==="dayzeus"){dcOpen();return}
   if(p==="profilecontest"){profileContestOpen();return}

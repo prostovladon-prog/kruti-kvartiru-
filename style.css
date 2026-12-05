@@ -4158,3 +4158,9 @@ body:has(#sec-spin:not([hidden]) #chal[data-birthday]:not([hidden]))::after{
 .ach-series .ach{grid-template-columns:minmax(0,1fr) minmax(0,45%)}
 .ach-series .ach button{white-space:normal;overflow-wrap:anywhere}
 .ach-series-note{display:block;margin:6px 0}
+
+.face.front.dia-dec5 .art .tier{left:9px;bottom:8px;z-index:6;padding-inline:5px;font-size:9px}
+.face.front.dia-dec5 .art .finish{left:auto;right:6px;bottom:8px;max-width:53%;padding:3px 5px;white-space:normal;line-height:1.08;font-size:8.5px;text-align:center;z-index:7}
+.face.front.dia-dec5.dia-mirror .art .tier{left:auto;right:9px;transform:scaleX(-1)}
+.face.front.dia-dec5.dia-mirror .art .finish{right:auto;left:6px;transform:scaleX(-1)}
+.dia-new{display:inline-block;padding:2px 5px;border-radius:6px;background:#9aefff;color:#11284b;font-size:10px;font-weight:900;vertical-align:middle}
