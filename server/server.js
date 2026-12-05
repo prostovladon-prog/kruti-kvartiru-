@@ -3338,16 +3338,22 @@ function huntMark(env,uid,now,key,ver){
 }
 async function huntState(env,uid,now=Date.now()){
  const prefix=huntKey(uid,"");
- const [marks,raw,kn,dg,top]=await Promise.all([
+ const [marks,raw,kn,dg,top,user]=await Promise.all([
   env.DB.prepare("SELECT substr(k,?) AS k FROM kv WHERE k>=? AND k<?").bind(prefix.length+1,prefix,prefix+"~").all(),
   env.DB.prepare("SELECT k,n FROM tk_k WHERE cid=? AND uid=? AND k IN(?,?)").bind(WBE.id,uid,"spin@"+ICE_HUNT.day,"camp@"+ICE_HUNT.day).all(),
   env.DB.prepare("SELECT COUNT(DISTINCT b) AS n, COUNT(DISTINCT CASE WHEN win=1 THEN b END) AS wins FROM kn_duels WHERE a=? AND day=? AND t>=? AND t<? AND b>0 AND b<>a").bind(uid,ICE_HUNT.day,ICE_HUNT.from,ICE_HUNT.end).first(),
   env.DB.prepare("SELECT COUNT(DISTINCT b) AS n FROM dg_fights WHERE a=? AND t>=? AND t<? AND win=1 AND b>0 AND b<>a").bind(uid,ICE_HUNT.from,ICE_HUNT.end).first(),
-  env.DB.prepare("SELECT a.place,COALESCE(u.nick,u.name,'Игрок') AS name FROM tk_awards a JOIN users u ON u.id=a.uid WHERE a.cid=? ORDER BY a.place").bind(ICE_HUNT.id).all()
+  env.DB.prepare("SELECT a.place,COALESCE(u.nick,u.name,'Игрок') AS name FROM tk_awards a JOIN users u ON u.id=a.uid WHERE a.cid=? ORDER BY a.place").bind(ICE_HUNT.id).all(),
+  env.DB.prepare("SELECT state FROM users WHERE id=?").bind(uid).first()
  ]);
  const keys=marks.results.map(x=>x.k), count=p=>keys.filter(k=>k.startsWith(p)).length;
  const daily=Object.fromEntries(raw.results.map(x=>[x.k.split("@")[0],x.n]));
- const progress={open:daily.spin||0,duel:count("duel:"),kn:kn.n,dg:dg.n+count("dragon:"),tap:daily.camp||0,tower:keys.includes("tower")?4:0,rune:count("rune:"),profile:keys.includes("profile")?1:0};
+ const tower=rj(user?.state,{}).tower;
+ const inHunt=t=>t>=ICE_HUNT.from&&t<ICE_HUNT.end&&t<=now;
+ const completed=(tower?.hist||[]).filter(r=>inHunt(r.t)).map(r=>r.best||0);
+ const running=inHunt(tower?.run?.started)&&now<ICE_HUNT.end?Math.max(0,tower.run.n-1):0;
+ const floors=Math.max(keys.includes("tower")?4:0,running,...completed);
+ const progress={open:daily.spin||0,duel:count("duel:"),kn:kn.n,dg:dg.n+count("dragon:"),tap:daily.camp||0,tower:floors,rune:count("rune:"),profile:keys.includes("profile")?1:0};
  const done=Object.keys(ICE_HUNT.need).filter(k=>progress[k]>=ICE_HUNT.need[k]&&(k!=="kn"||kn.wins>=3));
  const extra=done.some(k=>["tap","tower","rune","profile"].includes(k));
  return {progress,need:ICE_HUNT.need,done,extra,ready:done.length>=4&&extra,knWins:kn.wins,
