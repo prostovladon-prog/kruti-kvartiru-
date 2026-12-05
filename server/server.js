@@ -3699,7 +3699,7 @@ async function xhLoad(env,force){if(!force&&Date.now()-XHT<15e3)return;XHT=Date.
   XH[SMITH_H]={n:SMITH_DAY.name,e:"Зимняя битва",d:"«Удар двенадцати»",o:{hue:213},on:1};
   if(Date.now()>=SMITH_DAY.start-20*36e5&&Date.now()<SMITH_DAY.end+36e5)
     DCS.unshift({h:SMITH_H,at:SMITH_DAY.start,until:SMITH_DAY.end,stars:SMITH_DAY.stars,ch:DSP.ch});
-  XH[THIEF_H]={n:"Ледяной Вор",e:"Зимние легенды",d:"Спрятал сундук подо льдом. Теперь ворует звёзды из казны игры.",o:{hue:199},on:1};
+  XH[THIEF_H]={n:"Ледяной Вор",e:"Зимние легенды",d:"«Карманный трюк»",o:{hue:212},on:1};
   if(thiefLive(Date.now()))
     DCS.unshift({h:THIEF_H,at:THIEF_DAY.start,until:THIEF_DAY.end,stars:THIEF_DAY.stars,ch:THIEF_DAY.ch});
   XH[GATE_H]={n:GATE_DAY.name,e:"Зимние легенды",d:"«Три печати»",o:{hue:205},on:1};

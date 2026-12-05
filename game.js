@@ -779,7 +779,6 @@ function pirateDetails(W){
   return fx;
 }
 function portrait(h,c,mini){
-  if(h===THIEF_H)return '<img class="pt" src="assets/ice-thief.webp" style="object-fit:contain" alt="">';
   if(h===GATE_H)return '<img class="pt" src="assets/north-gate.webp" style="object-fit:contain" alt="">';
   if(h===SMITH_H)return '<img class="pt" src="assets/midnight-smith.webp" style="object-fit:contain" alt="">';
   if(HEROES[h][4].rift)return riftPortrait(HEROES[h][4].rift,"rift"+h+"_"+(++portrait.n));
@@ -881,10 +880,10 @@ function portrait(h,c,mini){
     // face
     const fem=W.female,fierce=W.fierce;
     const eyes=fem?`<ellipse cx="88" cy="95" rx="4.6" ry="5.4" fill="${INK}"/><ellipse cx="112" cy="95" rx="4.6" ry="5.4" fill="${INK}"/><circle cx="89.5" cy="93.5" r="1.7" fill="#fff"/><circle cx="113.5" cy="93.5" r="1.7" fill="#fff"/>`
-      :`<ellipse cx="89" cy="95" rx="3.8" ry="4.6" fill="${W.glow&&!fem?W.glow:INK}"/><ellipse cx="111" cy="95" rx="3.8" ry="4.6" fill="${W.glow&&!fem?W.glow:INK}"/><circle cx="90" cy="93.6" r="1.3" fill="#fff"/><circle cx="112" cy="93.6" r="1.3" fill="#fff"/>`;
+      :`<ellipse cx="89" cy="95" rx="3.8" ry="4.6" fill="${W.glow&&!fem&&h!==THIEF_H?W.glow:INK}"/><ellipse cx="111" cy="95" rx="3.8" ry="4.6" fill="${W.glow&&!fem&&h!==THIEF_H?W.glow:INK}"/><circle cx="90" cy="93.6" r="1.3" fill="#fff"/><circle cx="112" cy="93.6" r="1.3" fill="#fff"/>`;
     o+=`<g class="eyes">${eyes}</g>`;
     if(fem)o+=`<path d="M82 89 L80 86 M85 88 L84 85 M118 89 L120 86 M115 88 L116 85" ${st} stroke-width="2"/><path d="M83 84 Q88 81 94 83 M106 83 Q112 81 117 84" ${st} stroke-width="2.4" fill="none"/><path d="M94 109 Q100 113 106 109 Q100 106 94 109 Z" fill="#c0475a" stroke="${INK}" stroke-width="2"/><circle cx="80" cy="104" r="4" fill="#ff8a8a" opacity=".35"/><circle cx="120" cy="104" r="4" fill="#ff8a8a" opacity=".35"/>`;
-    else o+=(fierce?`<path d="M81 84 L96 90 M119 84 L104 90" ${st} stroke-width="4" stroke="${W.brows||INK}"/>`:`<path d="M82 86 Q89 82 96 86 M104 86 Q111 82 118 86" fill="none" ${st} stroke-width="3.4" stroke="${W.brows||INK}"/>`)+`<path d="M93 109 Q100 ${fierce?105:113} 107 109" fill="none" ${st} stroke-width="3"/><path d="M98 98 Q100 103 103 101" fill="none" stroke="${shade(skinBase,-.35)}" stroke-width="2.4"/>`;
+    else o+=(fierce?`<path d="M81 84 L96 90 M119 84 L104 90" ${st} stroke-width="4" stroke="${W.brows||INK}"/>`:`<path d="M82 86 Q89 82 96 86 M104 86 Q111 82 118 86" fill="none" ${st} stroke-width="3.4" stroke="${W.brows||INK}"/>`)+`<path d="${h===THIEF_H?"M93 110 Q104 114 110 105":"M93 109 Q100 "+(fierce?105:113)+" 107 109"}" fill="none" ${st} stroke-width="3"/><path d="M98 98 Q100 103 103 101" fill="none" stroke="${shade(skinBase,-.35)}" stroke-width="2.4"/>`;
     o+=shadow("M70 92 A30 30 0 0 0 100 122 A34 34 0 0 1 80 92 A34 34 0 0 1 100 62 A30 30 0 0 0 70 92 Z");
     if(W.beard)o+=`<path d="M70 98 Q72 138 100 148 Q128 138 130 98 Q120 112 100 112 Q80 112 70 98 Z" fill="${W.beard}" ${st}/><path d="M86 118 Q90 132 100 138 Q110 132 114 118" fill="none" stroke="${shade(W.beard,-.3)}" stroke-width="2.5"/>`;
     if(W.stache)o+=`<path d="M81 106 Q92 98 100 104 Q108 98 119 106 Q121 116 112 110 Q100 106 88 110 Q79 116 81 106 Z" fill="${W.stache}" ${st} stroke-width="2.5"/>`;
@@ -975,6 +974,24 @@ function portrait(h,c,mini){
   }[W.shield]||"";
   /* дополнения спереди: звезда, волк, нить, кулаки, волны */
   if(X.includes("star"))o+=`<path d="M100 0 L105.5 12 L118 13 L108.5 21.5 L111.5 34 L100 27.5 L88.5 34 L91.5 21.5 L82 13 L94.5 12 Z" fill="#ffd60a" ${st} stroke-width="2.5"/>`;
+  if(h===THIEF_H)o+=`
+    <path d="M70 93 Q62 71 78 58 Q96 44 117 57 Q140 67 130 92 L121 85 L117 73 Q99 89 77 84 L77 97 Z" fill="#e8f3ff" ${st}/>
+    <path d="M64 74 Q60 58 80 49 Q94 30 125 41 L146 55 L135 74 Z" fill="#50336b" ${st}/>
+    <path d="M64 72 Q88 60 106 68 Q126 69 138 59 L142 72 Q121 85 99 80 Q82 76 67 87 Z" fill="#d2e7f0" ${st}/>
+    <path d="M92 53 Q111 42 126 48" fill="none" stroke="#aa83cf" stroke-width="3"/>
+    <path d="M73 92 Q84 85 100 91 Q115 85 128 92 L124 101 Q112 106 101 98 Q87 106 76 102 Z" fill="#24213f" ${st} stroke-width="2.4"/>
+    <ellipse cx="88" cy="95" rx="5.4" ry="3.1" fill="#eefbff"/><ellipse cx="112" cy="95" rx="5.4" ry="3.1" fill="#eefbff"/>
+    <circle cx="89" cy="95" r="2.2" fill="#30576b"/><circle cx="113" cy="95" r="2.2" fill="#30576b"/>
+    <circle cx="128" cy="109" r="4" fill="none" stroke="#edbc52" stroke-width="2.8"/>
+    <path d="M72 124 Q98 136 123 121 L130 135 Q108 150 79 143 Z" fill="#a0613e" ${st}/>
+    <path d="M82 132 L117 143 L107 159 L73 143 Z" fill="#683b45" ${st}/>
+    <rect x="99" y="137" width="13" height="12" rx="2" transform="rotate(24 105 143)" fill="#efc463" ${st} stroke-width="2"/>
+    <path d="M140 136 L134 125 Q151 128 168 123 L161 141 Q180 152 185 177 Q187 192 165 197 Q140 202 129 186 Q120 162 140 136 Z" fill="#76518e" ${st}/>
+    <path d="M135 142 Q149 148 165 139" fill="none" stroke="#f2c66a" stroke-width="5"/>
+    <path d="M142 153 Q132 171 139 185" fill="none" stroke="#b686cd" stroke-width="3.2"/>
+    <path d="M159 154 l4 9 10 1-7 6 2 10-9-5-8 5 2-10-7-6 10-1z" fill="#ffd75b" ${st} stroke-width="2"/>
+    <path d="M42 118 l3 8 9 1-6 6 1 9-7-5-8 5 2-9-6-6 8-1z" fill="#ffd75b" ${st} stroke-width="2"/>
+  `;
   if(X.includes("thread"))o+=`<path d="M54 192 Q76 210 98 194" fill="none" stroke="#d33" stroke-width="3"/><circle cx="40" cy="186" r="15" fill="#d33" ${st}/><path d="M29 180 Q40 171 51 182 M29 191 Q42 182 53 193 M34 174 Q46 178 50 170" fill="none" stroke="#ff9a9a" stroke-width="2.4"/>`;
   if(X.includes("cestus")){const f=(x)=>`<circle cx="${x}" cy="186" r="15" fill="${SKF}" ${st}/><path d="M${x-14} 182 L${x+14} 178 M${x-14} 192 L${x+14} 188" stroke="#7a4a24" stroke-width="5"/>`;o+=f(48)+f(152)}
   if(X.includes("wolf"))o+=`<path d="M142 206 L144 172 L136 152 L150 162 Q164 154 178 162 L192 152 L184 172 L186 206 Z" fill="#6c6c7a" ${st}/><path d="M152 182 Q164 196 176 182 Q170 176 164 178 Q158 176 152 182 Z" fill="#9c9ca8" ${st} stroke-width="2.2"/><circle cx="155" cy="172" r="2.6" fill="#ffd60a"/><circle cx="173" cy="172" r="2.6" fill="#ffd60a"/><path d="M160 186 L164 190 L168 186 Z" fill="#1a1a1a"/>`;
@@ -1025,13 +1042,19 @@ const ERA_SC={"Троянская война":"troy","Фракия":"steppe","П
 Object.assign(ERA_SC,{"Мифы Индии":"persia","Мифы Месопотамии":"persia","Мифы славян":"rus","Былины Руси":"rus","Предания Трои":"troy","Англосаксонские легенды":"nord","Легенды Ирландии":"nord","Легенды Франции":"castle"});
 Object.assign(ERA_SC,{"Предания Угарита":"persia","Предания Персии":"persia","Предания Китая":"jp","Предания Японии":"jp","Предания ацтеков":"sky","Предания Ирландии":"nord","Предания Балтики":"nord","Предания Финляндии":"nord","Предания Армении":"alps","Предания йоруба":"steppe","Предания Дагомеи":"steppe"});
 const STAT_IC=["⚔️","🛡","💨","❤️","🔥"],STAT_MAX=1300;
+const THIEF_SCENE=`<path d="M12 123 Q104 34 289 76 M3 144 Q139 57 295 107" fill="none" stroke="#62e7ff" stroke-width="7" opacity=".16"/>
+ <path d="M41 219 Q186 102 292 135 M25 235 Q179 128 291 149" fill="none" stroke="#ae80ff" stroke-width="5" opacity=".19"/>
+ ${Array.from({length:47},(_,i)=>`<circle cx="${8+(i*71)%285}" cy="${13+(i*43)%234}" r="${i%5===0?2:1}" fill="${i%3===0?"#9eeeff":"#fff4dc"}" opacity="${i%2===0?.55:.85}"/>`).join("")}
+ ${[[31,93,.65],[60,67,.72],[250,66,.95],[271,111,1.25],[28,172,1.1],[231,139,.65],[268,187,.68],[47,204,.58]].map(([x,y,scale])=>`<g transform="translate(${x} ${y}) scale(${scale})"><path d="M0-13 3-4 12-4 5 2 8 11 0 6-8 11-5 2-12-4-3-4Z" fill="#ffd768" stroke="#814676" stroke-width="1.6"/><path d="M0-9 1-3 6-3 2 0" fill="none" stroke="#fff3b1" stroke-width="1.5" stroke-linecap="round"/></g>`).join("")}
+ <path d="M248 64 227 51 M273 102 250 88 M24 171 7 163" fill="none" stroke="#ffd474" stroke-width="2.2" stroke-linecap="round" opacity=".75"/>`;
 function faceV2(root,c){const q=s=>root.querySelector(s),H=HEROES[c.h],t=H[2],art=q(".art");
   root.classList.add("t"+t);
   root.classList.toggle("north-gate-card",c.h===GATE_H);
+  root.classList.toggle("thief-card",c.h===THIEF_H);
   if(H[4].fp)root.dataset.fpInk=String(H[4].fpInk);else delete root.dataset.fpInk;
   if(!root.querySelector(":scope>.gm"))root.insertAdjacentHTML("afterbegin",'<i class="gm g1"></i><i class="gm g2"></i><i class="gm g3"></i><i class="gm g4"></i>');
   let sc=q(".scene");if(!sc){art.insertAdjacentHTML("afterbegin",'<svg class="scene" viewBox="0 0 300 270" preserveAspectRatio="xMidYMid slice" aria-hidden="true"></svg><div class="xr"></div><div class="xa"></div>');sc=q(".scene")}
-  const k=ERA_SC[H[1]]||"castle";if(sc.dataset.k!==k){sc.innerHTML=SCENES[k];sc.dataset.k=k}
+  const k=c.h===THIEF_H?"ice-thief":(ERA_SC[H[1]]||"castle");if(sc.dataset.k!==k){sc.innerHTML=c.h===THIEF_H?THIEF_SCENE:SCENES[k];sc.dataset.k=k}
   let fx=q(".fx");if(t>=2){if(!fx){art.insertAdjacentHTML("beforeend",'<div class="fx" aria-hidden="true"></div>');fx=q(".fx")}
     if(fx.dataset.t!==String(t)){let h="";for(let i=0;i<(t>=4?14:t===3?10:6);i++)h+=`<i style="left:${8+((i*53)%84)}%;bottom:${4+(i*17)%24}%;--d:${2.2+(i%5)*.5}s;--dl:-${((i*.37)%3).toFixed(2)}s;--dx:${((i*29)%40)-20}px"></i>`;
       fx.innerHTML=(t>=3?'<svg class="slash" viewBox="0 0 300 270"><path d="M30 220 Q140 40 290 70" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" opacity=".8"/><path d="M40 214 Q140 54 285 76" fill="none" stroke="var(--hac)" stroke-width="3" stroke-linecap="round"/></svg>':"")+h;fx.dataset.t=t}}

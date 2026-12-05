@@ -4143,3 +4143,10 @@ body:has(#sec-spin:not([hidden]) #chal[data-birthday]:not([hidden]))::after{
 .hunt-clue button{margin:3px 5px 3px 0}.hunt-clue small{display:block;margin-top:5px}
 .hunt-clue form{display:flex;gap:5px;margin-top:6px}.hunt-clue input{min-width:0;flex:1;border-radius:8px;padding:6px}
 .drw-ban.hunt-banner{background:linear-gradient(135deg,#17467a,#452270)}
+
+.face.front.thief-card .art{
+  background:radial-gradient(ellipse at 68% 29%,#37417a 0%,transparent 57%),
+    radial-gradient(ellipse at 23% 72%,#303176 0%,transparent 57%),#100d2a;
+}
+.face.front.thief-card .art .xr,.face.front.thief-card .art .slash{display:none}
+.face.front.thief-card .art .xa{opacity:.28;animation:none}

@@ -366,7 +366,7 @@ const FP_PRODUCTS={
  fp_burnt:{n:"Сундук сожжённой печати",stars:7999,run:1,heroes:[FP_FIRST+5,FP_FIRST+6],frame:"fp_burnt"}
 };
 const THIEF_H=HEROES.length;
-HEROES.push(["Ледяной Вор","Зимние легенды",4,"Спрятал сундук подо льдом. Теперь ворует звёзды из казны игры.",{day:25,don:1,own:1,sale:1,hid:1,hue:199,p:[8,8,10,8,9]}]);
+HEROES.push(["Ледяной Вор","Зимние легенды",4,"«Карманный трюк»",{day:25,don:1,own:1,sale:1,hid:1,hue:212,armor:"cloth",cape:"#442652",hairc:"#e8f3ff",glow:"#82e9ff",x:["moon"],p:[8,8,10,8,9]}]);
 const THIEF_DAY={start:Date.UTC(2026,11,4,21),end:Date.UTC(2026,11,5,21),stars:4100,ch:.000001,
  snBuy:["512001"],snSpin:["512002"],value:1888888,stats:[608,579,668,604,625],farm:500};
 const thiefLive=t=>t>=THIEF_DAY.start&&t<THIEF_DAY.end;
@@ -6056,7 +6056,7 @@ async function xhLoad(env,force){if(!force&&Date.now()-XHT<15e3)return;XHT=Date.
   XH[SMITH_H]={n:SMITH_DAY.name,e:"Зимняя битва",d:"«Удар двенадцати»",o:{hue:213},on:1};
   if(Date.now()>=SMITH_DAY.start-20*36e5&&Date.now()<SMITH_DAY.end+36e5)
     DCS.unshift({h:SMITH_H,at:SMITH_DAY.start,until:SMITH_DAY.end,stars:SMITH_DAY.stars,ch:DSP.ch});
-  XH[THIEF_H]={n:"Ледяной Вор",e:"Зимние легенды",d:"Спрятал сундук подо льдом. Теперь ворует звёзды из казны игры.",o:{hue:199},on:1};
+  XH[THIEF_H]={n:"Ледяной Вор",e:"Зимние легенды",d:"«Карманный трюк»",o:{hue:212},on:1};
   if(thiefLive(Date.now()))
     DCS.unshift({h:THIEF_H,at:THIEF_DAY.start,until:THIEF_DAY.end,stars:THIEF_DAY.stars,ch:THIEF_DAY.ch});
   XH[GATE_H]={n:GATE_DAY.name,e:"Зимние легенды",d:"«Три печати»",o:{hue:205},on:1};

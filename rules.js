@@ -364,7 +364,7 @@ const FP_PRODUCTS={
  fp_burnt:{n:"Сундук сожжённой печати",stars:7999,run:1,heroes:[FP_FIRST+5,FP_FIRST+6],frame:"fp_burnt"}
 };
 const THIEF_H=HEROES.length;
-HEROES.push(["Ледяной Вор","Зимние легенды",4,"Спрятал сундук подо льдом. Теперь ворует звёзды из казны игры.",{day:25,don:1,own:1,sale:1,hid:1,hue:199,p:[8,8,10,8,9]}]);
+HEROES.push(["Ледяной Вор","Зимние легенды",4,"«Карманный трюк»",{day:25,don:1,own:1,sale:1,hid:1,hue:212,armor:"cloth",cape:"#442652",hairc:"#e8f3ff",glow:"#82e9ff",x:["moon"],p:[8,8,10,8,9]}]);
 const THIEF_DAY={start:Date.UTC(2026,11,4,21),end:Date.UTC(2026,11,5,21),stars:4100,ch:.000001,
  snBuy:["512001"],snSpin:["512002"],value:1888888,stats:[608,579,668,604,625],farm:500};
 const thiefLive=t=>t>=THIEF_DAY.start&&t<THIEF_DAY.end;
