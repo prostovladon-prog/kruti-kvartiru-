@@ -2659,7 +2659,27 @@ function setTab(t){if(t!=="col"&&colPick){colPick=false;colSel.clear();colBar()}
 $("tab-spin").onclick=()=>setTab("spin");$("tab-gold").onclick=()=>openGold("chest");$("fchest").onclick=()=>openGold("chest");$("tab-cards").onclick=()=>setTab(lastSub.cards||"col");$("tab-fight").onclick=()=>goSub(lastSub.fight||"duel");$("tab-cas").onclick=()=>{if(typeof openCas==="function"&&ONLINE)openCas("rc");else setTab("cas")};$("tab-shop").onclick=()=>setTab("shop");$("tab-clan").onclick=()=>{try{menuClose()}catch(e){}goSub("clan")};$("tab-prof").onclick=()=>goSub(lastSub.prof||"prof");
 let lastRu=-1;function updCash(){if(!S)return;const e=$("cash");e.textContent=fmtC(S.cash).replace(/ 🪙$/,"");e.title=fmt(S.cash);try{const V=campView(),r=$("cash-r");r.textContent=fmtK(V.runes);r.title=fmtN(V.runes)+" рун";if(lastRu>=0&&V.runes>lastRu){r.classList.remove("cash-pop");void r.offsetWidth;r.classList.add("cash-pop")}lastRu=V.runes;$("camp-dot").hidden=!(V.en>=V.mx*.99||V.sq>=campSqRate(V.C)*SQ_HOURS*.99&&V.C.lv.sq)}catch(x){}}
 $("cash-rw").onclick=()=>openCamp();$("free-camp").onclick=()=>openCamp();
-function renderAll(){if(!S)return;updCash();{const on=!ONLINE||!!S.shopOn;$("gold-go").hidden=!on;$("gold-hdr").hidden=!on;$("tab-gold").hidden=!on;$("fchest").hidden=!on;document.querySelector("nav.tabs").classList.toggle("g9",on);
+let firstTopup=null,firstTopupAt=0,firstTopupBusy=false,firstTopupDismissed=false;
+function firstTopupBanner(){
+  const root=$("sec-spin");if(!root||root.hidden||!ONLINE||!S)return;
+  const id="first-topup-"+S.uid;
+  let dismissed=firstTopupDismissed;
+  try{dismissed=dismissed||localStorage.getItem(id)==="1"}catch(e){}
+  const old=$("first-topup-banner"),now=Date.now();
+  if(dismissed||!firstTopup||firstTopup.until<=now){if(old)old.remove()}
+  else if(!old){
+    const b=document.createElement("aside");b.id="first-topup-banner";b.className="first-topup";
+    b.innerHTML='<button type="button" class="first-topup-close" aria-label="Закрыть предложение">✕</button><strong>⭐ Первая звезда</strong><p>Пополни игровой баланс от 1 ⭐ через Telegram и получи +50 ⭐. Бонус действует на первое пополнение.</p><button type="button" class="mini2" data-first-buy>Пополнить на 1 ⭐</button> <button type="button" class="mini2" data-first-bot>Через чат бота</button>';
+    b.querySelector(".first-topup-close").onclick=()=>{firstTopupDismissed=true;try{localStorage.setItem(id,"1")}catch(e){}b.remove()};
+    b.querySelector("[data-first-buy]").onclick=()=>buyItem({item:"bal",n:1});
+    b.querySelector("[data-first-bot]").onclick=()=>topupBot(1);
+    root.prepend(b);
+  }
+  if((S.nOp||0)<20||!(S.firstTopupBattle||(S.totalWins||0)>0)||firstTopupBusy||now-firstTopupAt<60000)return;
+  firstTopupBusy=true;firstTopupAt=now;
+  act("first_topup_offer",{}).then(r=>{firstTopup=r;firstTopupBanner()}).finally(()=>{firstTopupBusy=false;});
+}
+function renderAll(){if(!S)return;updCash();firstTopupBanner();{const on=!ONLINE||!!S.shopOn;$("gold-go").hidden=!on;$("gold-hdr").hidden=!on;$("tab-gold").hidden=!on;$("fchest").hidden=!on;document.querySelector("nav.tabs").classList.toggle("g9",on);
   $("fchest-t").textContent=S.newbie?"СУНДУКИ":"−50%"}if($("sec-camp")&&!$("sec-camp").hidden)renderCamp();if(!$("sec-album").hidden)renderAlbum();if(!$("sec-col").hidden)renderCol();if(!$("sec-craft").hidden&&!crBusy)renderCraft();if(!$("sec-duel").hidden)renderBattle();if(!$("sec-gold").hidden)renderGold();if(!$("sec-shop").hidden&&!(document.activeElement&&document.activeElement.tagName==="INPUT"))renderShop();if(!$("sec-album").hidden){renderAch();renderShow();renderFriends()}if(!$("sec-col").hidden)renderMerge();if(!$("sec-top").hidden)renderTop();renderTasks();renderFree();renderStreak();renderBonus();renderStory();renderPioneer();pioneerNews();renderFounder();founderNews();renderPm();renderWheel();if(!busy)setTimeout(forgeHint,1500);$("topup").hidden=ONLINE&&!S.test&&!S.admin}
 
 /* ---------- СОКРОВИЩНИЦА: сундуки, составные воины и понт за ⭐ Telegram Stars ---------- */

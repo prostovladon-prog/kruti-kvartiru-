@@ -1528,6 +1528,7 @@ const ACTIONS={
       if(R.w>R.l){ctx.takeCard=real.id;gotCard=snap(real);addCard(G,gotCard)}
       return {me:before,opp,picks,rounds:R.rounds,w:R.w,l:R.l,reward:0,gotCard,lostCard:false,real:true,oppName:ctx.oppName,oppUid:ctx.oppUid,dk};
     }
+    st.firstTopupBattle=1;
     if(R.w===R.l)addXp(ctx,me,15);
     else if(R.w>R.l){me.wins=(me.wins||0)+1;st.totalWins=(st.totalWins||0)+1;addXp(ctx,me,30);day(st,ctx.now).wins++;dg=dgWin(st,ctx);
       if(p.mode&&real){ctx.takeCard=real.id;gotCard=snap(real);addCard(G,gotCard)}   // забираем карточку игрока
@@ -4818,7 +4819,19 @@ const FLASH_TOPUPS=[
  {code:"ИНЕЙ100",at:Date.UTC(2026,11,5,13,30),end:"16:50"},
  {code:"КОМЕТА100",at:Date.UTC(2026,11,5,18,15),end:"21:35"}
 ];
-const flashCodes=FLASH_TOPUPS.map(x=>x.code),flashSlots=flashCodes.map(()=>"?").join(",");
+const flashCodes=FLASH_TOPUPS.map(x=>x.code);
+const FIRST_TOPUP={code:"@first-topup-50",bonus:50,days:7,hours:48};
+const strictTopupCodes=[...flashCodes,FIRST_TOPUP.code],flashSlots=strictTopupCodes.map(()=>"?").join(",");
+async function firstTopupOffer(env,uid,now=Date.now()){
+ await env.DB.prepare(`INSERT OR IGNORE INTO promo_uses(code,uid,t,bon,bon_until,bmin)
+  SELECT ?,id,?,?,?,1 FROM users
+  WHERE id=? AND banned=0 AND created>? AND COALESCE(json_extract(state,'$.nOp'),0)>=20
+  AND (json_extract(state,'$.firstTopupBattle')=1 OR COALESCE(json_extract(state,'$.totalWins'),0)>0)
+  AND NOT EXISTS(SELECT 1 FROM payments WHERE uid=users.id AND item='bal' AND status IN('paid','done'))`)
+  .bind(FIRST_TOPUP.code,now,FIRST_TOPUP.bonus,now+FIRST_TOPUP.hours*3600e3,uid,now-FIRST_TOPUP.days*864e5).run();
+ const row=await env.DB.prepare("SELECT bon,bon_until AS until FROM promo_uses WHERE uid=? AND code=? AND bon>0 AND bon_until>?").bind(uid,FIRST_TOPUP.code,now).first();
+ return row||null;
+}
 let flashPosted="";
 let diamondDec5Posted=false,diamondDec5Busy=false;
 async function diamondDec5Post(env){
@@ -6884,23 +6897,24 @@ async function payApply(env,pid){const P=await env.DB.prepare("SELECT * FROM pay
       /* +N ⭐ сверху по промокоду: один раз, если пополнил до конца срока (оплата пришла чуть позже — всё равно засчитываем, срок проверяем по времени счёта) */
       // Flash bonuses use the actual payment time and must have been activated before payment.
       const paid=P.paid||0;
-      const flashPick="FROM promo_uses WHERE uid=? AND code IN ("+flashSlots+") AND bon>0 AND t<=? AND bon_until>? AND bmin<=? ORDER BY t,code LIMIT 1";
-      const flashArgs=[P.uid,...flashCodes,paid,paid,n];
-      const flash=await env.DB.prepare("SELECT code "+flashPick).bind(...flashArgs).first();
-      const rb=flash?null:await env.DB.prepare("SELECT code,bon FROM promo_uses WHERE uid=? AND bon>0 AND bon_until>? AND bmin<=? AND code NOT IN ("+flashSlots+") ORDER BY bon DESC LIMIT 1")
-       .bind(P.uid,Math.min(Date.now(),(P.t||P.created||Date.now())+36e5),n,...flashCodes).first();
+      const flashPick="FROM promo_uses WHERE uid=? AND code IN ("+flashSlots+") AND bon>? AND t<=? AND bon_until>? AND bmin<=? AND (code<>? OR NOT EXISTS(SELECT 1 FROM payments WHERE uid=? AND item='bal' AND status='done' AND id<>?)) ORDER BY bon DESC,t,code LIMIT 1";
+      const strictArgs=min=>[P.uid,...strictTopupCodes,min,paid,paid,n,FIRST_TOPUP.code,P.uid,P.id];
+      const flash=await env.DB.prepare("SELECT bon "+flashPick).bind(...strictArgs(0)).first();
+      const rb=await env.DB.prepare("SELECT code,bon FROM promo_uses WHERE uid=? AND bon>? AND bon_until>? AND bmin<=? AND code NOT IN ("+flashSlots+") ORDER BY bon DESC LIMIT 1")
+       .bind(P.uid,flash?.bon||0,Math.min(Date.now(),(P.t||P.created||Date.now())+36e5),n,...strictTopupCodes).first();
       let pg=null,pg2=0;if(rb){const u=await env.DB.prepare("UPDATE promo_uses SET bon=0 WHERE code=? AND uid=? AND bon>0").bind(rb.code,P.uid).run();let capOk=true;if(u.meta&&u.meta.changes===1&&BCAP[rb.code]){const k="bcap:"+rb.code,c=(await kvGet(env,k))||0;if(c>=BCAP[rb.code])capOk=false;else{await kvSet(env,k,c+1);if(c+1>=BCAP[rb.code])await env.DB.prepare("UPDATE promo SET off=1 WHERE code=?").bind(rb.code).run()}}if(u.meta&&u.meta.changes===1&&capOk){b+=rb.bon;if(rb.code===P150.code){try{await doAction(env,{id:P.uid,name:"Игрок"},"tour_prize",{sp:P150.sp},{tour:1});pg2=P150.sp}catch(e){}}if(rb.code===P300.code){for(const k of P300.gifts){try{pg=await giftMint(env,P.uid,k,"prize")}catch(e){}if(pg){pg=GIFTS[k].n;break}}}}}
       // Choose and consume one multiplier in the same transaction as the balance credit.
       const pick=TOPUP_PROMOS+" ORDER BY "+topupBonusSql+" DESC,xmul DESC,t,code LIMIT 1";
+      const flashArgs=strictArgs(b);
       const [done]=await env.DB.batch([
         env.DB.prepare("UPDATE payments SET status='done',res=json_object('n',?,'b',?+COALESCE((SELECT bon "+flashPick+"),0)+COALESCE((SELECT "+topupBonusSql+" "+pick+"),0),'promo',(SELECT code "+pick+"),'flash',(SELECT code "+flashPick+")) WHERE id=? AND status='paid'")
           .bind(n,b,...flashArgs,n,P.uid,n,P.uid,n,...flashArgs,P.id),
         env.DB.prepare("UPDATE users SET star_bal=star_bal+?+(SELECT json_extract(res,'$.b') FROM payments WHERE id=?) WHERE id=? AND changes()=1").bind(n,P.id,P.uid),
         env.DB.prepare(`UPDATE promo_uses SET
           x2d=CASE WHEN code=(SELECT json_extract(res,'$.promo') FROM payments WHERE id=?) THEN 1 ELSE x2d END,
-          bon=CASE WHEN code=(SELECT json_extract(res,'$.flash') FROM payments WHERE id=?) THEN 0 ELSE bon END
-          WHERE uid=? AND code IN ((SELECT json_extract(res,'$.promo') FROM payments WHERE id=?),(SELECT json_extract(res,'$.flash') FROM payments WHERE id=?)) AND changes()=1`)
-          .bind(P.id,P.id,P.uid,P.id,P.id)
+          bon=CASE WHEN code=? OR code=(SELECT json_extract(res,'$.flash') FROM payments WHERE id=?) THEN 0 ELSE bon END
+          WHERE uid=? AND code IN (?,(SELECT json_extract(res,'$.promo') FROM payments WHERE id=?),(SELECT json_extract(res,'$.flash') FROM payments WHERE id=?)) AND changes()=1`)
+          .bind(P.id,FIRST_TOPUP.code,P.id,P.uid,FIRST_TOPUP.code,P.id,P.id)
       ]);
       if(!done.meta.changes)return;
       res=JSON.parse((await env.DB.prepare("SELECT res FROM payments WHERE id=?").bind(P.id).first()).res);
@@ -10957,6 +10971,7 @@ async function handle(req,env){{
     await trackSrc(env,me);
     try{
       if(a==="community_check"){const res=await communityCheck(env,me);return J({ok:true,res,S:await stateFor(env,me)})}
+      if(a==="first_topup_offer")return J({ok:true,res:(await firstTopupOffer(env,me.id))||{until:0}});
       if(a==="ach_progress")return J({ok:true,res:await achHistory(env,me.id)});
       if(a==="thief_status")return J({ok:true,res:await thiefStatus(env,me.id)});
       if(a==="thief_heist")return J({ok:true,res:await thiefHeist(env,me.id,p.id),S:await stateFor(env,me)});

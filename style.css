@@ -4164,3 +4164,9 @@ body:has(#sec-spin:not([hidden]) #chal[data-birthday]:not([hidden]))::after{
 .face.front.dia-dec5.dia-mirror .art .tier{left:auto;right:9px;transform:scaleX(-1)}
 .face.front.dia-dec5.dia-mirror .art .finish{right:auto;left:6px;transform:scaleX(-1)}
 .dia-new{display:inline-block;padding:2px 5px;border-radius:6px;background:#9aefff;color:#11284b;font-size:10px;font-weight:900;vertical-align:middle}
+
+.first-topup{position:relative;margin:12px 0;padding:12px 34px 12px 12px;border-radius:14px;border:2px solid #ffc75d;background:linear-gradient(135deg,#302264,#402051);color:#fff2d1}
+.first-topup strong{font-family:var(--display)}
+.first-topup p{margin:6px 0 8px;font-size:13px}
+.first-topup button{margin:2px 0}
+.first-topup-close{position:absolute;top:7px;right:7px;border:0;border-radius:6px;background:#160c2b;color:white;padding:4px 6px}
