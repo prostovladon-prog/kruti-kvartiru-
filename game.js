@@ -1154,7 +1154,7 @@ function fillFace(root,c){
   const pw=q(".power");pw.textContent=H[3];if(st>=3){const eb=document.createElement("b");eb.textContent="«"+epithet(c)+"» ";pw.prepend(eb)}
   q(".stats").innerHTML=["Атака","Броня","Скорость","Выносливость","Боевой дух"].map((n,i)=>`<span>${n}</span><span class="num">${c.stats?eff(c,i):"?"}</span>`).join("");
   const lb=q(".lvl");lb.hidden=lvl(c)<=1;lb.textContent="Ур. "+lvl(c);
-  q(".finish").textContent=H[4].fp?"Ошибка печати "+c.no+"/"+H[4].fp:(c.h===SMITH_H||c.h===GATE_H||c.h===THIEF_H)?"Ошибка печати "+c.no+"/2":compFin(c)||(F.dia&&DIA[c.h]?"💎 "+DIA[c.h].n+" "+c.no+"/"+DIA[c.h].run:(HEROES[c.h]&&!HEROES[c.h][4].sale&&F.run!==Infinity&&c.no>F.run?"🐞 Ошибка игры · БАГ":F.k+(HEROES[c.h]&&HEROES[c.h][4].sale?" · № "+c.no:F.run===Infinity?"":" "+c.no+"/"+F.run)));
+  q(".finish").textContent=H[4].fp?"Ошибка печати "+c.no+"/"+H[4].fp:(c.h===SMITH_H||c.h===GATE_H||c.h===THIEF_H)?"Ошибка печати "+c.no+"/2":compFin(c)||(F.dia&&DIA[c.h]?"💎 "+DIA[c.h].n+" "+c.no+"/"+DIA[c.h].run:(HEROES[c.h]&&!HEROES[c.h][4].sale&&F.run!==Infinity&&c.no>F.run?F.k+" "+c.no+"/"+F.run+" · 🐞 БАГ":F.k+(HEROES[c.h]&&HEROES[c.h][4].sale?" · № "+c.no:F.run===Infinity?"":" "+c.no+"/"+F.run)));
   const sn=c.sn||"482913",cl=classify(sn),se=q(".foot .sn");
   se.innerHTML="<small>№</small>"+(H[4].fp?escH(sn):fmtSn(sn));se.classList.toggle("nice",!!cl);
   const rb=q(".ribbon");rb.hidden=!cl&&!c.cust;if(c.cust)rb.textContent=c.nick==="Хранитель Башни"?"🏰 Хранитель Башни":"✍️ Именной номер";else if(cl)rb.textContent=cl.k+", ×"+cl.m;
@@ -1531,7 +1531,7 @@ function renderCraft(){
 /* выпавшая карточка крупно на весь экран */
 function showDrop(c,title){const m=$("modal"),sh=$("msheet");sh.innerHTML="";m.hidden=false;
   const w=document.createElement("div");w.className="who drop-t";w.innerHTML="<span></span><small></small>";w.children[0].textContent="🎉 "+title;
-  const cl=classify(c.sn);w.children[1].textContent=HEROES[c.h][0]+", "+FIN[c.f].k.toLowerCase()+(FIN[c.f].run!==Infinity?(c.no>FIN[c.f].run&&!HEROES[c.h][4].sale?" · 🐞 ошибка игры (баг), только для коллекции":" "+c.no+"/"+FIN[c.f].run):"")+", № "+fmtSn(c.sn)+(cl?" ("+cl.k.toLowerCase()+")":"");
+  const cl=classify(c.sn);w.children[1].textContent=HEROES[c.h][0]+", "+FIN[c.f].k.toLowerCase()+(FIN[c.f].run!==Infinity?(c.no>FIN[c.f].run&&!HEROES[c.h][4].sale?" "+c.no+"/"+FIN[c.f].run+" · 🐞 ошибка игры (баг), только для коллекции":" "+c.no+"/"+FIN[c.f].run):"")+", № "+fmtSn(c.sn)+(cl?" ("+cl.k.toLowerCase()+")":"");
   const cv=document.createElement("div");cv.className="cardview dropin";const face=document.createElement("div");face.innerHTML=FACE_TPL;cv.appendChild(face);fillFace(face,c);
   const pr=document.createElement("div");pr.className="drop-p";pr.innerHTML='<small>Цена карточки</small><b class="num"></b>';
   const ok=document.createElement("button");ok.type="button";ok.className="craftbtn";ok.textContent="Забрать";ok.onclick=closeModal;
