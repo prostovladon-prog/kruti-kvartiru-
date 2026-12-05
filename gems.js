@@ -277,6 +277,7 @@ function profChips(root,o){try{const top=root&&root.querySelector(".top");if(!to
 /* ===== «Сейчас важно»: лента плиток над карточкой во вкладке «Крутить», листается вбок. Только то, что сейчас актуально ===== */
 let nowSig="";
 function nowItems(){const L=[],now=Date.now();if(!S)return L;let B={};try{B=menuBadges()}catch(e){}
+  if(ONLINE&&window.huntLive?.())L.push({k:"icehunt",ic:"❄️",t:"Охота на Ледяного Вора",s:"Улики и призы · до 22:00",c:"#17467a,#452270",hot:true});
   for(const D of (S.dcs||(S.dc?[S.dc]:[])))if(D&&HEROES[D.h]&&!isZeusDay(D)&&now<D.until){const on=now>=D.at;L.push({k:"dc",ic:"🌙",t:HEROES[D.h][0],s:on?"⏳ "+dcT(D.until-now)+" · "+(D.one?"1 экз.":"2 экз."):"старт в "+dcHM(D.at),c:"#1a1050,#7a2ad0",hot:on})}
 
   {const h=new Date(now).getUTCHours();if(h>=17&&h<19)L.push({k:"cw",ic:"🗺",t:"Война за земли",s:"бои до 22:00",c:"#c4400a,#7a1a8a",em:"!"})}

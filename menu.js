@@ -34,7 +34,6 @@ const MENU_GROUPS=[
   {k:"promo",ic:"🎟",n:"Промокод",c:["#c8ffe0","#1a9a6a"]}]],
  ["💬 Сообщество",[
   {k:"friends",ic:"👥",n:"Друзья",c:["#c8ffd8","#1a8a4a"]},
-  {k:"squad",ic:"⚔️",n:"Собери войско",c:["#ffe0d0","#c8402a"]},
   {k:"dedm",ic:"🎅",n:"Дед Мороз",c:["#ffe0e0","#c8202a"]},
   {k:"chat",ic:"💬",n:"Чат",c:["#9fe0ff","#1f6fd0"]},
   {k:"dm",ic:"✉️",n:"Сообщения",c:["#ffd0f0","#c03a8a"]},
@@ -49,14 +48,13 @@ const MENU_GROUPS=[
   {k:"fs",ic:"📱",n:"Полный экран",c:["#c8f0ff","#2a7ab0"]},
   {k:"home",ic:"📲",n:"Иконка на экран",c:["#d8ffc8","#2a9a3a"]},
   {k:"live",ic:"🎥",n:"Режим эфира",c:["#ff5a7a","#8a0a3a"]}]]];
-function menuGo(k){menuClose();hap&&hap("light");
+function menuGo(k){const fromMenu=$("drw")?.classList.contains("on");menuClose();hap&&hap("light");
+  if(k==="icehunt")return window.huntOpen?.(fromMenu?"menu":"");
   if(k==="gold")return openGold();
   if(k==="don")return openGold("flex");
   if(k==="promo")return promoOpen();
   if(k==="b3")return typeof b3Open==="function"&&b3Open();
   if(k==="forbidden")return window.fpOpen?.();
-  if(k==="seal")return window.sealOpen?.();
-  if(k==="squad")return typeof squadOpen==="function"&&squadOpen();
   if(k==="dedm")return typeof dedOpen==="function"&&dedOpen();
   if(k==="riddle")return rdOpen();
   if(k==="vote")return vtOpen();
@@ -103,10 +101,7 @@ function menuOpen(){let d=$("drw");if(!d){d=document.createElement("div");d.id="
   if(S&&typeof chData!=="undefined"&&chData&&$("chal")&&!$("chal").hidden)h+='<button type="button" class="drw-ban" data-go="contest"><i>🏆</i><span><b>Идёт конкурс!</b><small>Участвуй и забирай призы</small></span><em>›</em></button>';
   if(S&&S.vts&&S.vts.length){const n=S.vts.filter(x=>!x.ch).length;h+='<button type="button" class="drw-ban vt'+(n?' pulse':'')+'" data-go="votes"><i>🗳</i><span><b>Голосование'+(n?' — голосуй!':' ✅')+'</b><small>'+(n?S.vts.filter(x=>!x.ch).map(x=>x.title).join(" · ")+' · выбери свой вариант':'Ты проголосовал везде — смотри результаты')+'</small></span><em>›</em></button>'}
   if(S&&ONLINE&&fpLive(Date.now()))h+='<button type="button" class="drw-ban" data-go="forbidden" style="background:linear-gradient(135deg,#441b5f,#a8312c)"><i>🖨</i><span><b>Запретный тираж</b><small>Ошибки печати и два сундука · до полуночи</small></span><em>›</em></button>';
-  if(S&&ONLINE&&window.sealVisible?.())h+='<button type="button" class="drw-ban" data-go="seal" style="background:linear-gradient(135deg,#35217c,#b6582a)"><i>⚔️</i><span><b>Печать Трёх</b><small>Задания · загадки · три призовых места</small></span><em>›</em></button>';
-  if(S&&ONLINE&&window.squadVisible?.()){
-    h+='<button type="button" class="drw-ban" data-go="squad" style="background:linear-gradient(135deg,#6c2399,#b64024)"><i>⚔️</i><span><b>Собери войско</b><small>'+window.squadTeaser()+'</small></span><em>›</em></button>';
-  }
+  if(S&&ONLINE&&window.huntVisible?.())h+='<button type="button" class="drw-ban hunt-banner" data-go="icehunt"><i>❄️</i><span><b>Охота на Ледяного Вора</b><small>Задания, загадки и призы</small></span><em>›</em></button>';
   if(S&&S.ft&&!S.ft.ch)h+='<button type="button" class="drw-ban vt pulse" data-go="ftu"><i>🏆</i><span><b>Кто победит в бою '+S.ft.n+'?</b><small>'+ftuN(S.ft.a)+' vs '+ftuN(S.ft.b)+' · угадай и получи 🎴</small></span><em>›</em></button>';
   if(S&&S.poll&&!S.poll.v)h+='<button type="button" class="drw-ban vt pulse" data-go="poll"><i>📊</i><span><b>Опрос: '+escH(S.poll.q.slice(0,60))+'</b><small>Ответь в чате — твой голос важен</small></span></button>';
   if(S&&S.n2&&!S.n2.got)h+='<button type="button" class="drw-ban vt pulse" data-go="n2" style="background:linear-gradient(135deg,#ff7a1a,#d01a6a)"><i>🎁</i><span><b>Подарок новичку: VIP + 50 ⭐</b><small>Позови 2 друзей · '+Math.min(S.n2.have,S.n2.need)+'/'+S.n2.need+'</small></span></button>';
@@ -118,7 +113,7 @@ function menuOpen(){let d=$("drw");if(!d){d=document.createElement("div");d.id="
   if(S&&S.admin)h+='<button type="button" class="drw-ban adm" data-go="ads"><i>📈</i><span><b>Реклама: ссылки и статистика</b><small>Переходы → Старт → зашли в игру → играют</small></span><em>›</em></button>';
   {let F=[];try{F=JSON.parse(localStorage.getItem("we-fav")||"[]")}catch(e){}const all=MENU_GROUPS.flatMap(x=>x[1]),fi=F.map(k=>all.find(it=>it.k===k)).filter(Boolean);
     h+='<div class="drw-g">⭐ Избранное <button type="button" class="drw-fe'+(window.FAVE?' on':'')+'" data-go="favedit">'+(window.FAVE?'✅ Готово':'✏️ Настроить')+'</button></div>'+(window.FAVE?'<p class="drw-fh">Нажимай на разделы ниже — они добавятся в избранное или уберутся из него</p>':'')+(fi.length?'<div class="drw-t">'+fi.map(it=>'<button type="button" class="drw-i" data-go="'+it.k+'" style="--a:'+it.c[0]+';--b:'+it.c[1]+'"><i>'+it.ic+'</i><span>'+it.n+'</span></button>').join("")+'</div>':(window.FAVE?'':'<p class="drw-fh">Нажми «Настроить», чтобы закрепить любимые разделы сверху</p>'))}
-  MENU_GROUPS.forEach(([g,L])=>{const items=L.filter(it=>(it.k!=="gold"||on)&&(it.k!=="squad"||window.squadVisible?.()));if(!items.length)return;h+='<div class="drw-g">'+g+'</div><div class="drw-t">'+items.map(it=>'<button type="button" class="drw-i'+(window.FAVE&&(localStorage.getItem("we-fav")||"").includes('"'+it.k+'"')?' fav':'')+'" data-go="'+it.k+'" style="--a:'+it.c[0]+';--b:'+it.c[1]+'"><i>'+it.ic+'</i><span>'+it.n+'</span>'+(B[it.k]?'<em>'+B[it.k]+'</em>':it.k==="gold"&&S&&!S.newbie?'<em class="sale">−50%</em>':'')+'</button>').join("")+'</div>'});
+  MENU_GROUPS.forEach(([g,L])=>{const items=L.filter(it=>(it.k!=="gold"||on));if(!items.length)return;h+='<div class="drw-g">'+g+'</div><div class="drw-t">'+items.map(it=>'<button type="button" class="drw-i'+(window.FAVE&&(localStorage.getItem("we-fav")||"").includes('"'+it.k+'"')?' fav':'')+'" data-go="'+it.k+'" style="--a:'+it.c[0]+';--b:'+it.c[1]+'"><i>'+it.ic+'</i><span>'+it.n+'</span>'+(B[it.k]?'<em>'+B[it.k]+'</em>':it.k==="gold"&&S&&!S.newbie?'<em class="sale">−50%</em>':'')+'</button>').join("")+'</div>'});
   d.querySelector(".drw-b").innerHTML=h;d.hidden=false;document.body.classList.add("drw-on");requestAnimationFrame(()=>d.classList.add("on"));$("tab-more").setAttribute("aria-expanded","true")}
 function menuClose(){const d=$("drw");if(!d||!d.classList.contains("on"))return;d.classList.remove("on");document.body.classList.remove("drw-on");$("tab-more").setAttribute("aria-expanded","false");setTimeout(()=>{if(!d.classList.contains("on"))d.hidden=true},260)}
 $("tab-more").onclick=()=>{const d=$("drw");if(d&&d.classList.contains("on"))menuClose();else menuOpen()};

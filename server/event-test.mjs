@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 import path from "node:path";
 
 const dir = path.dirname(fileURLToPath(import.meta.url));
-const {default:worker, epochRiftPostTick, preCheckout, GOLD_COMP, HEROES, BASE, rollHalf, RIFT, doAction, tkAct, upd29Tick, hadesRaffleTick, fire30React, return30Tick, createUser, ref20Award, REF30, SMITH_DAY, SMITH_H, smithGift, smithTick, dayCardMake, SEAL, sealMarks, sealState, sealAnswer, sealPay, GATE_DAY, GATE_H, gateGiveChest, gateChoose, gateState, gateWinSql, FP_PRODUCTS, FP_START, FP_END, fpQuote, fpReserve, fpApply, fpLeft} = await import("data:text/javascript;base64," + Buffer.from(readFileSync(path.join(dir, "worker.js"), "utf8") + "\nexport {epochRiftPostTick, preCheckout, GOLD_COMP, HEROES, BASE, rollHalf, RIFT, doAction, tkAct, upd29Tick, hadesRaffleTick, fire30React, return30Tick, createUser, ref20Award, REF30, SMITH_DAY, SMITH_H, smithGift, smithTick, dayCardMake, SEAL, sealMarks, sealState, sealAnswer, sealPay, GATE_DAY, GATE_H, gateGiveChest, gateChoose, gateState, gateWinSql, FP_PRODUCTS, FP_START, FP_END, fpQuote, fpReserve, fpApply, fpLeft};").toString("base64"));
+const {default:worker, epochRiftPostTick, preCheckout, GOLD_COMP, HEROES, BASE, rollHalf, RIFT, doAction, tkAct, upd29Tick, hadesRaffleTick, fire30React, return30Tick, createUser, ref20Award, REF30, SMITH_DAY, SMITH_H, smithGift, smithTick, dayCardMake, SEAL, sealMarks, sealState, sealAnswer, sealPay, GATE_DAY, GATE_H, gateGiveChest, gateChoose, gateState, gateWinSql, FP_PRODUCTS, FP_START, FP_END, fpQuote, fpReserve, fpApply, fpLeft, ICE_HUNT, huntTick, huntMark} = await import("data:text/javascript;base64," + Buffer.from(readFileSync(path.join(dir, "worker.js"), "utf8") + "\nexport {epochRiftPostTick, preCheckout, GOLD_COMP, HEROES, BASE, rollHalf, RIFT, doAction, tkAct, upd29Tick, hadesRaffleTick, fire30React, return30Tick, createUser, ref20Award, REF30, SMITH_DAY, SMITH_H, smithGift, smithTick, dayCardMake, SEAL, sealMarks, sealState, sealAnswer, sealPay, GATE_DAY, GATE_H, gateGiveChest, gateChoose, gateState, gateWinSql, FP_PRODUCTS, FP_START, FP_END, fpQuote, fpReserve, fpApply, fpLeft, ICE_HUNT, huntTick, huntMark};").toString("base64"));
 
 const db = new DatabaseSync(":memory:");
 db.exec(readFileSync(path.join(dir, "schema.sql"), "utf8"));
@@ -844,6 +844,29 @@ sec("Запретный тираж");
   ok(cards.length===2&&cards.every(c=>c.f===4&&FP_PRODUCTS.fp_burnt.heroes.includes(c.h))&&u.frames.filter(x=>x==="fp_burnt").length===1,"повтор платежа не дублирует две гарантированные карты и рамку");
   Date.now=()=>FP_END;
   ok(!(await call(owner,"pay_bal",{item:"fp_double"})).ok,"покупка после полуночи запрещена");
+}
+
+sec("Охота на Ледяного Вора");
+{
+  const uid=89350, readyAt=ICE_HUNT.final;
+  Date.now=()=>ICE_HUNT.from;
+  await call(uid,"sync");
+  db.prepare("INSERT INTO tk_k(cid,uid,k,n) VALUES('wb2026',?,?,?)").run(uid,"spin@"+ICE_HUNT.day,35);
+  db.prepare("INSERT INTO tk_k(cid,uid,k,n) VALUES('wb2026',?,?,?)").run(uid,"camp@"+ICE_HUNT.day,800);
+  const ver=db.prepare("SELECT ver FROM users WHERE id=?").get(uid).ver;
+  for(const point of [0,0,1,2])await DB.batch(huntMark(env,uid,Date.now(),"dragon:map:"+point,ver));
+  await DB.batch(huntMark(env,uid,Date.now(),"tower",ver));
+  const before=await call(uid,"hunt_get");
+  ok(before.ok&&before.res.ready&&before.res.progress.dg===3,"утренний прогресс и три разных точки");
+  ok(!(await call(uid,"hunt_enter",{choice:1})).ok,"финал закрыт до 20:30");
+  ok((await call(uid,"hunt_claim")).ok&&(await call(uid,"hunt_claim")).ok,"награда за улики переживает повтор");
+  Date.now=()=>readyAt;
+  ok((await call(uid,"hunt_enter",{choice:1})).ok&&!(await call(uid,"hunt_enter",{choice:0})).ok,"финал принимает один ответ");
+  Date.now=()=>ICE_HUNT.end;
+  await huntTick(env);
+  await huntTick(env);
+  const award=db.prepare("SELECT * FROM tk_awards WHERE cid=?").get(ICE_HUNT.id);
+  ok(award?.uid===uid&&award?.stars_paid===1&&award?.chest_paid===1,"после 22:00 выплачен один приз");
 }
 
 Date.now = realNow;

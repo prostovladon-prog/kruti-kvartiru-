@@ -1637,6 +1637,15 @@ const ACTIONS={
     if(R.gsh){const H=st.gsh||(st.gsh={f:0,w:0,e:0,a:0});["f","w","e","a"].forEach(e=>H[e]=(H[e]||0)+R.gsh)}
     delete st.myst;return {got:R.n,ic:R.ic}},
   /* 🎁 призовые сундуки: сервер кладёт их в очередь, игрок открывает сам при входе в игру */
+  hunt_bonus(G){
+    if(!G.ctx.grant)fail("Неизвестное действие");
+    const {st}=G;
+    if(st.iceHuntBonus==="2026-12-05")return {dup:1};
+    st.iceHuntBonus="2026-12-05";
+    st.spins=(st.spins||0)+10;
+    st.cash=(st.cash||0)+10000;
+    return {sp:10,cash:10000};
+  },
   wb_grant(G){if(!G.ctx.grant)fail("Неизвестное действие");const {st,p,ctx}=G;const sp=Math.max(0,p.sp|0),cash=Math.max(0,p.cash|0);
     st.spins=(st.spins||0)+sp;st.cash=(st.cash||0)+cash;let card=null;
     if(p.sneg){card=makeCard(ctx,SNEG,1);card.how="wb";G.cards.push(card);noteCard(st,card)}

@@ -4128,3 +4128,18 @@ body:has(#sec-spin:not([hidden]) #chal[data-birthday]:not([hidden]))::after{
 .face[data-fp-ink="0"] .hero,.face[data-fp-ink="3"] .hero{filter:drop-shadow(-5px 0 #e33868) drop-shadow(5px 0 #5bd8fa)}
 .face[data-fp-ink="2"] .hero,.face[data-fp-ink="6"] .hero{filter:drop-shadow(-4px 0 #ffd76b) drop-shadow(4px 0 #804af0)}
 .face[data-fp-ink="4"] .hero{filter:drop-shadow(-4px 0 #91dcff) drop-shadow(4px 0 #aa72ff)}
+.modal:has(.hunt-box){align-items:flex-start;overscroll-behavior-y:contain;padding-top:calc(12px + max(var(--st,env(safe-area-inset-top,0px)),var(--tg-safe-area-inset-top,0px)) + var(--tg-content-safe-area-inset-top,0px))}
+.hunt-box{display:block;color:#f3f7ff;background:linear-gradient(165deg,#12284b,#14132f 55%,#1d234d);border-color:#579fd1}
+.hunt-nav{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 0;background:#122445;color:#c6e8ff;font-size:12px}
+.hunt-cover{display:block;width:100%;aspect-ratio:3/2;object-fit:cover;border:1px solid #6399ce;border-radius:13px}
+.hunt-box h3{color:#f6dfa0;margin:10px 0}
+.hunt-summary{display:flex;align-items:center;gap:10px;padding:10px;border-radius:11px;background:#1c4678;color:#fff}
+.hunt-summary strong{font-size:28px;color:#b8eeff}.hunt-summary small{display:block;color:#c7e3f7}
+.hunt-rules{margin:10px 0;padding:8px 10px;border:1px solid #5788ac;border-radius:11px;color:#d5eaff}
+.hunt-rules summary{cursor:pointer;font-weight:800}.hunt-rules p,.hunt-clue p{margin:5px 0 8px;font-size:13px;line-height:1.4;color:#cbdaf3}
+.hunt-clue{border:1px solid #405983;background:#101f3c;border-radius:12px;padding:10px;margin:8px 0}
+.hunt-clue>div{display:flex;justify-content:space-between;gap:8px}.hunt-clue strong{color:#9ae7ff;white-space:nowrap}
+.hunt-done{border-color:#589f8b}.hunt-done strong{color:#9ff0c9}
+.hunt-clue button{margin:3px 5px 3px 0}.hunt-clue small{display:block;margin-top:5px}
+.hunt-clue form{display:flex;gap:5px;margin-top:6px}.hunt-clue input{min-width:0;flex:1;border-radius:8px;padding:6px}
+.drw-ban.hunt-banner{background:linear-gradient(135deg,#17467a,#452270)}
