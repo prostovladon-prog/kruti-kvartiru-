@@ -2410,7 +2410,7 @@ async function flashTopupTick(env){
   .bind(slot.code,slot.at+20*6e4,slot.at).run();
  if(env.BOT_TOKEN&&env.DEV!=="1"&&await recruitSend(env,"flash-topup-20261205:"+slot.code,env.CHANNEL||CHANNEL,
   "⚡ Пополни от 1 ⭐ — получи 100 ⭐ в подарок!\n\nКод: "+slot.code+"\n\nВведи его в игре: «Ещё» → «Промокод». Затем пополни игровой баланс через Telegram.\n\n⏰ До "+slot.end+" по Минску. Успей и ввести код, и оплатить пополнение. После закрытия окна бонус сгорит, даже если код уже введён. Один бонус на игрока по этому коду.\n\n👉 @VoinyEpohBot",false,
-  {inline_keyboard:[[{text:"⭐ Открыть игру",url:"https://t.me/VoinyEpohBot"}]]}))flashPosted=slot.code;
+  {inline_keyboard:[[{text:"⭐ Открыть игру",url:"https://t.me/VoinyEpohBot?startapp=topup"},{text:"Оплатить 1 ⭐ в боте",url:"https://t.me/VoinyEpohBot?start=topup_1"}]]}))flashPosted=slot.code;
 }
 async function bonLeft(env,uid,n){const r=await env.DB.prepare("SELECT bon FROM promo_uses WHERE uid=? AND bon>0 AND bon_until>? AND bmin<=? ORDER BY bon DESC LIMIT 1").bind(uid,Date.now(),n==null?1e9:n).first();return r?r.bon:0}
 /* все действующие «+⭐ к пополнению» игрока: [{bon,bmin}] — клиент подсвечивает суммы, с которых бонус сработает */
@@ -4310,10 +4310,11 @@ async function fpBlast(env){
  fpBlastBusy=true;try{await blastRun(env,FP_BLAST)}finally{fpBlastBusy=false}
 }
 
-async function invoice(env,me,p){const I=await payItem(env,me.id,p),now=Date.now();
+async function invoice(env,me,p,chatId=null){const I=await payItem(env,me.id,p),now=Date.now();
   const row=fpProduct(I.item)?await fpReserve(env,me.id,I,now):await env.DB.prepare("INSERT INTO payments(uid,item,p,stars,status,month,created) VALUES(?,?,?,?,'new',?,?) RETURNING id").bind(me.id,I.item,JSON.stringify(I.data),I.stars,monthOf(now),now).first();
   const pid=row.id;if(env.PAY_SIM==="1")return {pid,sim:1,stars:I.stars};
-  const r=await tgApi(env,"createInvoiceLink",{title:I.title.slice(0,32),description:I.desc.slice(0,255),payload:"p"+pid,currency:"XTR",prices:[{label:I.title.slice(0,32),amount:I.stars}]});
+  const invoiceBody={title:I.title.slice(0,32),description:I.desc.slice(0,255),payload:"p"+pid,currency:"XTR",prices:[{label:I.title.slice(0,32),amount:I.stars}]};
+  const r=chatId===null?await tgApi(env,"createInvoiceLink",invoiceBody):await tgApi(env,"sendInvoice",{...invoiceBody,chat_id:chatId,start_parameter:"topup_"+p.n});
   if(!r||!r.ok){console.error("invoice",r);
     if(I.item==="game_gift"&&/CURRENCY_TOTAL_AMOUNT_INVALID|STARS_INVOICE_INVALID|price.*(?:too big|invalid)|amount.*(?:too big|invalid)/i.test(r?.description||""))fail("Telegram не принял эту сумму. Попробуй ввести меньшую");
     fail("Telegram не создал счёт. Попробуй через минуту")}
@@ -4602,6 +4603,11 @@ async function onUpdate(env,upd){
   if(cmd==="/start"&&arg&&/^a_[A-Za-z0-9_-]{1,32}$/.test(arg))await adStart(env,m.from.id,arg.slice(2));   // сначала считаем рекламу — пока игрок ещё «новый»
   if(cmd==="/start"&&arg&&/^(r_\d+|s_[A-Za-z0-9_-]{1,32})$/.test(arg)){await createUser(env,{id:m.from.id,name,start:arg,bot:1});await trackSrc(env,{id:m.from.id,start:arg})}
   else if(cmd==="/start")try{await createUser(env,{id:m.from.id,name,start:"",bot:1})}catch(e){console.error("start-create",e&&e.message)}   // голый «Старт» тоже сохраняем — чтобы попал в рассылку
+  const topup=/^topup_([1-9]\d{0,3}|10000)$/.exec(arg||"");
+  if(cmd==="/start"&&topup){
+   try{return await invoice(env,{id:m.from.id,name},{item:"bal",n:Number(topup[1])},m.chat.id)}
+   catch(e){return tgApi(env,"sendMessage",{chat_id:m.chat.id,text:e instanceof GameError?e.message:"Не удалось создать счёт. Открой ссылку ещё раз."})}
+  }
   if(cmd==="/stop"){try{await env.DB.prepare("UPDATE users SET pm=0 WHERE id=?").bind(m.from.id).run()}catch(e){}
     return tgApi(env,"sendMessage",{chat_id:m.chat.id,text:"🔕 Уведомления выключены. Чтобы включить их снова, напиши /start"})}
   if(cmd==="/terms")return tgApi(env,"sendMessage",{chat_id:m.chat.id,text:"📜 Пользовательское соглашение и политика конфиденциальности: "+PAGE+"terms.html"});

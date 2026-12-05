@@ -2329,6 +2329,7 @@ async function openParam(p){
     return;
   }
   if(p==="forbidden"){window.fpOpen?.();return}
+  if(p==="topup"){openGold("flex");return}
   if(p==="diamonds"){openGold("dia");return}
   if(p==="icehunt"){window.huntOpen?.();return}
   if(p==="dayzeus"){dcOpen();return}
@@ -2771,11 +2772,21 @@ $("gold-body").onclick=async e=>{const t=e.target.closest("button");if(!t||t.dis
   if(t.dataset.asm){const r=await act("assemble",{h:+t.dataset.asm});if(!r)return;sfx.coin();hapN("success");renderGold();showGrant({cards:[r.card]},"🧩 Воин собран!");loadGold()}};
 $("gold-back").onclick=()=>setTab("spin");$("gold-go").onclick=()=>openGold();$("gold-hdr").onclick=()=>openGold();
 /* покупка: счёт Telegram → оплата → игра ждёт, пока сервер выдаст покупку */
+function topupBot(n){
+  const url="https://t.me/VoinyEpohBot?start=topup_"+n;
+  try{if(tg?.openTelegramLink){tg.openTelegramLink(url);return}}catch(e){}
+  location.href=url;
+}
 async function buyItem(p){if(goldBusy)return;goldBusy=true;
   try{const inv=await act("invoice",p);if(!inv)return;
     if(inv.sim){const r=await act("pay_sim",{pid:inv.pid});if(r)payShow(r);return}
-    if(!tg||!tg.openInvoice){toast("Оплата работает в Telegram");return}
-    tg.openInvoice(inv.link,async status=>{if(status==="paid"){toast("Оплата прошла! Открываю…");await payWait(inv.pid)}else if(status==="failed")toast("Оплата не прошла. Звёзды не списаны")})}
+    if(!tg?.openInvoice){if(p.item==="bal")topupBot(p.n);else toast("Оплата работает в Telegram");return}
+    try{
+      tg.openInvoice(inv.link,async status=>{
+        if(status==="paid"){toast("Оплата прошла! Открываю…");await payWait(inv.pid)}
+        else if(status==="failed"){if(p.item==="bal")topupBot(p.n);else toast("Оплата не прошла. Звёзды не списаны")}
+      });
+    }catch(e){if(p.item==="bal")topupBot(p.n);else toast("Telegram не смог открыть счёт")}}
   finally{goldBusy=false}}
 async function payWait(pid){for(let i=0;i<15;i++){const r=await act("pay_status",{pid});if(r&&(r.status==="done"||r.status==="refund")){payShow(r);return}await new Promise(z=>setTimeout(z,1000))}
   toast("Оплата получена, покупка появится через минуту. Мы пришлём сообщение в бот")}
