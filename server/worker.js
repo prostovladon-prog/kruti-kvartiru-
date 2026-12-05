@@ -2825,6 +2825,8 @@ async function makeCtx(env,test){
     if(r.f>0&&r.m>=FIN[r.f].run&&r.n<FIN[r.f].run){   // тираж был выпущен целиком, но часть вернулась: ищем свободные места
       const used=new Set((await env.DB.prepare("SELECT no FROM cards WHERE h=? AND f=?").bind(r.h,r.f).all()).results.map(x=>x.no));
       gaps[k]=[];for(let i=1;i<=FIN[r.f].run;i++)if(!used.has(i))gaps[k].push(i)}}
+  /* лот аукциона (пока идут торги) занимает место в тираже — иначе прокрутка может выбить последнюю копию, и победитель получит лишнюю (было: Минотавр золотой 11/10) */
+  try{for(const r of (await env.DB.prepare("SELECT h,f FROM auc WHERE done=0").all()).results){if(r.f>0&&FIN[r.f]&&FIN[r.f].run!==Infinity){const k=r.h+"-"+r.f;cnt[k]=(cnt[k]||0)+1}}}catch(e){}
   const nice=new Set((await env.DB.prepare("SELECT sn FROM cards WHERE nice>=1").all()).results.map(r=>r.sn));
   const zeusNumbers=[...ZEUS_DAY.snBuy,...ZEUS_DAY.snSpin,...HADES_DAY.snBuy,...HADES_DAY.snSpin];
   for(const {sn} of (await env.DB.prepare("SELECT sn FROM cards WHERE sn IN ("+zeusNumbers.map(()=>"?").join(",")+")").bind(...zeusNumbers).all()).results)nice.add(sn);
@@ -3837,7 +3839,7 @@ const feeOf=price=>mktFee(price);
 async function list(env,me,p){
   const price=Math.round(+p.price||0);if(!(price>=1&&price<=1e11))fail("Цена от 1 до 100 000 000 000 🪙");
   {const c=await env.DB.prepare("SELECT v,f,h FROM cards WHERE id=? AND owner=?").bind(p.id|0,me.id).first();if(c&&HEROES[c.h]?.[4]?.towerChamp)fail("Карта чемпиона — несгораемый трофей: рынок закрыт");const mx=priceCap(c);if(c&&price>mx)fail("Слишком дорого. Максимум для этой карточки — "+fmtD(mx)+" 🪙")}
-  const r=await env.DB.prepare("UPDATE cards SET list_price=?,listed_at=? WHERE id=? AND owner=? AND list_price IS NULL AND away=0 AND room_id IS NULL AND h NOT IN ("+TOWER_CHAMP_IDS.join(",")+") AND NOT (f=4 AND sn='000010') AND (SELECT COUNT(*) FROM cards WHERE owner=? AND list_price IS NOT NULL)<?")
+  const r=await env.DB.prepare("UPDATE cards SET list_price=?,listed_at=? WHERE id=? AND owner=? AND list_price IS NULL AND away=0 AND room_id IS NULL AND h NOT IN ("+TOWER_CHAMP_IDS.join(",")+") AND NOT (f=4 AND sn='000010') AND NOT (h=28 AND f=3 AND no>10) AND (SELECT COUNT(*) FROM cards WHERE owner=? AND list_price IS NOT NULL)<?")
     .bind(price,Date.now(),p.id|0,me.id,me.id,MAX_LOTS).run();
   if(r.meta.changes!==1)fail("Карточку нельзя выставить: она в походе, уже на рынке, подарена (подарочные не продаются) или у тебя уже "+MAX_LOTS+" лотов");
   return {price};
@@ -4706,7 +4708,12 @@ let aucFixOk=0;async function aucFix(env){if(aucFixOk)return;aucFixOk=1;if(await
     try{const u=await env.DB.prepare("SELECT name FROM users WHERE id=?").bind(A.top).first();await doAction(env,{id:A.top,name:(u&&u.name)||"Игрок"},"auc_win",{},{auc:{h:A.h,f:A.f,stats:rj(A.stats,[]),hue:A.hue,v:A.v}});
       await notify(env,A.top,"🏆 Извини за задержку! Карточка с аукциона «"+HEROES[A.h][0]+"», "+FIN[A.f].k.toLowerCase()+" — уже в твоей коллекции.","🎴 Смотреть");out.push(A.top+":"+HEROES[A.h][0])}catch(e){console.error("aucfix",e)}}
   for(const a of ADMINS)if(out.length)await notify(env,a,"🔧 Починка аукциона: выдал карточки — "+out.join(", "),"⚔️ Открыть")}
-async function aucTick(env){try{await aucFix(env)}catch(e){console.error("aucfix",e)}const now=Date.now(),A=await aucCur(env);if(!A)return;
+let overRepOk=0;async function overRunReport(env){if(overRepOk)return;overRepOk=1;if(await kvGet(env,"overrun_rep1"))return;await kvSet(env,"overrun_rep1",Date.now());
+  const R=(await env.DB.prepare("SELECT h,f,COUNT(*) AS n FROM cards WHERE f BETWEEN 1 AND 4 AND part=0 GROUP BY h,f").all()).results.filter(r=>HEROES[r.h]&&!isComp(r.h)&&FIN[r.f]&&r.n>FIN[r.f].run);
+  const L=[];for(const r of R){const C=(await env.DB.prepare("SELECT c.id,c.no,c.sn,c.how,c.owner,COALESCE(u.nick,u.name) AS nm FROM cards c LEFT JOIN users u ON u.id=c.owner WHERE c.h=? AND c.f=? AND c.part=0 ORDER BY c.no DESC,c.id DESC LIMIT 3").bind(r.h,r.f).all()).results;
+   L.push("• "+HEROES[r.h][0]+", "+FIN[r.f].k.toLowerCase()+": "+r.n+" из "+FIN[r.f].run+"\n   последние: "+C.map(c=>"№"+c.no+" "+(c.how||"?")+" у "+(c.nm||c.owner)+" (id "+c.owner+")").join("; "))}
+  for(const a of ADMINS)await notify(env,a,L.length?"⚠️ Карточки сверх тиража:\n\n"+L.join("\n")+"\n\nПричину (аукцион не бронировал место) я исправил.":"✅ Проверил тиражи: карточек сверх тиража нет, кроме исправленного случая.","⚔️ Открыть")}
+async function aucTick(env){try{await overRunReport(env)}catch(e){console.error("overrun",e)}try{await aucFix(env)}catch(e){console.error("aucfix",e)}const now=Date.now(),A=await aucCur(env);if(!A)return;
   if(!A.done&&now>=A.until&&now>=A.start){const t=await env.DB.prepare("UPDATE auc SET done=1 WHERE id=? AND done=0").bind(A.id).run();if(t.meta.changes!==1)return;
     if(A.top){try{const u=await env.DB.prepare("SELECT name FROM users WHERE id=?").bind(A.top).first();
       await doAction(env,{id:A.top,name:(u&&u.name)||"Игрок"},"auc_win",{},{auc:{h:A.h,f:A.f,stats:rj(A.stats,[]),hue:A.hue,v:A.v}});
