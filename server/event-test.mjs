@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 import path from "node:path";
 
 const dir = path.dirname(fileURLToPath(import.meta.url));
-const {default:worker, epochRiftPostTick, preCheckout, GOLD_COMP, HEROES, BASE, rollHalf, RIFT, doAction, tkAct, upd29Tick, hadesRaffleTick, fire30React, return30Tick, createUser, ref20Award, REF30, SMITH_DAY, SMITH_H, smithGift, smithTick, dayCardMake, SEAL, sealMarks, sealState, sealAnswer, sealPay, GATE_DAY, GATE_H, gateGiveChest, gateChoose, gateState, gateWinSql, FP_PRODUCTS, FP_START, FP_END, fpQuote, fpReserve, fpApply, fpLeft, ICE_HUNT, huntTick, huntMark, THIEF_H, THIEF_DAY, dcChance} = await import("data:text/javascript;base64," + Buffer.from(readFileSync(path.join(dir, "worker.js"), "utf8") + "\nexport {epochRiftPostTick, preCheckout, GOLD_COMP, HEROES, BASE, rollHalf, RIFT, doAction, tkAct, upd29Tick, hadesRaffleTick, fire30React, return30Tick, createUser, ref20Award, REF30, SMITH_DAY, SMITH_H, smithGift, smithTick, dayCardMake, SEAL, sealMarks, sealState, sealAnswer, sealPay, GATE_DAY, GATE_H, gateGiveChest, gateChoose, gateState, gateWinSql, FP_PRODUCTS, FP_START, FP_END, fpQuote, fpReserve, fpApply, fpLeft, ICE_HUNT, huntTick, huntMark, THIEF_H, THIEF_DAY, dcChance};").toString("base64"));
+const {default:worker, epochRiftPostTick, preCheckout, GOLD_COMP, HEROES, BASE, rollHalf, RIFT, doAction, tkAct, upd29Tick, hadesRaffleTick, fire30React, return30Tick, createUser, ref20Award, REF30, SMITH_DAY, SMITH_H, smithGift, smithTick, dayCardMake, SEAL, sealMarks, sealState, sealAnswer, sealPay, GATE_DAY, GATE_H, gateGiveChest, gateChoose, gateState, gateWinSql, FP_PRODUCTS, FP_START, FP_END, fpQuote, fpReserve, fpApply, fpLeft, ICE_HUNT, huntTick, huntMark, THIEF_H, THIEF_DAY, dcChance, FLASH_TOPUPS, flashTopupTick, payApply} = await import("data:text/javascript;base64," + Buffer.from(readFileSync(path.join(dir, "worker.js"), "utf8") + "\nexport {epochRiftPostTick, preCheckout, GOLD_COMP, HEROES, BASE, rollHalf, RIFT, doAction, tkAct, upd29Tick, hadesRaffleTick, fire30React, return30Tick, createUser, ref20Award, REF30, SMITH_DAY, SMITH_H, smithGift, smithTick, dayCardMake, SEAL, sealMarks, sealState, sealAnswer, sealPay, GATE_DAY, GATE_H, gateGiveChest, gateChoose, gateState, gateWinSql, FP_PRODUCTS, FP_START, FP_END, fpQuote, fpReserve, fpApply, fpLeft, ICE_HUNT, huntTick, huntMark, THIEF_H, THIEF_DAY, dcChance, FLASH_TOPUPS, flashTopupTick, payApply};").toString("base64"));
 
 const db = new DatabaseSync(":memory:");
 db.exec(readFileSync(path.join(dir, "schema.sql"), "utf8"));
@@ -913,6 +913,22 @@ sec("Ледяной Вор");
    Date.now=()=>start+30*864e5;
    ok(!(await call(other,"thief_heist",{id:card.id})).ok,"через месяц ограбления недоступны");
   }
+}
+
+sec("Промокод за пополнение на 20 минут");
+{
+  const {code,at}=FLASH_TOPUPS[0], end=at+20*6e4, good=89400,late=89401;
+  Date.now=()=>at;
+  await call(good,"sync");await call(late,"sync");
+  await flashTopupTick(env);
+  ok((await call(good,"promo_use",{code})).ok&&(await call(late,"promo_use",{code})).ok,"оба игрока активировали код в отведённое окно");
+  const pay=(uid,paid)=>Number(db.prepare("INSERT INTO payments(uid,item,p,stars,status,charge,created,paid) VALUES(?,'bal',?,1,'paid','sim',?,?)").run(uid,JSON.stringify({n:1}),at,paid).lastInsertRowid);
+  const goodPay=pay(good,end-1), latePay=pay(late,end), second=pay(good,end-1);
+  Date.now=()=>end+1000;
+  await payApply(env,goodPay);await payApply(env,goodPay);await payApply(env,latePay);await payApply(env,second);
+  const bonus=id=>JSON.parse(db.prepare("SELECT res FROM payments WHERE id=?").get(id).res).b;
+  ok(bonus(goodPay)===100&&bonus(latePay)===0&&bonus(second)===0,"дедлайн по оплате, один бонус, позднее начисление разрешено");
+  ok(!(await call(89402,"promo_use",{code})).ok&&(await call(late,"promo_x2")).res.bon===0,"просроченный код и активированный бонус исчезли");
 }
 
 Date.now = realNow;
