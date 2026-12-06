@@ -1502,7 +1502,7 @@ async function cwGet(env,me){const now=Date.now(),W=cwWin(now),u=await env.DB.pr
   return {on:W.on?1:0,start:W.start,end:W.end,top,my,prize:CWW.prize.map(x=>x[1]),res:await kvGet(env,"cw_res:"+W.wk)}}
 let cwwBusy=0;async function cwwTick(env){const now=Date.now(),W=cwWin(now);if(now<W.end||now>W.end+20*36e5||cwwBusy)return;const k="cw_res:"+W.wk;cwwBusy=1;try{
   const previous=await kvGet(env,k);
-  if(previous){await cwwRecoverNovember22(env,W,previous);return}
+  if(previous){await cwwRecoverNovember22(env,W,previous);await cwwRecheck(env,W,previous);return}
   const top=(await env.DB.prepare("SELECT w.clan AS id,w.n,c.name FROM clan_ww w JOIN clans c ON c.id=w.clan WHERE w.wk=? AND w.n>0 ORDER BY w.n DESC LIMIT 3").bind(W.wk).all()).results;
   await kvSet(env,k,{top,t:now});
   for(let i=0;i<top.length;i++){const C=top[i],P=CWW.prize[i];const mem=await clanMembers(env,C.id);
@@ -1511,6 +1511,19 @@ let cwwBusy=0;async function cwwTick(env){const now=Date.now(),W=cwWin(now);if(n
       if(details)try{await notify(env,m.id,["🥇","🥈","🥉"][i]+" Твой клан «"+C.name+"» занял "+(i+1)+" место в войне кланов выходных!\n\n🎁 "+P[1]+"\n\nЧто выпало:\n"+details,"🎁 Открыть игру")}catch(e){}}}
   if(top.length)try{await tgApi(env,"sendMessage",{chat_id:CHANNEL,text:"⚔️ ИТОГИ ВОЙНЫ КЛАНОВ ВЫХОДНЫХ!\n\n"+top.map((c,i)=>["🥇","🥈","🥉"][i]+" «"+c.name+"» — "+c.n+" карточек").join("\n")+"\n\nКаждый участник кланов-призёров уже получил сундук 🎁 В следующие выходные — новая война!\n\n👉 @VoinyEpohBot"})}catch(e){}
  }finally{cwwBusy=0}}
+/* проверка выплаты войны кланов: всем, у кого есть трофей места, но нет отметки о сундуке (pid в st.pays), — выдаём сундук и пишем, что выпало.
+   Разово на неделю (ключ cw_recheck:<неделя>), отчёт админу. */
+async function cwwRecheck(env,W,result){const key="cw_recheck:"+W.wk;if(Date.now()<W.end+3*6e4||await kvGet(env,key))return;await kvSet(env,key,{t:Date.now()});
+  const rep=[];for(let i=0;i<(result.top||[]).length;i++){const C=result.top[i],P=CWW.prize[i],label=(i+1)+" место в войне кланов ("+C.name+")";
+    const L=(await env.DB.prepare("SELECT u.id,COALESCE(u.nick,u.name,'Игрок') AS name,u.state FROM trophies t JOIN users u ON u.id=t.uid WHERE t.k=? AND t.txt=?").bind("cw:"+W.wk,label).all()).results||[];
+    let had=0,fixed=0,err=0;
+    for(const m of L){const pid="cw:"+W.wk+":"+m.id;let pays=[];try{pays=JSON.parse(m.state||"{}").pays||[]}catch(e){}
+      if(pays.includes(pid)){had++;continue}
+      try{const g=await doAction(env,{id:m.id,name:m.name},"grant",{item:P[0],pid},{grant:true});fixed++;
+        try{await notify(env,m.id,["🥇","🥈","🥉"][i]+" Твой клан «"+C.name+"» занял "+(i+1)+" место в войне кланов выходных!\n\n🎁 "+P[1]+" — уже открыт и зачислен.\n\nЧто выпало:\n"+lootDetails(g.res),"🎁 Открыть игру")}catch(e){}}
+      catch(e){err++;console.error("cw recheck",m.id,e&&e.message)}}
+    rep.push((i+1)+". «"+C.name+"» ("+P[1]+"): в клане "+L.length+", уже было у "+had+", довыдано "+fixed+(err?", ошибок "+err:""))}
+  for(const a of ADMINS)notify(env,a,"⚔️ Проверка выплат войны кланов "+W.wk+":\n"+rep.join("\n"),"⚔️ Открыть").catch(()=>{})}
 // The original run recorded trophies even if an individual chest grant failed.
 async function cwwRecoverNovember22(env,W,result){
   if(W.wk!=="2026-11-16"||result.top?.length!==3||
