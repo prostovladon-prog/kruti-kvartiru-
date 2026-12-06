@@ -672,10 +672,10 @@ async function towerTourReady(env,me){
    Вечерний турнир на 30 мест (минимум 20): play-in, сетка на вылет, 3 раунда в бою.
    В каждом бою игрок выбирает стойку и отвечает на загадку — это даёт бонус к силе. */
 const ARN={
-  id:"arena-20261202",
-  regOpen:Date.UTC(2026,11,2,3,0),      // 02.12 06:00 Minsk — запись открыта сразу
-  open:Date.UTC(2026,11,2,17,30),       // 02.12 20:30 Minsk — старт турнира
-  regClose:Date.UTC(2026,11,2,17,45),   // 02.12 20:45 Minsk
+  id:"arena-20261206",
+  regOpen:Date.UTC(2026,11,6,3,0),      // 06.12 06:00 Minsk — запись открыта сразу
+  open:Date.UTC(2026,11,6,17,30),       // 06.12 20:30 Minsk — старт турнира
+  regClose:Date.UTC(2026,11,6,17,45),   // 06.12 20:45 Minsk
   max:30,min:1,gap:45e3,len:7*60e3,
   prizes:[
     {p:1,st:200,vip:7,keys:3,txt:"200 ⭐ + VIP 7 дней + 3 ключа + титул и рамка «Чемпион Арены» + 30 🎴"},
@@ -993,12 +993,12 @@ async function arnTick(env){
 function arnPosts(){
   const url="https://t.me/VoinyEpohBot?startapp=arena",btn="⚔️ Участвовать";
   return [
-    {id:"arena-20261202-1000",at:Date.UTC(2026,11,2,7),window:45*60e3,photo:"event-assets/arena-2026-12-02.jpg",btn,url,
+    {id:"arena-20261206-1000",at:Date.UTC(2026,11,6,9),window:2*36e5,photo:"event-assets/arena-2026-12-06.jpg",btn,url,
      chan:"⚔️ ЗАПИСЬ НА АРЕНУ ОТКРЫТА!\n\nСегодня в 20:30 по Минску — турнир на 30 мест. Записывайся прямо сейчас, пока есть места.\n\nЖми «Участвовать», выбери 3 карты (или доверь подбор игре) и подтверди отряд. До старта состав можно менять.\n\n🥇 200 ⭐ + VIP 7 дней + 3 ключа + титул «Чемпион Арены»\n🥈 100 ⭐ + VIP 3 дня · 🥉 50 ⭐\n\n👉 @VoinyEpohBot",
      dm:"⚔️ Запись на Арену открыта!\n\nСегодня в 20:30 по Минску — турнир на 30 мест. Победителю 200 ⭐ + VIP 7 дней + 3 ключа.\n\nЗаймёшь место заранее? 👇"},
-    {id:"arena-20261202-1600",at:Date.UTC(2026,11,2,13),window:45*60e3,photo:"event-assets/arena-2026-12-02-day.jpg",btn,url,
+    {id:"arena-20261206-1600",at:Date.UTC(2026,11,6,13),window:45*60e3,photo:"event-assets/arena-2026-12-06-day.jpg",btn,url,
      chan:"🏟 МЕСТА НА АРЕНУ РАЗБИРАЮТ!\n\nДо старта 4,5 часа. В бою решают три вещи: порядок карт, стойка (Натиск, Стена или Обман) и загадка — верный ответ даёт +25% к урону.\n\nЕщё не записался? Жми «Участвовать» 👇\n\n⏰ Старт в 20:30 по Минску."},
-    {id:"arena-20261202-2020",at:Date.UTC(2026,11,2,17,20),window:10*60e3,photo:"event-assets/arena-2026-12-02-reminder.jpg",btn,url,
+    {id:"arena-20261206-2020",at:Date.UTC(2026,11,6,17,20),window:10*60e3,photo:"event-assets/arena-2026-12-06-reminder.jpg",btn,url,
      chan:"⏰ ДО АРЕНЫ 10 МИНУТ!\n\nПроверь отряд: какие три карты и в каком порядке пойдут в бой. Есть свободное место? Жми «Участвовать» и подтверждай!\n\nВ 20:30 по Минску соберём сетку, если все 30 мест заняты. Иначе запись продлится до 20:45.\n\n🥇 Победителю — 200 ⭐, VIP на 7 дней и 3 ключа.",
      dm:"⏰ До Арены 10 минут!\n\nПроверь отряд и подтверди участие — в 20:30 по Минску собираем сетку. Победителю 200 ⭐ 👇"}
   ];
@@ -2089,7 +2089,7 @@ async function b3Api(env,me,a,p){const now=Date.now(),day=mskDay(now);
   const top=(await b3Top(env,10)).map((x,i)=>({i:i+1,name:x.name,sl:x.sl,me:x.uid===me.id?1:0}));
   return {now,start:B3.start,open:now>=B3.start?1:0,me:{att:Math.max(0,B3.att-u.att),cra:Math.max(0,B3.cra-u.cra),sl:u.sl|0,w:u.w|0,l:u.l|0,dw:u.dw|0,dlt:u.dlt|0,sp:u.sp|0,cst:u.cst|0,cms:u.cms|0,unread,saved:st.c?1:0},
    sq:b3Pub(sq),m:sq.m,t:sq.t,sel:sq.c.map(x=>x.id),cards,top,cfg:{att:B3.att,cra:B3.cra,win:B3.win,def:B3.def,spinMax:B3.spinMax,per:B3.per,guardAfter:B3.guardAfter},
-   crown:{uid:C.uid,name:C.name,since:C.since,gs:C.gs,wave:C.wave|0,earn:C.uid>0?(C.earn||0)+Math.floor((now-C.paid)/B3.per):0,me:C.uid===me.id?1:0}}}
+   crown:{uid:C.uid,name:C.name,since:C.since,gs:C.gs,wave:C.wave|0,earn:C.uid>0?(C.earn||0)+Math.floor((now-C.paid)/B3.per):0,me:C.uid===me.id?1:0},kd:await kdApi(env,me,now)}}
  if(a==="b3_setup"){const ids=(Array.isArray(p.c)?p.c:[]).map(x=>Math.floor(+x)).filter(x=>x>0);if(ids.length!==3||new Set(ids).size!==3)fail("Выбери 3 разные карты");
   const all=await arnCards(env,me),have=new Set(all.map(x=>x.card.id));if(!ids.every(id=>have.has(id)))fail("Карта занята (на рынке, в комнате или в походе) — выбери другую");
   const m=b3Moves(p.m);if(!m)fail("Выбери 3 хода рыцаря");if(!DGA_TAC[p.t])fail("Выбери тактику дракона");
@@ -2177,6 +2177,57 @@ async function b3Posts(env,now){if(!env.BOT_TOKEN||env.DEV==="1"&&!env.NOTIFY_TE
  await kvSet(env,k,{t:now});
  const kb={inline_keyboard:[[{text:"👑 Забрать Корону",url:B3_LINK}]]};let r=await tgApi(env,"sendPhoto",{chat_id:env.CHANNEL||CHANNEL,photo:"https://raw.githubusercontent.com/prostovladon-prog/kruti-kvartiru-/main/"+B3.img+"b3-crown-day.jpg",caption:t,reply_markup:kb});
  if(!r.ok)r=await tgApi(env,"sendMessage",{chat_id:env.CHANNEL||CHANNEL,text:t,reply_markup:kb});if(!r.ok)console.error("b3 eve",r.description)}
+/* ---------- 06.12.2026: «Король дня», сложные загадки, пост карты дня «Ледяная Королева» ---------- */
+const KD={id:"kd1206",start:Date.UTC(2026,11,5,21),end:Date.UTC(2026,11,6,19),prizes:[1000,500,300],day:"6 декабря"};
+/* сколько каждый держал Корону в окне конкурса — по журналу боёв (смена короля = победа за Корону, победа Стража = трон пуст) */
+async function kdTable(env,now){const to=Math.min(now,KD.end);
+ const E=(await env.DB.prepare("SELECT t,a,crown FROM b3_log WHERE crown>0 AND win=1 AND t<=? ORDER BY t,id").bind(to).all()).results;
+ let holder=0,since=0;const M={};const add=(u,a,b)=>{if(u>0){const x=Math.max(a,KD.start),y=Math.min(b,to);if(y>x)M[u]=(M[u]||0)+y-x}};
+ for(const e of E){add(holder,since,e.t);holder=e.crown===1?e.a:0;since=e.t}add(holder,since,to);
+ const ids=Object.keys(M).map(Number).sort((a,b)=>M[b]-M[a]);const out=[];
+ for(const uid of ids.slice(0,10)){const u=await env.DB.prepare("SELECT COALESCE(nick,name) AS n FROM users WHERE id=?").bind(uid).first();out.push({uid,name:(u&&u.n)||"Воин",ms:M[uid]})}
+ return {top:out,all:M}}
+async function kdApi(env,me,now){if(now<KD.start-864e5||now>KD.end+2*864e5)return null;
+ const T=await cached("kd_tab",30e3,()=>kdTable(env,Date.now()));
+ return {start:KD.start,end:KD.end,prizes:KD.prizes,top:T.top.slice(0,5).map((x,i)=>({i:i+1,name:x.name,ms:x.ms,me:x.uid===me.id?1:0})),my:T.all[me.id]||0,done:now>=KD.end?1:0}}
+const RZ_TXT=(n,q)=>"🧩 СЛОЖНАЯ ЗАГАДКА №"+n+"\n\n"+q+"\n\n🔑 Ответ — это и есть промокод! Вводи его в игре: ☰ Ещё → 🎟 Промокод.\n🎴 25 прокруток — только первым 15!\n\nОтвет — одно слово. Код действует до 23:59 по Минску.\n\n👉 @VoinyEpohBot";
+const RZ1206=[
+ {id:"rz1206_1",at:Date.UTC(2026,11,6,10),code:"ДЕДАЛ",photo:"event-assets/riddle-2026-12-06-1.jpg",
+  q:"Я построил дом, из которого нет выхода, — и сам стал его пленником. Я сбежал оттуда по небу, но над морем потерял того, кто не послушал моего совета.\n\nКто я?"},
+ {id:"rz1206_2",at:Date.UTC(2026,11,6,12),code:"МЕНЕЛАЙ",photo:"event-assets/riddle-2026-12-06-2.jpg",
+  q:"Из-за моей жены тысяча кораблей вышла в море. Война шла десять лет, а закончилась подарком, от которого не стоило отказываться. Я — царь, но не Трои.\n\nКто я?"},
+ {id:"rz1206_3",at:Date.UTC(2026,11,6,14),code:"РУБИКОН",photo:"event-assets/riddle-2026-12-06-3.jpg",
+  q:"Я мелкая и узкая, меня легко перейти вброд. Но тот, кто однажды перешёл меня с войском, назад дороги уже не имел — и сказал, что жребий брошен. С тех пор моё имя значит «точка невозврата».\n\nКто я?"},
+ {id:"rz1206_4",at:Date.UTC(2026,11,6,18,30),code:"СЛЕЙПНИР",photo:"event-assets/riddle-2026-12-06-4.jpg",
+  q:"У меня ног вдвое больше, чем у любого коня. Мой всадник отдал глаз за мудрость. А в «Воинах Эпох» я встречаю Йоль в новогодней серии.\n\nКто я?"}];
+const RZ_UNTIL=Date.UTC(2026,11,6,20,59);
+const KD_LAUNCH={id:"kd1206-launch",at:Date.UTC(2026,11,6,8),window:3*36e5,photo:"event-assets/b3-crown-day.jpg",btn:"👑 Забрать Корону",url:B3_LINK,
+ chan:"👑 КОНКУРС «КОРОЛЬ ДНЯ» — ТОЛЬКО СЕГОДНЯ!\n\nКто дольше всех продержит Корону в «Битве Трёх» до 22:00 по Минску — тот и король дня.\n\n🥇 1 000 ⭐\n🥈 500 ⭐\n🥉 300 ⭐\n\nВремя суммируется: потерял Корону — отбей её снова, часы продолжат идти. А пока Корона твоя, она и так приносит +4 ⭐ каждый час.\n\n⚠️ Через 5 часов без смены короля приходит Страж Короны. Держи Заставу сильной!\n\nТаблица — в игре: вкладка «Бой» → «Битва Трёх» 👇\n\n👉 @VoinyEpohBot",
+ dm:"👑 Сегодня конкурс «Король дня»!\n\nКто дольше всех продержит Корону в «Битве Трёх» до 22:00 по Минску — получит 1 000 ⭐. 2 место — 500 ⭐, 3 место — 300 ⭐.\n\nВремя суммируется. Забирай Корону 👇"};
+const QN_POST={id:"queen1206",at:QUEEN_DAY.start,window:3*36e5,photo:"event-assets/ice-queen-2026-12-06.jpg",btn:"❄️ Забрать Королеву",url:"https://t.me/VoinyEpohBot?startapp=dayzeus",
+ chan:"❄️ ЛЕДЯНАЯ КОРОЛЕВА — КАРТА ДНЯ!\n\nМифическая «Ошибка печати», всего 2 экземпляра: один за 3 999 ⭐, второй — в Особом прокруте. В последний час его точно кто-то выбьет.\n\nЕё сила — 14 дней:\n🎁 Ледяной дар — раз в 48 часов от 10 до 100 прокруток\n🧊 Вечная стужа — в «Битве Трёх» морозит карту соперника (−25%), а Страж Короны приходит к её владельцу через 7 часов, а не через 5\n👑 Ледяной плен — один раз похищает следующую карту дня из Особого прокрута на 48 часов! Потом карта тает и возвращается в игру\n\n⏰ Только сегодня до 23:59 по Минску\n\n👉 @VoinyEpohBot",
+ dm:"❄️ Карта дня — Ледяная Королева!\n\nВсего 2 экземпляра. 14 дней она дарит прокрутки, морозит соперников в «Битве Трёх» и может похитить следующую карту дня на 48 часов.\n\n⏰ Только сегодня до 23:59 по Минску 👇"};
+let d1206Busy=false;async function d1206Tick(env){const now=Date.now();if(d1206Busy||now<KD.start||now>KD.end+6*36e5)return;d1206Busy=true;try{
+ for(const Q of RZ1206){if(now<Q.at||now>Q.at+3*36e5)continue;
+  await env.DB.prepare("INSERT INTO promo(code,sp,cash,mx,until,created,off,x2,bon,bmin,st) VALUES(?,25,0,15,?,?,0,0,0,0,0) ON CONFLICT(code) DO NOTHING").bind(promoKey(Q.code),RZ_UNTIL,now).run();
+  await blastRun(env,{id:Q.id,at:Q.at,window:3*36e5,photo:Q.photo,btn:"🎟 Ввести ответ",url:"https://t.me/VoinyEpohBot?startapp=promo",chan:RZ_TXT(RZ1206.indexOf(Q)+1,Q.q)})}
+ if(now>=KD_LAUNCH.at&&now<KD_LAUNCH.at+KD_LAUNCH.window)await blastRun(env,KD_LAUNCH);
+ if(now>=QN_POST.at&&now<QN_POST.at+QN_POST.window)await blastRun(env,QN_POST);
+ if(now>=KD.end+5*6e4)await kdPay(env,now)}finally{d1206Busy=false}}
+async function kdPay(env,now){const k="kd1206:paid";if(await kvGet(env,k))return;
+ const lock=await env.DB.prepare("INSERT OR IGNORE INTO kv(k,v) VALUES(?,?)").bind(k+":lock",String(now)).run();if(!lock.meta.changes)return;
+ const T=await kdTable(env,KD.end),W=T.top.slice(0,3);await kvSet(env,k,{t:now,w:W});
+ for(let i=0;i<W.length;i++){const x=W[i],st=KD.prizes[i];
+  await env.DB.prepare("UPDATE users SET star_bal=COALESCE(star_bal,0)+? WHERE id=?").bind(st,x.uid).run();
+  try{await env.DB.prepare("INSERT INTO star_grants(uid,amt,note,t,by) VALUES(?,?,?,?,0)").bind(x.uid,st,"Король дня 06.12 — "+(i+1)+" место",now).run()}catch(e){}
+  try{await notify(env,x.uid,"👑 Ты — "+(i+1)+" место в конкурсе «Король дня»!\n\nТы держал Корону "+b3Dur(x.ms)+". Награда "+st+" ⭐ уже на игровом балансе. Поздравляем!","⭐ Открыть")}catch(e){}}
+ const t="👑 ИТОГИ «КОРОЛЯ ДНЯ»\n\n"+(W.length?W.map((x,i)=>["🥇","🥈","🥉"][i]+" "+x.name+" — "+b3Dur(x.ms)+" на троне · "+KD.prizes[i]+" ⭐").join("\n"):"Сегодня Корону так никто и не удержал — Страж оказался сильнее всех!")+
+  "\n\nЗвёзды уже начислены победителям. Корона по-прежнему приносит +4 ⭐ в час тому, кто её держит, — битва продолжается!\n\n👉 @VoinyEpohBot";
+ if(env.BOT_TOKEN&&!(env.DEV==="1"&&!env.NOTIFY_TEST)){const kb={inline_keyboard:[[{text:"👑 Забрать Корону",url:B3_LINK}]]};
+  let r=await tgApi(env,"sendPhoto",{chat_id:env.CHANNEL||CHANNEL,photo:"https://raw.githubusercontent.com/prostovladon-prog/kruti-kvartiru-/main/event-assets/b3-launch.jpg",caption:t,reply_markup:kb});
+  if(!r.ok)await tgApi(env,"sendMessage",{chat_id:env.CHANNEL||CHANNEL,text:t,reply_markup:kb});
+  try{await tgApi(env,"sendMessage",{chat_id:CHAT,text:t,reply_markup:kb})}catch(e){}}
+ for(const a of ADMINS)try{await notify(env,a,"👑 Король дня — выплачено:\n"+(W.map((x,i)=>(i+1)+". "+x.name+" (id "+x.uid+") — "+b3Dur(x.ms)+" → "+KD.prizes[i]+" ⭐").join("\n")||"никого"),"⚔️ Открыть")}catch(e){}}
 /* конец сезона (1-го числа): награда по лиге, рейтинг сжимается до 40%.
    02.12: раньше rkSeasonTick нигде не вызывался — сезон не закрывался, награды не приходили. Теперь:
    • tick закрывает сезон порциями по 25 игроков;
@@ -6194,7 +6245,7 @@ async function winterGiftDmTick(env,now){
 let kn26Busy=false;async function kn26Tick(env){if(kn26Busy)return;kn26Busy=true;const now=Date.now();
  try{for(const B of [KNP1,KNP2,ARP1,ARP2])if(now>=B.at&&now<B.at+3*36e5)await blastRun(env,B);
   for(const R of [KN_REACT,R28A,R28B,...R30_REACTIONS])if(R.on&&now>=R.at&&now<R.until){await blastRun(env,R);const st=await kvGet(env,"blast:"+R.id);if(st&&st.mid&&(st.rc||0)>=R.goal&&st.rev!==1)await reactionCodePost(env,R,st)}
-  await winterGiftDmTick(env,now);if(now>=HUNT2.at&&now<HUNT2.until)await blastRun(env,HUNTP2);if(now>=DCAID.at&&now<DCAID.at+3*36e5)await blastRun(env,DCAID);await qz29Tick(env);await upd29Tick(env);return30Tick(env).catch(e=>console.error("return 1130",e));return2Tick(env).catch(e=>console.error("return 1201",e));d1201Tick(env).catch(e=>console.error("d1201",e));d1202Tick(env).catch(e=>console.error("d1202",e));pcResultTick(env).catch(e=>console.error("pcres",e));sqTick(env).catch(e=>console.error("sq",e));b3Tick(env).catch(e=>console.error("b3",e));queenThawTick(env).catch(e=>console.error("qthaw",e));allyTick(env).catch(e=>console.error("ally",e));allyPostsTick(env).catch(e=>console.error("allyp",e));albumFixTick(env).catch(e=>console.error("album fix",e));dedTick(env).catch(e=>console.error("dm",e))}finally{kn26Busy=false}}
+  await winterGiftDmTick(env,now);if(now>=HUNT2.at&&now<HUNT2.until)await blastRun(env,HUNTP2);if(now>=DCAID.at&&now<DCAID.at+3*36e5)await blastRun(env,DCAID);await qz29Tick(env);await upd29Tick(env);return30Tick(env).catch(e=>console.error("return 1130",e));return2Tick(env).catch(e=>console.error("return 1201",e));d1201Tick(env).catch(e=>console.error("d1201",e));d1202Tick(env).catch(e=>console.error("d1202",e));pcResultTick(env).catch(e=>console.error("pcres",e));sqTick(env).catch(e=>console.error("sq",e));b3Tick(env).catch(e=>console.error("b3",e));queenThawTick(env).catch(e=>console.error("qthaw",e));d1206Tick(env).catch(e=>console.error("d1206",e));allyTick(env).catch(e=>console.error("ally",e));allyPostsTick(env).catch(e=>console.error("allyp",e));albumFixTick(env).catch(e=>console.error("album fix",e));dedTick(env).catch(e=>console.error("dm",e))}finally{kn26Busy=false}}
 let towerReactBusy=false;
 async function towerReactTick(env){
   const now=Date.now();

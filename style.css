@@ -4170,3 +4170,4 @@ body:has(#sec-spin:not([hidden]) #chal[data-birthday]:not([hidden]))::after{
 .first-topup p{margin:6px 0 8px;font-size:13px}
 .first-topup button{margin:2px 0}
 .first-topup-close{position:absolute;top:7px;right:7px;border:0;border-radius:6px;background:#160c2b;color:white;padding:4px 6px}
+.b3-kd{padding:8px;border-radius:12px;background:linear-gradient(135deg,#ffd23a22,#7a1a8a33);border:1.5px solid #ffd23a88}
