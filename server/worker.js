@@ -8722,7 +8722,7 @@ async function winterGiftDmTick(env,now){
 let kn26Busy=false;async function kn26Tick(env){if(kn26Busy)return;kn26Busy=true;const now=Date.now();
  try{for(const B of [KNP1,KNP2,ARP1,ARP2])if(now>=B.at&&now<B.at+3*36e5)await blastRun(env,B);
   for(const R of [KN_REACT,R28A,R28B,...R30_REACTIONS])if(R.on&&now>=R.at&&now<R.until){await blastRun(env,R);const st=await kvGet(env,"blast:"+R.id);if(st&&st.mid&&(st.rc||0)>=R.goal&&st.rev!==1)await reactionCodePost(env,R,st)}
-  await winterGiftDmTick(env,now);if(now>=HUNT2.at&&now<HUNT2.until)await blastRun(env,HUNTP2);if(now>=DCAID.at&&now<DCAID.at+3*36e5)await blastRun(env,DCAID);await qz29Tick(env);await upd29Tick(env);return30Tick(env).catch(e=>console.error("return 1130",e));return2Tick(env).catch(e=>console.error("return 1201",e));d1201Tick(env).catch(e=>console.error("d1201",e));d1202Tick(env).catch(e=>console.error("d1202",e));pcResultTick(env).catch(e=>console.error("pcres",e));sqTick(env).catch(e=>console.error("sq",e));b3Tick(env).catch(e=>console.error("b3",e));queenThawTick(env).catch(e=>console.error("qthaw",e));d1206Tick(env).catch(e=>console.error("d1206",e));allyTick(env).catch(e=>console.error("ally",e));allyPostsTick(env).catch(e=>console.error("allyp",e));albumFixTick(env).catch(e=>console.error("album fix",e));dedTick(env).catch(e=>console.error("dm",e))}finally{kn26Busy=false}}
+  await winterGiftDmTick(env,now);if(now>=HUNT2.at&&now<HUNT2.until)await blastRun(env,HUNTP2);if(now>=DCAID.at&&now<DCAID.at+3*36e5)await blastRun(env,DCAID);await qz29Tick(env);await upd29Tick(env);return30Tick(env).catch(e=>console.error("return 1130",e));return2Tick(env).catch(e=>console.error("return 1201",e));d1201Tick(env).catch(e=>console.error("d1201",e));d1202Tick(env).catch(e=>console.error("d1202",e));pcResultTick(env).catch(e=>console.error("pcres",e));sqTick(env).catch(e=>console.error("sq",e));b3Tick(env).catch(e=>console.error("b3",e));queenThawTick(env).catch(e=>console.error("qthaw",e));d1206Tick(env).catch(e=>console.error("d1206",e));er2PostTick(env).catch(e=>console.error("er2",e));allyTick(env).catch(e=>console.error("ally",e));allyPostsTick(env).catch(e=>console.error("allyp",e));albumFixTick(env).catch(e=>console.error("album fix",e));dedTick(env).catch(e=>console.error("dm",e))}finally{kn26Busy=false}}
 let towerReactBusy=false;
 async function towerReactTick(env){
   const now=Date.now();
@@ -9451,6 +9451,17 @@ function epochRiftPhase(run, now) {
 
 const ER_QUICK = 10;                  // столько голосов — и поход стартует сразу, без ожидания суток
 const ER_INV = {stage:2, need:3};      // на «Переправе» клан должен привести 3 новых игроков
+/* ⚔️ «Раскол эпох» — СЕЗОН 2 (с 06.12.2026), только для кланов, прошедших первый сезон.
+   Разбор 1 сезона: цель считалась на 40% состава (3 + 0,4·этап очка на человека за задание), рыцарь с экипировкой даёт до 3 очков
+   за попытку × 6 попыток = 18 очков в сутки — больше, чем нужно на весь этап (9–14). Сильное ядро закрывало этап за пару часов,
+   и поход упирался только в правило «один этап в сутки».
+   Во 2 сезоне: цель на 60% состава, 5 + 0,8·этап очков на человека, на этапах 3–5 ещё +2/+4/+6, попыток 5 в сутки, платной помощи нет,
+   и ДВАЖДЫ нужно привести по 5 новых воинов: на «Переправе» и на «Поиске реликвии». */
+const ER2 = {actions:5, minimum:20, team:.6, base:5, step:.8, extra:[2,4,6], gates:{2:5,4:5},
+  prizes:{personal:"warrior", stage2:"general", stage4:"royal", clan:"legend", elite:"mythic"},
+  launch:Date.UTC(2026,11,6,11,0), daily:{h:16, from:Date.UTC(2026,11,7,0), to:Date.UTC(2026,11,20,21)}};
+const erGate = run => !run ? null : run.s === 2 ? (ER2.gates[run.stage] ? {stage:run.stage, need:ER2.gates[run.stage]} : null)
+  : run.stage === ER_INV.stage ? {stage:ER_INV.stage, need:ER_INV.need} : null;
 async function epochRiftRefs(env, run) {
   if (!run?.roster?.length) return 0;
   const r = await env.DB.prepare("SELECT COALESCE(SUM(refs),0) AS n FROM users WHERE id IN (" + run.roster.map(() => "?").join(",") + ")").bind(...run.roster).first();
@@ -9467,6 +9478,11 @@ function epochRiftAdvance(run, now, period) {
 }
 
 function epochRiftGoals(run) {
+  if (run.s === 2) {
+    const team2 = Math.max(1, Object.keys(run.votes).length, Math.ceil((run.roster?.length || 0) * ER2.team));
+    const b = Math.ceil(team2 * (ER2.base + run.stage * ER2.step));
+    return run.stage >= 3 && run.stage <= 5 ? ER2.extra.map(x => b + x) : [b,b,b];
+  }
   // Команда — не меньше 40% состава, чтобы малым числом голосов не облегчить поход.
   // На человека 3 очка за задание на 1-м этапе и +0,4 за каждый следующий: каждый участник тратит большую часть дневных попыток.
   const team = Math.max(1, Object.keys(run.votes).length, Math.ceil((run.roster?.length || 0) * 0.4));
@@ -9557,6 +9573,43 @@ async function epochRiftRaceTick(env) {
     reply_markup:{inline_keyboard:[[{text:"⚔️ Открыть игру",url:"https://t.me/VoinyEpohBot?startapp"}]]}});
 }
 
+/* ⚔️ 2 сезон: топ, пост о старте и ежедневная сводка в 19:00 по Минску */
+async function epochRift2Top(env) {
+  const rows = (await env.DB.prepare("SELECT k,v FROM kv WHERE k>=? AND k<?").bind("epoch-rift:run:2:", "epoch-rift:run:2;").all()).results || [];
+  const list = [];
+  for (const r of rows) { let run; try { run = JSON.parse(r.v); } catch (e) { continue; }
+    const clan = +r.k.split(":").pop(); list.push({clan, run, score:epochRiftScore(run), stage:run.stage, finished:!!run.finished, at:run.finished || run.stageAt?.[run.stage] || run.start}); }
+  list.sort((a, b) => b.score - a.score || a.at - b.at);
+  for (const x of list) x.name = (await env.DB.prepare("SELECT name FROM clans WHERE id=?").bind(x.clan).first())?.name || "Клан №" + x.clan;
+  return list;
+}
+let er2Busy = false;
+async function er2PostTick(env) {
+  const now = Date.now(); if (er2Busy || now < ER2.launch || !env.BOT_TOKEN || (env.DEV === "1" && !env.NOTIFY_TEST)) return; er2Busy = true;
+  try {
+    const kb = {inline_keyboard:[[{text:"⚔️ В поход", url:"https://t.me/VoinyEpohBot?startapp=rift"}]]}, photo = "event-assets/epoch-rift-s2.jpg";
+    if (now < ER2.launch + 10 * 36e5) {
+      const t = "⚔️ РАСКОЛ ЭПОХ — СЕЗОН 2!\n\nПервый сезон один клан пролетел слишком быстро. Эпохи раскололись снова — и теперь всё серьёзно:\n\n🔺 цели заданий почти вдвое выше, считаются на 60% состава\n⚡ 5 попыток в сутки вместо 6\n📨 ДВАЖДЫ нужно привести по 5 новых воинов: на «Переправе» и на «Поиске реликвии»\n🚫 никакой платной помощи — только честный поход\n\n🎁 Награды выше: Сундук воина, Генеральский, Королевский, Легендарный и Мифический — за тайное хранилище.\n\nВо 2 сезон проходят кланы, которые прошли первый. Остальные — догоняйте! 👇\n\n👉 @VoinyEpohBot";
+      await blastRun(env, {id:"er2-launch", at:ER2.launch, window:10 * 36e5, photo, btn:"⚔️ В поход", url:"https://t.me/VoinyEpohBot?startapp=rift", chan:t});
+      if (await kvClaim(env, "er2-launch:dm")) {
+        const rows = (await env.DB.prepare("SELECT k,v FROM kv WHERE k>=? AND k<?").bind("epoch-rift:run:1:", "epoch-rift:run:1;").all()).results || [];
+        for (const r of rows) { let run; try { run = JSON.parse(r.v); } catch (e) { continue; } if (!run?.finished) continue;
+          const clan = +r.k.split(":").pop(); const mem = (await env.DB.prepare("SELECT id FROM users WHERE clan=?").bind(clan).all()).results || [];
+          for (const m of mem) notify(env, m.id, "⚔️ Твой клан прошёл «Раскол эпох» — и для вас открыт 2 СЕЗОН!\n\nОн сложнее: цели выше, 5 попыток в сутки и дважды нужно привести по 5 новых воинов. Награды — до Мифического сундука.\n\nГолосуйте за маршрут и выходите в поход!", "⚔️ В поход", "https://t.me/VoinyEpohBot?startapp=rift").catch(() => {});
+          try { await tgApi(env, "sendMessage", {chat_id:CHAT, text:"⚔️ Клан «" + ((await env.DB.prepare("SELECT name FROM clans WHERE id=?").bind(clan).first())?.name || clan) + "» прошёл «Раскол эпох» и открыл 2 СЕЗОН! Он вдвое сложнее — посмотрим, кто справится 👀", reply_markup:kb}); } catch (e) {}
+        }
+      }
+    }
+    const H = new Date(now + 3 * 36e5);
+    if (now >= ER2.daily.from && now < ER2.daily.to && H.getUTCHours() === ER2.daily.h + 3 && await kvClaim(env, "er2-daily:" + mskDay(now))) {
+      const L = await epochRift2Top(env); if (!L.length) return;
+      const lines = L.slice(0, 8).map((x, i) => (["🥇","🥈","🥉"][i] || (i + 1) + ".") + " «" + x.name + "» — " + (x.finished ? "🏁 сезон пройден" : ER_STAGE_IC[x.stage] + " " + EPOCH_RIFT.stages[x.stage] + " · " + Math.round((x.score - Math.floor(x.score)) * 100) + "%"));
+      const t = "⚔️ РАСКОЛ ЭПОХ · СЕЗОН 2 — СВОДКА ДНЯ\n\n" + lines.join("\n") + "\n\n📨 На «Переправе» и «Поиске реликвии» клану нужно по 5 новых воинов — зовите друзей по своим ссылкам!\n\n👉 @VoinyEpohBot";
+      let r = await tgApi(env, "sendPhoto", {chat_id:env.CHANNEL || CHANNEL, photo:"https://raw.githubusercontent.com/prostovladon-prog/kruti-kvartiru-/main/" + photo, caption:t, reply_markup:kb});
+      if (!r.ok) await tgApi(env, "sendMessage", {chat_id:env.CHANNEL || CHANNEL, text:t, reply_markup:kb});
+    }
+  } finally { er2Busy = false; }
+}
 let epochRiftPostBusy = false;
 let epochRiftPostAfter = 0;
 
@@ -9568,7 +9621,7 @@ async function epochRiftPostTick(env) {
   try {
     const row = await env.DB.prepare(
       "SELECT k,v FROM kv WHERE k>=? AND k<? AND json_extract(v,'$.next')<=? ORDER BY json_extract(v,'$.next'),k LIMIT 1"
-    ).bind("epoch-rift:post:1:", "epoch-rift:post:1;", now).first();
+    ).bind("epoch-rift:post:", "epoch-rift:post;", now).first();
     if (!row) return;
     const post = JSON.parse(row.v);
     const lease = JSON.stringify({...post, next:now + 120000});
@@ -9580,7 +9633,7 @@ async function epochRiftPostTick(env) {
     const response = await tgApi(env, "sendPhoto", {
       chat_id:env.CHANNEL || CHANNEL,
       photo:PAGE + "event-assets/epoch-rift-first.png?v=1",
-      caption:"🏆 РАСКОЛ ЭПОХ\n\nКлан «" + name + "» первым закрыл задание «" + job + "»!\n" +
+      caption:"🏆 РАСКОЛ ЭПОХ" + (row.k.startsWith("epoch-rift:post:2:") ? " · СЕЗОН 2" : "") + "\n\nКлан «" + name + "» первым закрыл задание «" + job + "»!\n" +
         "Маршрут — " + route.name + "\nЭтап — " + EPOCH_RIFT.stages[post.stage],
       reply_markup:{inline_keyboard:[[{text:"⚔️ Открыть игру",url:"https://t.me/VoinyEpohBot?startapp"}]]}
     });
@@ -9595,13 +9648,13 @@ async function epochRiftPostTick(env) {
 }
 
 function epochRiftEarned(run, player) {
-  const total = player?.total || 0, stages = player?.stages || 0;
+  const total = player?.total || 0, stages = player?.stages || 0, min = run?.s === 2 ? ER2.minimum : EPOCH_RIFT.minimum;
   return {
-    personal:total >= EPOCH_RIFT.minimum,
+    personal:total >= min,
     stage2:run?.stage >= 2 && !!(stages & (1 << 1)),
     stage4:run?.stage >= 4 && !!(stages & (1 << 3)),
-    clan:total >= EPOCH_RIFT.minimum && !!run?.finalAt,
-    elite:total >= EPOCH_RIFT.minimum && !!run?.finished && !!player?.elite
+    clan:total >= min && !!run?.finalAt,
+    elite:total >= min && !!run?.finished && !!player?.elite
   };
 }
 
@@ -9630,6 +9683,7 @@ async function epochRiftSponsorItem(env, uid, p, except) {
   if (!offer) fail("Такой помощи нет");
   const clan = (await env.DB.prepare("SELECT clan FROM users WHERE id=?").bind(uid).first())?.clan;
   const run = clan && await kvGet(env,"epoch-rift:run:1:" + clan);
+  if (run?.finished) fail("Во 2 сезоне «Раскола эпох» помощь за звёзды отключена — только честный поход");
   const scope = epochRiftOfferScope(run,offer,Date.now(),except ? p.job : undefined);
   if (!run?.roster.includes(uid) || !scope || (except && (p.clan !== clan || p.stage !== scope.stage || p.period !== scope.period || p.job !== scope.job))) {
     fail("Условия похода изменились. Обнови экран и открой новый счёт");
@@ -9706,10 +9760,17 @@ async function epochRiftApi(env, me, action, p) {
     if (action === "er_state") return {phase:"noclan"};
     fail("Вступи в клан, чтобы участвовать");
   }
-  const key = "epoch-rift:run:1:" + clan;
-  const enrollment = "epoch-rift:member:1:" + me.id;
-  const row = await env.DB.prepare("SELECT v FROM kv WHERE k=?").bind(key).first();
+  const key1 = "epoch-rift:run:1:" + clan;
+  const row1 = await env.DB.prepare("SELECT v FROM kv WHERE k=?").bind(key1).first();
+  const run1 = row1 ? JSON.parse(row1.v) : null;
+  // прошли 1 сезон — открыт 2-й: он начинается с голосования за маршрут, до этого видна итоговая страница 1 сезона с наградами
+  const row2 = run1?.finished ? await env.DB.prepare("SELECT v FROM kv WHERE k=?").bind("epoch-rift:run:2:" + clan).first() : null;
+  const SN = run1?.finished && (row2 || (action === "er_vote" && p.s === 2)) ? 2 : 1;
+  const key = "epoch-rift:run:" + SN + ":" + clan;
+  const enrollment = "epoch-rift:member:" + SN + ":" + me.id;
+  const row = SN === 1 ? row1 : row2;
   const run = row ? JSON.parse(row.v) : null;
+  const CFG = SN === 2 ? {actions:ER2.actions, prizes:ER2.prizes, minimum:ER2.minimum} : {actions:EPOCH_RIFT.actions, prizes:EPOCH_RIFT.prizes, minimum:EPOCH_RIFT.minimum};
   const phase = epochRiftPhase(run, now);
   const members = (await env.DB.prepare("SELECT id,COALESCE(nick,name) AS name FROM users WHERE clan=? ORDER BY id").bind(clan).all()).results;
   const player = run?.players[me.id];
@@ -9721,12 +9782,13 @@ async function epochRiftApi(env, me, action, p) {
   const earned = epochRiftEarned(run, player);
   const aid = run?.aids?.[run.stage];
   const aidOffer = EPOCH_RIFT.sponsor.find(offer => offer.id === aid?.id);
-  const limit = EPOCH_RIFT.actions + (aidOffer?.kind === "convoy" && aid.period === period ? aidOffer.power : 0);
+  const limit = CFG.actions + (aidOffer?.kind === "convoy" && aid.period === period ? aidOffer.power : 0);
   const cache = run?.cache;
   const cacheUsed = player?.cachePeriod === period ? player.cacheUsed : 0;
   const cacheActive = cache && !cache.done && period < EPOCH_RIFT.days;
-  const refsNow = run && (run.stage === ER_INV.stage - 1 || run.stage === ER_INV.stage) ? await epochRiftRefs(env, run) : 0;
-  const invHave = run && run.stage === ER_INV.stage ? Math.max(0, refsNow - (run.invBase ?? refsNow)) : 0;
+  const G = erGate(run);
+  const refsNow = run && run.stage >= 1 && run.stage <= 4 ? await epochRiftRefs(env, run) : 0;
+  const invHave = G ? Math.max(0, refsNow - (run.invBase ?? refsNow)) : 0;
   const tasksDone = !!run && run.tasks.every((n, i) => n >= epochRiftGoals(run)[i]);
 
   if (action === "er_state") {
@@ -9736,8 +9798,12 @@ async function epochRiftApi(env, me, action, p) {
     const keeper = cache ? await nameOf(env,cache.uid) : "";
     const leader = run?.finalAt && !run.assisted ? await env.DB.prepare(
       "SELECT k FROM kv WHERE k >= ? AND k < ? AND json_extract(v,'$.finalAt') IS NOT NULL AND COALESCE(json_extract(v,'$.assisted'),0)=0 ORDER BY json_extract(v,'$.finalAt'),k LIMIT 1"
-    ).bind("epoch-rift:run:1:", "epoch-rift:run:1;").first() : null;
+    ).bind("epoch-rift:run:" + SN + ":", "epoch-rift:run:" + SN + ";").first() : null;
+    let prev = null;
+    if (SN === 2) { const p1 = run1.players?.[me.id], e1 = epochRiftEarned(run1, p1), pz1 = p1?.prizes || {};
+      prev = {claim:Object.fromEntries(Object.entries(e1).map(([k, v]) => [k, v && !pz1[k]])), prizes:pz1, items:EPOCH_RIFT.prizes}; }
     return {
+      season:SN, s2open:SN === 1 && !!run1?.finished ? 1 : 0, prizeItems:CFG.prizes, minimum:CFG.minimum, actions:CFG.actions, prev,
       phase, eligible, now, finished:!!run?.finished, pioneer:leader?.k === key, stage:run?.stage || 0, period, used, total,
       limit, locks:run ? epochRiftLocks(run) : [], assisted:!!run?.assisted,
       aid:aid ? {name:aidOffer.name,helper,job:aid.job,kind:aidOffer.kind,
@@ -9746,7 +9812,7 @@ async function epochRiftApi(env, me, action, p) {
           run.tasks[aid.job] < epochRiftGoals(run)[aid.job]} : null,
       cache:cache ? {goal:cache.goal,tasks:cache.tasks,done:!!cache.done,keeper,used:cacheUsed,
         active:!!cacheActive,claim:!!cache.done && !!player?.cachePoints && !prizes.cache} : null,
-      gate:run && run.stage === ER_INV.stage && !run.finalAt ? {need:ER_INV.need, have:Math.min(ER_INV.need, invHave), tasksDone} : null,
+      gate:G && !run.finalAt ? {need:G.need, have:Math.min(G.need, invHave), tasksDone, title:G.stage === 4 ? "Подкрепление для поиска реликвии" : "Подкрепление для переправы", sub:G.stage === 4 ? "Без него клан не найдёт реликвию" : "Без него клан не перейдёт на другой берег", btn:G.stage === 4 ? "💎 Идти за реликвией!" : "🌉 Переправиться!"} : null,
       quick:{need:Math.max(1, Math.min(ER_QUICK, run ? run.roster.length : members.length)), have:run ? Object.keys(run.votes).length : 0},
       pow:knight?.pow || 0, tasks:run?.tasks || [0,0,0], goals:run ? epochRiftGoals(run) : [],
       route:run ? epochRiftVote(run.votes, 3) : null, vote:run?.votes[me.id] ?? -1,
@@ -9758,15 +9824,27 @@ async function epochRiftApi(env, me, action, p) {
     };
   }
 
+  if (action === "er_claim" && SN === 2 && /^s1:/.test(String(p.kind || ""))) {
+    // награды 1 сезона можно забрать и после перехода во 2-й
+    const kind = String(p.kind).slice(3), p1 = run1.players?.[me.id], e1 = epochRiftEarned(run1, p1);
+    const item = kind === "cache" && run1.cache?.done && p1?.cachePoints ? (run1.cache.id === "seal" ? "er_cache_royal" : "er_cache") : e1[kind] ? EPOCH_RIFT.prizes[kind] : null;
+    if (!item || !p1) fail("Награда пока недоступна");
+    if (!p1.prizes?.[kind]) {
+      await doAction(env, me, "prize_add", {item, pid:kind === "cache" ? "er-cache:1" : "epoch-rift:1:" + kind + ":" + me.id, src:"Раскол эпох"}, {grant:true});
+      p1.prizes = {...p1.prizes, [kind]:true};
+      await env.DB.prepare("UPDATE kv SET v=? WHERE k=? AND v=?").bind(JSON.stringify(run1), key1, row1.v).run();
+    }
+    return {ok:1};
+  }
   if (!eligible) fail("Ты не записан в состав этого похода");
   if (action === "er_claim") {
     const kind = p.kind;
     const item = kind === "cache" && cache?.done && player?.cachePoints ?
-      (cache.id === "seal" ? "er_cache_royal" : "er_cache") : earned[kind] ? EPOCH_RIFT.prizes[kind] : null;
+      (cache.id === "seal" ? "er_cache_royal" : "er_cache") : earned[kind] ? CFG.prizes[kind] : null;
     if (!item) fail("Награда пока недоступна");
     if (!player.prizes?.[kind]) {
       await doAction(env, me, "prize_add", {
-        item, pid:kind === "cache" ? "er-cache:1" : "epoch-rift:1:" + kind + ":" + me.id, src:"Раскол эпох"
+        item, pid:kind === "cache" ? "er-cache:" + SN : "epoch-rift:" + SN + ":" + kind + ":" + me.id, src:SN === 2 ? "Раскол эпох · 2 сезон" : "Раскол эпох"
       }, {grant:true});
       player.prizes = {...player.prizes, [kind]:true};
       // Если параллельно приняли другой вклад, повторная заявка безопасна благодаря pid.
@@ -9775,11 +9853,12 @@ async function epochRiftApi(env, me, action, p) {
     return {ok:1};
   }
 
-  let next = run, post, started = false;
+  let next = run, post, started = false, gateWait = null;
+  const stageBefore = run?.stage, finBefore = !!run?.finished;
   if (action === "er_vote") {
     if (phase !== "signup" && phase !== "route") fail("Голосование завершено");
     if (![0,1,2].includes(p.choice)) fail("Выбери маршрут");
-    next ||= {start:now, roster:members.map(x => x.id), votes:{}, finalVotes:{}, players:{}, stage:0, tasks:[0,0,0], next:0};
+    next ||= {s:SN, start:now, roster:members.map(x => x.id), votes:{}, finalVotes:{}, players:{}, stage:0, tasks:[0,0,0], next:0};
     next.votes[me.id] = p.choice;
     const cnt = Object.keys(next.votes).length;
     if (!next.go && (cnt >= ER_QUICK || cnt >= next.roster.length)) {
@@ -9788,9 +9867,10 @@ async function epochRiftApi(env, me, action, p) {
       started = true;
     }
   } else if (action === "er_gate") {
-    if (phase !== "work" || run.stage !== ER_INV.stage || !tasksDone) fail("Сначала закройте задания этапа");
-    if (invHave < ER_INV.need) fail("Нужно ещё " + (ER_INV.need - invHave) + " новых воина в игре");
+    if (phase !== "work" || !G || !tasksDone) fail("Сначала закройте задания этапа");
+    if (invHave < G.need) fail("Нужно ещё " + (G.need - invHave) + " новых воина в игре");
     epochRiftAdvance(run, now, period);
+    run.invBase = erGate(run) ? refsNow : null;
   } else if (action === "er_final") {
     if (phase !== "final" || total < 1) fail("Голосуют участники, которые помогали в походе");
     if (![0,1].includes(p.choice)) fail("Выбери решение");
@@ -9832,13 +9912,13 @@ async function epochRiftApi(env, me, action, p) {
       assaulted:assault ? {...player?.assaulted,[run.stage]:true} : player?.assaulted,
       stages:(player?.stages || 0) | 1 << run.stage, elite:(player?.elite || 0) + (run.stage === 6 ? points : 0)};
     if (!run.assisted && run.tasks[job] === goals[job]) post = {clan, stage:run.stage, job, route:epochRiftVote(run.votes, 3).winner, next:now};
-    if (run.stage === ER_INV.stage && run.invBase == null) run.invBase = refsNow;
+    if (G && run.invBase == null) run.invBase = refsNow;
     if (run.tasks.every((n, i) => n >= goals[i])) {
-      // На «Переправе» этап закрывается только когда клан привёл подкрепление
-      if (!(run.stage === ER_INV.stage && invHave < ER_INV.need)) {
+      // На этапах с подкреплением этап закрывается только когда клан привёл новых воинов
+      if (!(G && invHave < G.need)) {
         epochRiftAdvance(run, now, period);
-        if (run.stage === ER_INV.stage) run.invBase = refsNow;
-      }
+        run.invBase = erGate(run) ? refsNow : null;
+      } else if (run.gateNote !== run.stage) { run.gateNote = run.stage; gateWait = G; }
     }
   } else fail("Неизвестное действие");
 
@@ -9853,13 +9933,22 @@ async function epochRiftApi(env, me, action, p) {
   let result;
   if (post) {
     // Задание первого этапа зависит от маршрута. Остальные задания общие для всех.
-    const postKey = "epoch-rift:post:1:" + post.stage + ":" + (post.stage === 0 ? post.route + ":" : "") + post.job;
+    const postKey = "epoch-rift:post:" + SN + ":" + post.stage + ":" + (post.stage === 0 ? post.route + ":" : "") + post.job;
     [result] = await env.DB.batch([write, env.DB.prepare(
       "INSERT OR IGNORE INTO kv(k,v) SELECT ?,? WHERE changes()=1"
     ).bind(postKey, JSON.stringify(post))]);
   } else result = await write.run();
   if (result.meta.changes !== 1) fail("Соклановец только что обновил поход. Обнови экран и повтори");
   if (action === "er_work") try { await tkAct(env, me.id, "er_work", p.mode === "assault" ? 1 : WBE.act.er_work, "er:" + me.id + ":" + run.stage + ":" + period + ":" + used + ":" + p.mode, now); } catch (e) {}
+  // уведомления клану: этап пройден / нужно подкрепление
+  if (run && (run.stage !== stageBefore || (!!run.finished && !finBefore))) {
+    const who = await nameOf(env, me.id), txt = run.finished ? "👑 Раскол эпох" + (SN === 2 ? " · 2 сезон" : "") + ": клан прошёл тайное хранилище! Поход завершён — забирай награды в «🎁 Финал»."
+      : "✅ Раскол эпох" + (SN === 2 ? " · 2 сезон" : "") + ": этап «" + EPOCH_RIFT.stages[stageBefore] + "» пройден! Последний удар — " + who + ".\n\n" + (run.stage === 6 ? "👑 Впереди решение клана: завершить поход или открыть тайное хранилище." : "Следующий этап «" + EPOCH_RIFT.stages[run.stage] + "» откроется в начале новых суток похода.");
+    for (const uid of run.roster) notify(env, uid, txt, "⚔️ В поход", "https://t.me/VoinyEpohBot?startapp=rift").catch(() => {});
+  } else if (gateWait) {
+    const txt = "📨 Раскол эпох" + (SN === 2 ? " · 2 сезон" : "") + ": задания этапа «" + EPOCH_RIFT.stages[run.stage] + "» закрыты! Чтобы идти дальше, клану нужно привести " + gateWait.need + " новых воинов в игру по вашим ссылкам. Уже есть: " + Math.min(gateWait.need, invHave) + " из " + gateWait.need + ".";
+    for (const uid of run.roster) notify(env, uid, txt, "📨 Позвать друга", "https://t.me/VoinyEpohBot?startapp=rift").catch(() => {});
+  }
   if (started) {
     const route = EPOCH_RIFT.routes[epochRiftVote(next.votes, 3).winner];
     const who = await nameOf(env, me.id);

@@ -82,11 +82,11 @@
     const g = d.gate; if (!g) return "";
     const ready = g.have >= g.need;
     return `<div class="er-gate ${ready ? "ready" : ""}">
-      <div class="er-gate-h"><span>📨</span><div><b>Подкрепление для переправы</b><small>Без него клан не перейдёт на другой берег</small></div></div>
+      <div class="er-gate-h"><span>📨</span><div><b>${g.title || "Подкрепление для переправы"}</b><small>${g.sub || "Без него клан не перейдёт на другой берег"}</small></div></div>
       <p>Каждый соклановец может позвать друга. Нужно <b>${g.need} новых воина</b> в игре по вашим ссылкам — тогда этап закроется.</p>
       <div class="er-slots">${Array.from({length:g.need}, (_, i) => `<span class="${i < g.have ? "on" : ""}">${i < g.have ? "🛡" : "?"}</span>`).join("")}</div>
       <div class="er-bar er-g"><i style="width:${pct(g.have, g.need)}%"></i><em>${g.have} / ${g.need}</em></div>
-      ${ready ? (g.tasksDone ? button("gate", "🌉 Переправиться!") : `<p class="er-ok">✅ Подкрепление собрано! Закройте задания этапа.</p>`) : button("invite", "📨 Позвать друга в поход")}
+      ${ready ? (g.tasksDone ? button("gate", g.btn || "🌉 Переправиться!") : `<p class="er-ok">✅ Подкрепление собрано! Закройте задания этапа.</p>`) : button("invite", "📨 Позвать друга в поход")}
     </div>`;
   }
 
@@ -131,9 +131,9 @@
       body = `<div class="er-panel"><h3>👥 Вклад клана · ${members.length}/${CLAN.max}</h3>
         ${members.map((x, i) => `<div class="er-mem ${x.me ? "me" : ""} ${x.eligible ? "" : "off"}"><span class="er-pl">${i < 3 && x.total ? ["🥇","🥈","🥉"][i] : i + 1}</span>
           <div class="er-mn"><div><b>${esc(x.name)}${x.me ? " · ты" : ""}</b>${x.eligible ? "" : "<small> · наблюдатель</small>"}</div><div class="er-bar"><i style="width:${pct(x.total, max)}%"></i></div></div><b class="er-pts">${x.total}</b></div>`).join("")}
-        <p class="er-note">От ${config.minimum} очков — Малый сундук. Не отставай от клана!</p></div>`;
+        <p class="er-note">От ${d.minimum || config.minimum} очков — ${esc(SHOP[(d.prizeItems || config.prizes).personal].n)}. Не отставай от клана!</p></div>`;
     } else if (view === "final") {
-      const labels = Object.fromEntries(Object.entries(config.prizes).map(([kind,item]) => [kind, esc(SHOP[item].n) + (kind === "stage2" ? " · этап 2" : kind === "stage4" ? " · этап 4" : "")]));
+      const labels = Object.fromEntries(Object.entries(d.prizeItems || config.prizes).map(([kind,item]) => [kind, esc(SHOP[item].n) + (kind === "stage2" ? " · этап 2" : kind === "stage4" ? " · этап 4" : "")]));
       body = `<div class="er-panel"><h3>👑 Решение клана</h3>
         ${phase === "final" ? `<p>Гарантированный сундук уже заработан. Открыть тайное хранилище?</p><div class="er-two">
         ${["🏁 Завершить поход","🗝 Открыть хранилище"].map((text,i) => button("final",text + `<small>${d.final.counts[i]} гол.${d.finalVote === i ? " · твой ✓" : ""}</small>`,i,!eligible || !d.total)).join("")}</div>` :
@@ -165,10 +165,17 @@
         ${phase === "final" ? button("view","👑 Перейти к решению клана","final") : ""}
         <p class="er-note">Очки: 1 за действие, +1 при силе от 180, +1 если надеты нужные 2 предмета.</p></div>`;
     }
+    if (d?.s2open && !["rules","top","sponsor"].includes(view)) body = `<div class="er-panel er-s2"><h3>⚔️ Открыт 2 сезон!</h3>
+      <p>Ваш клан прошёл поход — эпохи раскололись снова. Во 2 сезоне цели почти вдвое выше, 5 попыток в сутки, нет платной помощи, и <b>дважды</b> нужно привести по 5 новых воинов: на «Переправе» и на «Поиске реликвии».</p>
+      <p>🎁 Награды: ${["personal","stage2","stage4","clan","elite"].map(k => esc(SHOP[{personal:"warrior",stage2:"general",stage4:"royal",clan:"legend",elite:"mythic"}[k]].n)).join(" · ")}</p>
+      <p class="er-note">Сначала забери награды 1 сезона во вкладке «🎁 Финал». Первый голос за маршрут запускает 2 сезон для всего клана.</p>
+      <div class="er-two">${config.routes.map((r, i) => button("vote2", r.icon + " " + r.name, i)).join("")}</div></div>` + body;
+    if (d?.prev && view === "final") { const P = d.prev; body += `<div class="er-panel"><h3>🎁 Награды 1 сезона</h3><div class="er-prz">${Object.entries(P.items).map(([key, item]) =>
+      `<div class="er-pz ${P.claim[key] ? "can" : P.prizes?.[key] ? "got" : ""}"><span>${P.prizes?.[key] ? "✅" : P.claim[key] ? "🎁" : "🔒"}</span><b>${esc(SHOP[item].n)}</b>${P.claim[key] ? button("claim", "Забрать", "s1:" + key) : ""}</div>`).join("")}</div></div>`; }
     const timed = d?.until && ["route","wait","final","work"].includes(phase);
     root.innerHTML = `<div class="er-hero" style="background-image:linear-gradient(180deg,rgba(12,6,40,0) 25%,rgba(12,6,40,.55) 55%,rgba(12,6,40,.97)),url(${ART("hero")})">
         <button type="button" class="er-help" data-er="view" data-key="${view === "rules" ? "route" : "rules"}">${view === "rules" ? "✕" : "📖"}</button>
-        <div class="er-ht"><small>КЛАНОВЫЙ ПОХОД · ${config.days} ДНЕЙ</small><h2>РАСКОЛ ЭПОХ</h2>
+        <div class="er-ht"><small>КЛАНОВЫЙ ПОХОД · ${config.days} ДНЕЙ${d?.season === 2 ? " · СЕЗОН 2" : ""}</small><h2>РАСКОЛ ЭПОХ</h2>
         ${phaseText[phase] ? `<div class="er-chip"><i class="er-dot ${["work","route"].includes(phase) ? "live" : ""}"></i>${phaseText[phase]}${timed ? (phase === "work" ? " · ещё " : " · ") + `<b data-er-until="${d.until}">${left(d.until - Date.now())}</b>` : ""}</div>` : ""}</div></div>
       ${d?.pioneer ? '<div class="er-pio">🚩 Ваш клан — Первооткрыватели эпох!</div>' : ""}
       ${d && d.phase !== "noclan" && !["rules","top"].includes(view) ? stageMap(d) : ""}
@@ -223,8 +230,9 @@
     try {
       const data = er === "work" || er === "assault" ? {job:+key,stage:current.stage,period:current.period,used:current.used,mode:er}
         : er === "cache" ? {job:+key,period:current.period,used:current.cache.used}
-        : er === "claim" ? {kind:key} : er === "gate" ? {} : {choice:+key};
-      const result = await act("er_" + (er === "assault" ? "work" : er), data, 12000);
+        : er === "claim" ? {kind:key} : er === "gate" ? {} : er === "vote2" ? {choice:+key, s:2} : {choice:+key};
+      const result = await act("er_" + (er === "assault" ? "work" : er === "vote2" ? "vote" : er), data, 12000);
+      if (result && er === "vote2") toast("⚔️ Голос за маршрут 2 сезона принят!");
       if (result && er === "claim") toast("🎁 Сундук добавлен в призы");
       if (result && er === "gate") { toast("🌉 Подкрепление прибыло — переправа пройдена!"); try { hapN("success"); } catch (e) {} }
       if (result && er === "work") try { hap("medium"); } catch (e) {}
