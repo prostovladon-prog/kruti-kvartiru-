@@ -1964,6 +1964,10 @@ $("st-go").onclick=async()=>{const r=await act("streak");if(!r)return;toast((r.n
 /* ---------- достижения + витрина ---------- */
 let achRemote=null,achRemoteAt=0,achLoading=false;
 function achPrize(A){return A.chest?SHOP[A.chest].n:A.title?'Титул «'+TITLES[A.title].n+'»':'+'+A.r+' 🎴'}
+/* 🏅 сколько достижений можно забрать прямо сейчас (для точки в меню) и быстрый переход к ним */
+function achClaimable(){if(!S||typeof ACH==="undefined")return 0;const got=S.ach||{},R=achRemote||{};let pr;try{pr=achSeriesProgress(S,S.cards,R)}catch(e){pr={}}
+  let n=0;for(const A of ACH){if(got[A.id])continue;try{if(A.ok(S,S.cards,R,pr))n++}catch(e){}}return n}
+function achOpen(){setTab("album");const go=()=>{const b=$("achs");if(b)(b.closest(".box")||b).scrollIntoView({behavior:"smooth",block:"start"})};setTimeout(go,120);setTimeout(go,700)}
 function renderAch(skipFetch=false){
   const box=$("achs");if(!box)return;
   if(ONLINE&&!skipFetch&&!achLoading&&Date.now()-achRemoteAt>60000){

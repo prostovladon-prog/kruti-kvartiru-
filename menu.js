@@ -20,6 +20,7 @@ const MENU_GROUPS=[
   {k:"hof",ic:"🏛",n:"Зал славы",c:["#ffe9a8","#b07a10"]}]],
  ["🗂 Коллекция",[
   {k:"album",ic:"📖",n:"Альбом",c:["#a8e0ff","#2a6ab0"]},
+  {k:"ach",ic:"🏅",n:"Достижения",c:["#ffe066","#b0700a"]},
   {k:"gems",ic:"💎",n:"Кузня гемов",c:["#9ae8ff","#2a5ad0"]},
   {k:"craft",ic:"⚒",n:"Крафт",c:["#d0d6e0","#5a6478"]},
   {k:"trade",ic:"🔄",n:"Обмены",c:["#9ff7d6","#1a8a7a"]},
@@ -51,6 +52,7 @@ const MENU_GROUPS=[
   {k:"live",ic:"🎥",n:"Режим эфира",c:["#ff5a7a","#8a0a3a"]}]]];
 function menuGo(k){const fromMenu=$("drw")?.classList.contains("on");menuClose();hap&&hap("light");
   if(k==="icehunt")return window.huntOpen?.(fromMenu?"menu":"");
+  if(k==="ach")return achOpen();
   if(k==="gold")return openGold();
   if(k==="don")return openGold("flex");
   if(k==="promo")return promoOpen();
@@ -92,6 +94,7 @@ function menuBadges(){const b={};if(!S)return b;const now=NOW();
   try{const V=passView();if(V.can)b.pass=V.can}catch(e){}
   try{const n=chatUnread();if(n)b.chat=n>99?"99+":n}catch(e){}
   try{if(S.trIn)b.trade=S.trIn}catch(e){}
+  try{const n=typeof achClaimable==="function"?achClaimable():0;if(n)b.ach=n}catch(e){}
   return b}
 function menuOpen(){let d=$("drw");if(!d){d=document.createElement("div");d.id="drw";d.className="drw";d.innerHTML='<div class="drw-bg"></div><div class="drw-sh" role="dialog" aria-label="Все разделы"><div class="drw-grab"></div><div class="drw-h"><b>Все разделы</b><button type="button" class="drw-x" aria-label="Закрыть">✕</button></div><div class="drw-b"></div></div>';document.body.appendChild(d);
     d.querySelector(".drw-bg").onclick=menuClose;d.querySelector(".drw-x").onclick=menuClose;
