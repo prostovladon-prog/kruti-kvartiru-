@@ -495,6 +495,14 @@ Object.assign(DIA,{"182":{"n":"Кровавый оттиск","c":"blood","x":38
 Object.assign(DIA,{"205":{"n":"Съехавшее знамя","c":"rgb","x":36,"y":25,"run":10},"206":{"n":"Медный негатив","c":"neg","x":43,"y":35,"run":10},"207":{"n":"Двойное пламя","c":"dbl","x":50,"y":45,"run":10},"208":{"n":"Призрачный оттиск","c":"ghost","x":57,"y":55,"run":5},"209":{"n":"Золотая тетива","c":"gold","x":64,"y":25,"run":5},"210":{"n":"Грозовой разлом","c":"crys","x":36,"y":35,"run":5},"211":{"n":"Сдвиг клинка","c":"skew","x":43,"y":45,"run":10},"212":{"n":"Чернила монаха","c":"ink","x":50,"y":55,"run":15},"213":{"n":"Старая гравюра","c":"sepia","x":57,"y":25,"run":15},"214":{"n":"Солнечная засветка","c":"flare","x":64,"y":35,"run":5},"215":{"n":"Обсидиановая ночь","c":"night","x":36,"y":45,"run":5},"216":{"n":"Сорванный красочный слой","c":"cut","x":43,"y":55,"run":5},"218":{"n":"Серебряное зеркало","c":"mirror","x":50,"y":25,"run":10},"219":{"n":"Печать семи красок","c":"rain","x":57,"y":35,"run":10},"220":{"n":"Тень вороньего крыла","c":"shadow","x":64,"y":45,"run":5},"223":{"n":"Грозовое тиснение","c":"emboss","x":36,"y":55,"run":5},"224":{"n":"Иней типографии","c":"ice","x":43,"y":25,"run":5},"228":{"n":"Огненный прожиг","c":"fire","x":50,"y":35,"run":5},"229":{"n":"Кровавый гром","c":"blood","x":57,"y":45,"run":5},"230":{"n":"Железная пыль","c":"dust","x":64,"y":55,"run":15}});
 const RELICS=HEROES.map((H,i)=>i).filter(i=>HEROES[i][4].relic),RELIC_P=.00001,RELIC_F=FIN.length;
 FIN.push({k:"Мегаредкая",cls:"relic",w:0,m:2000,run:Infinity,col:"#7dfcff",excl:1});
+/* 📠 Серия «Копия» (06.12.2026): копии первых «Ошибок печати» — воинов самой первой серии (эпики, легенды, мифы).
+   Отдельная отделка со своим тиражом на воина: оригинал «Ошибка печати» остаётся 1 из 1, копии считаются отдельно (Копия 3/10).
+   Выпадают в прокрутке (1 из 2000) и в Легендарном/Имперском/Мифическом сундуке, как Алмазная серия. Не продаются в «Любой карточке». */
+const COPY_F=FIN.length;
+FIN.push({k:"Копия ошибки",cls:"error copy",w:0,m:150,run:15,col:"#ff8fb1",copy:1});
+const COPY={31:{run:5},30:{run:5},29:{run:10},28:{run:10},27:{run:10},26:{run:10},25:{run:15},24:{run:15},23:{run:15},22:{run:15},21:{run:15},20:{run:15},19:{run:15}};
+const COPY_P={spin:.0005,legend:.02,empire:.03,mythic:.05};
+const copyRun=h=>COPY[h]?COPY[h].run:0;
 const relicChest=I=>!!(I.cards||I.goldb||I.collb||I.roul||I.twins||I.errq);
 function rollRelic(ctx){return makeCard(ctx,RELICS[Math.floor(Math.random()*RELICS.length)],RELIC_F)}
 const isDia=h=>!!DIA[h], finRun=c=>c.f===4&&HEROES[c.h]?.[4]?.fp?HEROES[c.h][4].fp:HEROES[c.h]?.[4]?.towerChamp?1:c.f===DIA_F&&DIA[c.h]?DIA[c.h].run:FIN[c.f].run;
@@ -992,7 +1000,7 @@ const MYST=[{k:"sp",n:"30 прокруток",ic:"🎴",sp:30},{k:"cash",n:"500 
 SHOP.lott={n:"Билет лотереи",stars:29,lott:1,d:["🎟 билет беспроигрышной лотереи дня"]};
 const CHESTS=["newbie","small","luckbox","promo","royal","riftchest","warrior","general","legend","empire","mythic"];
 /* «любая карточка в игре»: игрок сам выбирает воина и отделку (если тираж ещё не закончился) */
-function makeAny(ctx,h,f){if(!HEROES[h]||!FIN[f]||FIN[f].excl||FIN[f].dia||HEROES[h][4].collab||HEROES[h][4].sale||HEROES[h][4].towerChamp)fail("Такой карточки нет");const W=HEROES[h][4];
+function makeAny(ctx,h,f){if(!HEROES[h]||!FIN[f]||FIN[f].excl||FIN[f].dia||FIN[f].copy||HEROES[h][4].collab||HEROES[h][4].sale||HEROES[h][4].towerChamp)fail("Такой карточки нет");const W=HEROES[h][4];
   if(W.relic)fail("Конкретного героя Забытых Эпох нельзя купить: только случайное выпадение");
   if(W.rift)fail("Стражи Разлома собираются только из двух половинок");
   if(W.goldComp)fail("Золотая серия доступна в сундуках с половинками");
@@ -1007,6 +1015,9 @@ function makeAny(ctx,h,f){if(!HEROES[h]||!FIN[f]||FIN[f].excl||FIN[f].dia||HEROE
 SHOP.twins={n:"Сундук Близнецов",stars:1500,twins:1,cards:3,d:["♊ <b>Близнец</b> — карточка, которой всего <b>2</b> на весь мир","+ <b>3</b> обычные карточки","собери пару близнецов — их знает вся игра"]};
 function rollDia(ctx){const L=Object.keys(DIA).map(Number).filter(h=>HEROES[h]&&ctx.issuedOf(h,DIA_F)<DIA[h].run);if(!L.length)return null;
   const w=L.map(h=>DIA[h].run-ctx.issuedOf(h,DIA_F));try{return makeDia(ctx,L[pick(w)])}catch(e){return null}}   // чем больше осталось в тираже, тем чаще
+function rollCopy(ctx){const L=Object.keys(COPY).map(Number).filter(h=>HEROES[h]&&ctx.issuedOf(h,COPY_F)<copyRun(h));if(!L.length)return null;
+  const w=L.map(h=>copyRun(h)-ctx.issuedOf(h,COPY_F));try{return makeCopy(ctx,L[pick(w)])}catch(e){return null}}
+function makeCopy(ctx,h){if(!COPY[h]||!HEROES[h])fail("Такой копии нет");if(ctx.issuedOf(h,COPY_F)>=copyRun(h))fail("Тираж копий «"+HEROES[h][0]+"» закончился");return makeCard(ctx,h,COPY_F)}
 function makeDia(ctx,h){const D=DIA[h];if(!D||!HEROES[h])fail("Такой карточки нет в Алмазной серии");if(ctx.issuedOf(h,DIA_F)>=D.run)fail("Тираж «"+HEROES[h][0]+"» в Алмазной серии закончился");return makeCard(ctx,h,DIA_F)}
 SHOP.any={n:"Любая карточка в игре",stars:4000,any:1,d:["выбери <b>любого воина</b> и <b>любую отделку</b>","хоть Зевса 1 из 1, если он ещё свободен (кроме Тора — его только выбить)"]};
 SHOP.daycard={n:"Карта дня",stars:2000,dayc:1,d:["🌙 <b>Карта дня</b> — доступна в указанное в игре время","тираж и способы получения смотри в окне «Карта дня»"]};
@@ -1485,6 +1496,7 @@ const ACTIONS={
     else if(rr<SPIN_P.one+SPIN_P.don)c=rollTier(ctx,-1,DON);   // богатырь
     else if(rr<SPIN_P.one+SPIN_P.don+SPIN_P.duo)c=rollDuo(ctx);   // Близнец: 2 на весь мир
     if(!c&&!ctx.noRare&&Math.random()<DIA_P.spin)c=rollDia(ctx);   // 💎 Алмазная серия: 1 на 2000 прокруток
+    if(!c&&!ctx.noRare&&Math.random()<COPY_P.spin)c=rollCopy(ctx);   // 📠 Серия «Копия»: 1 на 2000 прокруток
     if(!c&&!epic&&(st.lpity||0)<LPITY-1&&(st.fpity||0)<LUCK.pity-1&&!((st.nOp||0)===14&&!st.o15)&&!(st.wel===0&&(st.nOp||0)===1)&&!ctx.noRare&&Math.random()<RIFT_P.drop)try{c=rollHalf(ctx,RIFT_P.right,RIFT)}catch(e){}
     if(!c&&!epic&&!ctx.noRare&&Math.random()<HALF_P.drop)try{c=rollHalf(ctx,HALF_P.right)}catch(e){}   // редко вместо карточки выпадает половинка составного воина
     st.nOp=(st.nOp||0)+1;let wel=0;
@@ -1802,6 +1814,7 @@ const ACTIONS={
     if(I.twins){const d=rollDuo(ctx);if(d)add(d);else st.guar=(st.guar||0)+3}
     if(I.cards){let n=I.cards;
       {const dp=DIA_P[p.item];if(dp&&!ctx.noRare&&Math.random()<dp){const d=rollDia(ctx);if(d){add(d);n--}}}   // 💎 шанс на Алмазную серию
+      {const cp=COPY_P[p.item];if(cp&&n>0&&!ctx.noRare&&Math.random()<cp){const d=rollCopy(ctx);if(d){add(d);n--}}}   // 📠 шанс на серию «Копия»
       if(I.myth){add(rollTier(ctx,4,DON));n--}
       if(I.leg){add(!I.myth&&Math.random()<DON_P.legend?rollTier(ctx,-1,DON):rollTier(ctx,3));n--}
       const op=ONE_P[p.item];if(op&&Math.random()<op){const one=rollOne(ctx);if(one){add(one);n--}}
