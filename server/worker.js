@@ -8724,7 +8724,7 @@ async function winterGiftDmTick(env,now){
 let kn26Busy=false;async function kn26Tick(env){if(kn26Busy)return;kn26Busy=true;const now=Date.now();
  try{for(const B of [KNP1,KNP2,ARP1,ARP2])if(now>=B.at&&now<B.at+3*36e5)await blastRun(env,B);
   for(const R of [KN_REACT,R28A,R28B,...R30_REACTIONS])if(R.on&&now>=R.at&&now<R.until){await blastRun(env,R);const st=await kvGet(env,"blast:"+R.id);if(st&&st.mid&&(st.rc||0)>=R.goal&&st.rev!==1)await reactionCodePost(env,R,st)}
-  await winterGiftDmTick(env,now);if(now>=HUNT2.at&&now<HUNT2.until)await blastRun(env,HUNTP2);if(now>=DCAID.at&&now<DCAID.at+3*36e5)await blastRun(env,DCAID);await qz29Tick(env);await upd29Tick(env);return30Tick(env).catch(e=>console.error("return 1130",e));return2Tick(env).catch(e=>console.error("return 1201",e));d1201Tick(env).catch(e=>console.error("d1201",e));d1202Tick(env).catch(e=>console.error("d1202",e));pcResultTick(env).catch(e=>console.error("pcres",e));sqTick(env).catch(e=>console.error("sq",e));b3Tick(env).catch(e=>console.error("b3",e));queenThawTick(env).catch(e=>console.error("qthaw",e));d1206Tick(env).catch(e=>console.error("d1206",e));er2PostTick(env).catch(e=>console.error("er2",e));allyTick(env).catch(e=>console.error("ally",e));allyPostsTick(env).catch(e=>console.error("allyp",e));albumFixTick(env).catch(e=>console.error("album fix",e));dedTick(env).catch(e=>console.error("dm",e))}finally{kn26Busy=false}}
+  await winterGiftDmTick(env,now);if(now>=HUNT2.at&&now<HUNT2.until)await blastRun(env,HUNTP2);if(now>=DCAID.at&&now<DCAID.at+3*36e5)await blastRun(env,DCAID);await qz29Tick(env);await upd29Tick(env);return30Tick(env).catch(e=>console.error("return 1130",e));return2Tick(env).catch(e=>console.error("return 1201",e));d1201Tick(env).catch(e=>console.error("d1201",e));d1202Tick(env).catch(e=>console.error("d1202",e));pcResultTick(env).catch(e=>console.error("pcres",e));sqTick(env).catch(e=>console.error("sq",e));b3Tick(env).catch(e=>console.error("b3",e));queenThawTick(env).catch(e=>console.error("qthaw",e));d1206Tick(env).catch(e=>console.error("d1206",e));er2PostTick(env).catch(e=>console.error("er2",e));erS1Gift(env).catch(e=>console.error("ers1",e));allyTick(env).catch(e=>console.error("ally",e));allyPostsTick(env).catch(e=>console.error("allyp",e));albumFixTick(env).catch(e=>console.error("album fix",e));dedTick(env).catch(e=>console.error("dm",e))}finally{kn26Busy=false}}
 let towerReactBusy=false;
 async function towerReactTick(env){
   const now=Date.now();
@@ -9584,6 +9584,36 @@ async function epochRift2Top(env) {
   list.sort((a, b) => b.score - a.score || a.at - b.at);
   for (const x of list) x.name = (await env.DB.prepare("SELECT name FROM clans WHERE id=?").bind(x.clan).first())?.name || "Клан №" + x.clan;
   return list;
+}
+/* 06.12: кланам, прошедшим 1 сезон «Раскола эпох», — все награды 1 сезона каждому из состава (разово), плашки в «Финале» становятся ✅ */
+let erS1GiftOk = false;
+async function erS1Gift(env) {
+  if (erS1GiftOk) return; erS1GiftOk = true;
+  if (!await kvClaim(env, "er-s1-gift:1")) return;
+  const rows = (await env.DB.prepare("SELECT k,v FROM kv WHERE k>=? AND k<?").bind("epoch-rift:run:1:", "epoch-rift:run:1;").all()).results || [];
+  const rep = [];
+  for (const r of rows) {
+    let run; try { run = JSON.parse(r.v); } catch (e) { continue; }
+    if (!run?.finished) continue;
+    const clan = +r.k.split(":").pop(), name = (await env.DB.prepare("SELECT name FROM clans WHERE id=?").bind(clan).first())?.name || "Клан №" + clan;
+    let n = 0;
+    for (const uid of run.roster || []) {
+      const u = await env.DB.prepare("SELECT name FROM users WHERE id=?").bind(uid).first(); if (!u) continue;
+      const P = run.players[uid] ||= {total:0, stages:0, prizes:{}}; P.prizes ||= {};
+      const got = [];
+      for (const [kind, item] of Object.entries(EPOCH_RIFT.prizes)) {
+        if (P.prizes[kind]) continue;
+        try { await doAction(env, {id:uid, name:u.name || "Игрок"}, "prize_add", {item, pid:"epoch-rift:1:" + kind + ":" + uid, src:"Раскол эпох"}, {grant:true}); P.prizes[kind] = true; got.push(SHOP[item].n); }
+        catch (e) { console.error("er-s1-gift", uid, kind, e && e.message); }
+      }
+      if (got.length) { n++; notify(env, uid, "🏆 Твой клан «" + name + "» прошёл 1 сезон «Раскола эпох»! За это каждому из похода — все награды сезона.\n\n🎁 Добавлено в призы: " + got.join(", ") + ".\n\nА впереди — 2 сезон, он сложнее. Удачи!", "🎁 Забрать призы", "https://t.me/VoinyEpohBot?startapp=rift").catch(() => {}); }
+    }
+    for (let i = 0; i < 5; i++) { const cur = await env.DB.prepare("SELECT v FROM kv WHERE k=?").bind(r.k).first(); if (!cur) break;
+      const fresh = JSON.parse(cur.v); for (const [uid, P] of Object.entries(run.players)) { const F = fresh.players[uid] ||= {total:0, stages:0, prizes:{}}; F.prizes = {...F.prizes, ...P.prizes}; }
+      const w = await env.DB.prepare("UPDATE kv SET v=? WHERE k=? AND v=?").bind(JSON.stringify(fresh), r.k, cur.v).run(); if (w.meta.changes) break; }
+    rep.push("«" + name + "»: наградили " + n + " игроков");
+  }
+  for (const a of ADMINS) notify(env, a, "🏆 Раскол эпох, 1 сезон — награды прошедшим кланам выданы:\n" + (rep.join("\n") || "кланов, прошедших сезон, нет"), "⚔️ Открыть").catch(() => {});
 }
 let er2Busy = false;
 async function er2PostTick(env) {
