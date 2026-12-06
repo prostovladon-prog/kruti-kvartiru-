@@ -522,7 +522,7 @@ const COPY_P={spin:.0005,legend:.02,empire:.03,mythic:.05};
 const copyRun=h=>COPY[h]?COPY[h].run:0;
 const relicChest=I=>!!(I.cards||I.goldb||I.collb||I.roul||I.twins||I.errq);
 function rollRelic(ctx){return makeCard(ctx,RELICS[Math.floor(Math.random()*RELICS.length)],RELIC_F)}
-const isDia=h=>!!DIA[h], finRun=c=>c.f===4&&HEROES[c.h]?.[4]?.fp?HEROES[c.h][4].fp:HEROES[c.h]?.[4]?.towerChamp?1:c.f===DIA_F&&DIA[c.h]?DIA[c.h].run:FIN[c.f].run;
+const isDia=h=>!!DIA[h], finRun=c=>c.f===COPY_F&&COPY[c.h]?COPY[c.h].run:c.f===4&&HEROES[c.h]?.[4]?.fp?HEROES[c.h][4].fp:HEROES[c.h]?.[4]?.towerChamp?1:c.f===DIA_F&&DIA[c.h]?DIA[c.h].run:FIN[c.f].run;
 /* три карточки «Основатель»: создаются сервером один раз, лежат в казне игры, пока их не заработают */
 const FOUNDERS=[{h:30,sn:"111111",stats:[640,640,600,620,660]},{h:31,sn:"222222",stats:[560,600,600,640,720]},{h:23,sn:"333333",stats:[620,580,640,600,660]}], FOUNDER_REFS=15;
 const HW=[10,4.5,1.15,.25,.045];   // при 10 прокрутках раз в 4 часа редкие выпадают чуть реже          // вес выпадения воина по его редкости
@@ -1035,7 +1035,8 @@ function rollDia(ctx){const L=Object.keys(DIA).map(Number).filter(h=>HEROES[h]&&
   const w=L.map(h=>DIA[h].run-ctx.issuedOf(h,DIA_F));try{return makeDia(ctx,L[pick(w)])}catch(e){return null}}   // чем больше осталось в тираже, тем чаще
 function rollCopy(ctx){const L=Object.keys(COPY).map(Number).filter(h=>HEROES[h]&&ctx.issuedOf(h,COPY_F)<copyRun(h));if(!L.length)return null;
   const w=L.map(h=>copyRun(h)-ctx.issuedOf(h,COPY_F));try{return makeCopy(ctx,L[pick(w)])}catch(e){return null}}
-function makeCopy(ctx,h){if(!COPY[h]||!HEROES[h])fail("Такой копии нет");if(ctx.issuedOf(h,COPY_F)>=copyRun(h))fail("Тираж копий «"+HEROES[h][0]+"» закончился");return makeCard(ctx,h,COPY_F)}
+const copyStats=(h,roll)=>{const t=HEROES[h][2],base=[60,140,240,330,400][t];return HEROES[h][4].p.map((k,i)=>Math.round((base+k*18)*(1.12+(roll?roll(i):Math.random())*.12)))};
+function makeCopy(ctx,h){if(!COPY[h]||!HEROES[h])fail("Такой копии нет");if(ctx.issuedOf(h,COPY_F)>=copyRun(h))fail("Тираж копий «"+HEROES[h][0]+"» закончился");return makeCard(ctx,h,COPY_F,{stats:copyStats(h)})}
 function makeDia(ctx,h){const D=DIA[h];if(!D||!HEROES[h])fail("Такой карточки нет в Алмазной серии");if(ctx.issuedOf(h,DIA_F)>=D.run)fail("Тираж «"+HEROES[h][0]+"» в Алмазной серии закончился");return makeCard(ctx,h,DIA_F)}
 SHOP.any={n:"Любая карточка в игре",stars:4000,any:1,d:["выбери <b>любого воина</b> и <b>любую отделку</b>","хоть Зевса 1 из 1, если он ещё свободен (кроме Тора — его только выбить)"]};
 SHOP.daycard={n:"Карта дня",stars:2000,dayc:1,d:["🌙 <b>Карта дня</b> — доступна в указанное в игре время","тираж и способы получения смотри в окне «Карта дня»"]};

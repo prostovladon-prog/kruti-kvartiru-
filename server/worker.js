@@ -524,7 +524,7 @@ const COPY_P={spin:.0005,legend:.02,empire:.03,mythic:.05};
 const copyRun=h=>COPY[h]?COPY[h].run:0;
 const relicChest=I=>!!(I.cards||I.goldb||I.collb||I.roul||I.twins||I.errq);
 function rollRelic(ctx){return makeCard(ctx,RELICS[Math.floor(Math.random()*RELICS.length)],RELIC_F)}
-const isDia=h=>!!DIA[h], finRun=c=>c.f===4&&HEROES[c.h]?.[4]?.fp?HEROES[c.h][4].fp:HEROES[c.h]?.[4]?.towerChamp?1:c.f===DIA_F&&DIA[c.h]?DIA[c.h].run:FIN[c.f].run;
+const isDia=h=>!!DIA[h], finRun=c=>c.f===COPY_F&&COPY[c.h]?COPY[c.h].run:c.f===4&&HEROES[c.h]?.[4]?.fp?HEROES[c.h][4].fp:HEROES[c.h]?.[4]?.towerChamp?1:c.f===DIA_F&&DIA[c.h]?DIA[c.h].run:FIN[c.f].run;
 /* три карточки «Основатель»: создаются сервером один раз, лежат в казне игры, пока их не заработают */
 const FOUNDERS=[{h:30,sn:"111111",stats:[640,640,600,620,660]},{h:31,sn:"222222",stats:[560,600,600,640,720]},{h:23,sn:"333333",stats:[620,580,640,600,660]}], FOUNDER_REFS=15;
 const HW=[10,4.5,1.15,.25,.045];   // при 10 прокрутках раз в 4 часа редкие выпадают чуть реже          // вес выпадения воина по его редкости
@@ -1037,7 +1037,8 @@ function rollDia(ctx){const L=Object.keys(DIA).map(Number).filter(h=>HEROES[h]&&
   const w=L.map(h=>DIA[h].run-ctx.issuedOf(h,DIA_F));try{return makeDia(ctx,L[pick(w)])}catch(e){return null}}   // чем больше осталось в тираже, тем чаще
 function rollCopy(ctx){const L=Object.keys(COPY).map(Number).filter(h=>HEROES[h]&&ctx.issuedOf(h,COPY_F)<copyRun(h));if(!L.length)return null;
   const w=L.map(h=>copyRun(h)-ctx.issuedOf(h,COPY_F));try{return makeCopy(ctx,L[pick(w)])}catch(e){return null}}
-function makeCopy(ctx,h){if(!COPY[h]||!HEROES[h])fail("Такой копии нет");if(ctx.issuedOf(h,COPY_F)>=copyRun(h))fail("Тираж копий «"+HEROES[h][0]+"» закончился");return makeCard(ctx,h,COPY_F)}
+const copyStats=(h,roll)=>{const t=HEROES[h][2],base=[60,140,240,330,400][t];return HEROES[h][4].p.map((k,i)=>Math.round((base+k*18)*(1.12+(roll?roll(i):Math.random())*.12)))};
+function makeCopy(ctx,h){if(!COPY[h]||!HEROES[h])fail("Такой копии нет");if(ctx.issuedOf(h,COPY_F)>=copyRun(h))fail("Тираж копий «"+HEROES[h][0]+"» закончился");return makeCard(ctx,h,COPY_F,{stats:copyStats(h)})}
 function makeDia(ctx,h){const D=DIA[h];if(!D||!HEROES[h])fail("Такой карточки нет в Алмазной серии");if(ctx.issuedOf(h,DIA_F)>=D.run)fail("Тираж «"+HEROES[h][0]+"» в Алмазной серии закончился");return makeCard(ctx,h,DIA_F)}
 SHOP.any={n:"Любая карточка в игре",stars:4000,any:1,d:["выбери <b>любого воина</b> и <b>любую отделку</b>","хоть Зевса 1 из 1, если он ещё свободен (кроме Тора — его только выбить)"]};
 SHOP.daycard={n:"Карта дня",stars:2000,dayc:1,d:["🌙 <b>Карта дня</b> — доступна в указанное в игре время","тираж и способы получения смотри в окне «Карта дня»"]};
@@ -8728,7 +8729,7 @@ async function winterGiftDmTick(env,now){
 let kn26Busy=false;async function kn26Tick(env){if(kn26Busy)return;kn26Busy=true;const now=Date.now();
  try{for(const B of [KNP1,KNP2,ARP1,ARP2])if(now>=B.at&&now<B.at+3*36e5)await blastRun(env,B);
   for(const R of [KN_REACT,R28A,R28B,...R30_REACTIONS])if(R.on&&now>=R.at&&now<R.until){await blastRun(env,R);const st=await kvGet(env,"blast:"+R.id);if(st&&st.mid&&(st.rc||0)>=R.goal&&st.rev!==1)await reactionCodePost(env,R,st)}
-  await winterGiftDmTick(env,now);if(now>=HUNT2.at&&now<HUNT2.until)await blastRun(env,HUNTP2);if(now>=DCAID.at&&now<DCAID.at+3*36e5)await blastRun(env,DCAID);await qz29Tick(env);await upd29Tick(env);return30Tick(env).catch(e=>console.error("return 1130",e));return2Tick(env).catch(e=>console.error("return 1201",e));d1201Tick(env).catch(e=>console.error("d1201",e));d1202Tick(env).catch(e=>console.error("d1202",e));pcResultTick(env).catch(e=>console.error("pcres",e));sqTick(env).catch(e=>console.error("sq",e));b3Tick(env).catch(e=>console.error("b3",e));queenThawTick(env).catch(e=>console.error("qthaw",e));d1206Tick(env).catch(e=>console.error("d1206",e));er2PostTick(env).catch(e=>console.error("er2",e));erS1Gift(env).catch(e=>console.error("ers1",e));allyTick(env).catch(e=>console.error("ally",e));allyPostsTick(env).catch(e=>console.error("allyp",e));albumFixTick(env).catch(e=>console.error("album fix",e));dedTick(env).catch(e=>console.error("dm",e))}finally{kn26Busy=false}}
+  await winterGiftDmTick(env,now);if(now>=HUNT2.at&&now<HUNT2.until)await blastRun(env,HUNTP2);if(now>=DCAID.at&&now<DCAID.at+3*36e5)await blastRun(env,DCAID);await qz29Tick(env);await upd29Tick(env);return30Tick(env).catch(e=>console.error("return 1130",e));return2Tick(env).catch(e=>console.error("return 1201",e));d1201Tick(env).catch(e=>console.error("d1201",e));d1202Tick(env).catch(e=>console.error("d1202",e));pcResultTick(env).catch(e=>console.error("pcres",e));sqTick(env).catch(e=>console.error("sq",e));b3Tick(env).catch(e=>console.error("b3",e));queenThawTick(env).catch(e=>console.error("qthaw",e));d1206Tick(env).catch(e=>console.error("d1206",e));er2PostTick(env).catch(e=>console.error("er2",e));erS1Gift(env).catch(e=>console.error("ers1",e));copyStatsFix(env).catch(e=>console.error("copyfix",e));allyTick(env).catch(e=>console.error("ally",e));allyPostsTick(env).catch(e=>console.error("allyp",e));albumFixTick(env).catch(e=>console.error("album fix",e));dedTick(env).catch(e=>console.error("dm",e))}finally{kn26Busy=false}}
 let towerReactBusy=false;
 async function towerReactTick(env){
   const now=Date.now();
@@ -9590,6 +9591,14 @@ async function epochRift2Top(env) {
   return list;
 }
 /* 06.12: кланам, прошедшим 1 сезон «Раскола эпох», — все награды 1 сезона каждому из состава (разово), плашки в «Финале» становятся ✅ */
+/* 06.12: копии «Ошибок печати» вышли со статами обычных карт — поднимаем уже выданные копии в верхний диапазон (разово, порядок сил сохраняется) */
+let copyFixOk=false;async function copyStatsFix(env){if(copyFixOk)return;copyFixOk=true;if(!await kvClaim(env,"copy-stats-fix:1"))return;
+  const R=(await env.DB.prepare("SELECT id,h,stats FROM cards WHERE f=?").bind(COPY_F).all()).results||[];let n=0;
+  for(const c of R){let old;try{old=JSON.parse(c.stats)}catch(e){continue}if(!HEROES[c.h]||!Array.isArray(old))continue;
+    const t=HEROES[c.h][2],base=[60,140,240,330,400][t],P=HEROES[c.h][4].p;
+    const st=copyStats(c.h,i=>Math.max(0,Math.min(1,((old[i]||0)/(base+P[i]*18)-.82)/.36)));
+    const up=st.map((v,i)=>Math.max(v,old[i]||0));await env.DB.prepare("UPDATE cards SET stats=? WHERE id=?").bind(JSON.stringify(up),c.id).run();n++}
+  for(const a of ADMINS)notify(env,a,"📠 Копии «Ошибок печати»: статы подняты у "+n+" карт (теперь копия сильнее обычной).","⚔️ Открыть").catch(()=>{})}
 let erS1GiftOk = false;
 async function erS1Gift(env) {
   if (erS1GiftOk) return; erS1GiftOk = true;

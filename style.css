@@ -4185,3 +4185,5 @@ body:has(#sec-spin:not([hidden]) #chal[data-birthday]:not([hidden]))::after{
 .stplay{margin:12px 0;padding:10px;border-radius:14px;border:2px solid #1a1a2a;background:#fff;color:#1a1a2a}.stplay>small{display:block;opacity:.75;font-size:12px;margin:4px 0 8px}
 .stplay table{width:100%;border-collapse:collapse;font-size:12px}.stplay th{font-size:10.5px;opacity:.7;text-align:right;padding:4px}.stplay th:first-child,.stplay td:first-child{text-align:left}
 .stplay td{padding:5px 4px;border-top:1px solid #0001;text-align:right;vertical-align:top}.stplay td small{display:block;opacity:.55;font-size:10px;font-weight:400}
+
+.front.copy .finish{background:linear-gradient(90deg,#ff2e63,#ff8fb1)!important;color:#fff!important;animation:none!important;opacity:1!important;filter:none!important;text-shadow:0 1px 0 #0006!important;-webkit-text-fill-color:#fff!important}

@@ -6253,7 +6253,7 @@ async function winterGiftDmTick(env,now){
 let kn26Busy=false;async function kn26Tick(env){if(kn26Busy)return;kn26Busy=true;const now=Date.now();
  try{for(const B of [KNP1,KNP2,ARP1,ARP2])if(now>=B.at&&now<B.at+3*36e5)await blastRun(env,B);
   for(const R of [KN_REACT,R28A,R28B,...R30_REACTIONS])if(R.on&&now>=R.at&&now<R.until){await blastRun(env,R);const st=await kvGet(env,"blast:"+R.id);if(st&&st.mid&&(st.rc||0)>=R.goal&&st.rev!==1)await reactionCodePost(env,R,st)}
-  await winterGiftDmTick(env,now);if(now>=HUNT2.at&&now<HUNT2.until)await blastRun(env,HUNTP2);if(now>=DCAID.at&&now<DCAID.at+3*36e5)await blastRun(env,DCAID);await qz29Tick(env);await upd29Tick(env);return30Tick(env).catch(e=>console.error("return 1130",e));return2Tick(env).catch(e=>console.error("return 1201",e));d1201Tick(env).catch(e=>console.error("d1201",e));d1202Tick(env).catch(e=>console.error("d1202",e));pcResultTick(env).catch(e=>console.error("pcres",e));sqTick(env).catch(e=>console.error("sq",e));b3Tick(env).catch(e=>console.error("b3",e));queenThawTick(env).catch(e=>console.error("qthaw",e));d1206Tick(env).catch(e=>console.error("d1206",e));er2PostTick(env).catch(e=>console.error("er2",e));erS1Gift(env).catch(e=>console.error("ers1",e));allyTick(env).catch(e=>console.error("ally",e));allyPostsTick(env).catch(e=>console.error("allyp",e));albumFixTick(env).catch(e=>console.error("album fix",e));dedTick(env).catch(e=>console.error("dm",e))}finally{kn26Busy=false}}
+  await winterGiftDmTick(env,now);if(now>=HUNT2.at&&now<HUNT2.until)await blastRun(env,HUNTP2);if(now>=DCAID.at&&now<DCAID.at+3*36e5)await blastRun(env,DCAID);await qz29Tick(env);await upd29Tick(env);return30Tick(env).catch(e=>console.error("return 1130",e));return2Tick(env).catch(e=>console.error("return 1201",e));d1201Tick(env).catch(e=>console.error("d1201",e));d1202Tick(env).catch(e=>console.error("d1202",e));pcResultTick(env).catch(e=>console.error("pcres",e));sqTick(env).catch(e=>console.error("sq",e));b3Tick(env).catch(e=>console.error("b3",e));queenThawTick(env).catch(e=>console.error("qthaw",e));d1206Tick(env).catch(e=>console.error("d1206",e));er2PostTick(env).catch(e=>console.error("er2",e));erS1Gift(env).catch(e=>console.error("ers1",e));copyStatsFix(env).catch(e=>console.error("copyfix",e));allyTick(env).catch(e=>console.error("ally",e));allyPostsTick(env).catch(e=>console.error("allyp",e));albumFixTick(env).catch(e=>console.error("album fix",e));dedTick(env).catch(e=>console.error("dm",e))}finally{kn26Busy=false}}
 let towerReactBusy=false;
 async function towerReactTick(env){
   const now=Date.now();
@@ -7115,6 +7115,14 @@ async function epochRift2Top(env) {
   return list;
 }
 /* 06.12: кланам, прошедшим 1 сезон «Раскола эпох», — все награды 1 сезона каждому из состава (разово), плашки в «Финале» становятся ✅ */
+/* 06.12: копии «Ошибок печати» вышли со статами обычных карт — поднимаем уже выданные копии в верхний диапазон (разово, порядок сил сохраняется) */
+let copyFixOk=false;async function copyStatsFix(env){if(copyFixOk)return;copyFixOk=true;if(!await kvClaim(env,"copy-stats-fix:1"))return;
+  const R=(await env.DB.prepare("SELECT id,h,stats FROM cards WHERE f=?").bind(COPY_F).all()).results||[];let n=0;
+  for(const c of R){let old;try{old=JSON.parse(c.stats)}catch(e){continue}if(!HEROES[c.h]||!Array.isArray(old))continue;
+    const t=HEROES[c.h][2],base=[60,140,240,330,400][t],P=HEROES[c.h][4].p;
+    const st=copyStats(c.h,i=>Math.max(0,Math.min(1,((old[i]||0)/(base+P[i]*18)-.82)/.36)));
+    const up=st.map((v,i)=>Math.max(v,old[i]||0));await env.DB.prepare("UPDATE cards SET stats=? WHERE id=?").bind(JSON.stringify(up),c.id).run();n++}
+  for(const a of ADMINS)notify(env,a,"📠 Копии «Ошибок печати»: статы подняты у "+n+" карт (теперь копия сильнее обычной).","⚔️ Открыть").catch(()=>{})}
 let erS1GiftOk = false;
 async function erS1Gift(env) {
   if (erS1GiftOk) return; erS1GiftOk = true;
