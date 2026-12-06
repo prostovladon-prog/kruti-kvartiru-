@@ -3622,9 +3622,18 @@ async function lotGet(env,me){const now=Date.now(),D=lotDay(now),R=await lotRows
   const yd=lotDay(now-864e5),fin=await kvGet(env,"lotfin:"+(now>=D.end?D.key:yd.key));
   return {on:lotOn(now)?1:0,start:D.start,end:D.end,now,price:LOT.price,max:LOT.max,tot,bank:tot*LOT.price,players:R.length,my,left:Math.max(0,LOT.max-my),fin:fin||null}}
 let lotBusy=false;
+/* проверка утешительных сундуков лотереи: кому не дошли — выдать; всем проигравшим — список, что выпало (сундуки открываются сразу, в «Призах» их нет). Разово на день */
+async function lotRecheck(env,D){const ck="lotchk:"+D.key,fin=await kvGet(env,"lotfin:"+D.key);if(!fin||fin.none||await kvGet(env,ck))return;await kvSet(env,ck,{t:Date.now()});
+  const R=await lotRows(env,D);let ok=0,fixed=0,err=0;
+  for(const r of R){if(r.uid===fin.uid)continue;const C=lotChests(r.n*LOT.price),u={id:r.uid,name:r.name||"Игрок"};
+    const row=await env.DB.prepare("SELECT state FROM users WHERE id=?").bind(r.uid).first();let pays=[];try{pays=JSON.parse(row&&row.state||"{}").pays||[]}catch(e){}
+    const miss=C.out.map((k,i)=>[k,"lot"+D.key+"_"+i]).filter(([,pid])=>!pays.includes(pid));if(!miss.length){ok++;if(C.out.length&&D.key==="2026-12-06")notify(env,r.uid,"🎰 Про утешительный приз лотереи: сундуки ("+C.out.map(k=>SHOP[k].n).join(", ")+") открываются сразу — отдельно в «Призах» их нет. Всё уже у тебя: прокрутки на балансе, карты и половинки — во вкладке «🗂 Карты» (самые новые сверху).","🗂 Мои карты",PAGE).catch(()=>{});continue}
+    const det=[];for(const [k,pid] of miss)try{const g=await doAction(env,u,"grant",{item:k,pid},{grant:true});det.push("🎁 "+SHOP[k].n+":\n"+lootDetails(g.res))}catch(e){err++;console.error("lot recheck",r.uid,e&&e.message)}
+    if(det.length){fixed++;try{await notify(env,r.uid,"🎰 Утешительный приз лотереи "+D.key+" — сундуки на "+(r.n*LOT.price)+" ⭐. Сундуки открываются сразу, вот что выпало:\n\n"+det.join("\n\n"),"🎁 Открыть",PAGE)}catch(e){}}}
+  for(const a of ADMINS)notify(env,a,"🎰 Проверка лотереи "+D.key+": у "+ok+" игроков сундуки уже были, довыдано "+fixed+(err?", ошибок "+err:"")+".","⚔️ Открыть").catch(()=>{})}
 async function lotTick(env){if(lotBusy)return;const now=Date.now();let D=lotDay(now);if(now<D.end+3*6e4)D=lotDay(now-864e5);if(now<D.end+3*6e4)return;   // 3 минуты на оплаты, начатые до 22:00
 if(now>D.end+864e5||D.end<LOT.first)return;
-  const k="lotfin:"+D.key;if(await kvGet(env,k))return;lotBusy=true;
+  const k="lotfin:"+D.key;if(await kvGet(env,k)){lotBusy=true;try{await lotRecheck(env,D)}finally{lotBusy=false}return}lotBusy=true;
   try{const R=await lotRows(env,D);const tot=R.reduce((a,r)=>a+r.n,0);if(!tot){await kvSet(env,k,{none:1,t:now});return}
     let x=Math.floor(Math.random()*tot),win=R[0];for(const r of R){if(x<r.n){win=r;break}x-=r.n}
     const bank=tot*LOT.price;await kvSet(env,k,{day:D.key,uid:win.uid,name:win.name||"Игрок",n:win.n,tot,bank,players:R.length,t:now});
@@ -3633,9 +3642,10 @@ if(now>D.end+864e5||D.end<LOT.first)return;
     try{await hypeAdd(env,win.uid,"🎰 выиграл лотерею дня: "+bank+" ⭐",1)}catch(e){}
     await trophyAdd(env,win.uid,"lot:"+D.key,"🎰","Выиграл лотерею дня: "+bank+" ⭐");
     for(const r of R){if(r.uid===win.uid)continue;const C=lotChests(r.n*LOT.price),u={id:r.uid,name:r.name||"Игрок"};
-      for(let i=0;i<C.out.length;i++)try{await doAction(env,u,"grant",{item:C.out[i],pid:"lot"+D.key+"_"+i},{grant:true})}catch(e){console.error("lot chest",e)}
-      if(C.sp)try{await doAction(env,u,"tour_prize",{sp:C.sp,cash:0},{tour:1})}catch(e){}
-      try{await notify(env,r.uid,"🎰 Лотерея дня разыграна: банк "+bank+" ⭐ забрал "+(win.name||"Игрок")+".\n\nА твой утешительный приз — сундуки на "+(r.n*LOT.price)+" ⭐ — уже в игре 🎁 Лотерея беспроигрышная: завтра с 08:00 снова!","🎁 Открыть",PAGE)}catch(e){}}
+      const det=[];for(let i=0;i<C.out.length;i++)try{const g=await doAction(env,u,"grant",{item:C.out[i],pid:"lot"+D.key+"_"+i},{grant:true});det.push("🎁 "+SHOP[C.out[i]].n+":\n"+lootDetails(g.res))}catch(e){console.error("lot chest",e)}
+      if(C.sp)try{await doAction(env,u,"tour_prize",{sp:C.sp,cash:0},{tour:1});det.push("🎴 +"+C.sp+" прокруток")}catch(e){}
+      r.det=det.join("\n\n");
+      try{await notify(env,r.uid,"🎰 Лотерея дня разыграна: банк "+bank+" ⭐ забрал "+(win.name||"Игрок")+".\n\nА твой утешительный приз — сундуки на "+(r.n*LOT.price)+" ⭐ — уже открыты и зачислены:\n\n"+(r.det||"")+"\n\n🎁 Лотерея беспроигрышная: завтра с 08:00 снова!","🎁 Открыть",PAGE)}catch(e){}}
     try{await tgApi(env,"sendMessage",{chat_id:CHANNEL,text:"🎰 ЛОТЕРЕЯ ДНЯ РАЗЫГРАНА!\n\n🏆 Банк "+bank+" ⭐ забирает "+(win.name||"Игрок")+" (билетов: "+win.n+" из "+tot+")\n🎁 Все остальные участники получили сундуки на сумму своих билетов — лотерея беспроигрышная!\n\nЗавтра с 08:00 — новый банк 👉 @VoinyEpohBot",reply_markup:{inline_keyboard:[[{text:"🎰 Играть",url:"https://t.me/VoinyEpohBot"}]]}})}catch(e){console.error("lot chan",e)}
     for(const a of ADMINS)try{await notify(env,a,"🎰 Лотерея "+D.key+": билетов "+tot+" от "+R.length+" игроков, банк "+bank+" ⭐ → "+(win.name||"?")+" (id "+win.uid+"). Утешительные сундуки выданы.","⚔️ Открыть")}catch(e){}}
   finally{lotBusy=false}}
