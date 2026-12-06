@@ -4187,3 +4187,6 @@ body:has(#sec-spin:not([hidden]) #chal[data-birthday]:not([hidden]))::after{
 .stplay td{padding:5px 4px;border-top:1px solid #0001;text-align:right;vertical-align:top}.stplay td small{display:block;opacity:.55;font-size:10px;font-weight:400}
 
 .front.copy .finish{background:linear-gradient(90deg,#ff2e63,#ff8fb1)!important;color:#fff!important;animation:none!important;opacity:1!important;filter:none!important;text-shadow:0 1px 0 #0006!important;-webkit-text-fill-color:#fff!important}
+/* ⚡ мини-карточки в «Картах» и «Альбоме»: без анимаций, CSS/SVG-фильтров и смешивания слоёв — на iPhone страница альбома с мифами и «ошибками» съедала видеопамять и игра перезапускалась */
+#sec-album .minic *,#sec-album .minic *::before,#sec-album .minic *::after,#sec-col .minic *,#sec-col .minic *::before,#sec-col .minic *::after{animation:none!important;transition:none!important;filter:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;mix-blend-mode:normal!important;will-change:auto!important}
+#sec-album .slot .e svg *,#sec-album .slot .e svg{filter:none!important}
