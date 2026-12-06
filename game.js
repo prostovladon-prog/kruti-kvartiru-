@@ -84,6 +84,84 @@ function news(){const n=(S&&S.news)||[];if(!n.length)return;n.forEach(x=>toast("
 
 /* ---------- detailed illustrations for the top warriors ---------- */
 const DETAILED={
+ /* 🎩 Барон Мюнхгаузен — летит верхом на пушечном ядре: ядро покачивается, за ним дымный след и искры, пушка внизу стреляет, барон приподнимает треуголку, косичка парика и шарф развеваются */
+ "Барон Мюнхгаузен":u=>{const T='dur="3.6s" repeatCount="indefinite"';
+ return `<svg viewBox="0 0 200 200" class="pt" aria-hidden="true"><defs>
+  <radialGradient id="bg${u}" cx=".55" cy=".5" r=".6"><stop offset="0" stop-color="#ffd23f" stop-opacity=".55"/><stop offset="1" stop-color="#ffd23f" stop-opacity="0"/></radialGradient>
+  <radialGradient id="bb${u}" cx=".35" cy=".3" r=".75"><stop offset="0" stop-color="#8a8f9a"/><stop offset=".45" stop-color="#3a3f4a"/><stop offset="1" stop-color="#101218"/></radialGradient>
+  <linearGradient id="bc${u}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff4a4a"/><stop offset="1" stop-color="#8a0a14"/></linearGradient>
+  <linearGradient id="bw${u}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#d8dce8"/></linearGradient>
+  <linearGradient id="bf${u}" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ff7a1a" stop-opacity="0"/><stop offset=".6" stop-color="#ffb02a" stop-opacity=".9"/><stop offset="1" stop-color="#fff2a8"/></linearGradient></defs>
+ <circle cx="104" cy="104" r="90" fill="url(#bg${u})"><animate attributeName="r" values="82;94;82" dur="2.4s" repeatCount="indefinite"/></circle>
+ <g transform="translate(16 40) scale(.8)">
+ <g transform="translate(150 34)"><circle r="15" fill="#fff4c8" stroke="${INK}" stroke-width="2.5"/><circle cx="6" cy="-4" r="13" fill="#2a1a4a" opacity=".55"/><circle cx="-5" cy="3" r="2.5" fill="#e8d8a0"/><circle cx="-2" cy="-7" r="1.6" fill="#e8d8a0"/></g>
+ ${[[24,30],[62,18],[100,40],[182,80],[40,70],[176,150]].map(([x,y],i)=>`<path d="M${x} ${y} l2.5 6 l6 2.5 l-6 2.5 l-2.5 6 l-2.5 -6 l-6 -2.5 l6 -2.5z" fill="#fff6c8"><animate attributeName="opacity" values="0;1;0" dur="1.7s" begin="${i*.27}s" repeatCount="indefinite"/></path>`).join("")}
+ <g transform="translate(22 176)"><rect x="-6" y="4" width="34" height="8" rx="3" fill="#5a3a1a" stroke="${INK}" stroke-width="2.5"/>
+  <circle cx="2" cy="14" r="7" fill="#7a5a2a" stroke="${INK}" stroke-width="2.5"/><circle cx="22" cy="14" r="7" fill="#7a5a2a" stroke="${INK}" stroke-width="2.5"/>
+  <g transform="rotate(-38 10 4)"><rect x="4" y="-6" width="34" height="13" rx="4" fill="#2a2e38" stroke="${INK}" stroke-width="2.5"/><rect x="34" y="-8" width="6" height="17" rx="2" fill="#3a3f4a" stroke="${INK}" stroke-width="2"/></g>
+  ${[0,1,2].map(i=>`<circle cx="36" cy="-22" r="6" fill="#e8e4f0" opacity="0"><animate attributeName="r" values="4;16;22" ${T} begin="${i*.25}s"/><animate attributeName="opacity" values="0;.85;0" ${T} begin="${i*.25}s"/><animate attributeName="cy" values="-20;-34;-44" ${T} begin="${i*.25}s"/></circle>`).join("")}</g>
+ <g><animateTransform attributeName="transform" type="translate" values="0 0;-3 -7;2 -12;5 -5;0 0" ${T} calcMode="spline" keySplines=".45 0 .55 1;.45 0 .55 1;.45 0 .55 1;.45 0 .55 1"/>
+  <g><animateTransform attributeName="transform" type="rotate" values="-4 112 132;3 112 132;-2 112 132;4 112 132;-4 112 132" ${T}/>
+  ${[[0,118],[1,132],[2,146]].map(([i,y])=>`<path d="M72 ${y} L${28-i*6} ${y+6}" stroke="url(#bf${u})" stroke-width="${7-i*1.5}" stroke-linecap="round"><animate attributeName="stroke-dasharray" values="4 6;10 4;4 6" dur=".5s" begin="${i*.12}s" repeatCount="indefinite"/></path>`).join("")}
+  ${[0,1,2,3].map(i=>`<circle cx="70" cy="${126+(i%2)*10}" r="2.5" fill="#ffe14d"><animate attributeName="cx" values="70;${30-i*4}" dur="${.7+i*.15}s" repeatCount="indefinite"/><animate attributeName="opacity" values="1;0" dur="${.7+i*.15}s" repeatCount="indefinite"/></circle>`).join("")}
+  <ellipse cx="112" cy="134" rx="40" ry="38" fill="${INK}"/><circle cx="112" cy="134" r="36" fill="url(#bb${u})"/>
+  <ellipse cx="98" cy="118" rx="11" ry="7" fill="#fff" opacity=".35" transform="rotate(-30 98 118)"/>
+  <path d="M86 150 Q112 166 140 148" stroke="#5a606c" stroke-width="2.5" fill="none" opacity=".7"/>
+  <!-- ноги в ботфортах обнимают ядро -->
+  <path d="M96 110 Q78 128 84 154 L100 158 Q96 134 108 116 Z" fill="#f2ead8" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M82 146 L80 172 Q80 178 96 178 L104 176 L102 150 Z" fill="#1a1a22" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/><path d="M78 146 L104 148 L104 156 L78 154 Z" fill="#2e2e3a" stroke="${INK}" stroke-width="2.5"/>
+  <path d="M126 112 Q146 130 140 156 L126 158 Q130 134 118 118 Z" fill="#f2ead8" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M128 150 L128 174 Q130 180 146 178 L148 172 L142 148 Z" fill="#1a1a22" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/><path d="M124 148 L146 146 L146 154 L124 156 Z" fill="#2e2e3a" stroke="${INK}" stroke-width="2.5"/>
+  <!-- камзол -->
+  <path d="M90 64 Q112 54 134 64 L138 112 Q112 120 86 112 Z" fill="url(#bc${u})" stroke="${INK}" stroke-width="3.5" stroke-linejoin="round"/>
+  <path d="M86 108 Q80 120 88 124 L96 114 Z M138 108 Q144 120 136 124 L128 114 Z" fill="#a01020" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"/>
+  <path d="M112 62 L112 114" stroke="#ffd23f" stroke-width="2.5"/>${[74,86,98].map(y=>`<circle cx="106" cy="${y}" r="2.6" fill="#ffd23f" stroke="${INK}" stroke-width="1.2"/><circle cx="118" cy="${y}" r="2.6" fill="#ffd23f" stroke="${INK}" stroke-width="1.2"/>`).join("")}
+  <path d="M90 102 Q112 110 136 102" stroke="#ffd23f" stroke-width="3" fill="none"/>
+  <!-- жабо -->
+  <path d="M104 62 Q112 80 120 62 Q118 72 112 74 Q106 72 104 62Z" fill="#fff" stroke="${INK}" stroke-width="2"/>
+  <!-- левая рука с саблей вперёд -->
+  <path d="M132 72 L156 84" stroke="${INK}" stroke-width="12" stroke-linecap="round"/><path d="M132 72 L156 84" stroke="url(#bc${u})" stroke-width="8" stroke-linecap="round"/>
+  <circle cx="159" cy="86" r="6" fill="#f2c8a0" stroke="${INK}" stroke-width="2.5"/>
+  <path d="M162 84 Q182 66 190 46" stroke="${INK}" stroke-width="6" fill="none" stroke-linecap="round"/><path d="M162 84 Q182 66 190 46" stroke="#e8eef8" stroke-width="3" fill="none" stroke-linecap="round"/>
+  <path d="M156 80 L166 90" stroke="#ffd23f" stroke-width="4" stroke-linecap="round"/>
+  <!-- шарф развевается -->
+  <path d="M100 64 Q80 60 62 70 Q74 64 70 76 Q86 66 100 70 Z" fill="#2a6ae0" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round">
+   <animate attributeName="d" values="M100 64 Q80 60 62 70 Q74 64 70 76 Q86 66 100 70 Z;M100 64 Q78 54 58 60 Q72 60 66 70 Q86 62 100 70 Z;M100 64 Q80 60 62 70 Q74 64 70 76 Q86 66 100 70 Z" dur=".9s" repeatCount="indefinite"/></path>
+  <!-- голова -->
+  <g transform="translate(112 44)">
+   <path d="M-20 -6 Q-40 -2 -52 10 Q-44 4 -42 14 Q-34 4 -20 6 Z" fill="#fff" stroke="${INK}" stroke-width="2.2" stroke-linejoin="round">
+    <animate attributeName="d" values="M-20 -6 Q-40 -2 -52 10 Q-44 4 -42 14 Q-34 4 -20 6 Z;M-20 -6 Q-42 -10 -56 -4 Q-46 -2 -46 8 Q-34 0 -20 6 Z;M-20 -6 Q-40 -2 -52 10 Q-44 4 -42 14 Q-34 4 -20 6 Z" dur=".8s" repeatCount="indefinite"/></path>
+   <path d="M-36 2 l-6 -5 l2 8 z" fill="#1a1a22"/>
+   <circle cx="-20" cy="2" r="9" fill="url(#bw${u})" stroke="${INK}" stroke-width="2.2"/><circle cx="-21" cy="12" r="8" fill="url(#bw${u})" stroke="${INK}" stroke-width="2.2"/>
+   <circle cx="20" cy="2" r="9" fill="url(#bw${u})" stroke="${INK}" stroke-width="2.2"/><circle cx="21" cy="12" r="8" fill="url(#bw${u})" stroke="${INK}" stroke-width="2.2"/>
+   <ellipse cx="0" cy="2" rx="18" ry="20" fill="#f6d2ae" stroke="${INK}" stroke-width="3"/>
+   <path d="M-18 -8 Q0 -26 18 -8 Q10 -14 0 -14 Q-10 -14 -18 -8Z" fill="url(#bw${u})" stroke="${INK}" stroke-width="2.2"/>
+   <path d="M-12 -4 Q-7 -8 -2 -4 M2 -4 Q7 -8 12 -4" stroke="${INK}" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+   <ellipse cx="-7" cy="1" rx="2.4" ry="3" fill="${INK}"><animate attributeName="ry" values="3;3;.4;3;3" keyTimes="0;.88;.92;.96;1" dur="3.1s" repeatCount="indefinite"/></ellipse>
+   <ellipse cx="7" cy="1" rx="2.4" ry="3" fill="${INK}"><animate attributeName="ry" values="3;3;.4;3;3" keyTimes="0;.88;.92;.96;1" dur="3.1s" repeatCount="indefinite"/></ellipse>
+   <circle cx="-6" cy="0" r=".9" fill="#fff"/><circle cx="8" cy="0" r=".9" fill="#fff"/>
+   <ellipse cx="0" cy="7" rx="4" ry="5" fill="#f2b28a" stroke="${INK}" stroke-width="2"/>
+   <circle cx="-11" cy="9" r="3.5" fill="#ff8a8a" opacity=".45"/><circle cx="11" cy="9" r="3.5" fill="#ff8a8a" opacity=".45"/>
+   <path d="M0 13 Q-10 10 -16 14 Q-24 18 -26 10 Q-22 16 -16 11 Q-8 6 0 11 Q8 6 16 11 Q22 16 26 10 Q24 18 16 14 Q10 10 0 13Z" fill="#f4f4f8" stroke="${INK}" stroke-width="2" stroke-linejoin="round">
+    <animateTransform attributeName="transform" type="scale" values="1 1;1.06 .92;1 1" dur="1.8s" repeatCount="indefinite" additive="sum"/></path>
+   <path d="M-5 19 Q0 23 5 19" stroke="${INK}" stroke-width="2" fill="none" stroke-linecap="round"/>
+  </g>
+  <!-- правая рука приподнимает треуголку -->
+  <g><animateTransform attributeName="transform" type="rotate" values="0 92 70;0 92 70;34 92 70;34 92 70;0 92 70" keyTimes="0;.45;.6;.85;1" ${T}/>
+   <path d="M92 70 L80 48" stroke="${INK}" stroke-width="12" stroke-linecap="round"/><path d="M92 70 L80 48" stroke="url(#bc${u})" stroke-width="8" stroke-linecap="round"/>
+   <circle cx="79" cy="45" r="6" fill="#f2c8a0" stroke="${INK}" stroke-width="2.5"/>
+  </g>
+  <g><animateTransform attributeName="transform" type="translate" values="0 0;0 0;-22 6;-22 6;0 0" keyTimes="0;.45;.6;.85;1" ${T}/>
+   <animateTransform attributeName="transform" additive="sum" type="rotate" values="0 112 26;0 112 26;-28 112 26;-28 112 26;0 112 26" keyTimes="0;.45;.6;.85;1" ${T}/>
+   <path d="M84 30 Q112 14 140 30 Q130 20 112 8 Q94 20 84 30 Z" fill="#1a1a2a" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>
+   <path d="M84 30 Q112 22 140 30" stroke="#ffd23f" stroke-width="3" fill="none"/>
+   <path d="M108 14 Q120 -6 136 2 Q124 4 120 12 Q128 12 132 20 Q118 16 110 18 Z" fill="#fff" stroke="${INK}" stroke-width="2"><animateTransform attributeName="transform" type="rotate" values="0 110 16;-10 110 16;0 110 16" dur="1s" repeatCount="indefinite"/></path>
+   <circle cx="112" cy="24" r="3" fill="#ffd23f" stroke="${INK}" stroke-width="1.5"/>
+  </g>
+  </g>
+ </g>
+ </g>
+</svg>`},
  /* 🐈 Кот в сапогах — сапоги трясутся, кот выпрыгивает, снимает шляпу в поклоне и приземляется обратно */
  "Кот в сапогах":u=>{const K='keyTimes="0;.22;.38;.5;.62;.74;.84;1" dur="4.8s" repeatCount="indefinite" calcMode="spline" keySplines="'+Array(7).fill(".4 0 .2 1").join(";")+'"';
  return `<svg viewBox="0 0 200 200" class="pt" aria-hidden="true"><defs>
