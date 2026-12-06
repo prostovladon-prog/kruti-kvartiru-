@@ -368,6 +368,14 @@ HEROES.push(["Ледяной Вор","Зимние легенды",4,"«Карм
 const THIEF_DAY={start:Date.UTC(2026,11,4,21),end:Date.UTC(2026,11,5,21),stars:4100,
  snBuy:["512001"],snSpin:["512002"],value:1888888,stats:[608,579,668,604,625],farm:500};
 const thiefLive=t=>t>=THIEF_DAY.start&&t<THIEF_DAY.end;
+/* 06.12.2026: карта дня «Ледяная Королева» — 18:00–23:59 по Минску, 2 «Ошибки печати»: одна за ⭐, вторая — в Особом прокруте */
+const QUEEN_H=HEROES.length;
+HEROES.push(["Ледяная Королева","Зимние легенды",4,"«Вечная стужа»",{day:26,don:1,own:1,sale:1,hid:1,female:1,hair:"long",hairc:"#eef8ff",helm:"diadem",armor:"cloth",cape:"#8fd3ff",weapon:"staff",hue:200,glow:"#a8ecff",p:[9,8,9,8,10]}]);
+const QUEEN_DAY={name:"Ледяная Королева",start:Date.UTC(2026,11,6,15),end:Date.UTC(2026,11,6,20,59),stars:3999,
+ snBuy:["612061"],snSpin:["612062"],value:1888888,stats:[602,588,646,594,661]};
+/* способности Королевы действуют 14 дней (до 21.12 00:00 по Минску), потом пропадают */
+const QUEEN_PERK_END=Date.UTC(2026,11,20,21),QUEEN_FROST_MS=48*36e5;
+const queenPerk=t=>t<QUEEN_PERK_END;
 const fpLive=t=>t>=FP_START&&t<FP_END;
 
 const NBASE=32;          // первые 32 воина + новые с флагом base — это альбом и прокрутки
@@ -852,7 +860,7 @@ function touch(st,now){refill(st,now);checkStreak(st,now);day(st,now);boss(st,no
    ctx даёт доступ к общему миру: сколько экземпляров уже выпущено и какие номера заняты.
    ctx = {now, issuedOf(h,f), nextNo(h,f), snFree(sn), takeSn(sn), newId(), events:[], test} */
 function genNumber(ctx,f){
-  const free=n=>ctx.snFree(n)&&!SMITH_DAY.snBuy.includes(n)&&!SMITH_DAY.snSpin.includes(n)&&!GATE_DAY.snBuy.includes(n)&&!GATE_DAY.snSpin.includes(n)&&!THIEF_DAY.snBuy.includes(n)&&!THIEF_DAY.snSpin.includes(n);
+  const free=n=>ctx.snFree(n)&&!SMITH_DAY.snBuy.includes(n)&&!SMITH_DAY.snSpin.includes(n)&&!GATE_DAY.snBuy.includes(n)&&!GATE_DAY.snSpin.includes(n)&&!THIEF_DAY.snBuy.includes(n)&&!THIEF_DAY.snSpin.includes(n)&&!QUEEN_DAY.snBuy.includes(n)&&!QUEEN_DAY.snSpin.includes(n);
   if(ctx.luck||Math.random()<NICE_P[f]){
     const w=ctx.luck?NICE.map((x,i)=>i<3?8:i<6?5:1):NICE.map((x,i)=>i<3?(f>=3?6:f===2?1.5:.3):i<6?(f>=2?4:1.2):3);
     for(let t=0;t<6;t++){const c=NICE[pick(w)],opts=c.gen().filter(free);if(opts.length){const n=opts[Math.floor(Math.random()*opts.length)];ctx.takeSn(n);return n}}
@@ -1045,7 +1053,7 @@ const GATE_DAY={name:"Хранитель Северных Врат",start:Date.U
 const repeatDaySpin=edition=>edition===HADES_DAY;
 function dayEdition(h){
   const H=HEROES[h];if(!H?.[4].day)return null;
-  return h===THIEF_H?THIEF_DAY:h===GATE_H?GATE_DAY:h===SMITH_H?SMITH_DAY:H[0]===SON_SHOGUN.name?SON_SHOGUN:H[0]===DOMOVOY_DAY.name?DOMOVOY_DAY:H[0]===ZEUS_DAY.name?ZEUS_DAY:H[0]===HADES_DAY.name?HADES_DAY:null;
+  return h===QUEEN_H?QUEEN_DAY:h===THIEF_H?THIEF_DAY:h===GATE_H?GATE_DAY:h===SMITH_H?SMITH_DAY:H[0]===SON_SHOGUN.name?SON_SHOGUN:H[0]===DOMOVOY_DAY.name?DOMOVOY_DAY:H[0]===ZEUS_DAY.name?ZEUS_DAY:H[0]===HADES_DAY.name?HADES_DAY:null;
 }
 function dayCardMake(ctx,h,how){
   const edition=dayEdition(h),opts=HEROES[h][4];
@@ -1053,7 +1061,7 @@ function dayCardMake(ctx,h,how){
   const sn=list?list.find(n=>ctx.snFree(n)):opts[how==="dspin"?"sn2":"sn"];
   if(edition&&(!sn||!ctx.snFree(sn)))fail("Уникальный номер карты дня уже занят");
   const c=makeCard(ctx,h,4,edition?{stats:edition.stats}:null);c.how=how;dcSn(ctx,c,sn);
-  if(edition){if(c.sn!==sn)fail("Уникальный номер карты дня уже занят");c.v=edition.value;if(edition===SMITH_DAY||edition===GATE_DAY||edition===THIEF_DAY)c.no=how==="dspin"?2:1}
+  if(edition){if(c.sn!==sn)fail("Уникальный номер карты дня уже занят");c.v=edition.value;if(edition===SMITH_DAY||edition===GATE_DAY||edition===THIEF_DAY||edition===QUEEN_DAY)c.no=how==="dspin"?2:1}
   return c;
 }
 function xhApply(X){for(const k in X||{}){const H=HEROES[+k],x=X[k];if(!H||!H[4].day||!x)continue;H[0]=String(x.n||"Карта дня").slice(0,40);H[1]=String(x.e||"Карта дня").slice(0,40);H[3]=String(x.d||"").slice(0,200);
@@ -1140,7 +1148,7 @@ function noteCard(st,c){st.best=Math.max(st.best||0,HEROES[c.h][2]);st.bestFin=M
 
 /* ---------- помощники для действий ---------- */
 function own(G,id){const c=G.cards.find(x=>x.id===id);if(!c)fail("Карточка не найдена");return c}
-function freeCard(G,id){const c=own(G,id);if(c.lock)fail("Эта карточка сейчас в бою на арене");if(c.away)fail(/^map:/.test(String(c.dest||""))?"Этот воин охраняет регион на карте мира":"Этот воин в походе");if(c.listed)fail("Эта карточка выставлена на рынок");return c}
+function freeCard(G,id){const c=own(G,id);if(c.lock)fail("Эта карточка сейчас в бою на арене");if(c.away)fail(c.dest==="frost"?"🧊 Эта карта заморожена Ледяной Королевой — она растает и вернётся в игру":/^map:/.test(String(c.dest||""))?"Этот воин охраняет регион на карте мира":"Этот воин в походе");if(c.listed)fail("Эта карточка выставлена на рынок");return c}
 /* «Основатель» — трофей: не дерётся и не сгорает, только рынок, витрина и походы */
 /* подарочная карточка «Ошибка печати» № 000010 (приз за 10 друзей): не продаётся, не меняется, не сжигается, в боях «на карточку» не участвует */
 const PRIZE_SN="000010", noTrade=c=>!!c&&(c.f===4&&String(c.sn)===PRIZE_SN||c.f===9||!!(HEROES[c.h]&&(HEROES[c.h][4].bro||HEROES[c.h][4].towerChamp)));
@@ -1569,10 +1577,10 @@ const ACTIONS={
     return {card,t:M.t}},
 
   exp_start(G){const {st,ctx,p}=G;const c=notHalf(freeCard(G,p.id)),d=p.dest|0;if(!DEST[d])fail("Нет такого похода");
-    const slots=EX_SLOTS+(st.mapDay===today(ctx.now)?1:0);if(G.cards.filter(x=>x.away&&!/^map:/.test(String(x.dest||""))).length>=slots)fail("Все места для походов заняты");
+    const slots=EX_SLOTS+(st.mapDay===today(ctx.now)?1:0);if(G.cards.filter(x=>x.away&&x.dest!=="frost"&&!/^map:/.test(String(x.dest||""))).length>=slots)fail("Все места для походов заняты");
     c.away=ctx.now+DEST[d].ms;c.dest=d;return {}},
-  exp_rush(G){if(!G.ctx.test&&!G.ctx.admin)fail("Ускорение доступно только в тестовом режиме");const c=own(G,G.p.id);if(/^map:/.test(String(c.dest||"")))fail("Этот воин охраняет регион");if(!c.away)fail("Воин не в походе");c.away=G.ctx.now-1;return {}},
-  exp_claim(G){const {st,ctx}=G;const c=own(G,G.p.id);if(!c.away)fail("Воин не в походе");if(/^map:/.test(String(c.dest||"")))fail("Этот воин охраняет регион на карте мира");if(c.away>ctx.now)fail("Воин ещё в пути");
+  exp_rush(G){if(!G.ctx.test&&!G.ctx.admin)fail("Ускорение доступно только в тестовом режиме");const c=own(G,G.p.id);if(c.dest==="frost"||/^map:/.test(String(c.dest||"")))fail("Этот воин охраняет регион");if(!c.away)fail("Воин не в походе");c.away=G.ctx.now-1;return {}},
+  exp_claim(G){const {st,ctx}=G;const c=own(G,G.p.id);if(!c.away)fail("Воин не в походе");if(c.dest==="frost")fail("🧊 Эта карта заморожена Ледяной Королевой");if(/^map:/.test(String(c.dest||"")))fail("Этот воин охраняет регион на карте мира");if(c.away>ctx.now)fail("Воин ещё в пути");
     const D=DEST[c.dest]||DEST[0],money=rint(D.m[0],D.m[1]),sp=Math.floor(D.sp)+(Math.random()<D.sp%1?1:0);
     earn(st,money);addXp(ctx,c,D.xp);st.spins+=sp;c.away=0;c.dest=null;let card=null;
     if(Math.random()<D.card&&G.cards.length<capOf(st)){card=rollCard(ctx,false);addCard(G,card)}
@@ -1822,6 +1830,8 @@ const ACTIONS={
   present_seen(G){G.st.prs=[];return {}},
   title_set(G){const st=G.st,k=G.p.k||"";if(k&&!(st.titles||[]).includes(k))fail("Сначала купи этот титул");st.title=k;return {k}},
   /* выигрыш аукциона: только сервер, карточка кладётся даже сверх лимита */
+  /* ❄️ Ледяная Королева похищает экземпляр карты дня из Особого прокрута на 48 ч: только сервер */
+  queen_freeze(G){const h=G.ctx.qfH;if(h==null)fail("Неизвестное действие");const c=dayCardMake(G.ctx,h,"dspin");c.away=G.ctx.now+QUEEN_FROST_MS;c.dest="frost";G.cards.push(c);return {card:c}},
   auc_win(G){const A=G.ctx.auc;if(!A)fail("Неизвестное действие");const card=makeCard(G.ctx,A.h,A.f,{stats:A.stats,hue:A.hue,force:1});   /* лот аукциона зарезервирован: тираж не проверяем */card.v=A.v;card.how="auction";G.cards.push(card);noteCard(G.st,card);return {card}},
   /* награда за сезон рейтинга: только сервер */
   season_prize(G){if(!G.ctx.season)fail("Неизвестное действие");const {st,ctx,p}=G;if(p.sp)st.spins+=p.sp;if(p.guar)st.guar=(st.guar||0)+p.guar;let card=null;

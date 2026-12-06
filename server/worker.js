@@ -370,6 +370,14 @@ HEROES.push(["Ледяной Вор","Зимние легенды",4,"«Карм
 const THIEF_DAY={start:Date.UTC(2026,11,4,21),end:Date.UTC(2026,11,5,21),stars:4100,
  snBuy:["512001"],snSpin:["512002"],value:1888888,stats:[608,579,668,604,625],farm:500};
 const thiefLive=t=>t>=THIEF_DAY.start&&t<THIEF_DAY.end;
+/* 06.12.2026: карта дня «Ледяная Королева» — 18:00–23:59 по Минску, 2 «Ошибки печати»: одна за ⭐, вторая — в Особом прокруте */
+const QUEEN_H=HEROES.length;
+HEROES.push(["Ледяная Королева","Зимние легенды",4,"«Вечная стужа»",{day:26,don:1,own:1,sale:1,hid:1,female:1,hair:"long",hairc:"#eef8ff",helm:"diadem",armor:"cloth",cape:"#8fd3ff",weapon:"staff",hue:200,glow:"#a8ecff",p:[9,8,9,8,10]}]);
+const QUEEN_DAY={name:"Ледяная Королева",start:Date.UTC(2026,11,6,15),end:Date.UTC(2026,11,6,20,59),stars:3999,
+ snBuy:["612061"],snSpin:["612062"],value:1888888,stats:[602,588,646,594,661]};
+/* способности Королевы действуют 14 дней (до 21.12 00:00 по Минску), потом пропадают */
+const QUEEN_PERK_END=Date.UTC(2026,11,20,21),QUEEN_FROST_MS=48*36e5;
+const queenPerk=t=>t<QUEEN_PERK_END;
 const fpLive=t=>t>=FP_START&&t<FP_END;
 
 const NBASE=32;          // первые 32 воина + новые с флагом base — это альбом и прокрутки
@@ -854,7 +862,7 @@ function touch(st,now){refill(st,now);checkStreak(st,now);day(st,now);boss(st,no
    ctx даёт доступ к общему миру: сколько экземпляров уже выпущено и какие номера заняты.
    ctx = {now, issuedOf(h,f), nextNo(h,f), snFree(sn), takeSn(sn), newId(), events:[], test} */
 function genNumber(ctx,f){
-  const free=n=>ctx.snFree(n)&&!SMITH_DAY.snBuy.includes(n)&&!SMITH_DAY.snSpin.includes(n)&&!GATE_DAY.snBuy.includes(n)&&!GATE_DAY.snSpin.includes(n)&&!THIEF_DAY.snBuy.includes(n)&&!THIEF_DAY.snSpin.includes(n);
+  const free=n=>ctx.snFree(n)&&!SMITH_DAY.snBuy.includes(n)&&!SMITH_DAY.snSpin.includes(n)&&!GATE_DAY.snBuy.includes(n)&&!GATE_DAY.snSpin.includes(n)&&!THIEF_DAY.snBuy.includes(n)&&!THIEF_DAY.snSpin.includes(n)&&!QUEEN_DAY.snBuy.includes(n)&&!QUEEN_DAY.snSpin.includes(n);
   if(ctx.luck||Math.random()<NICE_P[f]){
     const w=ctx.luck?NICE.map((x,i)=>i<3?8:i<6?5:1):NICE.map((x,i)=>i<3?(f>=3?6:f===2?1.5:.3):i<6?(f>=2?4:1.2):3);
     for(let t=0;t<6;t++){const c=NICE[pick(w)],opts=c.gen().filter(free);if(opts.length){const n=opts[Math.floor(Math.random()*opts.length)];ctx.takeSn(n);return n}}
@@ -1047,7 +1055,7 @@ const GATE_DAY={name:"Хранитель Северных Врат",start:Date.U
 const repeatDaySpin=edition=>edition===HADES_DAY;
 function dayEdition(h){
   const H=HEROES[h];if(!H?.[4].day)return null;
-  return h===THIEF_H?THIEF_DAY:h===GATE_H?GATE_DAY:h===SMITH_H?SMITH_DAY:H[0]===SON_SHOGUN.name?SON_SHOGUN:H[0]===DOMOVOY_DAY.name?DOMOVOY_DAY:H[0]===ZEUS_DAY.name?ZEUS_DAY:H[0]===HADES_DAY.name?HADES_DAY:null;
+  return h===QUEEN_H?QUEEN_DAY:h===THIEF_H?THIEF_DAY:h===GATE_H?GATE_DAY:h===SMITH_H?SMITH_DAY:H[0]===SON_SHOGUN.name?SON_SHOGUN:H[0]===DOMOVOY_DAY.name?DOMOVOY_DAY:H[0]===ZEUS_DAY.name?ZEUS_DAY:H[0]===HADES_DAY.name?HADES_DAY:null;
 }
 function dayCardMake(ctx,h,how){
   const edition=dayEdition(h),opts=HEROES[h][4];
@@ -1055,7 +1063,7 @@ function dayCardMake(ctx,h,how){
   const sn=list?list.find(n=>ctx.snFree(n)):opts[how==="dspin"?"sn2":"sn"];
   if(edition&&(!sn||!ctx.snFree(sn)))fail("Уникальный номер карты дня уже занят");
   const c=makeCard(ctx,h,4,edition?{stats:edition.stats}:null);c.how=how;dcSn(ctx,c,sn);
-  if(edition){if(c.sn!==sn)fail("Уникальный номер карты дня уже занят");c.v=edition.value;if(edition===SMITH_DAY||edition===GATE_DAY||edition===THIEF_DAY)c.no=how==="dspin"?2:1}
+  if(edition){if(c.sn!==sn)fail("Уникальный номер карты дня уже занят");c.v=edition.value;if(edition===SMITH_DAY||edition===GATE_DAY||edition===THIEF_DAY||edition===QUEEN_DAY)c.no=how==="dspin"?2:1}
   return c;
 }
 function xhApply(X){for(const k in X||{}){const H=HEROES[+k],x=X[k];if(!H||!H[4].day||!x)continue;H[0]=String(x.n||"Карта дня").slice(0,40);H[1]=String(x.e||"Карта дня").slice(0,40);H[3]=String(x.d||"").slice(0,200);
@@ -1142,7 +1150,7 @@ function noteCard(st,c){st.best=Math.max(st.best||0,HEROES[c.h][2]);st.bestFin=M
 
 /* ---------- помощники для действий ---------- */
 function own(G,id){const c=G.cards.find(x=>x.id===id);if(!c)fail("Карточка не найдена");return c}
-function freeCard(G,id){const c=own(G,id);if(c.lock)fail("Эта карточка сейчас в бою на арене");if(c.away)fail(/^map:/.test(String(c.dest||""))?"Этот воин охраняет регион на карте мира":"Этот воин в походе");if(c.listed)fail("Эта карточка выставлена на рынок");return c}
+function freeCard(G,id){const c=own(G,id);if(c.lock)fail("Эта карточка сейчас в бою на арене");if(c.away)fail(c.dest==="frost"?"🧊 Эта карта заморожена Ледяной Королевой — она растает и вернётся в игру":/^map:/.test(String(c.dest||""))?"Этот воин охраняет регион на карте мира":"Этот воин в походе");if(c.listed)fail("Эта карточка выставлена на рынок");return c}
 /* «Основатель» — трофей: не дерётся и не сгорает, только рынок, витрина и походы */
 /* подарочная карточка «Ошибка печати» № 000010 (приз за 10 друзей): не продаётся, не меняется, не сжигается, в боях «на карточку» не участвует */
 const PRIZE_SN="000010", noTrade=c=>!!c&&(c.f===4&&String(c.sn)===PRIZE_SN||c.f===9||!!(HEROES[c.h]&&(HEROES[c.h][4].bro||HEROES[c.h][4].towerChamp)));
@@ -1571,10 +1579,10 @@ const ACTIONS={
     return {card,t:M.t}},
 
   exp_start(G){const {st,ctx,p}=G;const c=notHalf(freeCard(G,p.id)),d=p.dest|0;if(!DEST[d])fail("Нет такого похода");
-    const slots=EX_SLOTS+(st.mapDay===today(ctx.now)?1:0);if(G.cards.filter(x=>x.away&&!/^map:/.test(String(x.dest||""))).length>=slots)fail("Все места для походов заняты");
+    const slots=EX_SLOTS+(st.mapDay===today(ctx.now)?1:0);if(G.cards.filter(x=>x.away&&x.dest!=="frost"&&!/^map:/.test(String(x.dest||""))).length>=slots)fail("Все места для походов заняты");
     c.away=ctx.now+DEST[d].ms;c.dest=d;return {}},
-  exp_rush(G){if(!G.ctx.test&&!G.ctx.admin)fail("Ускорение доступно только в тестовом режиме");const c=own(G,G.p.id);if(/^map:/.test(String(c.dest||"")))fail("Этот воин охраняет регион");if(!c.away)fail("Воин не в походе");c.away=G.ctx.now-1;return {}},
-  exp_claim(G){const {st,ctx}=G;const c=own(G,G.p.id);if(!c.away)fail("Воин не в походе");if(/^map:/.test(String(c.dest||"")))fail("Этот воин охраняет регион на карте мира");if(c.away>ctx.now)fail("Воин ещё в пути");
+  exp_rush(G){if(!G.ctx.test&&!G.ctx.admin)fail("Ускорение доступно только в тестовом режиме");const c=own(G,G.p.id);if(c.dest==="frost"||/^map:/.test(String(c.dest||"")))fail("Этот воин охраняет регион");if(!c.away)fail("Воин не в походе");c.away=G.ctx.now-1;return {}},
+  exp_claim(G){const {st,ctx}=G;const c=own(G,G.p.id);if(!c.away)fail("Воин не в походе");if(c.dest==="frost")fail("🧊 Эта карта заморожена Ледяной Королевой");if(/^map:/.test(String(c.dest||"")))fail("Этот воин охраняет регион на карте мира");if(c.away>ctx.now)fail("Воин ещё в пути");
     const D=DEST[c.dest]||DEST[0],money=rint(D.m[0],D.m[1]),sp=Math.floor(D.sp)+(Math.random()<D.sp%1?1:0);
     earn(st,money);addXp(ctx,c,D.xp);st.spins+=sp;c.away=0;c.dest=null;let card=null;
     if(Math.random()<D.card&&G.cards.length<capOf(st)){card=rollCard(ctx,false);addCard(G,card)}
@@ -1824,6 +1832,8 @@ const ACTIONS={
   present_seen(G){G.st.prs=[];return {}},
   title_set(G){const st=G.st,k=G.p.k||"";if(k&&!(st.titles||[]).includes(k))fail("Сначала купи этот титул");st.title=k;return {k}},
   /* выигрыш аукциона: только сервер, карточка кладётся даже сверх лимита */
+  /* ❄️ Ледяная Королева похищает экземпляр карты дня из Особого прокрута на 48 ч: только сервер */
+  queen_freeze(G){const h=G.ctx.qfH;if(h==null)fail("Неизвестное действие");const c=dayCardMake(G.ctx,h,"dspin");c.away=G.ctx.now+QUEEN_FROST_MS;c.dest="frost";G.cards.push(c);return {card:c}},
   auc_win(G){const A=G.ctx.auc;if(!A)fail("Неизвестное действие");const card=makeCard(G.ctx,A.h,A.f,{stats:A.stats,hue:A.hue,force:1});   /* лот аукциона зарезервирован: тираж не проверяем */card.v=A.v;card.how="auction";G.cards.push(card);noteCard(G.st,card);return {card}},
   /* награда за сезон рейтинга: только сервер */
   season_prize(G){if(!G.ctx.season)fail("Неизвестное действие");const {st,ctx,p}=G;if(p.sp)st.spins+=p.sp;if(p.guar)st.guar=(st.guar||0)+p.guar;let card=null;
@@ -4452,7 +4462,7 @@ const B3={start:Date.UTC(2026,11,3,8,0),att:8,cra:4,perOpp:2,shield:3,newb:3*864
  win:{cash:60,sl:10},lose:{cash:10,sl:-3},def:{cash:30,sl:5},defLose:{sl:-5},crownWin:{sl:20},spinMax:4,triumph:1.5,
  cls:1.3,kn:1.5,mom:1.1,per:15*6e4,guardAfter:5*36e5,guardGrow:1.25,chatGap:15*6e4,
  posts:{launch:Date.UTC(2026,11,3,8,0),dayH:17,lastDay:Date.UTC(2026,11,10,21,0)},img:"event-assets/"};
-const B3_CL=["💪 Сила","🛡 Стойкость","🌀 Ловкость"],B3_BEAT={0:2,2:1,1:0};
+const B3_FROST=.75;const B3_CL=["💪 Сила","🛡 Стойкость","🌀 Ловкость"],B3_BEAT={0:2,2:1,1:0};
 const B3_LINK="https://t.me/VoinyEpohBot?startapp=b3";
 const b3Cl=c=>{const s=c&&c.stats||[0,0,0,0,0],v=[s[0]||0,((s[1]||0)+(s[3]||0))/2,((s[2]||0)+(s[4]||0))/2];return v[0]>=v[1]&&v[0]>=v[2]?0:v[1]>=v[2]?1:2};
 const b3Rng=seed=>{let a=seed>>>0;return ()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return ((t^t>>>14)>>>0)/4294967296}};
@@ -4472,7 +4482,7 @@ async function b3Squad(env,uid,setup,rnd){setup=setup||{};const r=rnd||Math.rand
  const all=await arnCards(env,{id:uid}),byId=new Map(all.map(x=>[x.card.id,x])),pick=[];
  for(const id of (Array.isArray(setup.c)?setup.c:[])){const x=byId.get(+id);if(x&&!pick.includes(x))pick.push(x)}
  for(const x of all){if(pick.length>=3)break;if(!pick.includes(x))pick.push(x)}
- const c=pick.slice(0,3).map(({card,pow})=>({id:card.id,h:card.h,f:card.f,sn:card.sn,pow,cl:b3Cl(card)}));
+ const qf=queenPerk(Date.now())?1:0,c=pick.slice(0,3).map(({card,pow})=>({id:card.id,h:card.h,f:card.f,sn:card.sn,pow,cl:b3Cl(card),qf:qf&&card.h===QUEEN_H?1:0}));
  const k=await env.DB.prepare("SELECT pow,look FROM kn_users WHERE uid=?").bind(uid).first();
  const u=await env.DB.prepare("SELECT COALESCE(nick,name) AS name,json_extract(state,'$.dg') AS dg FROM users WHERE id=?").bind(uid).first();
  let D=null;try{D=u&&u.dg?JSON.parse(u.dg):null}catch(e){}
@@ -4485,7 +4495,7 @@ function b3Guard(S,mul,r){const els=["fire","ice","storm"];
  return {uid:0,name:"Страж Короны",guard:1,c:[0,1,2].map(i=>{const x=S.c[i]||S.c[0]||{pow:300};return {id:0,h:-1,f:0,pow:Math.max(50,Math.round(x.pow*mul)),cl:Math.floor(r()*3)}}),
   kp:Math.round(S.kp*mul),dp:Math.max(80,Math.round((S.dp||300)*mul)),de:els[Math.floor(r()*3)],m:b3RandMoves(r),t:b3RandTac(r)}}
 function b3Sim(A,D,seed){const r=b3Rng(seed),sc=(p,k)=>Math.round((p||0)*k*(.8+.4*r()));const acts=[];
- let w=0;const r1=[];for(let i=0;i<3;i++){const a=A.c[i]||{pow:0,cl:-1},d=D.c[i]||{pow:0,cl:-1},ka=B3_BEAT[a.cl]===d.cl?B3.cls:1,kd=B3_BEAT[d.cl]===a.cl?B3.cls:1,x=sc(a.pow,ka),y=sc(d.pow,kd),aw=x>y?1:0;w+=aw;r1.push([x,y,aw,ka>1?1:kd>1?-1:0])}
+ let w=0;const r1=[];for(let i=0;i<3;i++){const a=A.c[i]||{pow:0,cl:-1},d=D.c[i]||{pow:0,cl:-1},fa=d.qf?B3_FROST:1,fd=a.qf?B3_FROST:1,ka=(B3_BEAT[a.cl]===d.cl?B3.cls:1)*fa,kd=(B3_BEAT[d.cl]===a.cl?B3.cls:1)*fd,x=sc(a.pow,ka),y=sc(d.pow,kd),aw=x>y?1:0;w+=aw;r1.push([x,y,aw,B3_BEAT[a.cl]===d.cl?1:B3_BEAT[d.cl]===a.cl?-1:0,fd<1?1:fa<1?-1:0])}
  const w1=w>=2?1:0;acts.push({w:w1,r:r1});
  w=0;const r2=[],ma=w1?B3.mom:1,md=w1?1:B3.mom;for(let i=0;i<3;i++){const ka=knBeats(A.m[i],D.m[i])?B3.kn:1,kd=knBeats(D.m[i],A.m[i])?B3.kn:1,x=sc(A.kp*ma,ka),y=sc(D.kp*md,kd),aw=x>y?1:0;w+=aw;r2.push([x,y,aw,A.m[i],D.m[i]])}
  const w2=w>=2?1:0;acts.push({w:w2,r:r2});
@@ -4580,7 +4590,7 @@ async function b3Attack(env,me,p,now,day){const u=await b3Row(env,me.id,day),cro
 /* тик: звёзды владельцу, Страж через 5 часов без смены короля, посты в канал */
 let b3Busy=false;async function b3Tick(env){const now=Date.now();if(b3Busy||now<B3.start-36e5)return;b3Busy=true;
  try{if(now>=B3.start)await b3Mx(async()=>{let C=await b3Crown(env);if(C.uid>0)C=await b3Pay(env,C,now);
-   if(C.uid>0&&now-C.gs>=B3.guardAfter){const rnd=b3Rng((now^0x5bd1e995)>>>0),H=await b3Squad(env,C.uid,b3Setup(await env.DB.prepare("SELECT setup FROM b3_users WHERE uid=?").bind(C.uid).first()),rnd);
+   if(C.uid>0&&now-C.gs>=B3.guardAfter&&!(queenPerk(now)&&now-C.gs<B3.guardAfter+2*36e5&&await env.DB.prepare("SELECT 1 FROM cards WHERE owner=? AND h=? LIMIT 1").bind(C.uid,QUEEN_H).first())){const rnd=b3Rng((now^0x5bd1e995)>>>0),H=await b3Squad(env,C.uid,b3Setup(await env.DB.prepare("SELECT setup FROM b3_users WHERE uid=?").bind(C.uid).first()),rnd);
     const G=b3Guard(H,Math.pow(B3.guardGrow,C.wave|0),rnd),R=b3Sim(G,H,(now*7)>>>0);
     await env.DB.prepare("INSERT INTO b3_log(t,a,d,win,crown,n,dr,data) VALUES(?,0,?,?,2,?,0,?)").bind(now,C.uid,R.win,R.n,JSON.stringify(R)).run();
     if(R.win){const old={...C};await b3EndReign(env,C,now);await kvSet(env,"b3_crown",{uid:0,name:"Страж Короны",since:now,paid:now,gs:now,wave:0,earn:0});delete topCache.b3_top10;
@@ -6209,15 +6219,20 @@ async function xhLoad(env,force){if(!force&&Date.now()-XHT<15e3)return;XHT=Date.
   XH[THIEF_H]={n:"Ледяной Вор",e:"Зимние легенды",d:"«Карманный трюк»",o:{hue:212},on:1};
   if(thiefLive(Date.now()))
     DCS.unshift({h:THIEF_H,at:THIEF_DAY.start,until:THIEF_DAY.end,stars:THIEF_DAY.stars});
+  XH[QUEEN_H]={n:QUEEN_DAY.name,e:"Зимние легенды",d:"«Вечная стужа»",o:{hue:200},on:1};
+  if(Date.now()>=QUEEN_DAY.start-20*36e5&&Date.now()<QUEEN_DAY.end+36e5)
+    DCS.unshift({h:QUEEN_H,at:QUEEN_DAY.start,until:QUEEN_DAY.end,stars:QUEEN_DAY.stars,ch:DSP.ch,guarantee:1,gAt:QUEEN_DAY.end-36e5+(5+(Math.floor(QUEEN_DAY.end/6e4)*7919)%41)*6e4});
   XH[GATE_H]={n:GATE_DAY.name,e:"Зимние легенды",d:"«Три печати»",o:{hue:205},on:1};
   if(Date.now()>=GATE_DAY.start-20*36e5&&Date.now()<GATE_DAY.end+36e5)
     DCS.unshift({h:GATE_H,at:GATE_DAY.start,until:GATE_DAY.end,stars:GATE_DAY.stars,ch:DSP.ch});
+  try{for(const T of ((await kvGet(env,"ice-queen:thaw"))||[]))if(Date.now()<T.until+36e5&&!DCS.some(D=>D.h===T.h&&Date.now()<D.until))DCS.push({h:T.h,at:T.at,until:T.until,stars:T.stars,so:1,ch:DSP.ch,thaw:1})}catch(e){}
   if(DCS.length)DC=DCS[0];else if(DC&&!XH[DC.h]?.disabled)DCS=[DC];else DC=null;
   xhApply(XH)}
 const dcOf=h=>DCS.find(x=>x.h===h)||null,dcOn=h=>{const X=h!=null?dcOf(h):DC;return !!(X&&Date.now()>=X.at&&Date.now()<X.until)};
 async function dcLeft(env,except,h){const X=h!=null?dcOf(h):DC;if(!X)return {buy:0,spin:0};const sold=((await env.DB.prepare("SELECT COUNT(*) AS n FROM payments WHERE item='daycard' AND created>=? AND id<>? AND COALESCE(json_extract(p,'$.h'),?)=? AND (status IN ('paid','done') OR (status='new' AND created>?))").bind(X.at-36e5,except||0,DCS[0]?DCS[0].h:X.h,X.h,Date.now()-PAY_HOLD).first())||{}).n||0;
   const edition=dayEdition(X.h);
   if(X.h===THIEF_H)return {buy:+!(sold||await kvGet(env,"dc:claimed:"+THIEF_H+":dbuy")),spin:+!await kvGet(env,"dc:claimed:"+THIEF_H+":dspin")};
+  if(X.h===QUEEN_H)return {buy:+!(sold||await kvGet(env,"dc:claimed:"+QUEEN_H+":dbuy")),spin:+!await kvGet(env,"dc:claimed:"+QUEEN_H+":dspin")};
   if(X.h===GATE_H)return {buy:+!(sold||await kvGet(env,"dc:claimed:"+GATE_H+":dbuy")),spin:+!await kvGet(env,"dc:claimed:"+GATE_H+":dspin")};
   if(X.h===SMITH_H)return {buy:+!(sold||await kvGet(env,smithClaim("dbuy"))),spin:+!await kvGet(env,smithClaim("dspin"))};
   if(X.h===DEDM){if(await env.DB.prepare("SELECT 1 FROM cards WHERE h=? LIMIT 1").bind(DEDM).first())return {buy:0,spin:0};return {buy:sold?0:1,spin:sold?0:1}}
@@ -6277,6 +6292,50 @@ async function thiefHeist(env,uid,id){
  if(!rows[0].meta.changes)fail("Этот экземпляр ещё отдыхает, сменил владельца или завершил 30-дневный срок");
  return {amount,cards:await thiefStatus(env,uid,now)};
 }
+/* ❄️ Ледяная Королева: «Ледяной дар» — раз в 48 ч в течение 14 дней владелец забирает 10–100 прокруток.
+   «Вечная стужа» в Битве Трёх: в своей паре Акта 1 морозит карту соперника (−25%), а если владелец держит Корону — Страж приходит через 7 ч, а не через 5. */
+const QUEEN_COOLDOWN=2*864e5;
+async function queenStatus(env,uid,now=Date.now()){
+ const rows=(await env.DB.prepare("SELECT c.id,c.no,c.created,k.v FROM cards c LEFT JOIN kv k ON k.k='ice-queen:gift:'||c.id WHERE c.owner=? AND c.h=? ORDER BY c.no").bind(uid,QUEEN_H).all()).results;
+ const frz=new Set((await env.DB.prepare("SELECT k FROM kv WHERE k>='ice-queen:frz:' AND k<'ice-queen:frz;'").all()).results.map(x=>+x.k.split(":")[2]));
+ let target=null;if(queenPerk(now)){await xhLoad(env,1);for(const X of DCS)if(X.h!==QUEEN_H&&!X.thaw&&dcOn(X.h)&&(await dcLeft(env,0,X.h)).spin>0){target={h:X.h,name:HEROES[X.h][0]};break}}
+ const list=(await kvGet(env,"ice-queen:fzlist"))||[];
+ return rows.map(c=>{const end=QUEEN_PERK_END,next=c.v?JSON.parse(c.v).t+QUEEN_COOLDOWN:c.created;return {id:c.id,no:c.no,end,next,ready:now>=next&&now<end,frz:frz.has(c.id)?1:0,target:!frz.has(c.id)&&now<end?target:null,frozen:list.filter(x=>x.qid===c.id&&now<x.until).map(x=>({name:x.name,until:x.until}))}})}
+async function queenFreeze(env,me,qid){qid=Math.floor(+qid);const now=Date.now();if(!queenPerk(now))fail("Способности Королевы закончились");
+ const q=await env.DB.prepare("SELECT id FROM cards WHERE id=? AND owner=? AND h=?").bind(qid,me.id,QUEEN_H).first();if(!q)fail("Выбери свой экземпляр Ледяной Королевы");
+ await xhLoad(env,1);let X=null;for(const D of DCS)if(D.h!==QUEEN_H&&!D.thaw&&dcOn(D.h)&&(await dcLeft(env,0,D.h)).spin>0){X=D;break}
+ if(!X)fail("Сейчас нечего замораживать: карта дня ещё не вышла или её экземпляр из Особого прокрута уже забрали");
+ const k1="ice-queen:frz:"+qid,k2="ice-queen:tg:"+X.h+":"+X.at;
+ const a=await env.DB.prepare("INSERT OR IGNORE INTO kv(k,v) VALUES(?,?)").bind(k1,JSON.stringify({t:now,h:X.h})).run();if(!a.meta.changes)fail("Этот экземпляр Королевы уже использовал похищение");
+ const b=await env.DB.prepare("INSERT OR IGNORE INTO kv(k,v) VALUES(?,?)").bind(k2,JSON.stringify({t:now,uid:me.id})).run();if(!b.meta.changes){await env.DB.prepare("DELETE FROM kv WHERE k=?").bind(k1).run();fail("Эту карту дня уже заморозили")}
+ let out;try{out=await doAction(env,me,"queen_freeze",{},{qfH:X.h})}catch(e){await env.DB.prepare("DELETE FROM kv WHERE k IN (?,?)").bind(k1,k2).run();throw e}
+ const card=out&&out.res&&out.res.card||out&&out.card;const row=await env.DB.prepare("SELECT id FROM cards WHERE owner=? AND h=? AND dest='frost' ORDER BY id DESC LIMIT 1").bind(me.id,X.h).first();
+ const name=HEROES[X.h][0],until=now+QUEEN_FROST_MS,L=(await kvGet(env,"ice-queen:fzlist"))||[];L.push({cid:row&&row.id,uid:me.id,qid,h:X.h,name,at:now,until,stars:X.stars});await kvSet(env,"ice-queen:fzlist",L);
+ const nick=((await env.DB.prepare("SELECT COALESCE(nick,name) AS n FROM users WHERE id=?").bind(me.id).first())||{}).n||"Игрок";
+ const when=new Date(until+3*36e5),hm=String(when.getUTCDate()).padStart(2,"0")+"."+String(when.getUTCMonth()+1).padStart(2,"0")+" в "+String(when.getUTCHours()).padStart(2,"0")+":"+String(when.getUTCMinutes()).padStart(2,"0");
+ const t="❄️ ЛЕДЯНАЯ КОРОЛЕВА ПОХИТИЛА КАРТУ ДНЯ!\n\n«"+name+"» из Особого прокрута теперь заморожена у игрока "+nick+". Пока лёд не растает, выбить её нельзя.\n\n🧊 Карта оттает "+hm+" по Минску, исчезнет у Королевы и на сутки вернётся в Особый прокрут. Готовь прокруты!\n\n👉 @VoinyEpohBot";
+ if(env.BOT_TOKEN&&!(env.DEV==="1"&&!env.NOTIFY_TEST)){const kb={inline_keyboard:[[{text:"🌙 Карта дня",url:"https://t.me/VoinyEpohBot?startapp=dayzeus"}]]};
+  for(const chat of [env.CHANNEL||CHANNEL,CHAT])try{await tgApi(env,"sendMessage",{chat_id:chat,text:t,reply_markup:kb})}catch(e){}}
+ return {name,until,cards:await queenStatus(env,me.id,now)}}
+/* лёд тает: через 48 ч карта исчезает у Королевы и сутки снова ловится в Особом прокруте */
+let qThawBusy=false;async function queenThawTick(env){if(qThawBusy)return;const now=Date.now();if(now<QUEEN_DAY.start)return;qThawBusy=true;try{
+ const L=(await kvGet(env,"ice-queen:fzlist"))||[];if(!L.some(x=>now>=x.until))return;const keep=[],T=(await kvGet(env,"ice-queen:thaw"))||[];
+ for(const x of L){if(now<x.until){keep.push(x);continue}
+  if(x.cid)await env.DB.prepare("DELETE FROM cards WHERE id=? AND dest='frost'").bind(x.cid).run();
+  await env.DB.prepare("DELETE FROM kv WHERE k IN (?,?)").bind("dc:claimed:"+x.h+":dspin","dc:claimed:"+x.h).run();
+  T.push({h:x.h,at:now,until:now+864e5,stars:x.stars||3999,name:x.name});
+  try{await notify(env,x.uid,"🌊 Лёд растаял: «"+x.name+"» ушла из твоей коллекции и вернулась в Особый прокрут на сутки. Попробуй поймать её по-честному!","🌙 Карта дня")}catch(e){}
+  const t="🌊 КАРТА ОТТАЯЛА!\n\n«"+x.name+"» вырвалась из плена Ледяной Королевы и на 24 часа вернулась в Особый прокрут. Кто поймает — заберёт навсегда!\n\n👉 @VoinyEpohBot";
+  if(env.BOT_TOKEN&&!(env.DEV==="1"&&!env.NOTIFY_TEST)){const kb={inline_keyboard:[[{text:"🎰 Поймать карту",url:"https://t.me/VoinyEpohBot?startapp=dayzeus"}]]};
+   for(const chat of [env.CHANNEL||CHANNEL,CHAT])try{await tgApi(env,"sendMessage",{chat_id:chat,text:t,reply_markup:kb})}catch(e){}}}
+ await kvSet(env,"ice-queen:thaw",T.filter(y=>now<y.until+864e5));await kvSet(env,"ice-queen:fzlist",keep);XHT=0}finally{qThawBusy=false}}
+async function queenGift(env,me,id){id=Math.floor(+id);if(!(id>0))fail("Выбери экземпляр Ледяной Королевы");
+ const now=Date.now(),roll=Math.random(),amount=roll<.7?10:roll<.95?20:roll<.99?50:100;
+ if(!queenPerk(now))fail("Способности Королевы закончились");const r=await env.DB.prepare(`INSERT INTO kv(k,v) SELECT ?,? WHERE EXISTS(SELECT 1 FROM cards WHERE id=? AND h=? AND owner=? AND created<=? AND created>?)
+   ON CONFLICT(k) DO UPDATE SET v=excluded.v WHERE json_extract(kv.v,'$.t')<=?`).bind("ice-queen:gift:"+id,JSON.stringify({t:now,sp:amount}),id,QUEEN_H,me.id,now,0,now-QUEEN_COOLDOWN).run();
+ if(!r.meta.changes)fail("Королева ещё отдыхает, сменила владельца или её 14 дней истекли");
+ await doAction(env,me,"tour_prize",{sp:amount,cash:0},{tour:1});
+ return {amount,cards:await queenStatus(env,me.id,now)}}
 const THIEF_POSTS=[
  {at:THIEF_DAY.start,id:"launch",text:"🧤 ЛЕДЯНОЙ ВОР — КАРТА ДНЯ\n\nСундук он спрятал, теперь полез в игровую казну. «Ошибка печати», всего два экземпляра. Один за 4 100 ⭐, второй — из Особого прокрута.\n\n⭐ Раз в 72 часа в течение 30 дней владелец может забрать 10–100 ⭐ на игровой баланс. В 96% случаев выпадет 10 или 20 ⭐.\n\n🎰 Каждые 500 тапов в лагере дают +1 Особый прокрут на Вора. Задание повторяется без лимита, пока доступен экземпляр.\n\nКарта дня доступна до 23:59 по Минску."},
  {at:Date.UTC(2026,11,5,14),id:"farm",text:"🏕 Ледяной Вор оставил следы в лагере.\n\nКаждые 500 тапов дают +1 Особый прокрут на Вора. Открывай «Карту дня», забирай накопленные прокруты и повторяй задание сколько хочешь.\n\nСмотри в игре, свободен ли экземпляр."},
@@ -6449,7 +6508,7 @@ async function dcApi(env,me,a,p){await xhLoad(env,1);
   if(a==="dc_smith_gift")return smithGift(env,me.id,p.nick);
   if(a==="dc_state")return {dc:DC&&repeatDaySpin(dayEdition(DC.h))?{...DC,ch:undefined}:DC,xh:dcPublicHeroes(),on:dcOn(),left:await dcLeft(env)};
   if(!isAdmin(env,me.id))fail("Только для админа");
-  if(a==="dc_set"){const used=new Set(Object.keys(XH).map(Number));let h=p.h!=null&&+p.h!==SMITH_H&&+p.h!==GATE_H&&+p.h!==THIEF_H&&HEROES[p.h]&&HEROES[p.h][4].day?+p.h:DAY_SLOTS.find(i=>i!==THIEF_H&&!used.has(i));if(h==null)fail("Слоты карты дня закончились — попроси добавить ещё");
+  if(a==="dc_set"){const used=new Set(Object.keys(XH).map(Number));let h=p.h!=null&&+p.h!==SMITH_H&&+p.h!==GATE_H&&+p.h!==THIEF_H&&+p.h!==QUEEN_H&&HEROES[p.h]&&HEROES[p.h][4].day?+p.h:DAY_SLOTS.find(i=>i!==THIEF_H&&i!==QUEEN_H&&!used.has(i));if(h==null)fail("Слоты карты дня закончились — попроси добавить ещё");
     const o={};for(const q of ["helm","weapon","armor","shield","cape","hair","hairc","glow","hue","skin","female","gold","fierce"])if(p.o&&p.o[q]!=null&&p.o[q]!=="")o[q]=p.o[q];
     XH[h]={n:String(p.n||"").slice(0,40)||"Карта дня",e:String(p.e||"").slice(0,40),d:String(p.d||"").slice(0,200),o,on:1};await kvSet(env,"xh",XH);
     const now=Date.now(),msk=new Date(now+3*36e5);let at=Date.UTC(msk.getUTCFullYear(),msk.getUTCMonth(),msk.getUTCDate(),16,0);if(p.now)at=now;else if(now>at+4*36e5)at+=864e5;
@@ -8573,7 +8632,7 @@ async function winterGiftDmTick(env,now){
 let kn26Busy=false;async function kn26Tick(env){if(kn26Busy)return;kn26Busy=true;const now=Date.now();
  try{for(const B of [KNP1,KNP2,ARP1,ARP2])if(now>=B.at&&now<B.at+3*36e5)await blastRun(env,B);
   for(const R of [KN_REACT,R28A,R28B,...R30_REACTIONS])if(R.on&&now>=R.at&&now<R.until){await blastRun(env,R);const st=await kvGet(env,"blast:"+R.id);if(st&&st.mid&&(st.rc||0)>=R.goal&&st.rev!==1)await reactionCodePost(env,R,st)}
-  await winterGiftDmTick(env,now);if(now>=HUNT2.at&&now<HUNT2.until)await blastRun(env,HUNTP2);if(now>=DCAID.at&&now<DCAID.at+3*36e5)await blastRun(env,DCAID);await qz29Tick(env);await upd29Tick(env);return30Tick(env).catch(e=>console.error("return 1130",e));return2Tick(env).catch(e=>console.error("return 1201",e));d1201Tick(env).catch(e=>console.error("d1201",e));d1202Tick(env).catch(e=>console.error("d1202",e));pcResultTick(env).catch(e=>console.error("pcres",e));sqTick(env).catch(e=>console.error("sq",e));b3Tick(env).catch(e=>console.error("b3",e));allyTick(env).catch(e=>console.error("ally",e));allyPostsTick(env).catch(e=>console.error("allyp",e));albumFixTick(env).catch(e=>console.error("album fix",e));dedTick(env).catch(e=>console.error("dm",e))}finally{kn26Busy=false}}
+  await winterGiftDmTick(env,now);if(now>=HUNT2.at&&now<HUNT2.until)await blastRun(env,HUNTP2);if(now>=DCAID.at&&now<DCAID.at+3*36e5)await blastRun(env,DCAID);await qz29Tick(env);await upd29Tick(env);return30Tick(env).catch(e=>console.error("return 1130",e));return2Tick(env).catch(e=>console.error("return 1201",e));d1201Tick(env).catch(e=>console.error("d1201",e));d1202Tick(env).catch(e=>console.error("d1202",e));pcResultTick(env).catch(e=>console.error("pcres",e));sqTick(env).catch(e=>console.error("sq",e));b3Tick(env).catch(e=>console.error("b3",e));queenThawTick(env).catch(e=>console.error("qthaw",e));allyTick(env).catch(e=>console.error("ally",e));allyPostsTick(env).catch(e=>console.error("allyp",e));albumFixTick(env).catch(e=>console.error("album fix",e));dedTick(env).catch(e=>console.error("dm",e))}finally{kn26Busy=false}}
 let towerReactBusy=false;
 async function towerReactTick(env){
   const now=Date.now();
@@ -10998,6 +11057,9 @@ async function handle(req,env){{
       if(a==="community_check"){const res=await communityCheck(env,me);return J({ok:true,res,S:await stateFor(env,me)})}
       if(a==="first_topup_offer")return J({ok:true,res:(await firstTopupOffer(env,me.id))||{until:0}});
       if(a==="ach_progress")return J({ok:true,res:await achHistory(env,me.id)});
+      if(a==="queen_status")return J({ok:true,res:await queenStatus(env,me.id)});
+      if(a==="queen_freeze")return J({ok:true,res:await queenFreeze(env,me,p.id),S:await stateFor(env,me)});
+      if(a==="queen_gift")return J({ok:true,res:await queenGift(env,me,p.id),S:await stateFor(env,me)});
       if(a==="thief_status")return J({ok:true,res:await thiefStatus(env,me.id)});
       if(a==="thief_heist")return J({ok:true,res:await thiefHeist(env,me.id,p.id),S:await stateFor(env,me)});
       if(["hunt_get","hunt_profile","hunt_rune","hunt_claim","hunt_enter"].includes(a))return J({ok:true,res:await huntAction(env,me,a,p)});
@@ -11049,7 +11111,7 @@ async function handle(req,env){{
       if(a==="sub_check"){const r=await subCheck(env,me);return J({ok:true,...r})}
       if(a==="chat_check"){const r=await chatCheck(env,me);return J({ok:true,...r})}
       if(a==="ad_bonus"){const r=await adBonus(env,me);return J({ok:true,...(r.none?{res:{none:1}}:r)})}
-      if(a==="sub_reward"||a==="pvp_result"||a==="tour_prize"||a==="grant"||a==="season_prize"||a==="trader_take"||a==="trader_give"||a==="auc_win"||a==="cas_comp")fail("Неизвестное действие");
+      if(a==="sub_reward"||a==="pvp_result"||a==="tour_prize"||a==="grant"||a==="season_prize"||a==="trader_take"||a==="trader_give"||a==="auc_win"||a==="queen_freeze"||a==="cas_comp")fail("Неизвестное действие");
       if(a==="shop")return J({ok:true,res:await shopInfo(env,me)});
       if(a==="fp_get")return J({ok:true,res:await fpState(env)});
       if(a==="invoice")return J({ok:true,res:await invoice(env,me,p)});

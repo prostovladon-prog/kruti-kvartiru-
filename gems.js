@@ -94,11 +94,35 @@ function drawThiefHeists(host,only=null){
     });
   });
 }
+function drawQueenGifts(host,only=null){
+  if(!ONLINE)return;
+  act("queen_status",{}).then(cards=>{
+    if(!host.isConnected||!Array.isArray(cards))return;
+    const list=only===null?cards:cards.filter(c=>c.id===only);
+    host.innerHTML=list.map(c=>'<div class="dc-so"><b>❄️ Ледяной дар · № '+c.no+'/2</b><p>'+(c.ready?'Королева готова. Забери 10–100 прокруток.':Date.now()>=c.end?'30 дней истекли.':'Следующий дар: '+new Date(c.next).toLocaleString("ru-RU",{timeZone:"Europe/Minsk",day:"numeric",month:"long",hour:"2-digit",minute:"2-digit"})+' по Минску.')+'</p><p>🧊 «Вечная стужа»: в «Битве Трёх» морозит карту соперника в своей паре (−25%), а пока ты король — Страж Короны приходит через 7 часов вместо 5.</p>'+
+      '<p>👑 «Ледяной плен»: один раз похищает экземпляр следующей карты дня из Особого прокрута на 48 часов. '+(c.frz?'Уже использовано.':'Ещё доступно.')+'</p>'+
+      c.frozen.map(f=>'<p>🧊 У тебя заморожена «'+escH(f.name)+'» — растает '+new Date(f.until).toLocaleString("ru-RU",{timeZone:"Europe/Minsk",day:"numeric",month:"long",hour:"2-digit",minute:"2-digit"})+'.</p>').join("")+
+      '<p><small>Способности действуют до 21 декабря.</small></p>'+
+      (c.ready?'<button type="button" class="mini2" data-queen-gift="'+c.id+'">❄️ Получить дар</button>':'')+
+      (c.target?' <button type="button" class="mini2" data-queen-frz="'+c.id+'">🧊 Похитить «'+escH(c.target.name)+'»</button>':'')+'</div>').join("");
+    host.querySelectorAll("[data-queen-gift]").forEach(b=>b.onclick=async()=>{
+      b.disabled=true;const r=await act("queen_gift",{id:Number(b.dataset.queenGift)});
+      if(r)toast("❄️ Королева подарила "+r.amount+" прокруток");
+      if(host.isConnected)drawQueenGifts(host,only);
+    });
+    host.querySelectorAll("[data-queen-frz]").forEach(b=>b.onclick=async()=>{
+      b.disabled=true;const r=await act("queen_freeze",{id:Number(b.dataset.queenFrz)});
+      if(r)toast("🧊 «"+r.name+"» заморожена у тебя на 48 часов!");
+      if(host.isConnected)drawQueenGifts(host,only);
+    });
+  });
+}
 function dcDraw(tick){const sh=$("msheet"),now=Date.now(),L0=(S.dcs||(S.dc?[S.dc]:[])).filter(D=>!isZeusDay(D)||dayCardLive(D,now));
   if(tick){L0.forEach((D,i)=>{const e=$("dc-t"+i);if(e)e.textContent=now<D.at?"старт через "+dcT(D.at-now):now<D.until?"осталось "+dcT(D.until-now):"завершено"});if($("dc-x"))return}
   let h='<div class="gemw"><div class="gem-h"><b>🌙 Карта дня'+(L0.length>1?' · '+L0.length+' карты':'')+'</b><button type="button" class="ghost" id="dc-x">✕</button></div>';
   h+=dspBox(L0);
   if(S.cards?.some(c=>c.h===THIEF_H))h+='<section id="dc-thief-heists"></section>';
+  if(S.cards?.some(c=>c.h===QUEEN_H))h+='<section id="dc-queen-gifts"></section>';
   if(now>=GATE_DAY.start&&now<Date.UTC(2026,11,11,21))h+='<section id="dc-north-gate"></section>';
   if(now>=SMITH_DAY.end)h+='<div id="dc-smith-gift"></div>';
   L0.forEach((D,i)=>{if(!HEROES[D.h])return;const H=HEROES[D.h],on=now>=D.at&&now<D.until,L=D.left||{buy:0,spin:0};
@@ -131,6 +155,7 @@ function dcDraw(tick){const sh=$("msheet"),now=Date.now(),L0=(S.dcs||(S.dc?[S.dc
   sh.querySelectorAll(".dc-buy").forEach(b=>b.onclick=()=>buyItem({item:"daycard",h:+b.dataset.h}));
   if($("dc-ded"))$("dc-ded").onclick=()=>{if(typeof dedOpen==="function")dedOpen()};
   const thiefHost=$("dc-thief-heists");if(thiefHost)drawThiefHeists(thiefHost);
+  const queenHost=$("dc-queen-gifts");if(queenHost)drawQueenGifts(queenHost);
   const farm=$("thief-farm");if(farm)farm.onclick=async()=>{
     farm.disabled=true;const r=await act("thief_farm",{});if(r)toast("🎰 +"+r.dsp+" прокрут на Вора");dcDraw();
   };

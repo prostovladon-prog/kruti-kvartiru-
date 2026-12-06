@@ -1154,7 +1154,7 @@ function fillFace(root,c){
   const pw=q(".power");pw.textContent=H[3];if(st>=3){const eb=document.createElement("b");eb.textContent="«"+epithet(c)+"» ";pw.prepend(eb)}
   q(".stats").innerHTML=["Атака","Броня","Скорость","Выносливость","Боевой дух"].map((n,i)=>`<span>${n}</span><span class="num">${c.stats?eff(c,i):"?"}</span>`).join("");
   const lb=q(".lvl");lb.hidden=lvl(c)<=1;lb.textContent="Ур. "+lvl(c);
-  q(".finish").textContent=H[4].fp?"Ошибка печати "+c.no+"/"+H[4].fp:(c.h===SMITH_H||c.h===GATE_H||c.h===THIEF_H)?"Ошибка печати "+c.no+"/2":compFin(c)||(F.dia&&DIA[c.h]?"💎 "+DIA[c.h].n+" "+c.no+"/"+DIA[c.h].run:(HEROES[c.h]&&!HEROES[c.h][4].sale&&F.run!==Infinity&&c.no>F.run?F.k+" "+c.no+"/"+F.run+" · 🐞 БАГ":F.k+(HEROES[c.h]&&HEROES[c.h][4].sale?" · № "+c.no:F.run===Infinity?"":" "+c.no+"/"+F.run)));
+  q(".finish").textContent=c.dest==="frost"?"🧊 Заморожена · тает через "+tleft(c.away-NOW()):H[4].fp?"Ошибка печати "+c.no+"/"+H[4].fp:(c.h===SMITH_H||c.h===GATE_H||c.h===THIEF_H||c.h===QUEEN_H)?"Ошибка печати "+c.no+"/2":compFin(c)||(F.dia&&DIA[c.h]?"💎 "+DIA[c.h].n+" "+c.no+"/"+DIA[c.h].run:(HEROES[c.h]&&!HEROES[c.h][4].sale&&F.run!==Infinity&&c.no>F.run?F.k+" "+c.no+"/"+F.run+" · 🐞 БАГ":F.k+(HEROES[c.h]&&HEROES[c.h][4].sale?" · № "+c.no:F.run===Infinity?"":" "+c.no+"/"+F.run)));
   const sn=c.sn||"482913",cl=classify(sn),se=q(".foot .sn");
   se.innerHTML="<small>№</small>"+(H[4].fp?escH(sn):fmtSn(sn));se.classList.toggle("nice",!!cl);
   const rb=q(".ribbon");rb.hidden=!cl&&!c.cust;if(c.cust)rb.textContent=c.nick==="Хранитель Башни"?"🏰 Хранитель Башни":"✍️ Именной номер";else if(cl)rb.textContent=cl.k+", ×"+cl.m;
@@ -1399,6 +1399,7 @@ function openCardView(c,o){o=o||{};const m=$("modal"),sh=$("msheet");sh.innerHTM
   const x=document.createElement("button");x.type="button";x.className="x";x.textContent="Закрыть";x.onclick=closeModal;sh.appendChild(x);
   const cv=document.createElement("div");cv.className="cardview";const face=document.createElement("div");face.innerHTML=FACE_TPL;cv.appendChild(face);sh.appendChild(cv);
   const info=document.createElement("div");info.className="cv-info";sh.appendChild(info);
+  if(c.h===QUEEN_H&&o.mine&&ONLINE){const g=document.createElement("section");sh.appendChild(g);drawQueenGifts(g,c.id)}
   if(c.h===THIEF_H&&o.mine&&ONLINE){
     const heist=document.createElement("section");sh.appendChild(heist);drawThiefHeists(heist,c.id);
   }
@@ -2034,7 +2035,7 @@ setInterval(()=>{if(arVisible()&&arRoom)arTimer()},250);
 
 /* ---------- походы ---------- */
 let exDest=0,exPick=null;
-function exList(){return S.cards.filter(c=>c.away)}
+function exList(){return S.cards.filter(c=>c.away&&c.dest!=="frost")}
 function exSlots(){return EX_SLOTS+(S.mapDay===todayL()?1:0)}
 function tleft(ms){const s=Math.max(0,Math.ceil(ms/1000)),d=Math.floor(s/86400),h=Math.floor(s%86400/3600)+(d?0:0),m=Math.floor(s%3600/60),x=s%60;if(d)return d+" д "+h+":"+String(m).padStart(2,"0")+":"+String(x).padStart(2,"0");const H=Math.floor(s/3600);return (H?H+":":"")+String(m).padStart(H?2:1,"0")+":"+String(x).padStart(2,"0")}
 function renderExp(){
