@@ -375,6 +375,21 @@ const QUEEN_H=HEROES.length;
 HEROES.push(["Ледяная Королева","Зимние легенды",4,"«Вечная стужа»",{day:26,don:1,own:1,sale:1,hid:1,female:1,hair:"long",hairc:"#eef8ff",helm:"diadem",armor:"cloth",cape:"#8fd3ff",weapon:"staff",hue:200,glow:"#a8ecff",p:[9,8,9,8,10]}]);
 const QUEEN_DAY={name:"Ледяная Королева",start:Date.UTC(2026,11,6,15),end:Date.UTC(2026,11,6,20,59),stars:3999,
  snBuy:["612061"],snSpin:["612062"],value:1888888,stats:[602,588,646,594,661]};
+/* 🧊 «ЛЕДЯНОЕ ЦАРСТВО» (06.12.2026): 8 новых составных воинов — свита Ледяной Королевы. Левые половинки — в Сундуке Копииста (на выбор)
+   и в прокрутках, правые — как у всех составных, тираж 300 на весь мир. Индексы постоянные — только в конец. */
+[
+ ["Ледяной тролль","Ледяное царство",4,"Живёт под ледником тысячу лет. Когда он просыпается, в горах сходят лавины.",{comp:1,ice27:1,helm:"viking",weapon:"club",armor:"pelt",hue:195,cape:"#3a6a8a",skinc:"#9fc8e0",beard:"#e8f4ff",fierce:1,x:["aura"],p:[8,9,5,9,6]}],
+ ["Снежный барс","Ледяное царство",4,"Воин в шкуре барса. Прыгает с горных уступов прямо в гущу врагов.",{comp:1,ice27:1,helm:"wolfhood",weapon:"spear",armor:"pelt",hue:40,cape:"#e8e4dc",x:["wolf"],p:[8,6,9,6,7]}],
+ ["Хрустальный страж","Ледяное царство",4,"Его доспех выточен из цельного льда. Мечи ломаются об него, как сосульки.",{comp:1,ice27:1,helm:"kettle",weapon:"halberd",armor:"plate",shield:"round",hue:190,cape:"#bfe8ff",glow:"#bff3ff",p:[6,9,5,9,7]}],
+ ["Вьюжная валькирия","Ледяное царство",4,"Скачет впереди метели. Кого она коснётся крылом, тот станет воином Королевы.",{comp:1,ice27:1,female:1,hair:"braids",hairc:"#f0f4ff",helm:"winged",weapon:"spear",armor:"mail",hue:205,cape:"#7fb8e8",x:["wings"],p:[8,7,8,7,7]}],
+ ["Морозный чародей","Ледяное царство",4,"Вплетает иней в заклинания. От его шёпота замерзают даже реки.",{comp:1,ice27:1,helm:"hood",weapon:"staff",armor:"cloth",hue:220,cape:"#2a3a7a",beard:"#e8f0ff",glow:"#9fdcff",x:["aura","star"],p:[6,6,7,6,9]}],
+ ["Северный волколак","Ледяное царство",4,"Днём — дозорный на стене, в полнолуние — белый волк. Королева знает его тайну.",{comp:1,ice27:1,helm:"wolfhood",weapon:"axe",armor:"pelt",hue:210,cape:"#dfeaf4",beard:"#c8d0d8",fierce:1,x:["wolf","moon"],p:[8,6,8,7,7]}],
+ ["Инеевый рыцарь","Ледяное царство",4,"Дал клятву Ледяной Королеве и с тех пор не снимает доспех. Под забралом — только холод.",{comp:1,ice27:1,helm:"shishak",weapon:"sword",armor:"plate",shield:"round",hue:200,cape:"#0a2a5a",glow:"#bff3ff",p:[8,8,6,8,7]}],
+ ["Повелитель айсбергов","Ледяное царство",4,"Владыка северного моря. По его слову ледяные горы встают на пути кораблей.",{comp:1,ice27:1,helm:"crownhell",weapon:"bident",armor:"plate",hue:185,cape:"#0a3a4a",beard:"#e8f4ff",glow:"#7ad0ff",x:["aura"],p:[9,8,6,8,8]}]
+].forEach(H=>HEROES.push(H));
+const ICE27_COMP=HEROES.map((H,i)=>i).filter(i=>HEROES[i][4].ice27);
+/* ✒️ Чернильные ключи: 10 ключей = копия «Ошибки печати» на выбор, один раз на игрока */
+const INKEY={need:10,daily:1,b3:1,chest:1};
 /* способности Королевы действуют 14 дней (до 21.12 00:00 по Минску), потом пропадают */
 const QUEEN_PERK_END=Date.UTC(2026,11,20,21),QUEEN_FROST_MS=48*36e5;
 const queenPerk=t=>t<QUEEN_PERK_END;
@@ -973,6 +988,7 @@ SHOP.relicc={n:"Сундук Забытых Эпох",stars:17500,relicPick:1,ti
 SHOP.whole={n:"Сундук Целого Воина",stars:6999,whole:1,sp:300,d:["🧩 <b>целая собранная «Ошибка печати» 1 из 1</b> составного воина","👆 воина выбираешь <b>сам</b> — боги, драконы, фениксы, пираты","🔥 каждого воина — <b>только одна</b> на весь мир","🎴 <b>300</b> прокруток"]};
 SHOP.fixhalf={n:"Сундук Второй Половинки",stars:3500,fixh:1,sp:300,d:["🧩 недостающая половинка <b>твоего</b> составного воина","✨ карта <b>сразу собирается</b> в целую","🟡 той же отделки, что и твоя половинка","🎴 <b>300</b> прокруток"]};
 /* ❄️ Новогодний сундук (02.12): всё на выбор, без случайностей */
+SHOP.copyc={n:"Сундук Копииста",stars:499,copyc:1,sp:60,d:["🧊 <b>левая половинка</b> воина «Ледяного царства» на выбор","🎴 <b>60</b> прокруток","✒️ <b>1</b> Чернильный ключ (10 ключей = копия «Ошибки печати» на выбор)"]};
 SHOP.nyc={n:"Новогодний сундук",stars:999,nyc:1,sp:100,d:["❄️ <b>карточка Новогодней серии на выбор</b> — любой из 13 воинов","🧩 <b>левая половинка</b> новогоднего составного воина на выбор","🎴 <b>100</b> прокруток"]};
 /* 02.12: сундуки 01.12 сняты с продажи — игру не должно быть можно «пройти» донатом. Уже оплаченные выдаются как обычно */
 ["ep1","ep2","ep3","ep4","ep5","ep7","ep8","whole","fixhalf","relicc"].forEach(k=>{if(SHOP[k])SHOP[k].off=1});
@@ -1712,7 +1728,7 @@ const ACTIONS={
     if(W.leg){if(G.cards.length<capOf(st)){const pool=HEROES.map((H,k)=>k).filter(k=>HEROES[k][2]===3);card=makeCard(ctx,pool[Math.floor(Math.random()*pool.length)],0);addCard(G,card)}else{st.guar=(st.guar||0)+1;earn(st,1000)}}
     return {i,card}},
   /* призы турнира: только сервер */
-  tour_prize(G){if(!G.ctx.tour)fail("Неизвестное действие");const {st,p}=G;if(p.cash)earn(st,p.cash);if(p.sp)st.spins+=p.sp;if(p.guar)st.guar=(st.guar||0)+p.guar;return {}},
+  tour_prize(G){if(!G.ctx.tour)fail("Неизвестное действие");const {st,p}=G;if(p.cash)earn(st,p.cash);if(p.sp)st.spins+=p.sp;if(p.ink)st.ink=(st.ink||0)+p.ink;if(p.guar)st.guar=(st.guar||0)+p.guar;return {}},
 
   /* итог живого боя на арене: только сервер (ctx.pvp) */
   pvp_result(G){if(!G.ctx.pvp)fail("Неизвестное действие");const {st,ctx,p}=G;const c=G.cards.find(x=>x.id===p.id);
@@ -1790,6 +1806,7 @@ const ACTIONS={
       const half=makeHalf(ctx,h,need,f);half.how="fixhalf";G.cards.push(half);noteCard(st,half);
       const keep=G.p;G.p={h};let built=null;try{built=ACTIONS.assemble(G).card}catch(e){}finally{G.p=keep}
       if(built){built.how="fixhalf";got.push(built)}else got.push(half)}
+    if(I.copyc){const c=p.c|0;if(!ICE27_COMP.includes(c))fail("Выбери воина «Ледяного царства»");const hf=makeHalf(ctx,c,1,0);hf.how="copyc";add(hf);st.ink=(st.ink||0)+INKEY.chest}
     if(I.nyc){const h=p.h|0,c=p.c|0;if(!NY26_BASE.includes(h))fail("Выбери воина Новогодней серии");if(!NY26_COMP.includes(c))fail("Выбери новогоднего составного воина");
       const k=makeCard(ctx,h,0);k.how="nyc";add(k);const hf=makeHalf(ctx,c,1,0);hf.how="nyc";add(hf)}
     if(I.relicPick){const h=p.h|0;if(!RELICS.includes(h))fail("Выбери героя Забытых Эпох");const c=makeCard(ctx,h,RELIC_F);c.how="relicc";add(c);
@@ -1847,6 +1864,11 @@ const ACTIONS={
   /* выигрыш аукциона: только сервер, карточка кладётся даже сверх лимита */
   /* ❄️ Ледяная Королева похищает экземпляр карты дня из Особого прокрута на 48 ч: только сервер */
   queen_freeze(G){const h=G.ctx.qfH;if(h==null)fail("Неизвестное действие");const c=dayCardMake(G.ctx,h,"dspin");c.away=G.ctx.now+QUEEN_FROST_MS;c.dest="frost";G.cards.push(c);return {card:c}},
+  /* ✒️ ключ дня: раз в сутки по Минску */
+  ink_daily(G){const {st,ctx}=G;const d=today(ctx.now);if(st.inkD===d)fail("Ключ на сегодня уже забран — приходи завтра");st.inkD=d;st.ink=(st.ink||0)+INKEY.daily;return {ink:st.ink}},
+  /* ✒️ 10 ключей → копия «Ошибки печати» на выбор (один раз на игрока) */
+  ink_copy(G){const {st,ctx,p}=G;if(st.inkUsed)fail("Обмен уже использован — он один на игрока");if((st.ink||0)<INKEY.need)fail("Нужно "+INKEY.need+" Чернильных ключей");
+    const h=p.h|0;if(!COPY[h])fail("Выбери воина из серии «Копия»");const c=makeCopy(ctx,h);c.how="ink";G.cards.push(c);noteCard(st,c);st.ink-=INKEY.need;st.inkUsed=1;return {card:c}},
   auc_win(G){const A=G.ctx.auc;if(!A)fail("Неизвестное действие");const card=makeCard(G.ctx,A.h,A.f,{stats:A.stats,hue:A.hue,force:1});   /* лот аукциона зарезервирован: тираж не проверяем */card.v=A.v;card.how="auction";G.cards.push(card);noteCard(G.st,card);return {card}},
   /* награда за сезон рейтинга: только сервер */
   season_prize(G){if(!G.ctx.season)fail("Неизвестное действие");const {st,ctx,p}=G;if(p.sp)st.spins+=p.sp;if(p.guar)st.guar=(st.guar||0)+p.guar;let card=null;
@@ -4596,10 +4618,10 @@ async function b3Attack(env,me,p,now,day){const u=await b3Row(env,me.id,day),cro
  const DW=R.win?B3.defLose:B3.def,dcash=R.win?0:B3.def.cash;
  await env.DB.prepare("UPDATE b3_users SET "+(R.win?"dlt=dlt+1,dl=dl+1,sl=MAX(0,sl+?)":"dw=dw+1,sl=sl+?")+" WHERE uid=?").bind(DW.sl,to).run();
  const ins=await env.DB.prepare("INSERT INTO b3_log(t,a,d,win,crown,n,dr,data) VALUES(?,?,?,?,0,?,?,?)").bind(now,me.id,to,R.win,R.n,dcash,JSON.stringify(R)).run();
- try{await doAction(env,me,"tour_prize",{sp,cash},{tour:1})}catch(e){console.error("b3 prize",e&&e.message)}
+ const ink=R.win&&!rv&&(u.wd|0)===0?INKEY.b3:0;try{await doAction(env,me,"tour_prize",{sp,cash,ink},{tour:1})}catch(e){console.error("b3 prize",e&&e.message)}
  if(dcash)try{await doAction(env,{id:to,name:D.name},"tour_prize",{sp:0,cash:dcash},{tour:1})}catch(e){}
  delete topCache.b3_top10;
- return {R,me:b3Pub(A),op:b3Pub(D),id:ins.meta.last_row_id,rv,rw:{cash,sl:W.sl,sp,tri:R.tri&&R.win?1:0}}}
+ return {R,me:b3Pub(A),op:b3Pub(D),id:ins.meta.last_row_id,rv,rw:{cash,sl:W.sl,sp,ink,tri:R.tri&&R.win?1:0}}}
 /* тик: звёзды владельцу, Страж через 5 часов без смены короля, посты в канал */
 let b3Busy=false;async function b3Tick(env){const now=Date.now();if(b3Busy||now<B3.start-36e5)return;b3Busy=true;
  try{if(now>=B3.start)await b3Mx(async()=>{let C=await b3Crown(env);if(C.uid>0)C=await b3Pay(env,C,now);
@@ -4658,8 +4680,8 @@ const KD_LAUNCH={id:"kd1206-launch",at:Date.UTC(2026,11,6,8),window:3*36e5,photo
 const QN_POST={id:"queen1206",at:QUEEN_DAY.start,window:3*36e5,photo:"event-assets/ice-queen-2026-12-06.jpg",btn:"❄️ Забрать Королеву",url:"https://t.me/VoinyEpohBot?startapp=dayzeus",
  chan:"❄️ ЛЕДЯНАЯ КОРОЛЕВА — КАРТА ДНЯ!\n\nМифическая «Ошибка печати», всего 2 экземпляра: один за 3 999 ⭐, второй — в Особом прокруте. В последний час его точно кто-то выбьет.\n\nЕё сила — 14 дней:\n🎁 Ледяной дар — раз в 48 часов от 10 до 100 прокруток\n🧊 Вечная стужа — в «Битве Трёх» морозит карту соперника (−25%), а Страж Короны приходит к её владельцу через 7 часов, а не через 5\n👑 Ледяной плен — один раз похищает следующую карту дня из Особого прокрута на 48 часов! Потом карта тает и возвращается в игру\n\n⏰ Только сегодня до 23:59 по Минску\n\n👉 @VoinyEpohBot",
  dm:"❄️ Карта дня — Ледяная Королева!\n\nВсего 2 экземпляра. 14 дней она дарит прокрутки, морозит соперников в «Битве Трёх» и может похитить следующую карту дня на 48 часов.\n\n⏰ Только сегодня до 23:59 по Минску 👇"};
-const COPY_POST={id:"copy1206",at:Date.UTC(2026,11,6,6),window:15*36e5,photo:"event-assets/copy-series-2026-12-06.jpg",btn:"🎰 Крутить",url:"https://t.me/VoinyEpohBot?startapp=spin",
- chan:"📠 НОВАЯ СЕРИЯ «КОПИЯ» — УЖЕ В ИГРЕ!\n\nПервые «Ошибки печати» давно разобраны: каждая — 1 из 1 на весь мир. Теперь у них появились копии!\n\n🃏 13 воинов самой первой серии: Мерлин, Сёгун, Анубис, Минотавр, Тамплиер, Берсерк, Медуза Горгона, Жанна д'Арк, Валькирия, Гладиатор, Ниндзя, Самурай, Спартанец\n🔢 Свой тираж у каждого: мифы — 5 копий, легенды — 10, эпики — 15. Оригинал остаётся единственным\n📠 На карте штамп «КОПИЯ» и номер копии: «Копия ошибки 1/5»\n\n🎰 Выпадают в прокрутках (1 из 2000) и в Легендарном, Имперском и Мифическом сундуках. Кто соберёт первые копии Мерлина и Сёгуна?\n\n👉 @VoinyEpohBot"};
+const COPY_POST={id:"copy1206",at:Date.UTC(2026,11,6,6),window:15*36e5,photo:"event-assets/copy-series-2026-12-06.jpg",btn:"📠 Копировальня",url:"https://t.me/VoinyEpohBot?startapp=copy",
+ chan:"📠 НОВАЯ СЕРИЯ «КОПИЯ» — УЖЕ В ИГРЕ!\n\nПервые «Ошибки печати» давно разобраны: каждая — 1 из 1 на весь мир. Теперь у них появились копии!\n\n🃏 13 воинов самой первой серии: Мерлин, Сёгун, Анубис, Минотавр, Тамплиер, Берсерк, Медуза Горгона, Жанна д'Арк, Валькирия, Гладиатор, Ниндзя, Самурай, Спартанец\n🔢 Свой тираж у каждого: мифы — 5 копий, легенды — 10, эпики — 15. Оригинал остаётся единственным\n📠 На карте штамп «КОПИЯ» и номер копии: «Копия ошибки 1/5»\n\n🎰 Выпадают в прокрутках (1 из 2000) и в Легендарном, Имперском и Мифическом сундуках.\n\n✒️ А можно и без удачи: собери 10 Чернильных ключей и обменяй их на копию на выбор (один раз на игрока). Ключи дают каждый день в «Копировальне», за первую победу дня в «Битве Трёх» и в новом Сундуке Копииста.\n\n🧊 Сундук Копииста — 499 ⭐: левая половинка одного из 8 новых составных воинов «Ледяного царства» на выбор, 60 прокруток и ключ. Всё на выбор, без случайностей.\n\nКто соберёт первые копии Мерлина и Сёгуна?\n\n👉 @VoinyEpohBot"};
 let d1206Busy=false;async function d1206Tick(env){const now=Date.now();if(d1206Busy||now<KD.start||now>KD.end+6*36e5)return;d1206Busy=true;try{
  for(const Q of RZ1206){if(now<Q.at||now>Q.at+3*36e5)continue;
   await env.DB.prepare("INSERT INTO promo(code,sp,cash,mx,until,created,off,x2,bon,bmin,st) VALUES(?,25,0,15,?,?,0,0,0,0,0) ON CONFLICT(code) DO NOTHING").bind(promoKey(Q.code),RZ_UNTIL,now).run();
@@ -6714,6 +6736,7 @@ async function payItem(env,uid,p,except){const item=String(p.item||""),I=SHOP[it
       data={h};title=("Вторая половинка: "+HEROES[h][0]).slice(0,32)}
     if(I.epb){data={picks:epPicks};title=I.n.slice(0,32)}
     if(I.relicPick){data={h:relH};title=("Забытый: "+HEROES[relH][0]).slice(0,32)}
+    if(I.copyc){const c=p.c|0;if(!ICE27_COMP.includes(c))fail("Выбери воина «Ледяного царства»");data={c};title=("Копиист: "+HEROES[c][0]).slice(0,32)}
     if(I.nyc){const h=p.h|0,c=p.c|0;if(!NY26_BASE.includes(h))fail("Выбери воина Новогодней серии");if(!NY26_COMP.includes(c))fail("Выбери новогоднего составного воина");data={h,c};title=("Новогодний: "+HEROES[h][0]).slice(0,32)}
     if(I.whole){data={h:wholeH};title=("Целый воин: "+HEROES[wholeH][0]).slice(0,32)}
     if(I.dayc){data={h:dcH};title=("Карта дня: "+HEROES[dcH][0]).slice(0,32)}
@@ -11124,6 +11147,7 @@ async function handle(req,env){{
       if(a==="community_check"){const res=await communityCheck(env,me);return J({ok:true,res,S:await stateFor(env,me)})}
       if(a==="first_topup_offer")return J({ok:true,res:(await firstTopupOffer(env,me.id))||{until:0}});
       if(a==="ach_progress")return J({ok:true,res:await achHistory(env,me.id)});
+      if(a==="copy_info")return J({ok:true,res:await cached("copy_info",30e3,async()=>{const R=(await env.DB.prepare("SELECT h,COUNT(*) AS n FROM cards WHERE f=? GROUP BY h").bind(COPY_F).all()).results,M={};for(const r of R)M[r.h]=r.n;return Object.keys(COPY).map(Number).map(h=>({h,run:copyRun(h),left:Math.max(0,copyRun(h)-(M[h]||0))}))})});
       if(a==="queen_status")return J({ok:true,res:await queenStatus(env,me.id)});
       if(a==="queen_freeze")return J({ok:true,res:await queenFreeze(env,me,p.id),S:await stateFor(env,me)});
       if(a==="queen_gift")return J({ok:true,res:await queenGift(env,me,p.id),S:await stateFor(env,me)});

@@ -4174,3 +4174,9 @@ body:has(#sec-spin:not([hidden]) #chal[data-birthday]:not([hidden]))::after{
 
 /* 📠 Серия «Копия» */
 .cpy-stamp{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%) rotate(-18deg);z-index:6;pointer-events:none;padding:.12em .5em;border:.14em solid #ff2e63;border-radius:.25em;color:#ff2e63;font:900 clamp(18px,9cqw,40px)/1 var(--display,sans-serif);letter-spacing:.12em;opacity:.82;text-shadow:0 0 6px #fff8;box-shadow:inset 0 0 0 .06em #fff6;background:rgba(255,255,255,.08);mix-blend-mode:normal}
+/* 📠 Копировальня */
+.cpy-bar{height:12px;border-radius:8px;background:#0003;overflow:hidden;margin:6px 0}.cpy-bar i{display:block;height:100%;background:linear-gradient(90deg,#ff2e63,#ffd23a)}
+.cpy-ways{display:flex;gap:6px;margin:8px 0}.cpy-ways>div{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 4px;border-radius:12px;background:#ff2e6314;border:1.5px solid #ff2e6344;font-size:12px;font-weight:700;text-align:center}
+.cpy-ways small{font-weight:400;opacity:.75;font-size:10.5px}.cpy-ways .mini2{margin-top:auto}
+.cpy-h{font-weight:800;font-size:13px;margin:10px 0 6px;color:#ff2e63}.cpy-pick.out{opacity:.4}
+.cpy-pt{display:block;width:64px;height:64px;margin:0 auto 4px;border-radius:10px;overflow:hidden}.cpy-pt svg,.cpy-pt img{width:100%;height:100%}

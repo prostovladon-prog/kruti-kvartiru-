@@ -2145,10 +2145,10 @@ async function b3Attack(env,me,p,now,day){const u=await b3Row(env,me.id,day),cro
  const DW=R.win?B3.defLose:B3.def,dcash=R.win?0:B3.def.cash;
  await env.DB.prepare("UPDATE b3_users SET "+(R.win?"dlt=dlt+1,dl=dl+1,sl=MAX(0,sl+?)":"dw=dw+1,sl=sl+?")+" WHERE uid=?").bind(DW.sl,to).run();
  const ins=await env.DB.prepare("INSERT INTO b3_log(t,a,d,win,crown,n,dr,data) VALUES(?,?,?,?,0,?,?,?)").bind(now,me.id,to,R.win,R.n,dcash,JSON.stringify(R)).run();
- try{await doAction(env,me,"tour_prize",{sp,cash},{tour:1})}catch(e){console.error("b3 prize",e&&e.message)}
+ const ink=R.win&&!rv&&(u.wd|0)===0?INKEY.b3:0;try{await doAction(env,me,"tour_prize",{sp,cash,ink},{tour:1})}catch(e){console.error("b3 prize",e&&e.message)}
  if(dcash)try{await doAction(env,{id:to,name:D.name},"tour_prize",{sp:0,cash:dcash},{tour:1})}catch(e){}
  delete topCache.b3_top10;
- return {R,me:b3Pub(A),op:b3Pub(D),id:ins.meta.last_row_id,rv,rw:{cash,sl:W.sl,sp,tri:R.tri&&R.win?1:0}}}
+ return {R,me:b3Pub(A),op:b3Pub(D),id:ins.meta.last_row_id,rv,rw:{cash,sl:W.sl,sp,ink,tri:R.tri&&R.win?1:0}}}
 /* тик: звёзды владельцу, Страж через 5 часов без смены короля, посты в канал */
 let b3Busy=false;async function b3Tick(env){const now=Date.now();if(b3Busy||now<B3.start-36e5)return;b3Busy=true;
  try{if(now>=B3.start)await b3Mx(async()=>{let C=await b3Crown(env);if(C.uid>0)C=await b3Pay(env,C,now);
@@ -2207,8 +2207,8 @@ const KD_LAUNCH={id:"kd1206-launch",at:Date.UTC(2026,11,6,8),window:3*36e5,photo
 const QN_POST={id:"queen1206",at:QUEEN_DAY.start,window:3*36e5,photo:"event-assets/ice-queen-2026-12-06.jpg",btn:"❄️ Забрать Королеву",url:"https://t.me/VoinyEpohBot?startapp=dayzeus",
  chan:"❄️ ЛЕДЯНАЯ КОРОЛЕВА — КАРТА ДНЯ!\n\nМифическая «Ошибка печати», всего 2 экземпляра: один за 3 999 ⭐, второй — в Особом прокруте. В последний час его точно кто-то выбьет.\n\nЕё сила — 14 дней:\n🎁 Ледяной дар — раз в 48 часов от 10 до 100 прокруток\n🧊 Вечная стужа — в «Битве Трёх» морозит карту соперника (−25%), а Страж Короны приходит к её владельцу через 7 часов, а не через 5\n👑 Ледяной плен — один раз похищает следующую карту дня из Особого прокрута на 48 часов! Потом карта тает и возвращается в игру\n\n⏰ Только сегодня до 23:59 по Минску\n\n👉 @VoinyEpohBot",
  dm:"❄️ Карта дня — Ледяная Королева!\n\nВсего 2 экземпляра. 14 дней она дарит прокрутки, морозит соперников в «Битве Трёх» и может похитить следующую карту дня на 48 часов.\n\n⏰ Только сегодня до 23:59 по Минску 👇"};
-const COPY_POST={id:"copy1206",at:Date.UTC(2026,11,6,6),window:15*36e5,photo:"event-assets/copy-series-2026-12-06.jpg",btn:"🎰 Крутить",url:"https://t.me/VoinyEpohBot?startapp=spin",
- chan:"📠 НОВАЯ СЕРИЯ «КОПИЯ» — УЖЕ В ИГРЕ!\n\nПервые «Ошибки печати» давно разобраны: каждая — 1 из 1 на весь мир. Теперь у них появились копии!\n\n🃏 13 воинов самой первой серии: Мерлин, Сёгун, Анубис, Минотавр, Тамплиер, Берсерк, Медуза Горгона, Жанна д'Арк, Валькирия, Гладиатор, Ниндзя, Самурай, Спартанец\n🔢 Свой тираж у каждого: мифы — 5 копий, легенды — 10, эпики — 15. Оригинал остаётся единственным\n📠 На карте штамп «КОПИЯ» и номер копии: «Копия ошибки 1/5»\n\n🎰 Выпадают в прокрутках (1 из 2000) и в Легендарном, Имперском и Мифическом сундуках. Кто соберёт первые копии Мерлина и Сёгуна?\n\n👉 @VoinyEpohBot"};
+const COPY_POST={id:"copy1206",at:Date.UTC(2026,11,6,6),window:15*36e5,photo:"event-assets/copy-series-2026-12-06.jpg",btn:"📠 Копировальня",url:"https://t.me/VoinyEpohBot?startapp=copy",
+ chan:"📠 НОВАЯ СЕРИЯ «КОПИЯ» — УЖЕ В ИГРЕ!\n\nПервые «Ошибки печати» давно разобраны: каждая — 1 из 1 на весь мир. Теперь у них появились копии!\n\n🃏 13 воинов самой первой серии: Мерлин, Сёгун, Анубис, Минотавр, Тамплиер, Берсерк, Медуза Горгона, Жанна д'Арк, Валькирия, Гладиатор, Ниндзя, Самурай, Спартанец\n🔢 Свой тираж у каждого: мифы — 5 копий, легенды — 10, эпики — 15. Оригинал остаётся единственным\n📠 На карте штамп «КОПИЯ» и номер копии: «Копия ошибки 1/5»\n\n🎰 Выпадают в прокрутках (1 из 2000) и в Легендарном, Имперском и Мифическом сундуках.\n\n✒️ А можно и без удачи: собери 10 Чернильных ключей и обменяй их на копию на выбор (один раз на игрока). Ключи дают каждый день в «Копировальне», за первую победу дня в «Битве Трёх» и в новом Сундуке Копииста.\n\n🧊 Сундук Копииста — 499 ⭐: левая половинка одного из 8 новых составных воинов «Ледяного царства» на выбор, 60 прокруток и ключ. Всё на выбор, без случайностей.\n\nКто соберёт первые копии Мерлина и Сёгуна?\n\n👉 @VoinyEpohBot"};
 let d1206Busy=false;async function d1206Tick(env){const now=Date.now();if(d1206Busy||now<KD.start||now>KD.end+6*36e5)return;d1206Busy=true;try{
  for(const Q of RZ1206){if(now<Q.at||now>Q.at+3*36e5)continue;
   await env.DB.prepare("INSERT INTO promo(code,sp,cash,mx,until,created,off,x2,bon,bmin,st) VALUES(?,25,0,15,?,?,0,0,0,0,0) ON CONFLICT(code) DO NOTHING").bind(promoKey(Q.code),RZ_UNTIL,now).run();
@@ -4263,6 +4263,7 @@ async function payItem(env,uid,p,except){const item=String(p.item||""),I=SHOP[it
       data={h};title=("Вторая половинка: "+HEROES[h][0]).slice(0,32)}
     if(I.epb){data={picks:epPicks};title=I.n.slice(0,32)}
     if(I.relicPick){data={h:relH};title=("Забытый: "+HEROES[relH][0]).slice(0,32)}
+    if(I.copyc){const c=p.c|0;if(!ICE27_COMP.includes(c))fail("Выбери воина «Ледяного царства»");data={c};title=("Копиист: "+HEROES[c][0]).slice(0,32)}
     if(I.nyc){const h=p.h|0,c=p.c|0;if(!NY26_BASE.includes(h))fail("Выбери воина Новогодней серии");if(!NY26_COMP.includes(c))fail("Выбери новогоднего составного воина");data={h,c};title=("Новогодний: "+HEROES[h][0]).slice(0,32)}
     if(I.whole){data={h:wholeH};title=("Целый воин: "+HEROES[wholeH][0]).slice(0,32)}
     if(I.dayc){data={h:dcH};title=("Карта дня: "+HEROES[dcH][0]).slice(0,32)}
@@ -8673,6 +8674,7 @@ async function handle(req,env){{
       if(a==="community_check"){const res=await communityCheck(env,me);return J({ok:true,res,S:await stateFor(env,me)})}
       if(a==="first_topup_offer")return J({ok:true,res:(await firstTopupOffer(env,me.id))||{until:0}});
       if(a==="ach_progress")return J({ok:true,res:await achHistory(env,me.id)});
+      if(a==="copy_info")return J({ok:true,res:await cached("copy_info",30e3,async()=>{const R=(await env.DB.prepare("SELECT h,COUNT(*) AS n FROM cards WHERE f=? GROUP BY h").bind(COPY_F).all()).results,M={};for(const r of R)M[r.h]=r.n;return Object.keys(COPY).map(Number).map(h=>({h,run:copyRun(h),left:Math.max(0,copyRun(h)-(M[h]||0))}))})});
       if(a==="queen_status")return J({ok:true,res:await queenStatus(env,me.id)});
       if(a==="queen_freeze")return J({ok:true,res:await queenFreeze(env,me,p.id),S:await stateFor(env,me)});
       if(a==="queen_gift")return J({ok:true,res:await queenGift(env,me,p.id),S:await stateFor(env,me)});

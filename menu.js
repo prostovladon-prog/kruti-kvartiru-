@@ -12,6 +12,7 @@ const MENU_GROUPS=[
   {k:"camp",ic:"🏕",n:"Лагерь",c:["#c9e86b","#4a7a1e"]},
   {k:"conq",ic:"🗺",n:"Покорение",c:["#ffcf5a","#8a4a10"]},
   {k:"b3",ic:"👑",n:"Битва Трёх",c:["#ffe066","#7a1a8a"]},
+  {k:"copy",ic:"📠",n:"Копировальня",c:["#ff8fb1","#5a0a2a"]},
   {k:"duel",ic:"⚔️",n:"Арена",c:["#ff8a8a","#9a1a1a"]},
   {k:"top",ic:"🏆",n:"Топ",c:["#fff1a8","#c08a0a"]},
   {k:"war",ic:"⚔️",n:"Война армий",c:["#ff9a8a","#b0201a"]},
@@ -54,6 +55,7 @@ function menuGo(k){const fromMenu=$("drw")?.classList.contains("on");menuClose()
   if(k==="don")return openGold("flex");
   if(k==="promo")return promoOpen();
   if(k==="b3")return typeof b3Open==="function"&&b3Open();
+  if(k==="copy")return typeof copyOpen==="function"&&copyOpen();
   if(k==="forbidden")return window.fpOpen?.();
   if(k==="dedm")return typeof dedOpen==="function"&&dedOpen();
   if(k==="riddle")return rdOpen();

@@ -101,7 +101,7 @@ function fightV(r){const A=r.R.acts,me=r.me,op=r.op;let skip=false,tm=[];
   else   A[2].r.forEach(x=>steps.push(()=>'<div class="b3-rd '+(x[2]?"w":"l")+'"><span>🐉</span><b>'+x[0]+' : '+x[1]+'</b><span>🐉</span></div>'));
   steps.push(res(A[2].w,3));
   const fin=()=>{const W=r.R.win,rw=r.rw||{};let e='<div class="b3-fin '+(W?"w":"l")+'">'+(W?(r.crown?pic("crown.png","👑","b3-cic")+"<h2>КОРОНА ТВОЯ!</h2><p>+4 ⭐ каждый час, пока её не отнимут. Через 5 часов придёт Страж — держи Заставу сильной!</p>":"<h2>"+(rw.tri?"РАЗГРОМ 3:0!":"ПОБЕДА!")+"</h2>"):"<h2>ПОРАЖЕНИЕ</h2><p>Поменяй порядок карт или ходы — и снова в бой!</p>");
-    const g=[];if(rw.cash)g.push("+"+rw.cash+" 💰");if(rw.sl)g.push((rw.sl>0?"+":"")+rw.sl+" славы");if(rw.sp)g.push("+"+rw.sp+" прокрутка 🎁");
+    const g=[];if(rw.cash)g.push("+"+rw.cash+" 💰");if(rw.sl)g.push((rw.sl>0?"+":"")+rw.sl+" славы");if(rw.sp)g.push("+"+rw.sp+" прокрутка 🎁");if(rw.ink)g.push("+"+rw.ink+" ✒️ ключ");
     e+=(g.length?'<div class="b3-rw">'+g.join(" · ")+'</div>':"")+'</div><button type="button" class="craftbtn" id="b3-again">'+(r.crown?"👑 К Короне":"⚔️ Ещё набег")+'</button><button type="button" class="ghost" id="b3-hub">В лагерь</button>';
     $("b3-end").innerHTML=e;$("b3-skip").remove();try{hap&&hap(W?"success":"error")}catch(x){}
     $("b3-again").onclick=async()=>{await load();r.crown?hub():findV(0)};$("b3-hub").onclick=async()=>{await load();hub()};try{if(typeof renderAll==="function")closeModal.dirty=1}catch(x){}};
