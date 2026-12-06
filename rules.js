@@ -947,6 +947,9 @@ const ONE_P={legend:.005,mythic:.02}, DON_P={legend:.04}, SPIN_P={don:.0002,one:
 /* ---------- Сокровищница: покупки за Telegram Stars ----------
    Лимита на человека нет: редкость держится общим тиражом (300 правых половинок на воина, 30 мифических сундуков в месяц на всю игру).
    Отделки и номера в сундуках выпадают с обычными шансами, ничего не подкручено. */
+/* какие выдачи кладём закрытым сундуком в «Призы» (сундук друга открывается своим окном сразу) */
+function przChest(k){const I=SHOP[k];return !!I&&k!=="refbox"&&(k==="errq"||/сундук/i.test(I.n))}
+function przSrc(pid){pid=String(pid||"");const M=[[/^lot/,"🎰 Лотерея — утешительный приз"],[/^cw:/,"⚔️ Война кланов"],[/^folw?k?:/,"⭐ Подписки"],[/^fan:/,"🏆 Твой чемпион выиграл турнир"],[/^rs:/,"🎁 Награда"],[/^pc:/,"🎟 Промокод"],[/^st2?_/,"📸 Конкурс историй"],[/^vc1:/,"🎁 Подарок"],[/^evref/,"🧭 Наставник"],[/^ev/,"🏛 Ивент"],[/^cl:/,"🛡 Клан"],[/^pay|^gift|^pr/,"🎁 Подарок"]];for(const [r,t] of M)if(r.test(pid))return t;return "🎁 Награда"}
 const SHOP={
  ny1:{n:"Снежинка",nyb:1,stars:99,cash:4e5,frames:["ny_snow"],d:["🪙 <b>400 000</b> монет","❄️ рамка для карт <b>«Снежная»</b> навсегда"]},
  ny2:{n:"Ледяная казна",nyb:1,stars:249,cash:12e5,frames:["ny_ice"],d:["🪙 <b>1 200 000</b> монет","🧊 рамка <b>«Ледяная»</b>","выгоднее обычной казны"]},
@@ -1778,8 +1781,10 @@ const ACTIONS={
     if(/^er-cache:1$/.test(p.pid))st.erCacheClaimed=p.pid;
     st.prz.push({k:p.item,pid:p.pid,src:String(p.src||"Приз").slice(0,60),at:G.ctx.now});return {n:st.prz.length}},
   prize_open(G){const {st}=G,L=st.prz||[],i=Math.max(0,G.p.i|0),x=L[i];if(!x)fail("Сундук уже открыт");L.splice(i,1);if(!L.length)delete st.prz;
-    G.p={item:x.k,pid:x.pid};const was=G.ctx.grant;G.ctx.grant=true;try{const r=ACTIONS.grant(G)||{};r.item=x.k;r.src=x.src;return r}finally{G.ctx.grant=was}},
+    G.p={item:x.k,pid:x.pid,now:1};const was=G.ctx.grant;G.ctx.grant=true;try{const r=ACTIONS.grant(G)||{};r.item=x.k;r.src=x.src;return r}finally{G.ctx.grant=was}},
   grant(G){if(!G.ctx.grant)fail("Неизвестное действие");const {st,ctx,p}=G,I=SHOP[p.item];if(!I)fail("Нет такого товара");
+    /* выданный (не купленный) сундук не открывается сам: ждёт игрока в «🎁 Призах», он открывает его сам */
+    if(!p.now&&przChest(p.item)){const r=ACTIONS.prize_add({...G,p:{item:p.item,pid:p.pid,src:p.src||przSrc(p.pid)}})||{};r.q=1;r.item=p.item;return r}
     st.pays=st.pays||[];if(st.pays.includes(p.pid))return {dup:1};
     const got=[],add=c=>{c.how=c.how||"chest";G.cards.push(c);noteCard(st,c);got.push(c)};   // купленное кладётся сверх лимита коллекции
     if(I.sp)st.spins+=I.sp;if(I.guar)st.guar=(st.guar||0)+I.guar;if(I.once)st.newbie=1;if(I.luckH)st.luckU=Math.max(st.luckU||0,ctx.now)+I.luckH*36e5;if(I.horn)st.warXD=today(ctx.now);

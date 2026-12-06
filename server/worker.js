@@ -949,6 +949,9 @@ const ONE_P={legend:.005,mythic:.02}, DON_P={legend:.04}, SPIN_P={don:.0002,one:
 /* ---------- Сокровищница: покупки за Telegram Stars ----------
    Лимита на человека нет: редкость держится общим тиражом (300 правых половинок на воина, 30 мифических сундуков в месяц на всю игру).
    Отделки и номера в сундуках выпадают с обычными шансами, ничего не подкручено. */
+/* какие выдачи кладём закрытым сундуком в «Призы» (сундук друга открывается своим окном сразу) */
+function przChest(k){const I=SHOP[k];return !!I&&k!=="refbox"&&(k==="errq"||/сундук/i.test(I.n))}
+function przSrc(pid){pid=String(pid||"");const M=[[/^lot/,"🎰 Лотерея — утешительный приз"],[/^cw:/,"⚔️ Война кланов"],[/^folw?k?:/,"⭐ Подписки"],[/^fan:/,"🏆 Твой чемпион выиграл турнир"],[/^rs:/,"🎁 Награда"],[/^pc:/,"🎟 Промокод"],[/^st2?_/,"📸 Конкурс историй"],[/^vc1:/,"🎁 Подарок"],[/^evref/,"🧭 Наставник"],[/^ev/,"🏛 Ивент"],[/^cl:/,"🛡 Клан"],[/^pay|^gift|^pr/,"🎁 Подарок"]];for(const [r,t] of M)if(r.test(pid))return t;return "🎁 Награда"}
 const SHOP={
  ny1:{n:"Снежинка",nyb:1,stars:99,cash:4e5,frames:["ny_snow"],d:["🪙 <b>400 000</b> монет","❄️ рамка для карт <b>«Снежная»</b> навсегда"]},
  ny2:{n:"Ледяная казна",nyb:1,stars:249,cash:12e5,frames:["ny_ice"],d:["🪙 <b>1 200 000</b> монет","🧊 рамка <b>«Ледяная»</b>","выгоднее обычной казны"]},
@@ -1780,8 +1783,10 @@ const ACTIONS={
     if(/^er-cache:1$/.test(p.pid))st.erCacheClaimed=p.pid;
     st.prz.push({k:p.item,pid:p.pid,src:String(p.src||"Приз").slice(0,60),at:G.ctx.now});return {n:st.prz.length}},
   prize_open(G){const {st}=G,L=st.prz||[],i=Math.max(0,G.p.i|0),x=L[i];if(!x)fail("Сундук уже открыт");L.splice(i,1);if(!L.length)delete st.prz;
-    G.p={item:x.k,pid:x.pid};const was=G.ctx.grant;G.ctx.grant=true;try{const r=ACTIONS.grant(G)||{};r.item=x.k;r.src=x.src;return r}finally{G.ctx.grant=was}},
+    G.p={item:x.k,pid:x.pid,now:1};const was=G.ctx.grant;G.ctx.grant=true;try{const r=ACTIONS.grant(G)||{};r.item=x.k;r.src=x.src;return r}finally{G.ctx.grant=was}},
   grant(G){if(!G.ctx.grant)fail("Неизвестное действие");const {st,ctx,p}=G,I=SHOP[p.item];if(!I)fail("Нет такого товара");
+    /* выданный (не купленный) сундук не открывается сам: ждёт игрока в «🎁 Призах», он открывает его сам */
+    if(!p.now&&przChest(p.item)){const r=ACTIONS.prize_add({...G,p:{item:p.item,pid:p.pid,src:p.src||przSrc(p.pid)}})||{};r.q=1;r.item=p.item;return r}
     st.pays=st.pays||[];if(st.pays.includes(p.pid))return {dup:1};
     const got=[],add=c=>{c.how=c.how||"chest";G.cards.push(c);noteCard(st,c);got.push(c)};   // купленное кладётся сверх лимита коллекции
     if(I.sp)st.spins+=I.sp;if(I.guar)st.guar=(st.guar||0)+I.guar;if(I.once)st.newbie=1;if(I.luckH)st.luckU=Math.max(st.luckU||0,ctx.now)+I.luckH*36e5;if(I.horn)st.warXD=today(ctx.now);
@@ -3984,7 +3989,7 @@ let cwwBusy=0;async function cwwTick(env){const now=Date.now(),W=cwWin(now);if(n
   for(let i=0;i<top.length;i++){const C=top[i],P=CWW.prize[i];const mem=await clanMembers(env,C.id);
     for(const m of mem){let details=null;try{const g=await doAction(env,{id:m.id,name:m.name},"grant",{item:P[0],pid:"cw:"+W.wk+":"+m.id},{grant:true});details=lootDetails(g.res)}catch(e){console.error("cw grant",e&&e.message)}
       await trophyAdd(env,m.id,"cw:"+W.wk,["🥇","🥈","🥉"][i],(i+1)+" место в войне кланов ("+C.name+")");
-      if(details)try{await notify(env,m.id,["🥇","🥈","🥉"][i]+" Твой клан «"+C.name+"» занял "+(i+1)+" место в войне кланов выходных!\n\n🎁 "+P[1]+"\n\nЧто выпало:\n"+details,"🎁 Открыть игру")}catch(e){}}}
+      if(details)try{await notify(env,m.id,["🥇","🥈","🥉"][i]+" Твой клан «"+C.name+"» занял "+(i+1)+" место в войне кланов выходных!\n\n🎁 "+P[1]+"\n\n"+details,"🎁 Открыть сундук")}catch(e){}}}
   if(top.length)try{await tgApi(env,"sendMessage",{chat_id:CHANNEL,text:"⚔️ ИТОГИ ВОЙНЫ КЛАНОВ ВЫХОДНЫХ!\n\n"+top.map((c,i)=>["🥇","🥈","🥉"][i]+" «"+c.name+"» — "+c.n+" карточек").join("\n")+"\n\nКаждый участник кланов-призёров уже получил сундук 🎁 В следующие выходные — новая война!\n\n👉 @VoinyEpohBot"})}catch(e){}
  }finally{cwwBusy=0}}
 /* проверка выплаты войны кланов: всем, у кого есть трофей места, но нет отметки о сундуке (pid в st.pays), — выдаём сундук и пишем, что выпало.
@@ -3993,7 +3998,7 @@ async function cwwRecheck(env,W,result){const key="cw_recheck:"+W.wk;if(Date.now
   const rep=[];for(let i=0;i<(result.top||[]).length;i++){const C=result.top[i],P=CWW.prize[i],label=(i+1)+" место в войне кланов ("+C.name+")";
     const L=(await env.DB.prepare("SELECT u.id,COALESCE(u.nick,u.name,'Игрок') AS name,u.state FROM trophies t JOIN users u ON u.id=t.uid WHERE t.k=? AND t.txt=?").bind("cw:"+W.wk,label).all()).results||[];
     let had=0,fixed=0,err=0;
-    for(const m of L){const pid="cw:"+W.wk+":"+m.id;let pays=[];try{pays=JSON.parse(m.state||"{}").pays||[]}catch(e){}
+    for(const m of L){const pid="cw:"+W.wk+":"+m.id;let pays=[];try{const q=JSON.parse(m.state||"{}");pays=(q.pays||[]).concat((q.prz||[]).map(x=>x.pid))}catch(e){}
       if(pays.includes(pid)){had++;continue}
       try{const g=await doAction(env,{id:m.id,name:m.name},"grant",{item:P[0],pid},{grant:true});fixed++;
         try{await notify(env,m.id,["🥇","🥈","🥉"][i]+" Твой клан «"+C.name+"» занял "+(i+1)+" место в войне кланов выходных!\n\n🎁 "+P[1]+" — уже открыт и зачислен.\n\nЧто выпало:\n"+lootDetails(g.res),"🎁 Открыть игру")}catch(e){}}
@@ -5503,6 +5508,7 @@ const lootCardText=c=>{
 const lootCardNames=cards=>(cards||[]).map(lootCardText).join("\n");
 function lootDetails(res){
   if(!res)return "Награда уже в игре.";
+  if(res.q)return "🎁 «"+((SHOP[res.item]||{}).n||"Сундук")+"» ждёт тебя в игре закрытым — заходи и открой сам!";
   const out=[];
   if(res.cards&&res.cards.length)out.push("Карты ("+res.cards.length+"):\n"+lootCardNames(res.cards));
   if(res.sp)out.push("+"+res.sp+" прокруток");
@@ -6102,10 +6108,10 @@ let lotBusy=false;
 async function lotRecheck(env,D){const ck="lotchk:"+D.key,fin=await kvGet(env,"lotfin:"+D.key);if(!fin||fin.none||await kvGet(env,ck))return;await kvSet(env,ck,{t:Date.now()});
   const R=await lotRows(env,D);let ok=0,fixed=0,err=0;
   for(const r of R){if(r.uid===fin.uid)continue;const C=lotChests(r.n*LOT.price),u={id:r.uid,name:r.name||"Игрок"};
-    const row=await env.DB.prepare("SELECT state FROM users WHERE id=?").bind(r.uid).first();let pays=[];try{pays=JSON.parse(row&&row.state||"{}").pays||[]}catch(e){}
-    const miss=C.out.map((k,i)=>[k,"lot"+D.key+"_"+i]).filter(([,pid])=>!pays.includes(pid));if(!miss.length){ok++;if(C.out.length&&D.key==="2026-12-06")notify(env,r.uid,"🎰 Про утешительный приз лотереи: сундуки ("+C.out.map(k=>SHOP[k].n).join(", ")+") открываются сразу — отдельно в «Призах» их нет. Всё уже у тебя: прокрутки на балансе, карты и половинки — во вкладке «🗂 Карты» (самые новые сверху).","🗂 Мои карты",PAGE).catch(()=>{});continue}
-    const det=[];for(const [k,pid] of miss)try{const g=await doAction(env,u,"grant",{item:k,pid},{grant:true});det.push("🎁 "+SHOP[k].n+":\n"+lootDetails(g.res))}catch(e){err++;console.error("lot recheck",r.uid,e&&e.message)}
-    if(det.length){fixed++;try{await notify(env,r.uid,"🎰 Утешительный приз лотереи "+D.key+" — сундуки на "+(r.n*LOT.price)+" ⭐. Сундуки открываются сразу, вот что выпало:\n\n"+det.join("\n\n"),"🎁 Открыть",PAGE)}catch(e){}}}
+    const row=await env.DB.prepare("SELECT state FROM users WHERE id=?").bind(r.uid).first();let pays=[];try{const q=JSON.parse(row&&row.state||"{}");pays=(q.pays||[]).concat((q.prz||[]).map(x=>x.pid))}catch(e){}
+    const miss=C.out.map((k,i)=>[k,"lot"+D.key+"_"+i]).filter(([,pid])=>!pays.includes(pid));if(!miss.length){ok++;if(C.out.length&&D.key==="2026-12-06")notify(env,r.uid,"🎰 Про утешительный приз лотереи: сундуки ("+C.out.map(k=>SHOP[k].n).join(", ")+") сегодня открылись автоматически, поэтому отдельного сундука не было. Всё уже у тебя: прокрутки на балансе, карты и половинки — во вкладке «🗂 Карты» (самые новые сверху). С этого дня выданные сундуки приходят закрытыми — откроешь сам 🎁","🗂 Мои карты",PAGE).catch(()=>{});continue}
+    const det=[];for(const [k,pid] of miss)try{const g=await doAction(env,u,"grant",{item:k,pid},{grant:true});det.push(lootDetails(g.res))}catch(e){err++;console.error("lot recheck",r.uid,e&&e.message)}
+    if(det.length){fixed++;try{await notify(env,r.uid,"🎰 Утешительный приз лотереи "+D.key+" — сундуки на "+(r.n*LOT.price)+" ⭐:\n\n"+det.join("\n"),"🎁 Открыть сундук",PAGE)}catch(e){}}}
   for(const a of ADMINS)notify(env,a,"🎰 Проверка лотереи "+D.key+": у "+ok+" игроков сундуки уже были, довыдано "+fixed+(err?", ошибок "+err:"")+".","⚔️ Открыть").catch(()=>{})}
 async function lotTick(env){if(lotBusy)return;const now=Date.now();let D=lotDay(now);if(now<D.end+3*6e4)D=lotDay(now-864e5);if(now<D.end+3*6e4)return;   // 3 минуты на оплаты, начатые до 22:00
 if(now>D.end+864e5||D.end<LOT.first)return;
@@ -6118,10 +6124,10 @@ if(now>D.end+864e5||D.end<LOT.first)return;
     try{await hypeAdd(env,win.uid,"🎰 выиграл лотерею дня: "+bank+" ⭐",1)}catch(e){}
     await trophyAdd(env,win.uid,"lot:"+D.key,"🎰","Выиграл лотерею дня: "+bank+" ⭐");
     for(const r of R){if(r.uid===win.uid)continue;const C=lotChests(r.n*LOT.price),u={id:r.uid,name:r.name||"Игрок"};
-      const det=[];for(let i=0;i<C.out.length;i++)try{const g=await doAction(env,u,"grant",{item:C.out[i],pid:"lot"+D.key+"_"+i},{grant:true});det.push("🎁 "+SHOP[C.out[i]].n+":\n"+lootDetails(g.res))}catch(e){console.error("lot chest",e)}
+      const det=[];for(let i=0;i<C.out.length;i++)try{const g=await doAction(env,u,"grant",{item:C.out[i],pid:"lot"+D.key+"_"+i},{grant:true});det.push(lootDetails(g.res))}catch(e){console.error("lot chest",e)}
       if(C.sp)try{await doAction(env,u,"tour_prize",{sp:C.sp,cash:0},{tour:1});det.push("🎴 +"+C.sp+" прокруток")}catch(e){}
-      r.det=det.join("\n\n");
-      try{await notify(env,r.uid,"🎰 Лотерея дня разыграна: банк "+bank+" ⭐ забрал "+(win.name||"Игрок")+".\n\nА твой утешительный приз — сундуки на "+(r.n*LOT.price)+" ⭐ — уже открыты и зачислены:\n\n"+(r.det||"")+"\n\n🎁 Лотерея беспроигрышная: завтра с 08:00 снова!","🎁 Открыть",PAGE)}catch(e){}}
+      r.det=det.join("\n");
+      try{await notify(env,r.uid,"🎰 Лотерея дня разыграна: банк "+bank+" ⭐ забрал "+(win.name||"Игрок")+".\n\nА твой утешительный приз — сундуки на "+(r.n*LOT.price)+" ⭐ — ждут тебя в игре:\n\n"+(r.det||"")+"\n\n🎁 Лотерея беспроигрышная: завтра с 08:00 снова!","🎁 Открыть",PAGE)}catch(e){}}
     try{await tgApi(env,"sendMessage",{chat_id:CHANNEL,text:"🎰 ЛОТЕРЕЯ ДНЯ РАЗЫГРАНА!\n\n🏆 Банк "+bank+" ⭐ забирает "+(win.name||"Игрок")+" (билетов: "+win.n+" из "+tot+")\n🎁 Все остальные участники получили сундуки на сумму своих билетов — лотерея беспроигрышная!\n\nЗавтра с 08:00 — новый банк 👉 @VoinyEpohBot",reply_markup:{inline_keyboard:[[{text:"🎰 Играть",url:"https://t.me/VoinyEpohBot"}]]}})}catch(e){console.error("lot chan",e)}
     for(const a of ADMINS)try{await notify(env,a,"🎰 Лотерея "+D.key+": билетов "+tot+" от "+R.length+" игроков, банк "+bank+" ⭐ → "+(win.name||"?")+" (id "+win.uid+"). Утешительные сундуки выданы.","⚔️ Открыть")}catch(e){}}
   finally{lotBusy=false}}
@@ -7041,7 +7047,7 @@ async function payApply(env,pid){const P=await env.DB.prepare("SELECT * FROM pay
         try{const u0=await env.DB.prepare("SELECT COALESCE(nick,name) AS n FROM users WHERE id=?").bind(P.uid).first();await hypeAdd(env,P.uid,"💎 получил АЛМАЗНЫЙ профиль",1)}catch(e){}}
       if(I.lott){const D=lotDay(P.created||Date.now());if(Date.now()>D.end+2*6e4)fail("Лотерея уже разыграна");if((await lotMine(env,P.uid,D,P.id))+(d.n||1)>LOT.max)fail("Больше "+LOT.max+" билетов в день нельзя");msg="🎟 Билеты лотереи куплены: "+(d.n||1)+" шт. Розыгрыш банка сегодня в 22:00 — удачи! Если не выиграешь, получишь сундуки на сумму билетов 🎁"}
       const u=await env.DB.prepare("SELECT name FROM users WHERE id=?").bind(P.uid).first();if(!u)fail("Игрок не найден");
-      res=(await doAction(env,{id:P.uid,name:u.name||"Игрок"},"grant",Object.assign({},d,{item:P.item,pid:P.id}),{grant:true})).res;delete res.events;
+      res=(await doAction(env,{id:P.uid,name:u.name||"Игрок"},"grant",Object.assign({},d,{item:P.item,pid:P.id,now:1}),{grant:true})).res;delete res.events;
       if(I.promo){const B=PROMO_BOX[pick(PROMO_BOX.map(x=>x.w))];let code="";for(let i=0;i<20;i++){const b=new Uint32Array(1);crypto.getRandomValues(b);code="ЭПОХ"+String(b[0]%1e6).padStart(6,"0");if(!(await env.DB.prepare("SELECT 1 FROM promo WHERE code=?").bind(code).first()))break}
         await env.DB.prepare("INSERT INTO promo(code,sp,cash,mx,until,created,off,x2,bon,bmin) VALUES(?,?,0,1,?,?,0,0,?,?)").bind(code,B.sp||0,Date.now()+14*864e5,Date.now(),B.bon||0,B.bmin||0).run();
         const what=B.sp?"+"+B.sp+" прокруток":"+"+B.bon+" ⭐ к пополнению от "+B.bmin+" ⭐";res.promo={code,what,big:B.bon>=300||B.sp>=20?1:0};
@@ -7082,7 +7088,7 @@ async function payApply(env,pid){const P=await env.DB.prepare("SELECT * FROM pay
       const to={id:d.to,name:u.name||"Игрок"},w=d.w;
       if(w==="vip"){const now=Date.now(),V=VIP_T[1],x=await env.DB.prepare("SELECT vip_until,vip_t FROM users WHERE id=?").bind(d.to).first()||{};const until=Math.max(now,x.vip_until||0)+V.days*864e5;
         await env.DB.prepare("UPDATE users SET vip_until=?,vip_t=MAX(COALESCE(vip_t,1),1) WHERE id=?").bind(until,d.to).run()}
-      else if(SHOP[w]){const r=(await doAction(env,to,"grant",{item:w,pid:P.id},{grant:true})).res}
+      else if(SHOP[w]){const r=(await doAction(env,to,"grant",{item:w,pid:P.id,src:"🎁 Подарок от игрока"},{grant:true})).res}
       else{const [c,k]=w.split(":");if(c==="t"){await doAction(env,to,"title_grant",{k,keep:1},{grant:true});await env.DB.prepare("UPDATE users SET title=? WHERE id=? AND (title IS NULL OR title='')").bind(k,d.to).run();delete topCache.nfx}
         else await doAction(env,to,"cos_grant",{t:c==="d"?"dfx":"pbg",k},{grant:true})}
       const fn=(me&&me.n)||"Друг";await doAction(env,to,"present_note",{f:fn,w},{grant:true});const W=PRESENT[w];res={to:d.to,tn:d.tn,w};
@@ -7675,7 +7681,7 @@ async function storyAdmin(env,me,a,p){if(!isAdmin(env,me.id))fail("Нет дос
     if(Array.isArray(C.chests[k])){for(let i=0;i<L.length;i++)await doAction(env,{id:w.uid,name:(u&&u.name)||"Игрок"},"prize_add",{item:L[i],pid:"st_"+C.id+"_"+w.place+"_"+i,src:"📸 Конкурс историй — "+(k+1)+" место"},{grant:true});w.ok=1;
       await notify(env,w.uid,MEDAL[k]+" ТЫ ПОБЕДИЛ В КОНКУРСЕ ИСТОРИЙ — "+(k+1)+" МЕСТО!\n\n🎁 "+C.prizes[k]+" уже ждут тебя в игре — заходи и открой сам! Спасибо, что рассказал о нас 🔥","🎁 Открыть сундуки")}
     else{const r=(await doAction(env,{id:w.uid,name:(u&&u.name)||"Игрок"},"grant",{item:C.chests[k],pid:"st2_"+C.id+"_"+w.place},{grant:true})).res;w.ok=1;
-    await notify(env,w.uid,MEDAL[k]+" ТЫ ПОБЕДИЛ В КОНКУРСЕ ИСТОРИЙ — "+(k+1)+" МЕСТО!\n\n🎁 "+C.prizes[k]+" уже открыт: "+((r&&r.cards)||[]).length+" карточек в твоей коллекции. Спасибо, что рассказал о нас!","🎴 Открыть игру")}
+    await notify(env,w.uid,MEDAL[k]+" ТЫ ПОБЕДИЛ В КОНКУРСЕ ИСТОРИЙ — "+(k+1)+" МЕСТО!\n\n🎁 "+C.prizes[k]+(r&&r.q?" уже ждёт тебя в игре — заходи и открой сам!":" уже открыт: "+((r&&r.cards)||[]).length+" карточек в твоей коллекции.")+" Спасибо, что рассказал о нас!","🎁 Открыть сундук")}
     if(R.win.every(x=>x.ok)&&!R.conf){R.conf=1;await chanSend(env,C,{text:"🎉 ИТОГИ КОНКУРСА СУНДУКОВ\n\nУчастников: "+R.total+"\n\n"+R.win.map(x=>MEDAL[x.place-1]+" "+x.name+" — "+C.prizes[x.place-1]).join("\n")+"\n\nПоздравляем! Призы уже в игре у победителей 🎁\n\n👉 @VoinyEpohBot"})}
     await kvSet(env,"story_res:"+C.id,R);return {R}}
   if(a==="story_ok"){w.ok=1;const k=w.place-1,amt=C.bal[k]||0;if(amt)await env.DB.prepare("UPDATE users SET star_bal=star_bal+? WHERE id=?").bind(amt,w.uid).run();
@@ -10593,7 +10599,7 @@ async function evSettle(env) {
         if (!(await kvGet(env, notifyKey))) {
           const label = i === 0 ? "Мифический" : i === 1 ? "Легендарный" : "Королевский";
           try { await notify(env, r.uid, "🏆 Награда сезона «Поколение Эпох» — клан «" + t.name + "» занял " + (i + 1) +
-            " место.\n\n" + label + " сундук открыт. Что выпало:\n" + details, "🏛 Открыть ивент", PAGE + "?conq=1"); } catch (e) {}
+            " место.\n\n" + label + " сундук:\n" + details, "🏛 Открыть ивент", PAGE + "?conq=1"); } catch (e) {}
           await kvSet(env, notifyKey, 1);
         }
       } catch (e) { clanOk = false; console.error("evsettle grant", t.id, r.uid, e); }
@@ -10710,7 +10716,7 @@ async function evSegReward(env, season, key, seg, isClan) {
       if (!(await kvGet(env, nk))) {
         const details = await kvGet(env, "loot:" + pid) || lootDetails(g.res);
         await kvSet(env, "loot:" + pid, details);
-        await notify(env, uid, "🎁 Сегмент «" + (seg + 1) + "/4» закрыт!\n\nСодержимое Малого сундука:\n" +
+        await notify(env, uid, "🎁 Сегмент «" + (seg + 1) + "/4» закрыт!\n\nМалый сундук:\n" +
           details, "🏛 Открыть ивент", PAGE + "?conq=1");
         await kvSet(env, nk, 1);
       }
@@ -10735,7 +10741,7 @@ async function evClanGift(env, season, clan, seg, item, pid, label) {
         const details = await kvGet(env, detailKey) || lootDetails(g.res);
         await kvSet(env, detailKey, details);
         try { await notify(env, r.uid, "🏆 Твой клан первым достиг рубежа в «Поколении Эпох»!\n\n" +
-          label + "\nСодержимое:\n" + details, "🏛 Открыть ивент", PAGE + "?conq=1"); } catch (e) {}
+          label + "\n" + details, "🏛 Открыть ивент", PAGE + "?conq=1"); } catch (e) {}
         await kvSet(env, nk, 1);
       }
     } catch (e) { ok = false; console.error("evclan grant", r.uid, e); }

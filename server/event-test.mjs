@@ -119,8 +119,9 @@ sec("4. Награды и идемпотентность");
   Math.random = () => { if (firstRandom) { firstRandom = false; return 0; } return random(); };
   const c4 = await call(ADMIN, "ev_claim", { n: 4 });
   Math.random = random;
-  ok(c4.ok && c4.res.chest === "general" && /Карты \(4\)/.test(c4.res.loot || ""),
-    "при сундуке узла 4 сервер возвращает список реально выпавших карт", c4.err || c4.res);
+  const c4st = JSON.parse(db.prepare("SELECT state FROM users WHERE id=?").get(ADMIN).state || "{}");
+  ok(c4.ok && c4.res.chest === "general" && (c4st.prz || []).some(x => x.k === "general" && /^ev:/.test(x.pid)),
+    "сундук узла 4 приходит закрытым в «Призы» — игрок открывает сам", c4.err || c4.res);
 }
 
 /* 5. Магазин */
@@ -237,11 +238,12 @@ sec("7. Клан: динамический лимит, приглашение и
   const seasonKey = "evfirst:" + season + ":seg0";
   const donorState = JSON.parse(db.prepare("SELECT state FROM users WHERE id=?").get(donor).state || "{}");
   const adminState = JSON.parse(db.prepare("SELECT state FROM users WHERE id=?").get(ADMIN).state || "{}");
-  ok((donorState.pays || []).includes("evseg:" + season + ":c" + clan + ":0:" + donor) &&
-    (adminState.pays || []).includes("evseg:" + season + ":c" + clan + ":0:" + ADMIN),
+  const GOT=(st,pid)=>(st.pays||[]).includes(pid)||(st.prz||[]).some(x=>x.pid===pid);
+  ok(GOT(donorState,"evseg:" + season + ":c" + clan + ":0:" + donor) &&
+    GOT(adminState,"evseg:" + season + ":c" + clan + ":0:" + ADMIN),
     "обычный сундук получают и прежние участники сегмента, и тот, кто его закрыл");
-  ok((donorState.pays || []).includes(seasonKey + ":" + donor) &&
-    (adminState.pays || []).includes(seasonKey + ":" + ADMIN),
+  ok(GOT(donorState,seasonKey + ":" + donor) &&
+    GOT(adminState,seasonKey + ":" + ADMIN),
     "легендарный приз первого клана получает каждый вкладчик закрытого сегмента");
 
   for (const [seg, need] of [[1, 24000], [2, 30000], [3, 32900]]) {
@@ -252,7 +254,7 @@ sec("7. Клан: динамический лимит, приглашение и
   }
   const last = await call(ADMIN, "ev_contrib", { coins: 100000 });
   const finalDonor = JSON.parse(db.prepare("SELECT state FROM users WHERE id=?").get(donor).state || "{}");
-  ok(last.ok && (finalDonor.pays || []).includes("evfirst:" + season + ":done:" + donor),
+  ok(last.ok && GOT(finalDonor,"evfirst:" + season + ":done:" + donor),
     "первый клан, закрывший четыре сегмента, получает обещанный мифический сундук");
 
   await call(ADMIN, "ev_admin", { op: "close", n: 1 });
@@ -507,7 +509,7 @@ sec("Золотая серия: сундуки, 30 пар и тираж");
   const fallback=await withRoll([0,0,.9],()=>rollHalf(exhausted,1,undefined,true));
   ok(fallback.part === 2 && !GOLD_COMP.includes(fallback.h),"после исчерпания золотого тиража гарант выбирает старую правую часть");
 
-  const open = (item,pid,roll) => withRoll(roll,()=>doAction(env,me,"grant",{item,pid},{grant:true}));
+  const open = (item,pid,roll) => withRoll(roll,()=>doAction(env,me,"grant",{item,pid,now:1},{grant:true}));
   const left=(await open("small","gold-test-left",[.9,0,0])).res.cards[0];
   const first=(await open("royal","gold-test-right1",[0,0,0])).res.cards[0];
   const combined=await call(uid,"assemble",{h:GOLD_COMP[0]});
