@@ -2683,6 +2683,8 @@ function drawStats0(){const R=stData,b=$("st-body");if(!R)return;
   </div>
   <div class="stchart"><svg viewBox="0 0 300 110" aria-label="Новые и активные игроки за 14 дней">${bars}</svg>
     <div class="stleg"><span><i style="background:#0a84ff"></i>активные</span><span><i style="background:#ffb800"></i>новые</span><span style="color:#5a5f80">14 дней</span></div></div>
+  ${R.play&&R.play.list?`<div class="stplay"><b>📊 Где играют люди</b><small>Уникальные игроки и действия по разделам. Сегодня в разделах были ${R.play.u0} игроков, за 7 дней — ${R.play.u7}. Учёт с ${escH(R.play.since)}.</small>
+   <table><tr><th>Раздел</th><th>Игроков<br>сегодня</th><th>Действий<br>сегодня</th><th>Игроков<br>7 дней</th><th>Действий<br>7 дней</th></tr>${R.play.list.map(x=>`<tr><td>${escH(x.n)}${x.top?`<small>${escH(x.top)}</small>`:""}</td><td><b>${fmtN(x.u0)}</b></td><td>${fmtN(x.a0)}</td><td>${fmtN(x.u7)}</td><td>${fmtN(x.a7)}</td></tr>`).join("")}</table></div>`:""}
   <div class="stlist"><b>Сегодня</b><span>Крафтов ${R.today.craft} · боёв ${R.today.duel} · ударов по боссу ${R.today.boss} · закалок ${R.today.forge} · историй ${R.today.story} · продаж на рынке ${R.today.sales} на ${fmt(R.today.salesV)}</span></div>
   <div class="stlist"><b>Больше всех пригласили</b>${R.inviters.length?R.inviters.map((x,i)=>`<span>${i+1}. <em></em> — ${x.refs}</span>`).join(""):"<span>Пока никого</span>"}</div>
   <p class="stnote">Дни по минскому времени. «Вернулись на 2-й день» считается по игрокам, которые пришли с 8 по 1 день назад.</p>`;

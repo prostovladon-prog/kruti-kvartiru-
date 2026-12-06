@@ -4180,3 +4180,8 @@ body:has(#sec-spin:not([hidden]) #chal[data-birthday]:not([hidden]))::after{
 .cpy-ways small{font-weight:400;opacity:.75;font-size:10.5px}.cpy-ways .mini2{margin-top:auto}
 .cpy-h{font-weight:800;font-size:13px;margin:10px 0 6px;color:#ff2e63}.cpy-pick.out{opacity:.4}
 .cpy-pt{display:block;width:64px;height:64px;margin:0 auto 4px;border-radius:10px;overflow:hidden}.cpy-pt svg,.cpy-pt img{width:100%;height:100%}
+
+/* 📊 где играют люди */
+.stplay{margin:12px 0;padding:10px;border-radius:14px;border:2px solid #1a1a2a;background:#fff;color:#1a1a2a}.stplay>small{display:block;opacity:.75;font-size:12px;margin:4px 0 8px}
+.stplay table{width:100%;border-collapse:collapse;font-size:12px}.stplay th{font-size:10.5px;opacity:.7;text-align:right;padding:4px}.stplay th:first-child,.stplay td:first-child{text-align:left}
+.stplay td{padding:5px 4px;border-top:1px solid #0001;text-align:right;vertical-align:top}.stplay td small{display:block;opacity:.55;font-size:10px;font-weight:400}
