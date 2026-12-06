@@ -9459,7 +9459,7 @@ const ER_INV = {stage:2, need:3};      // на «Переправе» клан �
    и ДВАЖДЫ нужно привести по 5 новых воинов: на «Переправе» и на «Поиске реликвии». */
 const ER2 = {actions:5, minimum:20, team:.6, base:5, step:.8, extra:[2,4,6], gates:{2:5,4:5},
   prizes:{personal:"warrior", stage2:"general", stage4:"royal", clan:"legend", elite:"mythic"},
-  launch:Date.UTC(2026,11,6,11,0), daily:{h:16, from:Date.UTC(2026,11,7,0), to:Date.UTC(2026,11,20,21)}};
+  launch:Date.UTC(2026,11,6,7,55), daily:{h:16, from:Date.UTC(2026,11,7,0), to:Date.UTC(2026,11,20,21)}};
 const erGate = run => !run ? null : run.s === 2 ? (ER2.gates[run.stage] ? {stage:run.stage, need:ER2.gates[run.stage]} : null)
   : run.stage === ER_INV.stage ? {stage:ER_INV.stage, need:ER_INV.need} : null;
 async function epochRiftRefs(env, run) {
