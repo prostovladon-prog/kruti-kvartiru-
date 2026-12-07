@@ -984,12 +984,12 @@ sec("Бонус за первое пополнение");
   ok((await call(uid,"first_topup_offer")).res.until===0,"баннер закрыт до боя");
   st.firstTopupBattle=1;save();
   const offer=await call(uid,"first_topup_offer");
-  ok(offer.res.bon===50&&offer.res.until===now+48*3600e3,"после боя выдаётся одно предложение на 48 часов");
+  ok(offer.res.until===0,"«Первая звезда» отключена: предложение не выдаётся и после боя");
   const pay=()=>Number(db.prepare("INSERT INTO payments(uid,item,p,stars,status,charge,created,paid) VALUES(?,'bal',?,1,'paid','sim',?,?)").run(uid,JSON.stringify({n:1}),now,now).lastInsertRowid);
   const p1=pay(),p2=pay();
   await Promise.all([payApply(env,p1),payApply(env,p2)]);
   const total=db.prepare("SELECT SUM(json_extract(res,'$.b')) AS n FROM payments WHERE uid=?").get(uid).n;
-  ok(total===50&&(await call(uid,"first_topup_offer")).res.until===0,"два одновременных платежа получают один бонус, предложение скрывается");
+  ok(!total&&(await call(uid,"first_topup_offer")).res.until===0,"пополнение на 1 ⭐ не даёт бонуса +50, предложения нет");
 }
 
 Date.now = realNow;

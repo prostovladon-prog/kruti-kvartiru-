@@ -5133,7 +5133,13 @@ const flashCodes=FLASH_TOPUPS.map(x=>x.code);
 const FIRST_TOPUP={code:"@first-topup-50",bonus:50,days:7,hours:48};
 const LIVE_TOPUP_150={code:"САЛЮТ150",id:"live-topup-150-20261205",end:Date.UTC(2026,11,5,21)};
 const strictTopupCodes=[...flashCodes,LIVE_TOPUP_150.code,FIRST_TOPUP.code],flashSlots=strictTopupCodes.map(()=>"?").join(",");
+/* «Первая звезда» (1 ⭐ → +50 ⭐) отключена 07.12.2026 по решению владельца: злоупотребляли. Новых предложений нет, невыданные бонусы обнулены (firstTopupOff) */
+const FIRST_TOPUP_ON=false;
+async function firstTopupOff(env){if(!await kvClaim(env,"first-topup-off:1"))return;
+ const r=await env.DB.prepare("UPDATE promo_uses SET bon=0 WHERE code=? AND bon>0").bind(FIRST_TOPUP.code).run();
+ for(const a of ADMINS)notify(env,a,"⭐ «Первая звезда» отключена: аннулировано неиспользованных бонусов — "+((r.meta&&r.meta.changes)||0),"⚔️ Открыть").catch(()=>{})}
 async function firstTopupOffer(env,uid,now=Date.now()){
+ if(!FIRST_TOPUP_ON)return null;
  await env.DB.prepare(`INSERT OR IGNORE INTO promo_uses(code,uid,t,bon,bon_until,bmin)
   SELECT ?,id,?,?,?,1 FROM users
   WHERE id=? AND banned=0 AND created>? AND COALESCE(json_extract(state,'$.nOp'),0)>=20
@@ -8951,7 +8957,7 @@ async function winterGiftDmTick(env,now){
 let kn26Busy=false;async function kn26Tick(env){if(kn26Busy)return;kn26Busy=true;const now=Date.now();
  try{for(const B of [KNP1,KNP2,ARP1,ARP2])if(now>=B.at&&now<B.at+3*36e5)await blastRun(env,B);
   for(const R of [KN_REACT,R28A,R28B,...R30_REACTIONS])if(R.on&&now>=R.at&&now<R.until){await blastRun(env,R);const st=await kvGet(env,"blast:"+R.id);if(st&&st.mid&&(st.rc||0)>=R.goal&&st.rev!==1)await reactionCodePost(env,R,st)}
-  await winterGiftDmTick(env,now);if(now>=HUNT2.at&&now<HUNT2.until)await blastRun(env,HUNTP2);if(now>=DCAID.at&&now<DCAID.at+3*36e5)await blastRun(env,DCAID);await qz29Tick(env);await upd29Tick(env);return30Tick(env).catch(e=>console.error("return 1130",e));return2Tick(env).catch(e=>console.error("return 1201",e));d1201Tick(env).catch(e=>console.error("d1201",e));d1202Tick(env).catch(e=>console.error("d1202",e));pcResultTick(env).catch(e=>console.error("pcres",e));sqTick(env).catch(e=>console.error("sq",e));b3Tick(env).catch(e=>console.error("b3",e));queenThawTick(env).catch(e=>console.error("qthaw",e));d1206Tick(env).catch(e=>console.error("d1206",e));er2PostTick(env).catch(e=>console.error("er2",e));erS1Gift(env).catch(e=>console.error("ers1",e));copyStatsFix(env).catch(e=>console.error("copyfix",e));invTick(env).catch(e=>console.error("inv",e));invNudgeTick(env).catch(e=>console.error("invn",e));dqTick(env).catch(e=>console.error("dq",e));diacLaunchTick(env).catch(e=>console.error("diacl",e));dwsPostTick(env).catch(e=>console.error("dws",e));allyTick(env).catch(e=>console.error("ally",e));allyPostsTick(env).catch(e=>console.error("allyp",e));albumFixTick(env).catch(e=>console.error("album fix",e));dedTick(env).catch(e=>console.error("dm",e))}finally{kn26Busy=false}}
+  await winterGiftDmTick(env,now);if(now>=HUNT2.at&&now<HUNT2.until)await blastRun(env,HUNTP2);if(now>=DCAID.at&&now<DCAID.at+3*36e5)await blastRun(env,DCAID);await qz29Tick(env);await upd29Tick(env);return30Tick(env).catch(e=>console.error("return 1130",e));return2Tick(env).catch(e=>console.error("return 1201",e));d1201Tick(env).catch(e=>console.error("d1201",e));d1202Tick(env).catch(e=>console.error("d1202",e));pcResultTick(env).catch(e=>console.error("pcres",e));sqTick(env).catch(e=>console.error("sq",e));b3Tick(env).catch(e=>console.error("b3",e));queenThawTick(env).catch(e=>console.error("qthaw",e));d1206Tick(env).catch(e=>console.error("d1206",e));er2PostTick(env).catch(e=>console.error("er2",e));erS1Gift(env).catch(e=>console.error("ers1",e));copyStatsFix(env).catch(e=>console.error("copyfix",e));invTick(env).catch(e=>console.error("inv",e));firstTopupOff(env).catch(e=>console.error("ftoff",e));invNudgeTick(env).catch(e=>console.error("invn",e));dqTick(env).catch(e=>console.error("dq",e));diacLaunchTick(env).catch(e=>console.error("diacl",e));dwsPostTick(env).catch(e=>console.error("dws",e));allyTick(env).catch(e=>console.error("ally",e));allyPostsTick(env).catch(e=>console.error("allyp",e));albumFixTick(env).catch(e=>console.error("album fix",e));dedTick(env).catch(e=>console.error("dm",e))}finally{kn26Busy=false}}
 let towerReactBusy=false;
 async function towerReactTick(env){
   const now=Date.now();
