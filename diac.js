@@ -12,9 +12,8 @@ function show(){const m=$("modal"),sh=$("msheet");m.hidden=false;
    '<ul class="dca-l"><li>◧◨ На каждого из 30 золотых составных воинов в мире всего <b>одна левая</b> и <b>одна правая</b> алмазная половинка</li>'+
    '<li>👑 Собрал пару — у тебя <b>единственная в мире</b> карта</li>'+
    '<li>💰 В полной закалке она стоит <b>до 34–56 млн 🪙</b> — это сразу верх топа</li>'+
-   '<li>🎁 Ищи в половинках <b>бесплатных сундуков из «Призов»</b>: конкурсы, испытания, война кланов, награды</li>'+
-   '<li>🎲 Шанс честный и открытый: левая — 1 из 5 000 половинок, правая — 1 из 15 000</li>'+
-   '<li>🏪 Не хочешь ждать удачи? В <b>Алмазной мастерской</b> (Донат → 🏪 Мастерская) левая половинка на выбор — от 1 999 ⭐, целая пара — 5 999 ⭐</li></ul>'+
+   '<li>🎁 Алмазные половинки исключены из сундуков</li>'+
+   '<li>🏪 В <b>Алмазной мастерской</b> (Донат → 🏪 Мастерская) левая половинка на выбор — от 1 999 ⭐, целая пара — 5 999 ⭐</li></ul>'+
    '<button type="button" class="craftbtn" id="dca-go">💎 Смотреть все 30 пар</button><button type="button" class="ghost" id="dca-x">Понятно</button></div>';
   $("dca-go").onclick=()=>{mark();go()};$("dca-x").onclick=()=>{mark();closeModal()};
   try{sfx.reveal&&sfx.reveal(3);hapN("success")}catch(e){}}
@@ -23,7 +22,7 @@ window.diacShow=show;
 function buyDlg(item,h){const D=DIAC[h],full=item==="diacf",st=full?DIAC_FULL:diacLP(h),m=$("modal"),sh=$("msheet");m.hidden=false;
   const c=Object.assign(demoOne(h,DIA_F),{part:full?0:1,sn:"000001"});
   sh.innerHTML='<div class="box nickbox dca"><h3>'+(full?"👑 Целая алмазная пара":"◧ Левая алмазная половинка")+'</h3><p class="cln">'+escH(HEROES[h][0])+' · «'+escH(D.n)+'» · 1 из 1 на весь мир</p><div class="dca-row"><div class="dca-c" style="width:46%">'+miniSlot(c)+'</div></div>'+
-   '<ul class="dca-l">'+(full?'<li>Собранная карта сразу у тебя: оценка '+(Math.round(D.base/1e5)/10)+' млн 🪙, в полной закалке до '+Math.round(D.cap/1e6)+' млн</li><li>Купить целую можно <b>не больше двух раз</b></li><li>С баланса — только <b>пополненными</b> звёздами (промо, призовые и подаренные не подходят)</li>':'<li>Левая половинка — твоя навсегда, оценка '+(Math.round(D.base*.15/1e4)/100)+' млн 🪙</li><li>Правую можно найти в бесплатных сундуках из «Призов» или купить у того, кто найдёт</li>')+'</ul>'+
+   '<ul class="dca-l">'+(full?'<li>Собранная карта сразу у тебя: оценка '+(Math.round(D.base/1e5)/10)+' млн 🪙, в полной закалке до '+Math.round(D.cap/1e6)+' млн</li><li>Купить целую можно <b>не больше двух раз</b></li><li>С баланса — только <b>пополненными</b> звёздами (промо, призовые и подаренные не подходят)</li>':'<li>Левая половинка — твоя навсегда, оценка '+(Math.round(D.base*.15/1e4)/100)+' млн 🪙</li><li>Для сборки нужна уже выпущенная правая половинка</li>')+'</ul>'+
    '<button type="button" class="buy" id="db-tg">⭐ '+st+' — оплатить в Telegram</button><button type="button" class="linkbtn" id="db-bal">С игрового баланса ('+fmtBal()+' ⭐)</button><button type="button" class="ghost" id="db-x">Отмена</button></div>';
   $("db-x").onclick=closeModal;$("db-tg").onclick=()=>{closeModal();buyItem({item,h})};
   $("db-bal").onclick=async()=>{const b=$("db-bal");b.disabled=true;const r=await act("pay_bal",{item,h});if(!r){b.disabled=false;return}closeModal();try{payShow(r)}catch(e){}try{loadGold()}catch(e){}}}
