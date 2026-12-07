@@ -1253,7 +1253,7 @@ function fillFace(root,c){
 /* ---------- маленькая копия карточки для списков ----------
    miniSlot(c) возвращает пустой span, а настоящая карточка дорисовывается, как только span попадёт на страницу. */
 const MINI=new Map();let miniN=0;
-function miniSlot(c){if(MINI.size>3000)MINI.clear();const k="m"+(++miniN);MINI.set(k,c);return `<span class="minic" data-k="${k}"></span>`}
+function miniSlot(c){if(MINI.size>30000)MINI.clear();/* 3000 было мало: у кого 3000+ карт, первые карточки списка терялись и не рисовались */const k="m"+(++miniN);MINI.set(k,c);return `<span class="minic" data-k="${k}"></span>`}
 const miniRO=typeof ResizeObserver!=="undefined"?new ResizeObserver(es=>es.forEach(e=>{const w=e.contentRect.width;if(w)e.target.style.setProperty("--z",w/300)})):null;
 /* мини-карточки рисуются, только когда подъезжают к экрану: список из 40 карт открывается сразу, без подвисания */
 const miniIO=typeof IntersectionObserver!=="undefined"?new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){miniIO.unobserve(e.target);e.target._w=e.boundingClientRect.width;fillMini(e.target)}}),{rootMargin:"500px 0px"}):null;
@@ -1265,7 +1265,7 @@ function hydrate(root){const roots=Array.isArray(root)?root:[root],els=[];   // 
   if(!els.length)return;
   if(!miniIO){els.forEach(fillMini);return}
   // то, что уже на экране (или рядом), рисуем сразу — без мигания; остальное по мере прокрутки
-  const H=innerHeight+600,near=els.map(el=>{if(el.closest(".cqbt,.wrev,#modal"))return true;const r=el.getBoundingClientRect();el._w=r.width;return r.width>0&&r.bottom>-600&&r.top<H&&r.right>-300&&r.left<innerWidth+300});
+  const H=innerHeight+600,near=els.map(el=>{if(el.closest(".cqbt,.wrev,#modal")&&!el.closest(".pickrow"))return true;/* ряд выбора воина в окне (реванш, вызов) — только видимые, иначе у кого сотни карт телефон виснет */const r=el.getBoundingClientRect();el._w=r.width;return r.width>0&&r.bottom>-600&&r.top<H&&r.right>-300&&r.left<innerWidth+300});
   els.forEach((el,i)=>{if(near[i])fillMini(el);else miniIO.observe(el)})}
 new MutationObserver(ms=>{const L=[];for(const m of ms)for(const n of m.addedNodes)if(n.nodeType===1)L.push(n);if(L.length)hydrate(L)}).observe(document.body,{childList:true,subtree:true});
 function showCard(c){fillFace(front,c);$("p-val").textContent=isCollab(c)?"БЕСЦЕННАЯ":fmt(c.v);$("sell-v").textContent=fmt(c.v*QUICK)}
@@ -1859,6 +1859,10 @@ const BOTN=["Артём_777","lena.k","Тимур","Max_Rich","Ксюша","Vlad
 
 /* карточка в бою: та же настоящая карточка, что в коллекции, а под ней плашка с характеристикой раунда */
 function mcHTML(c,stat,show){return `<div class="mcf">${miniSlot(c)}</div><div class="v"><small>${STN[stat]}</small><b class="num">${show==null?(c.stats?eff(c,stat):"?"):show}</b></div>`}
+/* выбор воина для боя: только PICK_MAX сильнейших по характеристике (+ уже выбранный) — у кого тысячи карт, список не вешает телефон */
+const PICK_MAX=200;
+function pickTop(cards,stat,sel){const L=cards.filter(c=>!away(c)&&!(FIN[c.f].excl||c.part)).map(c=>[eff(c,stat),c]).sort((a,b)=>b[0]-a[0]).map(x=>x[1]);
+  if(L.length<=PICK_MAX)return L;const top=L.slice(0,PICK_MAX);if(sel&&!top.includes(sel)&&L.includes(sel))top.unshift(sel);return top}
 function renderDuel(){
   if(duMine&&!S.cards.some(c=>c.id===duMine))duMine=null;
   const md=$("du-mode");md.innerHTML="";
@@ -1874,7 +1878,7 @@ function renderDuel(){
   if(!duBusy)$("du-rounds").innerHTML=pipsHTML([duStat,null,null],[],0);
   const go=$("du-go");go.disabled=!me||duBusy;go.textContent=duRecovery?"Реванш за свою карту":duMode?"В бой на карточку!":"В бой!";
   const pk=$("du-pick");pk.innerHTML="";
-  [...S.cards].filter(c=>!away(c)&&!(FIN[c.f].excl||c.part)).sort((a,b)=>eff(b,duStat)-eff(a,duStat)).forEach(c=>{
+  pickTop(S.cards,duStat,me).forEach(c=>{
     const H=HEROES[c.h],b=document.createElement("button");b.type="button";b.className="pc";b.style.setProperty("--hc",HT[H[2]].c);b.setAttribute("aria-pressed",c.id===duMine);
     b.innerHTML=`<span class="pv">${miniSlot(c)}</span><span></span><span style="color:#5a5f80">${STN[duStat]}: ${eff(c,duStat)}</span><b>Ур. ${lvl(c)}${c.wins?", побед "+c.wins:""}</b>`;b.children[1].textContent=H[0];
     b.onclick=()=>{if(duBusy)return;duMine=c.id;$("du-res").textContent="";renderDuel();setTimeout(()=>$("du-go").scrollIntoView({block:"end",behavior:reduce?"auto":"smooth"}),60)};pk.appendChild(b)});
@@ -2308,7 +2312,7 @@ function openDuel(D){const m=$("modal"),sh=$("msheet");sh.innerHTML="";m.hidden=
     st.innerHTML="";STN.forEach((n,i)=>{const b=document.createElement("button");b.type="button";b.setAttribute("aria-pressed",i===stat);b.disabled=D.stat!=null&&i===D.stat;if(b.disabled)b.title="Эту характеристику уже выбрал соперник";
       b.innerHTML=`${n}<b class="num">${mine?eff(mine,i):"—"}</b>`;b.onclick=()=>{if(busy2)return;stat=i;draw()};st.appendChild(b)});
     if(mine&&!busy2){left.className="mc";left.style.setProperty("--hc",HT[HEROES[mine.h][2]].c);left.innerHTML=mcHTML(mine,stat)}
-    pk.innerHTML="";S.cards.filter(c=>!away(c)&&!(FIN[c.f].excl||c.part)).sort((a,b)=>eff(b,stat)-eff(a,stat)).forEach(c=>{const H=HEROES[c.h],b=document.createElement("button");b.type="button";b.className="pc";b.style.setProperty("--hc",HT[H[2]].c);b.setAttribute("aria-pressed",mine&&c.id===mine.id);
+    pk.innerHTML="";pickTop(S.cards,stat,mine).forEach(c=>{const H=HEROES[c.h],b=document.createElement("button");b.type="button";b.className="pc";b.style.setProperty("--hc",HT[H[2]].c);b.setAttribute("aria-pressed",mine&&c.id===mine.id);
       b.innerHTML=`<span class="pv">${miniSlot(c)}</span><span></span><span style="color:#5a5f80">${STN[stat]}: ${eff(c,stat)}</span><b>Ур. ${lvl(c)}</b>`;b.children[1].textContent=H[0];b.onclick=()=>{if(busy2)return;mine=c;draw();setTimeout(()=>go.scrollIntoView({block:"end",behavior:reduce?"auto":"smooth"}),60)};pk.appendChild(b)});
     if(!S.cards.length)pk.innerHTML='<p style="margin:0;color:#5a5f80">У тебя пока нет карточек. Закрой окно и открой несколько на вкладке «Крутить».</p>';
     go.disabled=!mine||busy2}
