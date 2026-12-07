@@ -2378,6 +2378,51 @@ async function diacLaunchTick(env){const now=Date.now();
 const DWS_POST="🏪 ОТКРЫЛАСЬ АЛМАЗНАЯ МАСТЕРСКАЯ\n\nНе хочешь ждать удачи в сундуках? Забирай алмазную карту сам — пока её не забрал никто другой.\n\n◧ Левая алмазная половинка героя на выбор:\n• Один, Арес, Индра, Дурга, Кали, Хель, Гермес, Осирис, Сет, Исида — 1 999 ⭐\n• Аматэрасу, Шива, Велес, Мардук, Кернунн, Беовульф, Кухулин, Гавейн, Роланд, Мусаси — 2 499 ⭐\n• Рагнар, Боудикка, Влад Цепеш, Харальд, Зенобия и пятеро пиратов — 2 999 ⭐\n\n👑 Целая алмазная пара сразу — 5 999 ⭐. Не больше двух в руки. Единственная в мире карта, в полной закалке до 34–56 млн 🪙.\n\n◨ Правые половинки за звёзды не продаются — только найти в бесплатных сундуках или выкупить у нашедшего.\n\nКаждая карта — 1 из 1. Купил кто-то — у героя кнопка исчезает навсегда.\n\nДонат → 🏪 Мастерская\n👉 @VoinyEpohBot";
 async function dwsPostTick(env){const now=Date.now();if(now<Date.UTC(2026,11,7,4)||now>Date.UTC(2026,11,9))return;const t0=(await invStart(env))||0;if(!t0||now<t0+60*60e3)return;
   await blastRun(env,{id:"dws-launch",photo:"event-assets/diac-sheet-3.jpg",btn:"🏪 Открыть мастерскую",url:"https://t.me/VoinyEpohBot?startapp=diac",chan:DWS_POST})}
+
+/* 🔎 /acc <ник или id> — сводка по одному аккаунту за сегодня (Минск). Только для админов, в личке бота */
+async function accSummary(env,q,dayT){q=String(q||"").trim().replace(/^@/,"");if(!q)return "Напиши так: /acc СпорВлад (ник) или /acc 123456789 (id)";
+  const one=async(sql,...a)=>(await env.DB.prepare(sql).bind(...a).first())||{},all=async(sql,...a)=>(await env.DB.prepare(sql).bind(...a).all()).results||[];
+  /* SQLite не сравнивает кириллицу без учёта регистра — пробуем варианты написания */
+  const V=[...new Set([q,q.toLowerCase(),q.toUpperCase(),q[0].toUpperCase()+q.slice(1).toLowerCase()])],ph=V.map(()=>"?").join(",");
+  let L=/^\d{4,}$/.test(q)?await all("SELECT * FROM users WHERE id=?",+q):(await all("SELECT * FROM users WHERE nick IN ("+ph+") LIMIT 6",...V)).concat(await all("SELECT * FROM users WHERE nick IS NOT NULL AND nick<>'' LIMIT 0"));
+  if(!L.length){const lq=q.toLowerCase();L=(await all("SELECT * FROM users WHERE "+V.map(()=>"nick LIKE ? OR name LIKE ?").join(" OR ")+" ORDER BY seen DESC LIMIT 40",...V.flatMap(v=>["%"+v+"%","%"+v+"%"]))).filter(u=>String(u.nick||u.name||"").toLowerCase().includes(lq)).slice(0,6)}
+  if(!L.length){const lq=q.toLowerCase();L=(await all("SELECT * FROM users WHERE nick IS NOT NULL AND nick<>'' ORDER BY seen DESC LIMIT 5000")).filter(u=>String(u.nick).toLowerCase().includes(lq)).slice(0,6)}
+  if(!L.length)return "🔎 Игрок «"+q+"» не найден";
+  if(L.length>1&&!L.some(u=>String(u.nick||"").toLowerCase()===q.toLowerCase()))return "🔎 Нашлось несколько:\n"+L.map(u=>"• "+(u.nick||u.name)+" — /acc "+u.id).join("\n");
+  const u=L.find(x=>String(x.nick||"").toLowerCase()===q.toLowerCase())||L[0],id=u.id,now=Date.now(),t0=dayT||dayNum(now)*864e5-TZ,t1=t0+864e5,D=dayOf(t0+1),st=(()=>{try{return JSON.parse(u.state||"{}")}catch(e){return {}}})();
+  const fmt=n=>Math.round(n||0).toLocaleString("ru-RU"),hm=t=>t?new Date(t+TZ).toISOString().slice(5,16).replace("T"," "):"—",out=[];
+  const clan=u.clan?(await one("SELECT name FROM clans WHERE id=?",u.clan)).name:null,inv=u.ref?(await one("SELECT COALESCE(nick,name) AS n FROM users WHERE id=?",u.ref)).n:null;
+  const days=(await one("SELECT COUNT(*) AS n FROM user_days WHERE uid=?",id)).n||0;
+  out.push("🔎 "+(u.nick||u.name||"Игрок")+" · id "+id+(u.banned?" · ⛔ ЗАБАНЕН":"")+"\n📅 сводка за "+D+" (Минск)");
+  out.push("👤 В игре с "+hm(u.created).slice(0,5)+" · дней в игре: "+days+" · последний вход: "+hm(u.seen)+
+    "\n💰 Монеты: "+fmt(u.cash)+" · ⭐ баланс: "+fmt(u.star_bal)+" (пополненных: "+fmt(await realStars(env,id))+")"+
+    "\n👑 VIP: "+((u.vip_until||0)>now?"до "+hm(u.vip_until):"нет")+" · 🛡 Клан: "+(clan||"нет")+(inv?" · пригласил его: "+inv:"")+" · друзей всего: "+(u.refs||0));
+  /* активность по разделам (запросы игрока за день) */
+  const A=await all("SELECT k,n FROM act_u WHERE d=? AND uid=?",D,id),sec={};let spins=0;for(const r of A){if(r.k==="spin"){spins=r.n;continue}const g=playOf(r.k);sec[g]=(sec[g]||0)+r.n}
+  const secL=Object.entries(sec).sort((a,b)=>b[1]-a[1]).slice(0,10);
+  out.push("🎮 АКТИВНОСТЬ\n🎰 Прокруток: "+spins+(secL.length?"\n"+secL.map(([k,n])=>k+": "+n).join("\n"):"\nдругих действий нет"));
+  /* карточки */
+  const C=await all("SELECT h,f,no,v,part,how FROM cards WHERE owner=? AND created>=? AND created<?",id,t0,t1),fc={};C.forEach(c=>{const k=(FIN[c.f]&&FIN[c.f].k||"?")+(c.part?" (половинка)":"");fc[k]=(fc[k]||0)+1});
+  const best=C.slice().sort((a,b)=>(b.v||0)-(a.v||0)).slice(0,5);
+  out.push("🃏 КАРТОЧКИ сегодня: "+C.length+(C.length?"\n"+Object.entries(fc).sort((a,b)=>b[1]-a[1]).map(([k,n])=>k+": "+n).join(" · ")+"\nСамые ценные: "+best.map(c=>(HEROES[c.h]?HEROES[c.h][0]:"#"+c.h)+" "+(FIN[c.f]?FIN[c.f].k:"")+" №"+(c.no%1000||c.no)+" — "+fmt(c.v)).join("; "):""));
+  /* деньги */
+  const P=await all("SELECT item,stars,COALESCE(charge,'') AS ch,status FROM payments WHERE uid=? AND status IN ('paid','done') AND COALESCE(paid,created)>=? AND COALESCE(paid,created)<?",id,t0,t1);
+  const real=P.filter(x=>x.ch!=="bal").reduce((a,x)=>a+x.stars,0),bal=P.filter(x=>x.ch==="bal").reduce((a,x)=>a+x.stars,0);
+  const G=await all("SELECT amt,note FROM star_grants WHERE uid=? AND t>=? AND t<?",id,t0,t1);
+  out.push("⭐ ПОКУПКИ: "+(P.length?P.length+" шт. · реальными звёздами "+fmt(real)+" ⭐ · с баланса "+fmt(bal)+" ⭐\n"+P.slice(0,12).map(x=>"• "+((SHOP[x.item]&&SHOP[x.item].n)||x.item)+" — "+x.stars+" ⭐"+(x.ch==="bal"?" (баланс)":"")).join("\n"):"нет")+
+    (G.length?"\n🎁 Начислено звёзд: "+G.map(g=>"+"+g.amt+" ("+(g.note||"без пометки")+")").join(", "):""));
+  /* рынок и обмены */
+  const sold=await one("SELECT COUNT(*) AS n,COALESCE(SUM(got),0) AS g FROM sales WHERE seller=? AND t>=? AND t<?",id,t0,t1),bought=await one("SELECT COUNT(*) AS n,COALESCE(SUM(price),0) AS p FROM sales WHERE buyer=? AND t>=? AND t<?",id,t0,t1);
+  const tr=await one("SELECT COUNT(*) AS n FROM trades WHERE (a=? OR b=?) AND t>=? AND t<?",id,id,t0,t1);
+  out.push("🏪 РЫНОК: продал "+sold.n+" (получил "+fmt(sold.g)+" 🪙) · купил "+bought.n+" (потратил "+fmt(bought.p)+" 🪙) · обменов: "+tr.n);
+  /* друзья, бои, чат */
+  const fr=await one("SELECT COUNT(*) AS n,SUM(COALESCE(json_extract(state,'$.nOp'),0)>=15) AS live FROM users WHERE ref=? AND COALESCE(ref_t,created)>=? AND COALESCE(ref_t,created)<?",id,t0,t1);
+  const b3=await one("SELECT COUNT(*) AS n,SUM(win) AS w FROM b3_log WHERE a=? AND t>=? AND t<?",id,t0,t1),ch=await one("SELECT COUNT(*) AS n FROM chat WHERE uid=? AND t>=? AND t<?",id,t0,t1);
+  out.push("👥 Друзей привёл сегодня: "+(fr.n||0)+" (живых, 15+ прокруток: "+(fr.live||0)+")\n👑 Битва Трёх: атак "+(b3.n||0)+", побед "+(b3.w||0)+"\n💬 Сообщений в чате: "+(ch.n||0)+"\n🎁 Неоткрытых сундуков в «Призах»: "+((st.prz||[]).length));
+  /* сегодняшние события */
+  try{if(D===DQ7.day){const Pq=await dq7Prog(env,id),got=await dqGot(env,id);out.push("🎯 Испытания дня: выполнено "+DQ7.tasks.filter(T=>(Pq[T.k]||0)>=T.need).length+" из 15, забрано наград "+got.filter(x=>x!=="fin").length+(got.includes("fin")?" · 👑 Королевский сундук забран":""))}}catch(e){}
+  try{if(await invStart(env)&&D===DQ7.day){const T=await invTable(env,now),i=T.top.findIndex(r=>r.uid===id);out.push("👥 Великий призыв: "+(i>=0?(i+1)+" место, друзей "+T.top[i].n:"не участвует"))}}catch(e){}
+  return out.join("\n\n").slice(0,4000)}
 let d1206Busy=false;async function d1206Tick(env){const now=Date.now();if(d1206Busy||now<KD.start||now>KD.end+6*36e5)return;d1206Busy=true;try{
  for(const Q of RZ1206){if(now<Q.at||now>Q.at+3*36e5)continue;
   await env.DB.prepare("INSERT INTO promo(code,sp,cash,mx,until,created,off,x2,bon,bmin,st) VALUES(?,25,0,15,?,?,0,0,0,0,0) ON CONFLICT(code) DO NOTHING").bind(promoKey(Q.code),RZ_UNTIL,now).run();
@@ -4955,6 +5000,7 @@ async function onUpdate(env,upd){
   if(cmd==="/terms")return tgApi(env,"sendMessage",{chat_id:m.chat.id,text:"📜 Пользовательское соглашение и политика конфиденциальности: "+PAGE+"terms.html"});
   if(/^\/paysupport(?:@[A-Za-z0-9_]+)?$/i.test(cmd))return tgApi(env,"sendMessage",{chat_id:m.chat.id,text:"⭐ Поддержка платежей и возвраты\n\nЕсли покупка не выдана или возникла другая проблема с оплатой, напиши @voinyepohbotadmn. Укажи свой игровой ID: "+m.from.id+", дату, название покупки и идентификатор операции из Telegram → Настройки → Мои звёзды. Не присылай пароли, коды входа и данные банковской карты.\n\nМы проверим оплату и выдачу; при обоснованном возврате Telegram Stars возвращаются через Telegram. Игровой баланс — внутренняя валюта игры, он не является личным балансом Telegram Stars.\n\nУсловия: "+PAGE+"terms.html",reply_markup:{inline_keyboard:[[{text:"Поддержка платежей",url:"https://t.me/voinyepohbotadmn"}]]}});
   try{await env.DB.prepare("UPDATE users SET pm=1 WHERE id=?").bind(m.from.id).run()}catch(e){}   // написал боту: можно присылать напоминания
+  if(cmd==="/acc"&&isAdmin(env,m.from.id)){let txt;try{txt=await accSummary(env,text.replace(/^\/acc(@\S+)?\s*/i,""))}catch(e){txt="Ошибка сводки: "+(e&&e.message||e)}return tgApi(env,"sendMessage",{chat_id:m.chat.id,text:txt})}
   if(cmd==="/invite"){
     const link="https://t.me/"+(env.BOT_USERNAME||"VoinyEpohBot")+"?startapp=r_"+m.from.id;
     return tgApi(env,"sendMessage",{chat_id:m.chat.id,text:"Твоя ссылка для друзей:\n"+link+"\n\nЗа каждого нового игрока, который зайдёт по ней, ты получишь +10 прокруток 🎁",
