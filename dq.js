@@ -16,7 +16,7 @@ function view(){const d=D;if(!d||!d.tasks)return;const sh=$("msheet"),n=done();
     return '<div class="dq-t'+(t.got?" got":ok?" ok":"")+'"><i>'+t.ic+'</i><span><b>'+esc(t.t)+'</b><small>'+(t.got?"✅ забрано":t.n+" / "+t.need)+' · '+esc(t.rw)+'</small>'+(t.got?'':'<u><s style="width:'+pc+'%"></s></u>')+'</span>'+
       (t.got?'':ok?'<button type="button" class="buy sm" data-dqc="'+t.k+'">Забрать</button>':(d.on&&t.go?'<button type="button" class="buy sm alt" data-dqg="'+t.go+'">Вперёд</button>':''))+'</div>'}).join("");
   const fin=d.finGot?'<div class="dq-fin got">👑 '+esc(d.finCh)+' забран — он в «Призах»!</div>':
-    n>=d.fin?'<button type="button" class="craftbtn" data-dqc="fin">👑 Забрать '+esc(d.finCh)+'</button>':'<div class="dq-fin">👑 Любые '+d.fin+' заданий → '+esc(d.finCh)+'<br><small>забрано '+n+' из '+d.fin+'</small><u><s style="width:'+Math.round(100*n/d.fin)+'%"></s></u></div>';
+    n>=d.fin?'<button type="button" class="craftbtn" data-dqc="fin">👑 Забрать '+esc(d.finCh)+'</button>':'<div class="dq-fin">👑 Все '+d.fin+' заданий → '+esc(d.finCh)+'<br><small>забрано '+n+' из '+d.fin+'</small><u><s style="width:'+Math.round(100*n/d.fin)+'%"></s></u></div>';
   sh.innerHTML='<div class="box dq-box"><h3>🎯 Испытания дня</h3><p class="cln">'+(d.on?"⏳ До полуночи: <b>"+left(d.end-Date.now())+"</b>":"Испытания закончились")+'</p>'+fin+rows+
     '<p class="cln">Прогресс обновляется сам. Бои и поединки считаются те же, что и в Зимней битве — без ставок и не чаще раза в 20 секунд.</p><button type="button" class="ghost" id="dq-x">Закрыть</button></div>';
   $("dq-x").onclick=closeModal;
@@ -30,7 +30,7 @@ function bar(){const sp=$("sec-spin");if(!sp||typeof S==="undefined"||!S)return;
   if(!D||!D.tasks||!D.on){if(b)b.remove();return}
   try{if(typeof EVENT_BARS!=="undefined"&&!EVENT_BARS.includes("dq-slide"))EVENT_BARS.unshift("dq-slide")}catch(e){}
   if(!b){b=document.createElement("button");b.type="button";b.id="dq-slide";b.className="lot-bar dq-bar";b.onclick=()=>dqOpen();sp.insertBefore(b,sp.firstChild);if(typeof evCar==="function")evCar()}
-  const r=ready(),t='<i aria-hidden="true">🎯</i><span><b>Испытания дня</b><small>'+(r?"🎁 можно забрать: "+r:"выполнено "+done()+" из 15 · 13 → Королевский сундук")+'</small></span><em aria-hidden="true">›</em>';
+  const r=ready(),t='<i aria-hidden="true">🎯</i><span><b>Испытания дня</b><small>'+(r?"🎁 можно забрать: "+r:"выполнено "+done()+" из 15 · все 15 → Королевский сундук")+'</small></span><em aria-hidden="true">›</em>';
   if(b.innerHTML!==t)b.innerHTML=t}
 if(typeof nowItems==="function"){const _ni=nowItems;nowItems=function(){const L=_ni.apply(this,arguments);try{if(D&&D.tasks&&D.on&&!D.finGot){const r=ready();
   L.unshift({k:"dq",ic:"🎯",t:"Испытания дня",s:r?"можно забрать: "+r:"сделано "+done()+" из 15",c:"#c4400a,#7a1a8a",hot:!!r,em:r?r:""})}}catch(e){}return L}}

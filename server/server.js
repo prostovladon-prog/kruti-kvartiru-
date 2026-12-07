@@ -2292,7 +2292,7 @@ let invBusy=false;async function invTick(env){const now=Date.now();if(invBusy||n
 /* ================= 🎯 «ИСПЫТАНИЯ ДНЯ» 07.12: 8 заданий на весь день =================
    Прогресс — только из проверенных данных: прокрутки (act_u spin), счётчики Зимней битвы (tk_events: кулдауны, баны, лимиты),
    лог «Битвы Трёх», чат, живые друзья «Великого призыва». Награда за каждое задание + Королевский сундук за любые 6 из 8. */
-const DQ7={id:"dq1207",day:"2026-12-07",from:Date.UTC(2026,11,6,21),end:Date.UTC(2026,11,7,21),fin:13,finCh:"royal",
+const DQ7={id:"dq1207",day:"2026-12-07",from:Date.UTC(2026,11,6,21),end:Date.UTC(2026,11,7,21),fin:15,finCh:"royal",
   tasks:[
    {k:"spin",ic:"🎴",t:"Сделай 50 прокруток",need:50,rw:{sp:10},go:"spin"},
    {k:"fight",ic:"⚔️",t:"Проведи 10 обычных боёв",need:10,rw:{sp:5},go:"duel"},
@@ -2324,7 +2324,7 @@ async function dqGot(env,uid){const L=(await env.DB.prepare("SELECT k FROM kv WH
 async function dqApi(env,me,a,p){const now=Date.now();if(now<DQ7.from||now>DQ7.end+12*36e5)return {on:false};
   if(a==="dt7_claim"){if(now>=DQ7.end+2*36e5)fail("Испытания дня закончились");const P=await dq7Prog(env,me.id),k=String(p.k||"");
     if(k==="fin"){const got=(await dqGot(env,me.id)).filter(x=>x!=="fin").length;if(got<DQ7.fin)fail("Забери награды за "+DQ7.fin+" заданий");
-      if(!await kvClaim(env,DQ7.id+":"+me.id+":fin"))fail("Уже забрано");await doAction(env,me,"prize_add",{item:DQ7.finCh,pid:DQ7.id+":fin",src:"🎯 Испытания дня — 13 из 15"},{grant:true});}
+      if(!await kvClaim(env,DQ7.id+":"+me.id+":fin"))fail("Уже забрано");await doAction(env,me,"prize_add",{item:DQ7.finCh,pid:DQ7.id+":fin",src:"🎯 Испытания дня — все 15"},{grant:true});}
     else{const T=DQ7.tasks.find(x=>x.k===k);if(!T)fail("Нет такого задания");if((P[k]||0)<T.need)fail("Задание ещё не выполнено");
       if(!await kvClaim(env,DQ7.id+":"+me.id+":"+k))fail("Уже забрано");
       try{if(T.rw.sp)await doAction(env,me,"tour_prize",{sp:T.rw.sp,cash:0},{tour:1});if(T.rw.chest)await doAction(env,me,"prize_add",{item:T.rw.chest,pid:DQ7.id+":"+k,src:"🎯 Испытания дня"},{grant:true})}
@@ -2335,9 +2335,9 @@ async function dqApi(env,me,a,p){const now=Date.now();if(now<DQ7.from||now>DQ7.e
 let dqBusy=false;async function dqTick(env){const now=Date.now();if(dqBusy||now<DQ7.from||now>DQ7.end)return;dqBusy=true;try{
   const t0=await invStart(env);if(!t0||now<t0+10*60e3)return;   // пост через 10 минут после «Великого призыва», чтобы не слиплись
   await blastRun(env,{id:"dq1207-start",photo:"event-assets/dq-2026-12-07.jpg",btn:"🎯 К испытаниям",url:"https://t.me/VoinyEpohBot?startapp=dq",
-    chan:"🎯 ИСПЫТАНИЯ ДНЯ — 15 заданий до полуночи!\n\n"+DQ7.tasks.map(T=>T.ic+" "+T.t+" → "+(T.rw.sp?"+"+T.rw.sp+" прокруток":SHOP[T.rw.chest].n)).join("\n")+"\n\n👑 Выполни ЛЮБЫЕ 13 из 15 — и забирай Королевский сундук: 60 прокруток и 6 половинок, одна правая гарантированно!\n\nЗадания — в игре: «Сейчас важно» → «Испытания дня». Награды забираешь сам, кнопкой.\n\n👉 @VoinyEpohBot"});
+    chan:"🎯 ИСПЫТАНИЯ ДНЯ — 15 заданий до полуночи!\n\n"+DQ7.tasks.map(T=>T.ic+" "+T.t+" → "+(T.rw.sp?"+"+T.rw.sp+" прокруток":SHOP[T.rw.chest].n)).join("\n")+"\n\n👑 Выполни ВСЕ 15 — и забирай Королевский сундук: 60 прокруток и 6 половинок, одна правая гарантированно!\n\nЗадания — в игре: «Сейчас важно» → «Испытания дня». Награды забираешь сам, кнопкой.\n\n👉 @VoinyEpohBot"});
   const at=Date.UTC(2026,11,7,16,0);if(now>=at&&now<at+2*36e5&&at>t0+2*36e5)await blastRun(env,{id:"dq1207-19",photo:"event-assets/dq-2026-12-07.jpg",btn:"🎯 Добить задания",url:"https://t.me/VoinyEpohBot?startapp=dq",
-    chan:"⏰ До конца «Испытаний дня» 5 часов!\n\nУспей выполнить 13 заданий из 15 — Королевский сундук ждёт. А до 21:00 ещё идёт «Великий призыв»: приведи друга — и закроешь сразу два задания конкурса 👥\n\n👉 @VoinyEpohBot"})
+    chan:"⏰ ИСПЫТАНИЯ ДНЯ: до полуночи 5 часов!\n\nУспей закрыть все 15 заданий — Королевский сундук ждёт. А до 21:00 ещё идёт «Великий призыв»: приведи друга — и закроешь сразу два задания конкурса 👥\n\n👉 @VoinyEpohBot"})
  }catch(e){console.error("dq",e)}finally{dqBusy=false}}
 let d1206Busy=false;async function d1206Tick(env){const now=Date.now();if(d1206Busy||now<KD.start||now>KD.end+6*36e5)return;d1206Busy=true;try{
  for(const Q of RZ1206){if(now<Q.at||now>Q.at+3*36e5)continue;
