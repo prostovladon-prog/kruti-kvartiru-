@@ -1008,7 +1008,8 @@ Object.assign(SHOP,{
  ep5:{n:"Сундук Повелителя Эпох",epb:1,stars:12000,pool:"all",mp:[10,11,12],sp:1500,cash:2e7,castle:5,luckH:72,frames:["ep_master"],title:"ep_master",d:["🙃 <b>«Перевёрнутая печать»</b> + 🌑 <b>«Негатив»</b> + 🟨 <b>«Золотой брак»</b> — три карты 1 из 1, любые мифики на выбор","🎴 <b>1500</b> прокруток · 🪙 <b>20 000 000</b>","🏰 <b>+5</b> ур. замка · 🍀 <b>72 ч</b> удачи","🌈 радужная рамка и титул <b>«Повелитель Эпох»</b>"]}});
 const WHOLE_POOL=()=>COMP.filter(h=>!HEROES[h][4].rift);
 SHOP.relicc={n:"Сундук Забытых Эпох",stars:17500,relicPick:1,title:"relic_keeper",d:["✨ <b>один герой Забытых Эпох</b> на выбор — «Мегаредкая» отделка","🔥 каждого из 10 героев — <b>только 1 раз</b> на всю игру","обычно их выбивают с шансом <b>1 на миллион</b>","👑 титул <b>«Хранитель Забытых Эпох»</b>"]};
-const PAID_HALF_CHESTS={small:COMMON_COMP.slice(0,1),royal:COMMON_COMP.slice(0,6),riftchest:RIFT.slice(0,3)};
+/* royal убран из фиксированных наборов 07.12 по решению владельца: снова 6 случайных половинок, одна правая гарантирована */
+const PAID_HALF_CHESTS={small:COMMON_COMP.slice(0,1),riftchest:RIFT.slice(0,3)};
 function chestShopDesc(k){
   const I=SHOP[k],pool=PAID_HALF_CHESTS[k];
   if(!pool)return I.d;
