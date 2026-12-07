@@ -352,7 +352,7 @@ async function createUser(env,me){const st=freshState(),cash=st.cash,now=Date.no
   const promo=REF20.start<=now&&now<REF20.end&&/^r20_(\d+)$/.exec(me.start||"");
   const m=promo||/^r_(\d+)$/.exec(me.start||""),inviter=m&&+m[1]!==me.id?+m[1]:null;
   // во время челленджа: пригласившему ×2 прокрутки, новичку — гарантированная эпическая
-  let x2=false;if(inviter)try{const C=await chalCfg(env);x2=!!C&&now>=C.start&&now<C.end}catch(e){}
+  let x2=false;if(inviter)try{const C=await chalCfg(env);x2=!!C&&now>=C.start&&now<C.end;if(!x2)x2=await invOn(env,now)}catch(e){}
   if(x2)st.guar=(st.guar||0)+1;
   const src=inviter&&(promo?REF20.id:refCampaignAt(now)===REF30?REF30.id:null)||srcCode(me.start);
   const ins=await env.DB.prepare("INSERT OR IGNORE INTO users(id,name,cash,state,ver,created,updated,ref,src) VALUES(?,?,?,?,0,?,?,?,?)").bind(me.id,me.name,cash,JSON.stringify(st),now,now,inviter,src).run();
@@ -2226,6 +2226,68 @@ const QN_POST={id:"queen1206",at:QUEEN_DAY.start,window:3*36e5,photo:"event-asse
  dm:"❄️ Карта дня — Ледяная Королева!\n\nВсего 2 экземпляра. 14 дней она дарит прокрутки, морозит соперников в «Битве Трёх» и может похитить следующую карту дня на 48 часов.\n\n⏰ Только сегодня до 23:59 по Минску 👇"};
 const COPY_POST={id:"copy1206",at:Date.UTC(2026,11,6,6),window:15*36e5,photo:"event-assets/copy-series-2026-12-06.jpg",btn:"📠 Копировальня",url:"https://t.me/VoinyEpohBot?startapp=copy",
  chan:"📠 НОВАЯ СЕРИЯ «КОПИЯ» — УЖЕ В ИГРЕ!\n\nПервые «Ошибки печати» давно разобраны: каждая — 1 из 1 на весь мир. Теперь у них появились копии!\n\n🃏 13 воинов самой первой серии: Мерлин, Сёгун, Анубис, Минотавр, Тамплиер, Берсерк, Медуза Горгона, Жанна д'Арк, Валькирия, Гладиатор, Ниндзя, Самурай, Спартанец\n🔢 Свой тираж у каждого: мифы — 5 копий, легенды — 10, эпики — 15. Оригинал остаётся единственным\n📠 На карте штамп «КОПИЯ» и номер копии: «Копия ошибки 1/5»\n\n🎰 Выпадают в прокрутках (1 из 2000) и в Легендарном, Имперском и Мифическом сундуках.\n\n✒️ А можно и без удачи: собери 10 Чернильных ключей и обменяй их на копию на выбор (один раз на игрока). Ключи дают каждый день в «Копировальне», за первую победу дня в «Битве Трёх» и в новом Сундуке Копииста.\n\n🧊 Сундук Копииста — 499 ⭐: левая половинка одного из 8 новых составных воинов «Ледяного царства» на выбор, 60 прокруток и ключ. Всё на выбор, без случайностей.\n\nКто соберёт первые копии Мерлина и Сёгуна?\n\n👉 @VoinyEpohBot"};
+
+/* ================= 👥 «ВЕЛИКИЙ ПРИЗЫВ» 07.12: конкурс на приглашения (топ + билеты + клановый зачёт) =================
+   Старт — в момент обновления сервера (первый тик), конец 21:00 Минск, итоги 21:30.
+   Живой друг: пришёл по ссылке в окно конкурса, не забанен, сделал INV.need прокруток. Клан — по составу на момент старта. */
+const INV={id:"inv1207",from:Date.UTC(2026,11,6,21,0),end:Date.UTC(2026,11,7,18,0),res:Date.UTC(2026,11,7,18,30),need:15,
+  top:[{st:1000,ch:"mythic"},{st:500,ch:"legend"},{st:300,ch:"royal"}],lot:{n:3,st:100},clanCh:"royal",cons:"small",
+  img:"event-assets/inv-2026-12-07.jpg",link:"https://t.me/VoinyEpohBot?startapp=inv"};
+const INV_MED=["🥇","🥈","🥉"];
+async function invStart(env){const x=await kvGet(env,"inv1207:start");return x&&x.t||0}
+async function invOn(env,now){const t=await invStart(env);return t&&now>=t&&now<INV.end}
+async function invTable(env,now){const t0=await invStart(env);if(!t0)return null;const to=Math.min(now,INV.end);
+  const R=(await env.DB.prepare("SELECT c.ref AS uid,COUNT(*) AS n,MAX(c.created) AS last,COALESCE(NULLIF(i.nick,''),i.name,'Игрок') AS name FROM users c JOIN users i ON i.id=c.ref WHERE c.ref IS NOT NULL AND c.ref<>c.id AND c.created>=? AND c.created<? AND COALESCE(c.banned,0)=0 AND COALESCE(i.banned,0)=0 AND COALESCE(json_extract(c.state,'$.nOp'),0)>=? GROUP BY c.ref ORDER BY n DESC,last ASC").bind(t0,to,INV.need).all()).results;
+  const snap=(await kvGet(env,"inv1207:clans"))||{},cl={};for(const r of R){const c=snap[r.uid];if(c){cl[c]=(cl[c]||0)+r.n}}
+  const ids=Object.keys(cl);let clans=[];if(ids.length){const N=(await env.DB.prepare("SELECT id,name FROM clans WHERE id IN ("+ids.map(()=>"?").join(",")+")").bind(...ids.map(Number)).all()).results;
+    clans=N.map(c=>({id:c.id,name:c.name,n:cl[c.id]})).sort((a,b)=>b.n-a.n)}
+  return {t0,top:R,clans,tickets:R.reduce((a,r)=>a+r.n,0)}}
+async function invApi(env,me,now){const t0=await invStart(env);if(!t0||now>INV.res+2*864e5)return {on:false};const T=await invTable(env,now);
+  const my=T.top.findIndex(r=>r.uid===me.id),u=await env.DB.prepare("SELECT clan FROM users WHERE id=?").bind(me.id).first(),snap=(await kvGet(env,"inv1207:clans"))||{};
+  const pend=(await env.DB.prepare("SELECT COUNT(*) AS n FROM users WHERE ref=? AND created>=? AND created<? AND COALESCE(json_extract(state,'$.nOp'),0)<?").bind(me.id,t0,Math.min(now,INV.end),INV.need).first()||{}).n||0;
+  const myClan=snap[me.id]||0,ci=T.clans.findIndex(c=>c.id===myClan);
+  return {on:now<INV.end,t0,end:INV.end,res:INV.res,need:INV.need,prizes:INV.top.map(x=>x.st),lot:INV.lot,
+    top:T.top.slice(0,10).map(r=>({name:r.name,n:r.n,me:r.uid===me.id})),clans:T.clans.slice(0,5).map(c=>({name:c.name,n:c.n,me:c.id===myClan})),
+    my:{n:my>=0?T.top[my].n:0,place:my>=0?my+1:0,pend,clan:myClan?(ci>=0?{place:ci+1,n:T.clans[ci].n}:{place:0,n:0}):null,lateClan:!!(u&&u.clan&&!myClan)},
+    tickets:T.tickets,paid:await kvGet(env,"inv1207:paid")}}
+function invTopText(T,k){const L=T.top.slice(0,k||5).map((r,i)=>(INV_MED[i]||(i+1)+".")+" "+r.name+" — "+r.n);return L.length?L.join("\n"):"пока пусто — первое место ждёт тебя!"}
+function invHow(){return "👥 Зови друзей по своей ссылке (кнопка в игре → «Великий призыв»)\n✅ Друг засчитывается, когда сделает "+INV.need+" прокруток\n🎁 Новичок по твоей ссылке получает гарантированный эпик, а ты — ×2 прокрутки за друга"}
+function invPrizes(){return "🏆 ЛИЧНЫЙ ТОП:\n🥇 1000 ⭐ + Мифический сундук\n🥈 500 ⭐ + Легендарный сундук\n🥉 300 ⭐ + Королевский сундук\n\n🎟 РОЗЫГРЫШ: каждый друг = билет, 3 победителя по 100 ⭐\n🛡 КЛАНОВЫЙ ЗАЧЁТ: клан, который привёл больше всех, — Королевский сундук КАЖДОМУ бойцу\n🎁 Каждому, кто привёл хотя бы 1 друга, — Малый сундук"}
+async function invPay(env,now){const k="inv1207:paid";if(await kvGet(env,k))return;const lock=await env.DB.prepare("INSERT OR IGNORE INTO kv(k,v) VALUES(?,?)").bind(k+":lock",String(now)).run();if(!lock.meta.changes)return;
+  const T=await invTable(env,INV.end+1),R=T.top,W=R.slice(0,3),snap=(await kvGet(env,"inv1207:clans"))||{},rep=[];
+  const star=async(uid,amt,note)=>{await env.DB.prepare("UPDATE users SET star_bal=COALESCE(star_bal,0)+? WHERE id=?").bind(amt,uid).run();try{await env.DB.prepare("INSERT INTO star_grants(uid,amt,note,t,by) VALUES(?,?,?,?,0)").bind(uid,amt,note,now).run()}catch(e){}};
+  const chest=(uid,name,item,pid,src)=>doAction(env,{id:uid,name:name||"Игрок"},"prize_add",{item,pid,src},{grant:true}).catch(e=>console.error("inv chest",uid,e&&e.message));
+  for(let i=0;i<W.length;i++){const x=W[i],P=INV.top[i];await star(x.uid,P.st,"Великий призыв 07.12 — "+(i+1)+" место");await chest(x.uid,x.name,P.ch,"inv1207:top","👥 Великий призыв — "+(i+1)+" место");
+    notify(env,x.uid,INV_MED[i]+" Ты — "+(i+1)+" место в «Великом призыве»! Друзей: "+x.n+".\n\n⭐ "+P.st+" уже на игровом балансе, 🎁 "+SHOP[P.ch].n+" ждёт тебя в игре — открой сам!","🎁 Открыть").catch(()=>{})}
+  /* розыгрыш по билетам (без тройки топа), победители разные */
+  let pool=R.slice(3).map(r=>({...r})),lw=[];for(let j=0;j<INV.lot.n&&pool.length;j++){const tot=pool.reduce((a,r)=>a+r.n,0);let x=Math.random()*tot,ix=0;for(;ix<pool.length-1;ix++){x-=pool[ix].n;if(x<0)break}
+    const w=pool.splice(ix,1)[0];lw.push(w);await star(w.uid,INV.lot.st,"Великий призыв 07.12 — розыгрыш");
+    notify(env,w.uid,"🎟 Твой билет выиграл в розыгрыше «Великого призыва»! +"+INV.lot.st+" ⭐ уже на игровом балансе.","⭐ Открыть").catch(()=>{})}
+  /* клановый зачёт: только бойцы, которые были в клане на момент старта и остались в нём */
+  const C=T.clans[0];let cm=0;if(C){const mem=await clanMembers(env,C.id);for(const m of mem){if(snap[m.id]!==C.id)continue;cm++;await chest(m.id,m.name,INV.clanCh,"inv1207:clan","🛡 Великий призыв — лучший клан");
+    notify(env,m.id,"🛡 Твой клан «"+C.name+"» привёл больше всех друзей в «Великом призыве»! Тебе — "+SHOP[INV.clanCh].n+", он ждёт в игре — открой сам!","🎁 Открыть").catch(()=>{})}}
+  /* утешительный — всем, кто привёл хотя бы 1 живого друга */
+  for(const r of R){await chest(r.uid,r.name,INV.cons,"inv1207:cons","👥 Великий призыв — за друзей")}
+  const t="👥 ИТОГИ «ВЕЛИКОГО ПРИЗЫВА»\n\nЗа день пришло живых новичков: "+T.tickets+"\n\n🏆 Личный топ:\n"+(W.length?W.map((x,i)=>INV_MED[i]+" "+x.name+" — "+x.n+" · "+INV.top[i].st+" ⭐ + "+SHOP[INV.top[i].ch].n).join("\n"):"никто не успел")+
+    (lw.length?"\n\n🎟 Розыгрыш по 100 ⭐: "+lw.map(x=>x.name).join(", "):"")+(C?"\n\n🛡 Лучший клан: «"+C.name+"» — "+C.n+" друзей. Каждому бойцу — Королевский сундук!":"")+
+    (R.length?"\n\n🎁 Малый сундук получили все "+R.length+" игроков, кто привёл живых друзей.":"")+"\n\nСпасибо, что зовёте друзей! Все призы уже в игре 🎁\n\n👉 @VoinyEpohBot";
+  await kvSet(env,k,{t:now,w:W.map(x=>x.uid),lw:lw.map(x=>x.uid),clan:C&&C.id});
+  for(const a of ADMINS)notify(env,a,"👥 Призыв: выплачено. Топ: "+W.map(x=>x.name+" ("+x.uid+") "+x.n).join("; ")+". Розыгрыш: "+lw.map(x=>x.uid).join(",")+". Клан: "+(C?C.name+" ("+cm+" чел.)":"—")+". Утешительных: "+R.length,"⚔️ Открыть").catch(()=>{});
+  await blastRun(env,{id:"inv1207-res",photo:INV.img,btn:"👥 Открыть игру",url:INV.link,chan:t})}
+let invBusy=false;async function invTick(env){const now=Date.now();if(invBusy||now<INV.from||now>INV.res+6*36e5)return;invBusy=true;try{
+  let t0=await invStart(env);
+  if(!t0&&now<INV.end-2*36e5){t0=now;const ins=await env.DB.prepare("INSERT OR IGNORE INTO kv(k,v) VALUES(?,?)").bind("inv1207:start",JSON.stringify({t:now})).run();
+    if(ins.meta.changes){const snap={};for(const r of (await env.DB.prepare("SELECT id,clan FROM users WHERE clan IS NOT NULL AND clan>0").all()).results)snap[r.id]=r.clan;await kvSet(env,"inv1207:clans",snap)}
+    t0=await invStart(env)}
+  if(!t0)return;
+  if(now<INV.end){await blastRun(env,{id:"inv1207-start",photo:INV.img,btn:"👥 Позвать друзей",url:INV.link,
+      chan:"👥 «ВЕЛИКИЙ ПРИЗЫВ» — КОНКУРС НА ПРИГЛАШЕНИЯ!\n\nСТАРТ ПРЯМО СЕЙЧАС, до 21:00 по Минску.\n\n"+invHow()+"\n\n"+invPrizes()+"\n\nОдин друг работает сразу на всё: на твоё место в топе, на билет в розыгрыше и на твой клан 💪\n\n👉 @VoinyEpohBot",
+      dm:"👥 Стартовал «Великий призыв»! До 21:00 зови друзей: 1000 ⭐ за первое место, розыгрыш звёзд, сундук каждому бойцу лучшего клана и Малый сундук за любого живого друга. Подробности в игре 👇"});
+    const T=await invTable(env,now),mk=(id,h,m,head)=>{const at=Date.UTC(2026,11,7,h-3,m);return now>=at&&now<at+90*60e3&&at>t0+60*60e3?blastRun(env,{id,photo:INV.img,btn:"👥 Позвать друзей",url:INV.link,chan:head+"\n\n🏆 Сейчас в топе:\n"+invTopText(T)+(T.clans[0]?"\n\n🛡 Лучший клан: «"+T.clans[0].name+"» — "+T.clans[0].n:"")+"\n\n"+invPrizes()+"\n\n👉 @VoinyEpohBot"}):null};
+    await mk("inv1207-14",14,0,"👥 «ВЕЛИКИЙ ПРИЗЫВ» — полдороги! До 21:00 ещё можно всё изменить.");
+    await mk("inv1207-18",18,0,"👥 «ВЕЛИКИЙ ПРИЗЫВ»: осталось 3 часа! Один друг может поднять тебя в топ.");
+    await mk("inv1207-2030",20,30,"⏰ ПОСЛЕДНИЕ 30 МИНУТ «ВЕЛИКОГО ПРИЗЫВА»! Друг должен успеть зайти до 21:00 и сделать "+INV.need+" прокруток до 21:30.")}
+  else if(now>=INV.res)await invPay(env,now)}catch(e){console.error("inv",e)}finally{invBusy=false}}
 let d1206Busy=false;async function d1206Tick(env){const now=Date.now();if(d1206Busy||now<KD.start||now>KD.end+6*36e5)return;d1206Busy=true;try{
  for(const Q of RZ1206){if(now<Q.at||now>Q.at+3*36e5)continue;
   await env.DB.prepare("INSERT INTO promo(code,sp,cash,mx,until,created,off,x2,bon,bmin,st) VALUES(?,25,0,15,?,?,0,0,0,0,0) ON CONFLICT(code) DO NOTHING").bind(promoKey(Q.code),RZ_UNTIL,now).run();
@@ -6277,7 +6339,7 @@ async function winterGiftDmTick(env,now){
 let kn26Busy=false;async function kn26Tick(env){if(kn26Busy)return;kn26Busy=true;const now=Date.now();
  try{for(const B of [KNP1,KNP2,ARP1,ARP2])if(now>=B.at&&now<B.at+3*36e5)await blastRun(env,B);
   for(const R of [KN_REACT,R28A,R28B,...R30_REACTIONS])if(R.on&&now>=R.at&&now<R.until){await blastRun(env,R);const st=await kvGet(env,"blast:"+R.id);if(st&&st.mid&&(st.rc||0)>=R.goal&&st.rev!==1)await reactionCodePost(env,R,st)}
-  await winterGiftDmTick(env,now);if(now>=HUNT2.at&&now<HUNT2.until)await blastRun(env,HUNTP2);if(now>=DCAID.at&&now<DCAID.at+3*36e5)await blastRun(env,DCAID);await qz29Tick(env);await upd29Tick(env);return30Tick(env).catch(e=>console.error("return 1130",e));return2Tick(env).catch(e=>console.error("return 1201",e));d1201Tick(env).catch(e=>console.error("d1201",e));d1202Tick(env).catch(e=>console.error("d1202",e));pcResultTick(env).catch(e=>console.error("pcres",e));sqTick(env).catch(e=>console.error("sq",e));b3Tick(env).catch(e=>console.error("b3",e));queenThawTick(env).catch(e=>console.error("qthaw",e));d1206Tick(env).catch(e=>console.error("d1206",e));er2PostTick(env).catch(e=>console.error("er2",e));erS1Gift(env).catch(e=>console.error("ers1",e));copyStatsFix(env).catch(e=>console.error("copyfix",e));allyTick(env).catch(e=>console.error("ally",e));allyPostsTick(env).catch(e=>console.error("allyp",e));albumFixTick(env).catch(e=>console.error("album fix",e));dedTick(env).catch(e=>console.error("dm",e))}finally{kn26Busy=false}}
+  await winterGiftDmTick(env,now);if(now>=HUNT2.at&&now<HUNT2.until)await blastRun(env,HUNTP2);if(now>=DCAID.at&&now<DCAID.at+3*36e5)await blastRun(env,DCAID);await qz29Tick(env);await upd29Tick(env);return30Tick(env).catch(e=>console.error("return 1130",e));return2Tick(env).catch(e=>console.error("return 1201",e));d1201Tick(env).catch(e=>console.error("d1201",e));d1202Tick(env).catch(e=>console.error("d1202",e));pcResultTick(env).catch(e=>console.error("pcres",e));sqTick(env).catch(e=>console.error("sq",e));b3Tick(env).catch(e=>console.error("b3",e));queenThawTick(env).catch(e=>console.error("qthaw",e));d1206Tick(env).catch(e=>console.error("d1206",e));er2PostTick(env).catch(e=>console.error("er2",e));erS1Gift(env).catch(e=>console.error("ers1",e));copyStatsFix(env).catch(e=>console.error("copyfix",e));invTick(env).catch(e=>console.error("inv",e));allyTick(env).catch(e=>console.error("ally",e));allyPostsTick(env).catch(e=>console.error("allyp",e));albumFixTick(env).catch(e=>console.error("album fix",e));dedTick(env).catch(e=>console.error("dm",e))}finally{kn26Busy=false}}
 let towerReactBusy=false;
 async function towerReactTick(env){
   const now=Date.now();
@@ -8815,6 +8877,7 @@ async function handle(req,env){{
     if(a&&!ACT_SKIP.test(a))env.DB.prepare("INSERT INTO act_u(d,k,uid,n) VALUES(?,?,?,1) ON CONFLICT(d,k,uid) DO UPDATE SET n=n+1").bind(dayOf(Date.now()),a.slice(0,32),me.id).run().catch(()=>{});
 
     if(/^b3_(get|cr|setup|rep|find|attack)$/.test(a)){try{const res=await b3Api(env,me,a,p);return J(a==="b3_attack"?{ok:true,res,S:await stateFor(env,me)}:{ok:true,res})}catch(e){if(e instanceof GameError)return J({ok:false,err:e.message});throw e}}
+    if(a==="inv_get"){try{return J({ok:true,res:await invApi(env,me,Date.now())})}catch(e){if(e instanceof GameError)return J({ok:false,err:e.message});throw e}}
     if(a==="sq_get"){try{return J({ok:true,res:await sqApi(env,me)})}catch(e){if(e instanceof GameError)return J({ok:false,err:e.message});throw e}}
     if(a==="ally_get"||a==="ally_claim"){try{return J({ok:true,res:await allyApi(env,me,a,p)})}catch(e){if(e instanceof GameError)return J({ok:false,err:e.message});throw e}}
     if(/^ded_(state|wish|gift)$/.test(a)){try{return J({ok:true,res:await dedApi(env,me,a,p)})}catch(e){if(e instanceof GameError)return J({ok:false,err:e.message});throw e}}

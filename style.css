@@ -4190,3 +4190,11 @@ body:has(#sec-spin:not([hidden]) #chal[data-birthday]:not([hidden]))::after{
 /* ⚡ мини-карточки в «Картах» и «Альбоме»: без анимаций, CSS/SVG-фильтров и смешивания слоёв — на iPhone страница альбома с мифами и «ошибками» съедала видеопамять и игра перезапускалась */
 #sec-album .minic *,#sec-album .minic *::before,#sec-album .minic *::after,#sec-col .minic *,#sec-col .minic *::before,#sec-col .minic *::after{animation:none!important;transition:none!important;filter:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;mix-blend-mode:normal!important;will-change:auto!important}
 #sec-album .slot .e svg *,#sec-album .slot .e svg{filter:none!important}
+
+/* 👥 Великий призыв */
+.inv-bar{background:linear-gradient(135deg,#1f8a5a,#1a4a8a)!important}
+.inv-box h4{margin:14px 0 6px;font-size:15px}
+.inv-me{display:flex;gap:8px;margin:10px 0}.inv-me>div{flex:1;background:rgba(255,255,255,.08);border-radius:14px;padding:8px 4px;text-align:center}.inv-me b{display:block;font-size:24px;color:#ffd23f}.inv-me small{font-size:11px;opacity:.85}
+.inv-pz{margin:12px 0;padding:10px 12px;border-radius:14px;background:linear-gradient(135deg,rgba(31,138,90,.35),rgba(26,74,138,.35));border:1px solid rgba(255,210,63,.5);font-size:13px;line-height:1.55;text-align:left}
+.inv-r{display:flex;align-items:center;gap:8px;padding:6px 10px;margin:3px 0;border-radius:10px;background:rgba(255,255,255,.06);font-size:14px;text-align:left}.inv-r b{width:26px}.inv-r span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.inv-r em{font-style:normal;font-weight:800;color:#ffd23f}.inv-r.me{background:rgba(255,210,63,.22);outline:1px solid #ffd23f}
+.inv-box #inv-go{margin:6px 0 4px;width:100%}
