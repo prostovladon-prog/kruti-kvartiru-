@@ -4769,6 +4769,47 @@ let invBusy=false;async function invTick(env){const now=Date.now();if(invBusy||n
     await mk("inv1207-18",18,0,"👥 «ВЕЛИКИЙ ПРИЗЫВ»: осталось 3 часа! Один друг может поднять тебя в топ.");
     await mk("inv1207-2030",20,30,"⏰ ПОСЛЕДНИЕ 30 МИНУТ «ВЕЛИКОГО ПРИЗЫВА»! Друг должен успеть зайти до 21:00 и сделать "+INV.need+" прокруток до 21:30.")}
   else if(now>=INV.res)await invPay(env,now)}catch(e){console.error("inv",e)}finally{invBusy=false}}
+
+/* ================= 🎯 «ИСПЫТАНИЯ ДНЯ» 07.12: 8 заданий на весь день =================
+   Прогресс — только из проверенных данных: прокрутки (act_u spin), счётчики Зимней битвы (tk_events: кулдауны, баны, лимиты),
+   лог «Битвы Трёх», чат, живые друзья «Великого призыва». Награда за каждое задание + Королевский сундук за любые 6 из 8. */
+const DQ7={id:"dq1207",day:"2026-12-07",from:Date.UTC(2026,11,6,21),end:Date.UTC(2026,11,7,21),fin:6,finCh:"royal",
+  tasks:[
+   {k:"spin",ic:"🎴",t:"Сделай 50 прокруток",need:50,rw:{sp:10},go:"spin"},
+   {k:"fight",ic:"⚔️",t:"Проведи 10 обычных боёв",need:10,rw:{sp:5},go:"duel"},
+   {k:"rk",ic:"🏆",t:"Сыграй 3 рейтинговых боя",need:3,rw:{sp:5},go:"duel"},
+   {k:"kn",ic:"🛡",t:"Проведи 3 поединка рыцаря",need:3,rw:{sp:5},go:"knight"},
+   {k:"dg",ic:"🐉",t:"Погладь или поиграй с драконом 5 раз",need:5,rw:{sp:5},go:"dragon"},
+   {k:"b3",ic:"👑",t:"Атакуй 2 раза в «Битве Трёх»",need:2,rw:{sp:5},go:"b3"},
+   {k:"chat",ic:"💬",t:"Напиши в общий чат игры",need:1,rw:{sp:3},go:"chat"},
+   {k:"friend",ic:"👥",t:"Приведи живого друга в «Великий призыв»",need:1,rw:{chest:"warrior"},go:"inv"}]};
+async function dq7Prog(env,uid){const D=DQ7.day,t0=DQ7.from,t1=DQ7.end,P={};
+  P.spin=((await env.DB.prepare("SELECT n FROM act_u WHERE d=? AND k='spin' AND uid=?").bind(D,uid).first())||{}).n||0;
+  const G=(await env.DB.prepare("SELECT g,COUNT(*) AS n FROM tk_events WHERE cid=? AND uid=? AND g IN (?,?,?,?,?) AND n>0 GROUP BY g").bind(WBE.id,uid,"fight@"+D,"rk@"+D,"kn@"+D,"pet@"+D,"play@"+D).all()).results,g=k=>(G.find(x=>x.g===k+"@"+D)||{}).n||0;
+  P.fight=g("fight");P.rk=g("rk");P.kn=g("kn");P.dg=g("pet")+g("play");
+  P.b3=((await env.DB.prepare("SELECT COUNT(*) AS n FROM b3_log WHERE a=? AND t>=? AND t<?").bind(uid,t0,t1).first())||{}).n||0;
+  P.chat=((await env.DB.prepare("SELECT COUNT(*) AS n FROM chat WHERE uid=? AND t>=? AND t<? AND length(text)>=4").bind(uid,t0,t1).first())||{}).n||0;
+  const it0=(await invStart(env))||t0;P.friend=((await env.DB.prepare("SELECT COUNT(*) AS n FROM users WHERE ref=? AND id<>? AND created>=? AND created<? AND COALESCE(banned,0)=0 AND COALESCE(json_extract(state,'$.nOp'),0)>=?").bind(uid,uid,it0,Math.min(INV.end,t1),INV.need).first())||{}).n||0;
+  return P}
+async function dqGot(env,uid){const L=(await env.DB.prepare("SELECT k FROM kv WHERE k>=? AND k<?").bind(DQ7.id+":"+uid+":",DQ7.id+":"+uid+";").all()).results.map(r=>r.k.split(":").pop());return L}
+async function dqApi(env,me,a,p){const now=Date.now();if(now<DQ7.from||now>DQ7.end+12*36e5)return {on:false};
+  if(a==="dt7_claim"){if(now>=DQ7.end+2*36e5)fail("Испытания дня закончились");const P=await dq7Prog(env,me.id),k=String(p.k||"");
+    if(k==="fin"){const got=(await dqGot(env,me.id)).filter(x=>x!=="fin").length;if(got<DQ7.fin)fail("Забери награды за "+DQ7.fin+" заданий");
+      if(!await kvClaim(env,DQ7.id+":"+me.id+":fin"))fail("Уже забрано");await doAction(env,me,"prize_add",{item:DQ7.finCh,pid:DQ7.id+":fin",src:"🎯 Испытания дня — 6 из 8"},{grant:true});}
+    else{const T=DQ7.tasks.find(x=>x.k===k);if(!T)fail("Нет такого задания");if((P[k]||0)<T.need)fail("Задание ещё не выполнено");
+      if(!await kvClaim(env,DQ7.id+":"+me.id+":"+k))fail("Уже забрано");
+      try{if(T.rw.sp)await doAction(env,me,"tour_prize",{sp:T.rw.sp,cash:0},{tour:1});if(T.rw.chest)await doAction(env,me,"prize_add",{item:T.rw.chest,pid:DQ7.id+":"+k,src:"🎯 Испытания дня"},{grant:true})}
+      catch(e){await env.DB.prepare("DELETE FROM kv WHERE k=?").bind(DQ7.id+":"+me.id+":"+k).run();throw e}}}
+  const P=await dq7Prog(env,me.id),got=await dqGot(env,me.id);
+  return {on:now<DQ7.end,end:DQ7.end,fin:DQ7.fin,finCh:SHOP[DQ7.finCh].n,finGot:got.includes("fin"),
+    tasks:DQ7.tasks.map(T=>({k:T.k,ic:T.ic,t:T.t,need:T.need,n:Math.min(P[T.k]||0,T.need),got:got.includes(T.k),go:T.go,rw:T.rw.sp?"+"+T.rw.sp+" прокруток":SHOP[T.rw.chest].n}))}}
+let dqBusy=false;async function dqTick(env){const now=Date.now();if(dqBusy||now<DQ7.from||now>DQ7.end)return;dqBusy=true;try{
+  const t0=await invStart(env);if(!t0||now<t0+10*60e3)return;   // пост через 10 минут после «Великого призыва», чтобы не слиплись
+  await blastRun(env,{id:"dq1207-start",photo:"event-assets/dq-2026-12-07.jpg",btn:"🎯 К испытаниям",url:"https://t.me/VoinyEpohBot?startapp=dq",
+    chan:"🎯 ИСПЫТАНИЯ ДНЯ — 8 заданий до полуночи!\n\n"+DQ7.tasks.map(T=>T.ic+" "+T.t+" → "+(T.rw.sp?"+"+T.rw.sp+" прокруток":SHOP[T.rw.chest].n)).join("\n")+"\n\n👑 Выполни ЛЮБЫЕ 6 из 8 — и забирай Королевский сундук: 60 прокруток и 6 половинок, одна правая гарантированно!\n\nЗадания — в игре: «Сейчас важно» → «Испытания дня». Награды забираешь сам, кнопкой.\n\n👉 @VoinyEpohBot"});
+  const at=Date.UTC(2026,11,7,16,0);if(now>=at&&now<at+2*36e5&&at>t0+2*36e5)await blastRun(env,{id:"dq1207-19",photo:"event-assets/dq-2026-12-07.jpg",btn:"🎯 Добить задания",url:"https://t.me/VoinyEpohBot?startapp=dq",
+    chan:"⏰ До конца «Испытаний дня» 5 часов!\n\nУспей выполнить 6 заданий из 8 — Королевский сундук ждёт. А до 21:00 ещё идёт «Великий призыв»: приведи друга — и закроешь сразу два задания конкурса 👥\n\n👉 @VoinyEpohBot"})
+ }catch(e){console.error("dq",e)}finally{dqBusy=false}}
 let d1206Busy=false;async function d1206Tick(env){const now=Date.now();if(d1206Busy||now<KD.start||now>KD.end+6*36e5)return;d1206Busy=true;try{
  for(const Q of RZ1206){if(now<Q.at||now>Q.at+3*36e5)continue;
   await env.DB.prepare("INSERT INTO promo(code,sp,cash,mx,until,created,off,x2,bon,bmin,st) VALUES(?,25,0,15,?,?,0,0,0,0,0) ON CONFLICT(code) DO NOTHING").bind(promoKey(Q.code),RZ_UNTIL,now).run();
@@ -8820,7 +8861,7 @@ async function winterGiftDmTick(env,now){
 let kn26Busy=false;async function kn26Tick(env){if(kn26Busy)return;kn26Busy=true;const now=Date.now();
  try{for(const B of [KNP1,KNP2,ARP1,ARP2])if(now>=B.at&&now<B.at+3*36e5)await blastRun(env,B);
   for(const R of [KN_REACT,R28A,R28B,...R30_REACTIONS])if(R.on&&now>=R.at&&now<R.until){await blastRun(env,R);const st=await kvGet(env,"blast:"+R.id);if(st&&st.mid&&(st.rc||0)>=R.goal&&st.rev!==1)await reactionCodePost(env,R,st)}
-  await winterGiftDmTick(env,now);if(now>=HUNT2.at&&now<HUNT2.until)await blastRun(env,HUNTP2);if(now>=DCAID.at&&now<DCAID.at+3*36e5)await blastRun(env,DCAID);await qz29Tick(env);await upd29Tick(env);return30Tick(env).catch(e=>console.error("return 1130",e));return2Tick(env).catch(e=>console.error("return 1201",e));d1201Tick(env).catch(e=>console.error("d1201",e));d1202Tick(env).catch(e=>console.error("d1202",e));pcResultTick(env).catch(e=>console.error("pcres",e));sqTick(env).catch(e=>console.error("sq",e));b3Tick(env).catch(e=>console.error("b3",e));queenThawTick(env).catch(e=>console.error("qthaw",e));d1206Tick(env).catch(e=>console.error("d1206",e));er2PostTick(env).catch(e=>console.error("er2",e));erS1Gift(env).catch(e=>console.error("ers1",e));copyStatsFix(env).catch(e=>console.error("copyfix",e));invTick(env).catch(e=>console.error("inv",e));allyTick(env).catch(e=>console.error("ally",e));allyPostsTick(env).catch(e=>console.error("allyp",e));albumFixTick(env).catch(e=>console.error("album fix",e));dedTick(env).catch(e=>console.error("dm",e))}finally{kn26Busy=false}}
+  await winterGiftDmTick(env,now);if(now>=HUNT2.at&&now<HUNT2.until)await blastRun(env,HUNTP2);if(now>=DCAID.at&&now<DCAID.at+3*36e5)await blastRun(env,DCAID);await qz29Tick(env);await upd29Tick(env);return30Tick(env).catch(e=>console.error("return 1130",e));return2Tick(env).catch(e=>console.error("return 1201",e));d1201Tick(env).catch(e=>console.error("d1201",e));d1202Tick(env).catch(e=>console.error("d1202",e));pcResultTick(env).catch(e=>console.error("pcres",e));sqTick(env).catch(e=>console.error("sq",e));b3Tick(env).catch(e=>console.error("b3",e));queenThawTick(env).catch(e=>console.error("qthaw",e));d1206Tick(env).catch(e=>console.error("d1206",e));er2PostTick(env).catch(e=>console.error("er2",e));erS1Gift(env).catch(e=>console.error("ers1",e));copyStatsFix(env).catch(e=>console.error("copyfix",e));invTick(env).catch(e=>console.error("inv",e));dqTick(env).catch(e=>console.error("dq",e));allyTick(env).catch(e=>console.error("ally",e));allyPostsTick(env).catch(e=>console.error("allyp",e));albumFixTick(env).catch(e=>console.error("album fix",e));dedTick(env).catch(e=>console.error("dm",e))}finally{kn26Busy=false}}
 let towerReactBusy=false;
 async function towerReactTick(env){
   const now=Date.now();
@@ -11358,6 +11399,7 @@ async function handle(req,env){{
     if(a&&!ACT_SKIP.test(a))env.DB.prepare("INSERT INTO act_u(d,k,uid,n) VALUES(?,?,?,1) ON CONFLICT(d,k,uid) DO UPDATE SET n=n+1").bind(dayOf(Date.now()),a.slice(0,32),me.id).run().catch(()=>{});
 
     if(/^b3_(get|cr|setup|rep|find|attack)$/.test(a)){try{const res=await b3Api(env,me,a,p);return J(a==="b3_attack"?{ok:true,res,S:await stateFor(env,me)}:{ok:true,res})}catch(e){if(e instanceof GameError)return J({ok:false,err:e.message});throw e}}
+    if(a==="dt7_get"||a==="dt7_claim"){try{return J({ok:true,res:await dqApi(env,me,a,p)})}catch(e){if(e instanceof GameError)return J({ok:false,err:e.message});throw e}}
     if(a==="inv_get"){try{return J({ok:true,res:await invApi(env,me,Date.now())})}catch(e){if(e instanceof GameError)return J({ok:false,err:e.message});throw e}}
     if(a==="sq_get"){try{return J({ok:true,res:await sqApi(env,me)})}catch(e){if(e instanceof GameError)return J({ok:false,err:e.message});throw e}}
     if(a==="ally_get"||a==="ally_claim"){try{return J({ok:true,res:await allyApi(env,me,a,p)})}catch(e){if(e instanceof GameError)return J({ok:false,err:e.message});throw e}}
