@@ -3517,16 +3517,16 @@ async function arnTick(env){
 function arnPosts(){
   const url="https://t.me/VoinyEpohBot?startapp=arena",btn="⚔️ Участвовать",PZ="🥇 200 ⭐ + VIP 7 дней + 3 ключа + титул «Чемпион Арены»\n🥈 100 ⭐ + VIP 3 дня + 2 ключа\n🥉 50 ⭐ + ключ\nКаждому участнику — прокрутки.";
   return [
-    {id:"arena-20261208-0800",at:Date.UTC(2026,11,8,5,0),window:3*36e5,photo:"event-assets/arena-2026-12-08.jpg",btn,url,
+    {id:"arena-20261208-0800",at:Date.UTC(2026,11,8,5,0),window:3*36e5,photo:"event-assets/arena-2026-12-08.jpg",anim:"event-assets/arena-2026-12-08.mp4",btn,url,
      chan:"⚔️ АРЕНА СЕГОДНЯ В 21:00 — ЗАПИСЬ ОТКРЫТА С УТРА!\n\nТурнир на 30 мест. Жми «Участвовать», выбери 3 карты (или доверь подбор игре) и подтверди отряд. До старта состав можно менять сколько угодно.\n\n"+PZ+"\n\nКто первый подтвердил — тот в сетке. Займи место, пока они есть!\n\n👉 @VoinyEpohBot",
      dm:"⚔️ Арена сегодня в 21:00 по Минску — запись открыта уже с утра!\n\n30 мест, победителю 200 ⭐ + VIP 7 дней + 3 ключа. Займи место заранее 👇"},
-    {id:"arena-20261208-1400",at:Date.UTC(2026,11,8,11,0),window:3*36e5,photo:"event-assets/arena-2026-12-08-day.jpg",btn,url,
+    {id:"arena-20261208-1400",at:Date.UTC(2026,11,8,11,0),window:3*36e5,photo:"event-assets/arena-2026-12-08-day.jpg",anim:"event-assets/arena-2026-12-08-day.mp4",btn,url,
      chan:"🏟 АРЕНА В 21:00 — МЕСТА РАЗБИРАЮТ\n\nВ бою решают порядок карт, стойка (Натиск, Стена или Обман) и загадка — верный ответ даёт +25% к урону.\n\n"+PZ+"\n\nЕщё не записался? Жми «Участвовать» 👇",
      dm:"🏟 Арена в 21:00 по Минску — места разбирают! Победителю 200 ⭐. Записывайся 👇"},
-    {id:"arena-20261208-2030",at:Date.UTC(2026,11,8,17,30),window:15*60e3,photo:"event-assets/arena-2026-12-08-day.jpg",btn,url,
+    {id:"arena-20261208-2030",at:Date.UTC(2026,11,8,17,30),window:15*60e3,photo:"event-assets/arena-2026-12-08-day.jpg",anim:"event-assets/arena-2026-12-08-day.mp4",btn,url,
      chan:"🏟 ДО АРЕНЫ 30 МИНУТ!\n\nЕщё есть свободные места? Жми «Участвовать» и подтверди отряд.\n\n⏰ Старт в 21:00 по Минску. Если 30 не наберётся — стартуем в 21:15 с теми, кто есть.",
      dm:"🏟 До Арены 30 минут! Победителю 200 ⭐. Записывайся 👇"},
-    {id:"arena-20261208-2050",at:Date.UTC(2026,11,8,17,50),window:10*60e3,photo:"event-assets/arena-2026-12-08-reminder.jpg",btn,url,
+    {id:"arena-20261208-2050",at:Date.UTC(2026,11,8,17,50),window:10*60e3,photo:"event-assets/arena-2026-12-08-reminder.jpg",anim:"event-assets/arena-2026-12-08-reminder.mp4",btn,url,
      chan:"⏰ ДО АРЕНЫ 10 МИНУТ!\n\nПроверь отряд: какие три карты и в каком порядке пойдут в бой. Есть свободное место? Жми «Участвовать»!\n\nВ 21:00 по Минску собираем сетку, если все 30 мест заняты. Иначе запись продлится до 21:15.\n\n🥇 Победителю — 200 ⭐, VIP на 7 дней и 3 ключа.",
      dm:"⏰ До Арены 10 минут!\n\nПроверь отряд и подтверди участие — в 21:00 по Минску собираем сетку. Победителю 200 ⭐ 👇"}
   ];
@@ -4923,10 +4923,10 @@ let dqBusy=false;async function dqTick(env){const now=Date.now();if(dqBusy||now<
 /* посты «Испытаний дня» 08.12: утром (после Арены и конкурса) и вечером */
 let dq8Busy=false;async function dq8Tick(env){const now=Date.now(),Q=DQ8;if(dq8Busy||now<Q.from||now>Q.end)return;dq8Busy=true;try{
   const L=Q.tasks.map((T,i)=>(i+1)+". "+T.ic+" "+T.t).join("\n");
-  const at=Date.UTC(2026,11,8,5,40);if(now>=at&&now<at+3*36e5)await blastRun(env,{id:"dq1208-start",photo:"event-assets/dq-2026-12-08.jpg",btn:"🎯 К испытаниям",url:"https://t.me/VoinyEpohBot?startapp=dq",
+  const at=Date.UTC(2026,11,8,5,40);if(now>=at&&now<at+3*36e5)await blastRun(env,{id:"dq1208-start",photo:"event-assets/dq-2026-12-08.jpg",anim:"event-assets/dq-2026-12-08.mp4",btn:"🎯 К испытаниям",url:"https://t.me/VoinyEpohBot?startapp=dq",
     chan:"🎯 ИСПЫТАНИЯ ДНЯ — 25 ЗАДАНИЙ НА ВЕСЬ ДЕНЬ!\n\nУтро, день и вечер — у каждого времени свои задания, так что заглядывай несколько раз.\n\n"+L+"\n\n🎁 За каждое задание — прокрутки (за друга — Сундук воина).\n👑 Выполни ВСЕ 25 — и забирай Королевский сундук!\n\nЗадания — в игре: «Сейчас важно» → «Испытания дня». Награды забираешь сам, кнопкой.\n\n👉 @VoinyEpohBot",
     dm:"🎯 Сегодня 25 испытаний на весь день: утро, день и вечер! За каждое — прокрутки, за все 25 — Королевский сундук 👑"});
-  const ev=Date.UTC(2026,11,8,16,0);if(now>=ev&&now<ev+2*36e5)await blastRun(env,{id:"dq1208-19",photo:"event-assets/dq-2026-12-08.jpg",btn:"🎯 Добить задания",url:"https://t.me/VoinyEpohBot?startapp=dq",
+  const ev=Date.UTC(2026,11,8,16,0);if(now>=ev&&now<ev+2*36e5)await blastRun(env,{id:"dq1208-19",photo:"event-assets/dq-2026-12-08.jpg",anim:"event-assets/dq-2026-12-08.mp4",btn:"🎯 Добить задания",url:"https://t.me/VoinyEpohBot?startapp=dq",
     chan:"⏰ ИСПЫТАНИЯ ДНЯ: ДО ПОЛУНОЧИ 5 ЧАСОВ!\n\nВечерние задания уже открыты: 30 прокруток, 5 боёв и 6 минут в игре после 18:00. Закрой все 25 — Королевский сундук ждёт 👑\n\nА в 21:00 — Арена: успей занять место ⚔️\n\n👉 @VoinyEpohBot"})
  }catch(e){console.error("dq8",e)}finally{dq8Busy=false}}
 /* 💎 выпала алмазная половинка / собрана алмазная пара — пост в канал и уведомление админу (разово на героя и часть) */
@@ -8424,7 +8424,7 @@ let pc3Busy=0;async function pc3Tick(env){const C=PC3,now=Date.now();if(pc3Busy|
 const PC3_RULES="1️⃣ Открой игру — тебя сразу спросят «Участвуешь?». Жми «Участвую».\n2️⃣ Сделай в игре аватарку «Воины Эпох» со своим ником и поставь её в Telegram.\n3️⃣ Добавь @VoinyEpohBot в имя или в «О себе».\n4️⃣ Нажми «Проверить профиль» — бот сам проверит отметку.\n\n⚠️ Отказался от участия — второй шанс будет один раз через пару часов. После второго отказа подать заявку нельзя.\n\nПобедителей выберем случайно среди подтверждённых заявок после 22:00, перед выдачей проверим аватарку и отметку.",
   PC3_PZ="🥇 700 ⭐\n🥈 300 ⭐\n🥉 200 ⭐\nЗвёзды — на игровой баланс.";
 const PC3_POSTS=[[5,20,3*36e5,"🏆 СТАРТ! КОНКУРС АВАТАРОК НА 1200 ⭐ — ТОЛЬКО СЕГОДНЯ",1],[10,0,3*36e5,"🎨 КОНКУРС АВАТАРОК ИДЁТ — 1200 ⭐ НА КОНУ",0],[14,0,2*36e5,"🏆 ДО КОНЦА КОНКУРСА АВАТАРОК 5 ЧАСОВ",0],[18,5,50*60e3,"🚨 ПОСЛЕДНИЙ ЧАС КОНКУРСА АВАТАРОК — 1200 ⭐",1]]
-  .map(([h,m,win,head,dm])=>({id:"pc1208-"+h+m,at:Date.UTC(2026,11,8,h,m),win,photo:"event-assets/avatar-contest-2026-12-08.jpg",btn:"🎨 Участвовать",url:"https://t.me/VoinyEpohBot?startapp=pc3",
+  .map(([h,m,win,head,dm])=>({id:"pc1208-"+h+m,at:Date.UTC(2026,11,8,h,m),win,photo:"event-assets/avatar-contest-2026-12-08.jpg",anim:"event-assets/avatar-contest-2026-12-08.mp4",btn:"🎨 Участвовать",url:"https://t.me/VoinyEpohBot?startapp=pc3",
     chan:head+"\n\n"+PC3_RULES+"\n\n"+PC3_PZ+"\n\n👉 @VoinyEpohBot",dm:dm?head+"\n\n"+PC3_RULES+"\n\n"+PC3_PZ:""}));
 async function pcPickOne(env,C,skip){
   const rows=(await env.DB.prepare("SELECT v,COALESCE(u.nick,u.name) AS nick FROM kv JOIN users u ON u.id=json_extract(v,'$.uid') WHERE k LIKE ? AND json_extract(v,'$.verifiedAt') BETWEEN ? AND ? ORDER BY RANDOM() LIMIT 40")
@@ -8816,6 +8816,15 @@ const WBGO={id:"wb_start_2911",at:WB_START,photo:"event-assets/winter-launch-now
  chan:"❄️ ЗИМНЯЯ БИТВА ЭПОХ НАЧАЛАСЬ!\n\nСнежинки уже капают за каждую прокрутку, бой, Башню, рыцаря и дракона. Впереди 31 ступень с наградами. На последней — мифическая Снегурочка!\n\n🎅 С этой минуты в каждой прокрутке может выпасть Дед Мороз — «Ошибка печати» 1 из 1.\n\n🟡 30 новых золотых героев уже в Малом и Королевском сундуках. ⚔️ В кланах — новый «Раскол эпох». 🎁 Зимние наборы ждут в Сокровищнице.\n\nПравила — кнопка «📖 Правила» в игре 👉 @VoinyEpohBot"};
 async function upd29Tick(env){const now=Date.now();if(now>=WBGO.at&&tkLive(now,WBE))await blastRun(env,WBGO)}
 const R30_REACTIONS=[
+ /* 08.12: два поста «20 реакций → промокод на 40 прокруток первым 20». Бот сам считает реакции и отвечает кодом под постом */
+ {id:"react-1208-day",on:true,at:Date.UTC(2026,11,8,9,0),until:Date.UTC(2026,11,8,15,0),code:"ВОИН0812",
+  codeUntil:Date.UTC(2026,11,8,21),goal:20,mx:20,sp:40,cash:0,photo:"event-assets/react-2026-12-08-1.jpg",anim:"event-assets/react-2026-12-08-1.mp4",
+  photoK:"event-assets/react-2026-12-08-code.jpg",animK:"event-assets/react-2026-12-08-code.mp4",
+  btn:"⚔️ Открыть игру",chan:"🔥 20 РЕАКЦИЙ — И ДАРИМ 40 ПРОКРУТОК!\n\nЖми реакцию под этим постом. Как только их станет 20, бот сам ответит сюда промокодом.\n\n🎁 Первые 20 игроков, которые введут код, получат по 40 прокруток.\n\nКод вводится в игре: «Ещё → Промокод», до полуночи по Минску.\n\n👉 @VoinyEpohBot"},
+ {id:"react-1208-eve",on:true,at:Date.UTC(2026,11,8,15,30),until:Date.UTC(2026,11,8,21,0),code:"ВЕЧЕР0812",
+  codeUntil:Date.UTC(2026,11,8,21),goal:20,mx:20,sp:40,cash:0,photo:"event-assets/react-2026-12-08-2.jpg",anim:"event-assets/react-2026-12-08-2.mp4",
+  photoK:"event-assets/react-2026-12-08-code.jpg",animK:"event-assets/react-2026-12-08-code.mp4",
+  btn:"⚔️ Открыть игру",chan:"🌙 ВЕЧЕРНЯЯ РАЗДАЧА: 20 РЕАКЦИЙ = 40 ПРОКРУТОК!\n\nСтавь реакцию под этим постом. На 20 реакциях бот сам выложит сюда промокод.\n\n🎁 Успеют первые 20 игроков — по 40 прокруток каждому. Как раз перед Ареной в 21:00 ⚔️\n\nВводи в игре: «Ещё → Промокод», до полуночи по Минску.\n\n👉 @VoinyEpohBot"},
  {id:"react-1203-crown",on:true,at:Date.UTC(2026,11,3,11,0),until:Date.UTC(2026,11,3,18,0),code:"КОРОНА40",
   codeUntil:Date.UTC(2026,11,3,21),goal:30,mx:30,sp:40,cash:0,photo:"assets/b3/banner.jpg",
   btn:"⚔️ Открыть игру",chan:"🔥 30 РЕАКЦИЙ — И ДАРИМ 40 ПРОКРУТОК!\n\nЖми реакцию под этим постом. Как только их станет 30, бот сам ответит сюда промокодом.\n\n🎁 Первые 30 игроков, которые введут код, получат по 40 прокруток — как раз хватит, чтобы усилить отряд для «Битвы Трёх» и побороться за Корону 👑\n\nКод вводится в игре: «Ещё → Промокод», до полуночи по Минску.\n\n👉 @VoinyEpohBot"},
