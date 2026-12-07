@@ -988,7 +988,7 @@ const SHOP={
  legend:{n:"Легендарный сундук",stars:300,cards:10,leg:1,d:["🃏 <b>10</b> карточек","гарантированно <b>легендарная</b>","💎 шанс <b>2%</b> на Алмазную серию","шанс <b>4%</b> на богатыря"]},
  mythic:{n:"Мифический сундук",stars:1000,cards:10,myth:1,leg:1,month:30,d:["🃏 <b>10</b> карточек","💎 шанс <b>5%</b> на Алмазную серию","гарантированно <b>мифический</b>: Сёгун, Мерлин или богатырь","+ легендарная","шанс <b>2%</b> на легенду 1 из 1","всего <b>30</b> в месяц на всю игру"]}};
 SHOP.diacl={n:"Алмазная левая половинка",stars:1999,diacBuy:1,d:["◧ левая алмазная половинка выбранного героя","1 из 1 на весь мир","для сборки нужна уже выпущенная правая половинка"]};
-SHOP.diacf={n:"Алмазная пара целиком",stars:5999,diacBuy:2,d:["👑 собранная алмазная карта выбранного героя","единственная в мире","до 34–56 млн 🪙 в полной закалке"]};
+SHOP.diacf={n:"Алмазная пара целиком",stars:5999,diacBuy:2,realOnly:1,d:["👑 собранная алмазная карта выбранного героя","единственная в мире","до 34–56 млн 🪙 в полной закалке"]};
 /* новые сундуки: удачи, промокодов, полководца, Империи */
 SHOP.luckbox={n:"Сундук удачи",stars:72,sp:10,luckH:3,d:["🎴 <b>10</b> прокруток","🍀 <b>3 часа</b> удачи: Голограмма и Золото ×1,25"]};
 SHOP.riftchest={n:"Сундук Разлома",stars:229,halves:3,riftChest:1,rightP:.01,d:["🧩 <b>3</b> половинки только «Стражей Разлома»","◧ левая <b>99%</b> · ◨ правая <b>1%</b> на каждую часть при наличии тиража","правая <b>не гарантирована</b>, все три могут оказаться левыми","для сборки нужны две части <b>одного героя и одной отделки</b>","по <b>50</b> обычных правых на героя; уникальные ошибки — по общим правилам"]};
@@ -1142,7 +1142,7 @@ Object.assign(SHOP,{
  clanb:{n:"Сундук клана",stars:249,clanb:1,cards:5,d:["🃏 тебе <b>5</b> карточек","🛡 каждому в твоём клане — <b>+5</b> прокруток","все узнают, кто угостил"]},
  clsp:{n:"Подарок клана",stars:0,noBuy:1,sp:5,d:["🎴 <b>5</b> прокруток от соклановца"]},
  roul:{n:"Сундук-рулетка",stars:39,roul:1,d:["🎰 один приз: от <b>5</b> прокруток до <b>мифика</b>","шансы: 5 прокр. 40% · 10 прокр. 25% · карточка 15% · эпик 10% · 25 прокр. 6% · легенда 3,5% · мифик 0,5%"]}});
-SHOP.custom={n:"Карточка твоей мечты",stars:3500,manual:1,d:["нарисуем <b>любого героя</b>, какого захочешь","с <b>любым номером</b>","только у тебя, в единственном экземпляре"]};
+SHOP.custom={n:"Карточка твоей мечты",stars:5000,manual:1,realOnly:1,d:["нарисуем <b>любого героя</b>, какого захочешь","с <b>любым номером</b>","только у тебя, в единственном экземпляре"]};
 /* свой номер: 100 ⭐ + 100 ⭐ за каждый «икс» красивого номера (777 777 ×15 = 1600 ⭐) */
 const numPrice=sn=>{const c=classify(sn);return 100+(c?c.m*100:0)};
 const checkSn=sn=>{sn=String(sn||"").replace(/\D/g,"");if(sn.length!==6)fail("Номер — ровно 6 цифр");return sn};
@@ -7208,7 +7208,7 @@ async function payApply(env,pid){const P=await env.DB.prepare("SELECT * FROM pay
   try{
     if(I&&I.manual){res={manual:1};msg="👑 Ты купил «Карточку твоей мечты»! Это была шутка… но мы держим слово. Напиши @voinyepohbotadmn: какого героя нарисовать и какой номер поставить. Карточка будет только у тебя.";
       const u=await env.DB.prepare("SELECT COALESCE(nick,name) AS n FROM users WHERE id=?").bind(P.uid).first();
-      for(const a of ADMINS)await notify(env,a,"💰 КУПИЛИ «Карточку мечты» за 5000 ⭐! Игрок "+((u&&u.n)||"?")+" (id "+P.uid+"). Ему сказано написать в @voinyepohbotadmn.","⚔️ Открыть")}
+      for(const a of ADMINS)await notify(env,a,"💰 КУПИЛИ «Карточку мечты» за "+P.stars+" ⭐! Игрок "+((u&&u.n)||"?")+" (id "+P.uid+"). Ему сказано написать в @voinyepohbotadmn.","⚔️ Открыть")}
     else if(I){if(I.month){const n=((await env.DB.prepare("SELECT COUNT(*) AS n FROM payments WHERE item=? AND month=? AND status IN ('paid','done') AND id<?").bind(P.item,P.month,P.id).first())||{}).n||0;
         if(n>=I.month)fail("Мифические сундуки этого месяца раскупили на секунду раньше")}
       if(I.tsp){const T=await curTour(env),cur=await kvGet(env,"tsp:"+T.id);if(T.id!==d.tid||T.phase!=="reg")fail("Турнир уже начался");if(cur&&cur.uid)fail("Турнир уже назван в честь другого игрока");
@@ -11582,7 +11582,7 @@ async function handle(req,env){{
       if(a==="fp_get")return J({ok:true,res:await fpState(env)});
       if(a==="invoice")return J({ok:true,res:await invoice(env,me,p)});
       if(a==="pay_bal"){if(p.item==="bal"||p.item==="support"||p.item==="game_gift"||p.item==="er_sponsor")fail("Это можно оплатить только звёздами Telegram");const I=await payItem(env,me.id,p),now=Date.now();
-        if(I.item==="diacf"){const rs=await realStars(env,me.id);if(rs<I.stars)fail("Целая алмазная карта покупается только пополненными звёздами. Пополненных на балансе: "+rs+" ⭐ из "+I.stars+". Промо-, призовые и подаренные звёзды не подходят — пополни баланс или оплати напрямую в Telegram")}
+        if(SHOP[I.item]&&SHOP[I.item].realOnly){const rs=await realStars(env,me.id);if(rs<I.stars)fail("«"+SHOP[I.item].n+"» покупается только реальными звёздами — пополненными через Telegram. Таких на балансе: "+rs+" ⭐ из "+I.stars+". Промо-звёзды и звёзды за конкурсы, турниры и призы не подходят — пополни баланс или оплати напрямую в Telegram")}
         if(fpProduct(I.item)){
           if(!fpLive(now))fail("Витрина закрылась");
           const pack=FP_PRODUCTS[I.item],receipt=JSON.stringify({...I.data,request:crypto.randomUUID()});

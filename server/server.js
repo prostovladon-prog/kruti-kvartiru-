@@ -4692,7 +4692,7 @@ async function payApply(env,pid){const P=await env.DB.prepare("SELECT * FROM pay
   try{
     if(I&&I.manual){res={manual:1};msg="👑 Ты купил «Карточку твоей мечты»! Это была шутка… но мы держим слово. Напиши @voinyepohbotadmn: какого героя нарисовать и какой номер поставить. Карточка будет только у тебя.";
       const u=await env.DB.prepare("SELECT COALESCE(nick,name) AS n FROM users WHERE id=?").bind(P.uid).first();
-      for(const a of ADMINS)await notify(env,a,"💰 КУПИЛИ «Карточку мечты» за 5000 ⭐! Игрок "+((u&&u.n)||"?")+" (id "+P.uid+"). Ему сказано написать в @voinyepohbotadmn.","⚔️ Открыть")}
+      for(const a of ADMINS)await notify(env,a,"💰 КУПИЛИ «Карточку мечты» за "+P.stars+" ⭐! Игрок "+((u&&u.n)||"?")+" (id "+P.uid+"). Ему сказано написать в @voinyepohbotadmn.","⚔️ Открыть")}
     else if(I){if(I.month){const n=((await env.DB.prepare("SELECT COUNT(*) AS n FROM payments WHERE item=? AND month=? AND status IN ('paid','done') AND id<?").bind(P.item,P.month,P.id).first())||{}).n||0;
         if(n>=I.month)fail("Мифические сундуки этого месяца раскупили на секунду раньше")}
       if(I.tsp){const T=await curTour(env),cur=await kvGet(env,"tsp:"+T.id);if(T.id!==d.tid||T.phase!=="reg")fail("Турнир уже начался");if(cur&&cur.uid)fail("Турнир уже назван в честь другого игрока");
@@ -9066,7 +9066,7 @@ async function handle(req,env){{
       if(a==="fp_get")return J({ok:true,res:await fpState(env)});
       if(a==="invoice")return J({ok:true,res:await invoice(env,me,p)});
       if(a==="pay_bal"){if(p.item==="bal"||p.item==="support"||p.item==="game_gift"||p.item==="er_sponsor")fail("Это можно оплатить только звёздами Telegram");const I=await payItem(env,me.id,p),now=Date.now();
-        if(I.item==="diacf"){const rs=await realStars(env,me.id);if(rs<I.stars)fail("Целая алмазная карта покупается только пополненными звёздами. Пополненных на балансе: "+rs+" ⭐ из "+I.stars+". Промо-, призовые и подаренные звёзды не подходят — пополни баланс или оплати напрямую в Telegram")}
+        if(SHOP[I.item]&&SHOP[I.item].realOnly){const rs=await realStars(env,me.id);if(rs<I.stars)fail("«"+SHOP[I.item].n+"» покупается только реальными звёздами — пополненными через Telegram. Таких на балансе: "+rs+" ⭐ из "+I.stars+". Промо-звёзды и звёзды за конкурсы, турниры и призы не подходят — пополни баланс или оплати напрямую в Telegram")}
         if(fpProduct(I.item)){
           if(!fpLive(now))fail("Витрина закрылась");
           const pack=FP_PRODUCTS[I.item],receipt=JSON.stringify({...I.data,request:crypto.randomUUID()});
