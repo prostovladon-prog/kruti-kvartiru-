@@ -315,8 +315,8 @@ const DIAC_HALF={1:.15,2:.25};
 /* 💎 Алмазная мастерская: левая половинка на выбор (1999/2499/2999 ⭐ по группе) и целая карта (5999 ⭐, не больше 2 на игрока, только пополненными звёздами) */
 const DIAC_LP=[1999,2499,2999],DIAC_FULL=5999,DIAC_FULL_MAX=2;
 const diacLP=h=>DIAC_LP[Math.min(2,Math.floor((h-254)/10))];
-/* характеристики алмазных пар фиксированные: верх обычного диапазона составного воина (×1,18) — сильнее любой случайной, но не выше возможного у обычных */
-const DIAC_STAT=1.18,diacStats=h=>HEROES[h][4].p.map(k=>Math.round((440+k*18)*DIAC_STAT));
+/* характеристики алмазных пар фиксированные: ×1,22 к базе составного воина — на ~3% выше максимума обычной случайной копии (×1,18), без разброса */
+const DIAC_STAT=1.22,diacStats=h=>HEROES[h][4].p.map(k=>Math.round((440+k*18)*DIAC_STAT));
 const isDiac=c=>!!c&&c.f===DIA_F&&!!DIAC[c.h];
 const diaOf=h=>DIA[h]||DIAC[h];
 function diacCap(c){if(isDiac(c)&&!c.part&&c.v>DIAC[c.h].cap)c.v=DIAC[c.h].cap;return c}
@@ -4873,7 +4873,7 @@ async function diacAnnounce(env,me,e){const D=DIAC[e.h];if(!D)return;if(!await k
 /* 💎 анонс Алмазных пар: через 20 минут после старта «Великого призыва» (чтобы посты не слиплись), разово */
 const DIAC_POST="💎 НОВОЕ: 30 АЛМАЗНЫХ ПАР — РЕАЛЬНЫЙ ШАНС ВОРВАТЬСЯ В ТОП\n\nУ 30 золотых составных воинов появилась алмазная разновидность. На каждого героя в мире — ОДНА левая и ОДНА правая половинка.\n\n👑 Собрал пару — единственная в мире карта, в полной закалке до 34–56 млн 🪙. Это сразу верх топа.\n\n💎 Алмазные половинки исключены из сундуков.\n\n🏪 Алмазная мастерская (Донат → Мастерская): левая половинка на выбор — 1 999 / 2 499 / 2 999 ⭐. Целая пара сразу — 5 999 ⭐ (не больше двух в руки). Для сборки нужна уже выпущенная правая половинка.\n\nКаждая находка и покупка — пост в канале с ником. Охота началась!\n\n👉 @VoinyEpohBot";
 async function diacLaunchTick(env){const now=Date.now();
-  if(await kvClaim(env,"diac-stats-fix:1"))try{for(const r of (await env.DB.prepare("SELECT id,h FROM cards WHERE f=? AND h BETWEEN ? AND ?").bind(DIA_F,GOLD_COMP_FIRST,GOLD_COMP_FIRST+GOLD_COMP.length-1).all()).results)if(DIAC[r.h])await env.DB.prepare("UPDATE cards SET stats=? WHERE id=?").bind(JSON.stringify(diacStats(r.h)),r.id).run()}catch(e){console.error("diac stats fix",e&&e.message)}
+  if(await kvClaim(env,"diac-stats-fix:2"))try{for(const r of (await env.DB.prepare("SELECT id,h FROM cards WHERE f=? AND h BETWEEN ? AND ?").bind(DIA_F,GOLD_COMP_FIRST,GOLD_COMP_FIRST+GOLD_COMP.length-1).all()).results)if(DIAC[r.h])await env.DB.prepare("UPDATE cards SET stats=? WHERE id=?").bind(JSON.stringify(diacStats(r.h)),r.id).run()}catch(e){console.error("diac stats fix",e&&e.message)}
   if(now<Date.UTC(2026,11,7,4)||now>Date.UTC(2026,11,9))return;const t0=(await invStart(env))||0;if(!t0||now<t0+20*60e3)return;
   await blastRun(env,{id:"diac-launch",photo:"event-assets/diac-sheet-1.jpg",btn:"💎 Смотреть 30 пар",url:"https://t.me/VoinyEpohBot?startapp=diac",chan:DIAC_POST,
     dm:"💎 В игре появились 30 Алмазных пар! На каждого героя — всего одна левая и одна правая половинка во всём мире. Собрал пару — карта до 56 млн 🪙 в полной закалке и место в топе. Загляни в Алмазную мастерскую 👇"})}

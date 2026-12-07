@@ -313,8 +313,8 @@ const DIAC_HALF={1:.15,2:.25};
 /* 💎 Алмазная мастерская: левая половинка на выбор (1999/2499/2999 ⭐ по группе) и целая карта (5999 ⭐, не больше 2 на игрока, только пополненными звёздами) */
 const DIAC_LP=[1999,2499,2999],DIAC_FULL=5999,DIAC_FULL_MAX=2;
 const diacLP=h=>DIAC_LP[Math.min(2,Math.floor((h-254)/10))];
-/* характеристики алмазных пар фиксированные: верх обычного диапазона составного воина (×1,18) — сильнее любой случайной, но не выше возможного у обычных */
-const DIAC_STAT=1.18,diacStats=h=>HEROES[h][4].p.map(k=>Math.round((440+k*18)*DIAC_STAT));
+/* характеристики алмазных пар фиксированные: ×1,22 к базе составного воина — на ~3% выше максимума обычной случайной копии (×1,18), без разброса */
+const DIAC_STAT=1.22,diacStats=h=>HEROES[h][4].p.map(k=>Math.round((440+k*18)*DIAC_STAT));
 const isDiac=c=>!!c&&c.f===DIA_F&&!!DIAC[c.h];
 const diaOf=h=>DIA[h]||DIAC[h];
 function diacCap(c){if(isDiac(c)&&!c.part&&c.v>DIAC[c.h].cap)c.v=DIAC[c.h].cap;return c}
