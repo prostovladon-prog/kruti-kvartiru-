@@ -4420,7 +4420,7 @@ async function payItem(env,uid,p,except){const item=String(p.item||""),I=SHOP[it
     if(I.once){const u=await env.DB.prepare("SELECT state FROM users WHERE id=?").bind(uid).first();let st={};try{st=JSON.parse((u&&u.state)||"{}")}catch(e){}
       if(st.newbie||await env.DB.prepare("SELECT 1 FROM payments WHERE uid=? AND item=? AND status IN ('paid','done') AND id<>?").bind(uid,item,except||0).first())fail("Подарок новичку уже получен")}
     if(I.month&&await mythLeft(env,except)<=0)fail("Мифические сундуки этого месяца раскуплены. Новые появятся 1-го числа");
-    if(I.riftChest&&!except){const n=((await env.DB.prepare(`SELECT COUNT(*) AS n FROM cards WHERE f=0 AND h IN (${RIFT.map(()=>"?").join(",")}) AND no BETWEEN 1 AND ?`).bind(...RIFT,RIFT_P.run).first())||{}).n||0;if(n>=RIFT.length*RIFT_P.run)fail("Обычные правые половинки Стражей Разлома уже выпущены. Сундук распродан")}
+    if(except&&PAID_HALF_CHESTS[item]&&!p.fixedHalves)fail("Состав сундука обновился. Открой Сокровищницу и создай новый счёт");
     let dcH=null,dcSt=0;if(I.dayc){await xhLoad(env,1);dcH=p.h!=null&&dcOf(+p.h)?+p.h:(DC?DC.h:null);const X=dcOf(dcH)||DC;if(!X||!dcOn(dcH))fail("Карта дня сейчас не продаётся — смотри время в окне «Карта дня»");if(X.so)fail("Эту карту нельзя купить — только выбить в Особом прокруте!");dcSt=X.stars||I.stars;if((await dcLeft(env,except,dcH)).buy<=0)fail("Экземпляр за звёзды уже купили. Остался шанс в Особом прокруте!");}
     let epPicks=null;if(I.epb){const pool=epPool(I.pool);epPicks=Array.isArray(p.picks)?p.picks.map(x=>x|0):[];if(epPicks.length!==I.mp.length)fail("Выбери героев для всех карт сундука");
       const pend=await epPending(env,except);for(let k=0;k<I.mp.length;k++){const h=epPicks[k],f=I.mp[k];if(!pool.includes(h))fail("Этого героя нет в сундуке");
@@ -4463,7 +4463,8 @@ async function payItem(env,uid,p,except){const item=String(p.item||""),I=SHOP[it
     if(I.gbox){const el=String(p.el||"");if(!GEM.el[el])fail("Выбери стихию гема");const B=GBOX[item];
       if(B.day){const n=((await env.DB.prepare("SELECT COUNT(*) AS n FROM payments WHERE uid=? AND item=? AND status IN ('paid','done') AND created>?").bind(uid,item,Date.now()-864e5).first())||{}).n||0;if(n>=B.day)fail("Королевский сундук гемов — не больше "+B.day+" в сутки. Загляни завтра")}
       data={el};title=(I.n+" · "+GEM.el[el].n).slice(0,32)}
-    return {item,stars:I.dayc?dcSt:I.stars,title,desc:(I.any?"Любая карточка в игре: "+title:I.d.map(x=>x.replace(/<[^>]+>/g,"")).join(", ")),data}}
+    if(PAID_HALF_CHESTS[item])data.fixedHalves=1;
+    return {item,stars:I.dayc?dcSt:I.stars,title,desc:(I.any?"Любая карточка в игре: "+title:chestShopDesc(item).map(x=>x.replace(/<[^>]+>/g,"")).join(", ")),data}}
   if(item==="num"){const sn=checkSn(p.sn),c=await env.DB.prepare("SELECT id,h,sn FROM cards WHERE id=? AND owner=?").bind(Math.floor(+p.card||0),uid).first();if(!c)fail("Карточка не найдена");if(HEROES[c.h]?.[4]?.fp)fail("Серийный номер Запретного тиража закреплён за картой");if(HEROES[c.h]?.[4]?.towerChamp)fail("Номер чемпионской карты нельзя менять");
     if(c.sn===sn)fail("У этой карточки уже такой номер");
     if(await env.DB.prepare("SELECT 1 FROM cards WHERE sn=?").bind(sn).first())fail("Номер "+fmtSn(sn)+" уже занят. Выбери другой");
@@ -4494,8 +4495,9 @@ async function payItem(env,uid,p,except){const item=String(p.item||""),I=SHOP[it
     return {item,stars:K.stars,title:(K.ic+" "+(t==="pbg"?"Фон":"Анимация")+" «"+K.n+"»").slice(0,32),desc:t==="pbg"?"Анимированный фон «"+K.n+"» твоего профиля и витрины навсегда — его видят все, кто к тебе заходит":"Своя анимация выпадения карточки «"+K.n+"» навсегда: каждый раз, когда ты открываешь карточку",data:{t,k}}}
   if(item==="present"){const w=String(p.w||""),W=PRESENT[w];if(!W)fail("Такое подарить нельзя");const to=await trUser(env,p);if(!to)fail("Игрок с таким ником не найден");if(to.id===uid)fail("Себе подарить нельзя — купи обычным способом");
     const u=await env.DB.prepare("SELECT state FROM users WHERE id=?").bind(to.id).first();let st={};try{st=JSON.parse((u&&u.state)||"{}")}catch(e){}
+    if(except&&PAID_HALF_CHESTS[w]&&!p.fixedHalves)fail("Состав подарка обновился. Создай новый счёт");
     let stars;if(w==="vip")stars=VIP_T[1].stars;else if(SHOP[w])stars=SHOP[w].stars;else{const [c,k]=w.split(":"),L=c==="t"?TITLES:c==="d"?DFX:PBG,own=c==="t"?st.titles:c==="d"?st.dfx:st.pbg;if((own||[]).includes(k))fail("У "+to.name+" это уже есть — выбери другой подарок");stars=L[k].stars}
-    return {item,stars,title:("🎁 "+W.n+" для "+to.name).slice(0,32),desc:"Подарок игроку "+to.name+": "+W.ic+" "+W.n+". Он получит его сразу и узнает, что это от тебя",data:{to:to.id,w,tn:to.name}}}
+    return {item,stars,title:("🎁 "+W.n+" для "+to.name).slice(0,32),desc:"Подарок игроку "+to.name+": "+W.ic+" "+W.n+(PAID_HALF_CHESTS[w] ? ". "+chestShopDesc(w).join(". "):"")+". Он узнает, что это от тебя",data:{to:to.id,w,tn:to.name,fixedHalves:PAID_HALF_CHESTS[w]?1:undefined}}}
   if(item==="mflag"){const k=String(p.k||""),F=MFLAG[k];if(!F||!F.stars)fail("Нет такого флага");const u=await env.DB.prepare("SELECT state FROM users WHERE id=?").bind(uid).first();let st={};try{st=JSON.parse((u&&u.state)||"{}")}catch(e){}
     if((st.mflags||[]).includes(k))fail("Этот флаг уже твой");return {item,stars:F.stars,title:F.ic+" "+F.n,desc:F.n+" над твоими регионами на карте мира — навсегда"+(k==="photo"?". Фото проходит проверку модератором":""),data:{k}}}
   if(item==="eshop"){const u=await env.DB.prepare("SELECT state FROM users WHERE id=?").bind(uid).first();let st={};try{st=JSON.parse((u&&u.state)||"{}")}catch(e){}const k=String(p.k||""),v=String(p.v||"");eshopCheck(st,k,v,Date.now());const I=ESHOP[k];
@@ -4756,7 +4758,7 @@ async function payApply(env,pid){const P=await env.DB.prepare("SELECT * FROM pay
       const to={id:d.to,name:u.name||"Игрок"},w=d.w;
       if(w==="vip"){const now=Date.now(),V=VIP_T[1],x=await env.DB.prepare("SELECT vip_until,vip_t FROM users WHERE id=?").bind(d.to).first()||{};const until=Math.max(now,x.vip_until||0)+V.days*864e5;
         await env.DB.prepare("UPDATE users SET vip_until=?,vip_t=MAX(COALESCE(vip_t,1),1) WHERE id=?").bind(until,d.to).run()}
-      else if(SHOP[w]){const r=(await doAction(env,to,"grant",{item:w,pid:P.id,src:"🎁 Подарок от игрока"},{grant:true})).res}
+      else if(SHOP[w]){const r=(await doAction(env,to,"grant",{item:w,pid:P.id,fixedHalves:d.fixedHalves,src:"🎁 Подарок от игрока"},{grant:true})).res}
       else{const [c,k]=w.split(":");if(c==="t"){await doAction(env,to,"title_grant",{k,keep:1},{grant:true});await env.DB.prepare("UPDATE users SET title=? WHERE id=? AND (title IS NULL OR title='')").bind(k,d.to).run();delete topCache.nfx}
         else await doAction(env,to,"cos_grant",{t:c==="d"?"dfx":"pbg",k},{grant:true})}
       const fn=(me&&me.n)||"Друг";await doAction(env,to,"present_note",{f:fn,w},{grant:true});const W=PRESENT[w];res={to:d.to,tn:d.tn,w};

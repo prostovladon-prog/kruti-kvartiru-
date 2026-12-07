@@ -310,7 +310,7 @@ const compFinish=h=>HEROES[h]?.[4].goldComp?GOLD_COMP_F:0;
    в DIA не входят, поэтому обычная Алмазная серия и rollDia их не видят). Половинки выпадают только из бесплатных сундуков
    («Призы», не лотерея и не подарок за звёзды) с крошечным шансом. Оценка собранной: база по группе, ★5 = база×1,3⁵, потолок 34/46/56 млн. */
 const DIAC={254:{n:"Северный оттиск",c:"aurora",x:30,y:24,run:1,base:8100000,cap:34000000},255:{n:"Стальной растр",c:"pix",x:62,y:30,run:1,base:8100000,cap:34000000},256:{n:"Витраж грома",c:"glass",x:44,y:36,run:1,base:8100000,cap:34000000},257:{n:"Чёрное серебро",c:"neg",x:56,y:22,run:1,base:8100000,cap:34000000},258:{n:"Двойной след",c:"dbl",x:38,y:40,run:1,base:8100000,cap:34000000},259:{n:"Ледяной разлом",c:"ice",x:30,y:24,run:1,base:8100000,cap:34000000},260:{n:"Рубиновый залив",c:"blood",x:62,y:30,run:1,base:8100000,cap:34000000},261:{n:"Золотой перекос",c:"gold",x:44,y:36,run:1,base:8100000,cap:34000000},262:{n:"Солнечный засвет",c:"flare",x:56,y:22,run:1,base:8100000,cap:34000000},263:{n:"Древний отпечаток",c:"emboss",x:38,y:40,run:1,base:8100000,cap:34000000},264:{n:"Полярный глитч",c:"glit",x:30,y:24,run:1,base:11000000,cap:46000000},265:{n:"Туманная плёнка",c:"sepia",x:62,y:30,run:1,base:11000000,cap:46000000},266:{n:"Алмазный скол",c:"crys",x:44,y:36,run:1,base:11000000,cap:46000000},267:{n:"Небесная пыль",c:"gemrain",x:56,y:22,run:1,base:11000000,cap:46000000},268:{n:"Пепельный перегрев",c:"burn",x:38,y:40,run:1,base:11000000,cap:46000000},269:{n:"Морозный неон",c:"neon",x:30,y:24,run:1,base:11000000,cap:46000000},270:{n:"Песок и золото",c:"dust",x:62,y:30,run:1,base:11000000,cap:46000000},271:{n:"Сдвиг спектра",c:"rgb",x:44,y:36,run:1,base:11000000,cap:46000000},272:{n:"Янтарная царапина",c:"scratch",x:56,y:22,run:1,base:11000000,cap:46000000},273:{n:"Космический шов",c:"cosmos",x:38,y:40,run:1,base:11000000,cap:46000000},274:{n:"Чернильная волна",c:"ink",x:30,y:24,run:1,base:15000000,cap:56000000},275:{n:"Кобальтовая синька",c:"blueprint",x:62,y:30,run:1,base:15000000,cap:56000000},276:{n:"Легенда в красках",c:"comic",x:44,y:36,run:1,base:15000000,cap:56000000},277:{n:"Спектр без края",c:"rain",x:56,y:22,run:1,base:15000000,cap:56000000},278:{n:"Медная патина",c:"rust",x:38,y:40,run:1,base:15000000,cap:56000000},279:{n:"Морской сигнал",c:"vhs",x:30,y:24,run:1,base:15000000,cap:56000000},280:{n:"Фантом гавани",c:"phantom",x:62,y:30,run:1,base:15000000,cap:56000000},281:{n:"Огненный край",c:"fire",x:44,y:36,run:1,base:15000000,cap:56000000},282:{n:"Водяная печать",c:"water",x:56,y:22,run:1,base:15000000,cap:56000000},283:{n:"Брызги шторма",c:"splash",x:38,y:40,run:1,base:15000000,cap:56000000}};
-const DIAC_P={left:1/5000,right:1/15000},DIAC_HALF={1:.15,2:.25};
+const DIAC_P={left:1/25000,right:1/100000},DIAC_HALF={1:.15,2:.25};
 /* 💎 Алмазная мастерская: левая половинка на выбор (1999/2499/2999 ⭐ по группе) и целая карта (5999 ⭐, не больше 2 на игрока, только пополненными звёздами) */
 const DIAC_LP=[1999,2499,2999],DIAC_FULL=5999,DIAC_FULL_MAX=2;
 const diacLP=h=>DIAC_LP[Math.min(2,Math.floor((h-254)/10))];
@@ -319,7 +319,7 @@ const diaOf=h=>DIA[h]||DIAC[h];
 function diacCap(c){if(isDiac(c)&&!c.part&&c.v>DIAC[c.h].cap)c.v=DIAC[c.h].cap;return c}
 function makeDiacHalf(ctx,h,part){const D=DIAC[h],B=cardBody(h,DIA_F);
   return {id:ctx.newId(),h,f:DIA_F,no:part*1000+1,sn:genNumber(ctx,DIA_F),part,hue:B.hue,stats:B.stats,v:Math.round(D.base*DIAC_HALF[part]),xp:0,wins:0,stars:0,frame:null,away:0,dest:null,listed:0,listPrice:0}}
-function rollDiacHalf(ctx){if(!ctx.freeChest||!ctx.diacFree)return null;const r=Math.random(),part=r<DIAC_P.right?2:r<DIAC_P.right+DIAC_P.left?1:0;if(!part)return null;
+function rollDiacHalf(ctx,forceRight=false){if(!ctx.freeChest||!ctx.diacFree)return null;const r=Math.random(),part=r<DIAC_P.right?2:!forceRight&&r<DIAC_P.right+DIAC_P.left?1:0;if(!part)return null;
   const pool=GOLD_COMP.filter(h=>DIAC[h]&&ctx.diacFree(h,part));if(!pool.length)return null;const h=pool[Math.floor(Math.random()*pool.length)];ctx.diacTake(h,part);
   const c=makeDiacHalf(ctx,h,part);ctx.events&&ctx.events.push({k:"diac",h,part});return c}
 /* ❄️ Новогодние карты (декабрь 2026). Индексы постоянные — новые записи только в конец. */
@@ -938,7 +938,7 @@ function makeHalf(ctx,h,part,f){
   const sn=genNumber(ctx,f),B=cardBody(h,f);
   return {id:ctx.newId(),h,f,no,sn,part,hue:B.hue,stats:B.stats,v:priceOf(h,f,no,sn,B.top,part),xp:0,wins:0,stars:0,frame:null,away:0,dest:null,listed:0,listPrice:0}}
 function rollHalf(ctx,rightP,candidates,fromChest=false){
-  if(fromChest&&!candidates){const d=rollDiacHalf(ctx);if(d)return d}
+  if(fromChest&&!candidates){const d=rollDiacHalf(ctx,rightP===1);if(d)return d}
   const regular=candidates||COMMON_COMP;
   const gold=fromChest&&!candidates?GOLD_COMP:[];
   let part=Math.random()<rightP?2:1, pool=regular, goldPool=gold;
@@ -983,8 +983,8 @@ const SHOP={
   er_cache:{n:"Припасы хранителя",noBuy:true,sp:30,cash:300000,d:["30 прокруток","300 000 монет"]},
   er_cache_royal:{n:"Припасы императорского тайника",noBuy:true,sp:50,cash:500000,d:["50 прокруток","500 000 монет"]},
  newbie:{n:"Подарок новичку",stars:25,sp:10,guar:1,once:1,d:["🎴 <b>10</b> прокруток","💎 гарантированный <b>эпик</b>"]},
- small:{n:"Малый сундук",stars:50,sp:10,halves:1,rightP:HALF_P.right,d:["🎴 <b>10</b> прокруток","🧩 <b>1</b> половинка составного воина","шанс правой: <b>15%</b>"]},
- royal:{n:"Королевский сундук",stars:300,sp:60,halves:6,rightP:HALF_P.right,right1:1,d:["🎴 <b>60</b> прокруток","🧩 <b>6</b> половинок","минимум <b>1 правая</b> гарантированно"]},
+ small:{n:"Малый сундук",stars:79,sp:10,halves:1,rightP:HALF_P.right,d:["🎴 <b>10</b> прокруток","🧩 <b>1</b> половинка составного воина","шанс правой: <b>15%</b>"]},
+ royal:{n:"Королевский сундук",stars:449,sp:60,halves:6,rightP:HALF_P.right,right1:1,d:["🎴 <b>60</b> прокруток","🧩 <b>6</b> половинок","минимум <b>1 правая</b> гарантированно"]},
  warrior:{n:"Сундук воина",stars:75,cards:5,epic:1,d:["🃏 <b>5</b> карточек","минимум <b>1 эпическая</b>"]},
  legend:{n:"Легендарный сундук",stars:300,cards:10,leg:1,d:["🃏 <b>10</b> карточек","гарантированно <b>легендарная</b>","💎 шанс <b>2%</b> на Алмазную серию","шанс <b>4%</b> на богатыря"]},
  mythic:{n:"Мифический сундук",stars:1000,cards:10,myth:1,leg:1,month:30,d:["🃏 <b>10</b> карточек","💎 шанс <b>5%</b> на Алмазную серию","гарантированно <b>мифический</b>: Сёгун, Мерлин или богатырь","+ легендарная","шанс <b>2%</b> на легенду 1 из 1","всего <b>30</b> в месяц на всю игру"]}};
@@ -992,7 +992,7 @@ SHOP.diacl={n:"Алмазная левая половинка",stars:1999,diacBu
 SHOP.diacf={n:"Алмазная пара целиком",stars:5999,diacBuy:2,d:["👑 собранная алмазная карта выбранного героя","единственная в мире","до 34–56 млн 🪙 в полной закалке"]};
 /* новые сундуки: удачи, промокодов, полководца, Империи */
 SHOP.luckbox={n:"Сундук удачи",stars:60,sp:10,luckH:3,d:["🎴 <b>10</b> прокруток","🍀 <b>3 часа</b> удачи: Голограмма и Золото ×1,25"]};
-SHOP.riftchest={n:"Сундук Разлома",stars:149,halves:3,riftChest:1,rightP:.01,d:["🧩 <b>3</b> половинки только «Стражей Разлома»","◧ левая <b>99%</b> · ◨ правая <b>1%</b> на каждую часть при наличии тиража","правая <b>не гарантирована</b>, все три могут оказаться левыми","для сборки нужны две части <b>одного героя и одной отделки</b>","по <b>50</b> обычных правых на героя; уникальные ошибки — по общим правилам"]};
+SHOP.riftchest={n:"Сундук Разлома",stars:229,halves:3,riftChest:1,rightP:.01,d:["🧩 <b>3</b> половинки только «Стражей Разлома»","◧ левая <b>99%</b> · ◨ правая <b>1%</b> на каждую часть при наличии тиража","правая <b>не гарантирована</b>, все три могут оказаться левыми","для сборки нужны две части <b>одного героя и одной отделки</b>","по <b>50</b> обычных правых на героя; уникальные ошибки — по общим правилам"]};
 SHOP.promo={n:"Сундук промокодов",stars:25,promo:1,d:["🎟 случайный <b>промокод</b>: прокрутки или ⭐ к пополнению","можно забрать себе или <b>подарить другу</b>","шанс на <b>+1000 ⭐</b>"]};
 SHOP.general={n:"Сундук полководца",stars:149,sp:15,cards:4,epic:1,horn:1,d:["🃏 <b>4</b> карточки, минимум <b>1 эпическая</b>","🎴 <b>15</b> прокруток","📯 <b>+3 битвы</b> в войне армий сегодня"]};
 /* 👑 Сундуки Эпох — всё содержимое гарантировано: карты «брака» 1 из 1 (героя выбирает игрок), прокрутки, монеты, рамка, титул */
@@ -1009,11 +1009,18 @@ Object.assign(SHOP,{
  ep5:{n:"Сундук Повелителя Эпох",epb:1,stars:10000,pool:"all",mp:[10,11,12],sp:1500,cash:2e7,castle:5,luckH:72,frames:["ep_master"],title:"ep_master",d:["🙃 <b>«Перевёрнутая печать»</b> + 🌑 <b>«Негатив»</b> + 🟨 <b>«Золотой брак»</b> — три карты 1 из 1, любые мифики на выбор","🎴 <b>1500</b> прокруток · 🪙 <b>20 000 000</b>","🏰 <b>+5</b> ур. замка · 🍀 <b>72 ч</b> удачи","🌈 радужная рамка и титул <b>«Повелитель Эпох»</b>"]}});
 const WHOLE_POOL=()=>COMP.filter(h=>!HEROES[h][4].rift);
 SHOP.relicc={n:"Сундук Забытых Эпох",stars:17500,relicPick:1,title:"relic_keeper",d:["✨ <b>один герой Забытых Эпох</b> на выбор — «Мегаредкая» отделка","🔥 каждого из 10 героев — <b>только 1 раз</b> на всю игру","обычно их выбивают с шансом <b>1 на миллион</b>","👑 титул <b>«Хранитель Забытых Эпох»</b>"]};
-SHOP.whole={n:"Сундук Целого Воина",stars:6999,whole:1,sp:300,d:["🧩 <b>целая собранная «Ошибка печати» 1 из 1</b> составного воина","👆 воина выбираешь <b>сам</b> — боги, драконы, фениксы, пираты","🔥 каждого воина — <b>только одна</b> на весь мир","🎴 <b>300</b> прокруток"]};
-SHOP.fixhalf={n:"Сундук Второй Половинки",stars:3500,fixh:1,sp:300,d:["🧩 недостающая половинка <b>твоего</b> составного воина","✨ карта <b>сразу собирается</b> в целую","🟡 той же отделки, что и твоя половинка","🎴 <b>300</b> прокруток"]};
+const PAID_HALF_CHESTS={small:COMMON_COMP.slice(0,1),royal:COMMON_COMP.slice(0,6),riftchest:RIFT.slice(0,3)};
+function chestShopDesc(k){
+  const I=SHOP[k],pool=PAID_HALF_CHESTS[k];
+  if(!pool)return I.d;
+  const parts=pool.map(h=>HEROES[h][0]).join(", ");
+  return [I.sp?I.sp+" прокруток":null,"Обычные левые половинки: "+parts].filter(Boolean)
+}
+SHOP.whole={n:"Сундук Целого Воина",stars:8499,whole:1,sp:300,d:["🧩 <b>целая собранная «Ошибка печати» 1 из 1</b> составного воина","👆 воина выбираешь <b>сам</b> — боги, драконы, фениксы, пираты","🔥 каждого воина — <b>только одна</b> на весь мир","🎴 <b>300</b> прокруток"]};
+SHOP.fixhalf={n:"Сундук Второй Половинки",stars:4499,fixh:1,sp:300,d:["🧩 недостающая половинка <b>твоего</b> составного воина","✨ карта <b>сразу собирается</b> в целую","🟡 той же отделки, что и твоя половинка","🎴 <b>300</b> прокруток"]};
 /* ❄️ Новогодний сундук (02.12): всё на выбор, без случайностей */
-SHOP.copyc={n:"Сундук Копииста",stars:499,copyc:1,sp:60,d:["🧊 <b>левая половинка</b> воина «Ледяного царства» на выбор","🎴 <b>60</b> прокруток","✒️ <b>1</b> Чернильный ключ (10 ключей = копия «Ошибки печати» на выбор)"]};
-SHOP.nyc={n:"Новогодний сундук",stars:999,nyc:1,sp:100,d:["❄️ <b>карточка Новогодней серии на выбор</b> — любой из 13 воинов","🧩 <b>левая половинка</b> новогоднего составного воина на выбор","🎴 <b>100</b> прокруток"]};
+SHOP.copyc={n:"Сундук Копииста",stars:649,copyc:1,sp:60,d:["🧊 <b>левая половинка</b> воина «Ледяного царства» на выбор","🎴 <b>60</b> прокруток","✒️ <b>1</b> Чернильный ключ (10 ключей = копия «Ошибки печати» на выбор)"]};
+SHOP.nyc={n:"Новогодний сундук",stars:1299,nyc:1,sp:100,d:["❄️ <b>карточка Новогодней серии на выбор</b> — любой из 13 воинов","🧩 <b>левая половинка</b> новогоднего составного воина на выбор","🎴 <b>100</b> прокруток"]};
 /* 02.12: сундуки 01.12 сняты с продажи — игру не должно быть можно «пройти» донатом. Уже оплаченные выдаются как обычно */
 ["ep1","ep2","ep3","ep4","ep5","ep7","ep8","whole","fixhalf","relicc"].forEach(k=>{if(SHOP[k])SHOP[k].off=1});
 SHOP.empire={n:"Сундук Империи",stars:499,sp:40,cards:6,leg:1,luckH:6,d:["🃏 <b>6</b> карточек, <b>легендарная</b> гарантирована","🎴 <b>40</b> прокруток","🍀 <b>6 часов</b> удачи","💎 шанс <b>3%</b> на Алмазную серию"]};
@@ -1803,12 +1810,12 @@ const ACTIONS={
   prize_add(G){if(!G.ctx.grant)fail("Неизвестное действие");const {st,p}=G;if(!SHOP[p.item])fail("Нет такого товара");st.prz=st.prz||[];st.pays=st.pays||[];
     if(st.pays.includes(p.pid)||st.prz.some(x=>x.pid===p.pid)||st.erCacheClaimed===p.pid)return {dup:1};
     if(/^er-cache:1$/.test(p.pid))st.erCacheClaimed=p.pid;
-    st.prz.push({k:p.item,pid:p.pid,src:String(p.src||"Приз").slice(0,60),at:G.ctx.now});return {n:st.prz.length}},
+    st.prz.push({k:p.item,pid:p.pid,fixedHalves:p.fixedHalves||undefined,src:String(p.src||"Приз").slice(0,60),at:G.ctx.now});return {n:st.prz.length}},
   prize_open(G){const {st}=G,L=st.prz||[],i=Math.max(0,G.p.i|0),x=L[i];if(!x)fail("Сундук уже открыт");L.splice(i,1);if(!L.length)delete st.prz;
-    G.p={item:x.k,pid:x.pid,now:1};const was=G.ctx.grant;G.ctx.grant=true;G.ctx.freeChest=!/^lot|^\d+$/.test(String(x.pid||""))&&!/Подарок от игрока/.test(x.src||"");try{const r=ACTIONS.grant(G)||{};r.item=x.k;r.src=x.src;return r}finally{G.ctx.grant=was}},
+    G.p={item:x.k,pid:x.pid,now:1,fixedHalves:x.fixedHalves};const was=G.ctx.grant,wasFreeChest=G.ctx.freeChest;G.ctx.grant=true;G.ctx.freeChest=!/^lot|^\d+$/.test(String(x.pid||""))&&!/Подарок от игрока/.test(x.src||"");try{const r=ACTIONS.grant(G)||{};r.item=x.k;r.src=x.src;return r}finally{G.ctx.grant=was;G.ctx.freeChest=wasFreeChest}},
   grant(G){if(!G.ctx.grant)fail("Неизвестное действие");const {st,ctx,p}=G,I=SHOP[p.item];if(!I)fail("Нет такого товара");
     /* выданный (не купленный) сундук не открывается сам: ждёт игрока в «🎁 Призах», он открывает его сам */
-    if(!p.now&&przChest(p.item)){const r=ACTIONS.prize_add({...G,p:{item:p.item,pid:p.pid,src:p.src||przSrc(p.pid)}})||{};r.q=1;r.item=p.item;return r}
+    if(!p.now&&przChest(p.item)){const r=ACTIONS.prize_add({...G,p:{item:p.item,pid:p.pid,fixedHalves:p.fixedHalves,src:p.src||przSrc(p.pid)}})||{};r.q=1;r.item=p.item;return r}
     st.pays=st.pays||[];if(st.pays.includes(p.pid))return {dup:1};
     const got=[],add=c=>{c.how=c.how||"chest";G.cards.push(c);noteCard(st,c);got.push(c)};   // купленное кладётся сверх лимита коллекции
     if(I.sp)st.spins+=I.sp;if(I.guar)st.guar=(st.guar||0)+I.guar;if(I.once)st.newbie=1;if(I.luckH)st.luckU=Math.max(st.luckU||0,ctx.now)+I.luckH*36e5;if(I.horn)st.warXD=today(ctx.now);
@@ -1817,7 +1824,8 @@ const ACTIONS={
       if(full){ctx.diacTake&&ctx.diacTake(h,0);const B=cardBody(h,DIA_F),card={id:ctx.newId(),h,f:DIA_F,no:1,sn:genNumber(ctx,DIA_F),part:0,hue:B.hue,stats:B.stats,v:D.base,xp:0,wins:0,stars:0,frame:null,away:0,dest:null,listed:0,listPrice:0};card.how="diacbuy";add(card)}
       else{ctx.diacTake&&ctx.diacTake(h,1);const c=makeDiacHalf(ctx,h,1);c.how="diacbuy";add(c)}
       ctx.events&&ctx.events.push({k:"diac",h,part:full?0:1,buy:1})}
-    for(let i=0;i<(I.halves||0);i++)add(rollHalf(ctx,i===0&&I.right1?1:I.rightP,I.riftChest?RIFT:undefined,true));
+    if(p.fixedHalves&&PAID_HALF_CHESTS[p.item])for(const h of PAID_HALF_CHESTS[p.item])add(makeHalf(ctx,h,1,0));
+    else for(let i=0;i<(I.halves||0);i++)add(rollHalf(ctx,i===0&&I.right1?1:I.rightP,I.riftChest?RIFT:undefined,true));
     if(I.any)add(makeAny(ctx,p.h|0,p.f|0));
     if(I.kolo)add(makeCard(ctx,KOLO,4));
     if(I.errq){let pool=[];for(const t of [3,2])if(!pool.length)pool=HEROES.map((H,i)=>i).filter(i=>isBase(i)&&HEROES[i][2]===t&&!HEROES[i][4].sale&&ctx.issuedOf(i,4)<1);
