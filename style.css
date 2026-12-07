@@ -4207,3 +4207,9 @@ body:has(#sec-spin:not([hidden]) #chal[data-birthday]:not([hidden]))::after{
 .dq-t.ok{outline:2px solid #ffd23f;background:rgba(255,210,63,.16)}.dq-t.got{opacity:.6}
 .dq-fin{margin:8px 0 10px;padding:10px 12px;border-radius:14px;background:linear-gradient(135deg,rgba(208,154,10,.35),rgba(122,26,138,.35));border:1px solid #ffd23f;font-weight:700;font-size:14px}.dq-fin small{font-weight:400;opacity:.85}.dq-fin.got{text-align:center}
 .dq-box .craftbtn{width:100%;margin:8px 0 10px}
+
+/* 💎 Алмазные пары */
+.diahd.dcx{border-color:#ff8fd8;background:linear-gradient(135deg,rgba(90,216,255,.18),rgba(255,84,180,.18))}
+.diac.dcx-full{outline:2px solid #ffd23f}.diac.dcx-one{outline:2px solid #5ad8ff}.diac.dcx-both{outline:2px solid #ff8fd8}
+.dca h3{font-size:22px}.dca-row{display:flex;gap:8px;justify-content:center;margin:10px 0}.dca-c{width:31%}
+.dca-l{text-align:left;font-size:13.5px;line-height:1.45;padding-left:18px;margin:8px 0 12px}.dca-l li{margin:5px 0}

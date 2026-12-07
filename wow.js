@@ -1112,10 +1112,19 @@ document.addEventListener("click",e=>{if(e.target.closest("#cap-open")){e.stopPr
   document.querySelectorAll("#gold-seg button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.g===goldTab));const L=(goldData&&goldData.dia)||{};
   const hs=Object.keys(DIA).map(Number).sort((a,b)=>Number(Object.hasOwn(DIA_DEC5,b))-Number(Object.hasOwn(DIA_DEC5,a))||DIA[a].run-DIA[b].run||HEROES[b][2]-HEROES[a][2]);
   const tot=hs.reduce((a,h)=>a+DIA[h].run,0),left=hs.reduce((a,h)=>a+(L[h]!=null?L[h]:DIA[h].run),0);
-  let v='<div class="diahd"><div class="diagem">'+DIA_GEM+'</div><h3>Алмазная серия</h3><p>'+hs.length+' «ошибок печати» с крошечным тиражом. В каждой спрятан <b>бриллиант</b>, у каждой — свой брак печати. Не продаются — их можно только <b>выбить</b>.</p><div class="diahow"><span>🎴 в прокрутке · 1 из 2000</span><span>🎁 Легендарный сундук · 2%</span><span>🎁 Мифический сундук · 5%</span></div><div class="dialeft">осталось в мире: <b>'+left+'</b> из '+tot+'</div></div><div class="diag">';
+  let v=typeof diacSection==="function"?diacSection():"";v+='<div class="diahd"><div class="diagem">'+DIA_GEM+'</div><h3>Алмазная серия</h3><p>'+hs.length+' «ошибок печати» с крошечным тиражом. В каждой спрятан <b>бриллиант</b>, у каждой — свой брак печати. Не продаются — их можно только <b>выбить</b>.</p><div class="diahow"><span>🎴 в прокрутке · 1 из 2000</span><span>🎁 Легендарный сундук · 2%</span><span>🎁 Мифический сундук · 5%</span></div><div class="dialeft">осталось в мире: <b>'+left+'</b> из '+tot+'</div></div><div class="diag">';
   for(const h of hs){const D=DIA[h],l=L[h]!=null?L[h]:D.run,c=demoOne(h,DIA_F);c.no=Math.min(D.run,D.run-l+1);
     v+='<div class="diac'+(l<=0?" sold":"")+'">'+miniSlot(c)+'<b>'+HEROES[h][0]+(Object.hasOwn(DIA_DEC5,h)?' <span class="dia-new">NEW</span>':'')+'</b><small>«'+D.n+'»</small><div class="dial"><i style="width:'+Math.round(l/D.run*100)+'%"></i></div><small class="diaq">'+(l>0?'осталось '+l+' из '+D.run:'все '+D.run+' уже у игроков')+'</small></div>'}
   B.innerHTML=v+'</div>'}}
+
+/* 💎 Алмазные пары (NEW): 30 составных воинов, половинки 1 из 1 только из бесплатных сундуков */
+function diacSection(){if(typeof DIAC==="undefined")return "";const X=(goldData&&goldData.diac)||{},hs=Object.keys(DIAC).map(Number);
+  const st=h=>{const a=X[h]||[0,0,0];return a[0]?{t:"👑 собрал "+a[0],c:"full"}:a[1]&&a[2]?{t:"◧◨ обе у игроков",c:"both"}:a[1]?{t:"◧ левая найдена · ◨ ищут",c:"one"}:a[2]?{t:"◨ правая найдена · ◧ ищут",c:"one"}:{t:"◧◨ ещё не найдены",c:"none"}};
+  const found=hs.reduce((n,h)=>{const a=X[h]||[0,0,0];return n+(a[1]?1:0)+(a[2]?1:0)+(a[0]?2:0)},0);
+  let v='<div class="diahd dcx"><div class="diagem">'+DIA_GEM+'</div><h3>Алмазные пары <span class="dia-new">NEW</span></h3><p><b>30 золотых составных воинов</b> получили алмазную разновидность. На каждого героя в мире — <b>одна</b> левая и <b>одна</b> правая половинка. Собери пару — получишь единственную в мире карту: в полной закалке она стоит <b>до 34–56 млн 🪙</b> и поднимает в топ.</p><div class="diahow"><span>🎁 бесплатные сундуки из «Призов»</span><span>◧ левая · 1 из 5 000 половинок</span><span>◨ правая · 1 из 15 000</span></div><div class="dialeft">найдено половинок: <b>'+found+'</b> из 60</div></div><div class="diag">';
+  for(const h of hs){const D=DIAC[h],c=Object.assign(demoOne(h,DIA_F),{part:0,sn:"000001"}),S2=st(h);
+    v+='<div class="diac dcx-'+S2.c+'">'+miniSlot(c)+'<b>'+HEROES[h][0]+'</b><small>«'+D.n+'»</small><small class="diaq">'+S2.t+'</small><small class="diaq">до '+Math.round(D.cap/1e6)+' млн 🪙</small></div>'}
+  return v+'</div>'}
 
 /* ===================== 🚀 ОНЛАЙН-РАКЕТКА: общие раунды для всех игроков ===================== */
 let qAuto=0,ROQ=null,qOff=0,qTm=0,qRaf=0,qBusy=false,qLastId=0,qBoomId=0;

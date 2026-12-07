@@ -304,6 +304,21 @@ for(const H of [...GOLD_COMP_NAMES.map(name=>HEROES.find(h=>h[0]===name&&h[4].my
 }
 const GOLD_COMP=HEROES.slice(GOLD_COMP_FIRST).map((_,i)=>GOLD_COMP_FIRST+i);
 const compFinish=h=>HEROES[h]?.[4].goldComp?GOLD_COMP_F:0;
+
+/* 💎 Алмазные пары (с 07.12.2026): 30 золотых составных воинов (ID 254–283) получают алмазную разновидность.
+   На героя в мире одновременно не больше одной левой, одной правой и одной собранной карты (отделка DIA_F, своя карта DIAC —
+   в DIA не входят, поэтому обычная Алмазная серия и rollDia их не видят). Половинки выпадают только из бесплатных сундуков
+   («Призы», не лотерея и не подарок за звёзды) с крошечным шансом. Оценка собранной: база по группе, ★5 = база×1,3⁵, потолок 34/46/56 млн. */
+const DIAC={254:{n:"Северный оттиск",c:"aurora",x:30,y:24,run:1,base:8100000,cap:34000000},255:{n:"Стальной растр",c:"pix",x:62,y:30,run:1,base:8100000,cap:34000000},256:{n:"Витраж грома",c:"glass",x:44,y:36,run:1,base:8100000,cap:34000000},257:{n:"Чёрное серебро",c:"neg",x:56,y:22,run:1,base:8100000,cap:34000000},258:{n:"Двойной след",c:"dbl",x:38,y:40,run:1,base:8100000,cap:34000000},259:{n:"Ледяной разлом",c:"ice",x:30,y:24,run:1,base:8100000,cap:34000000},260:{n:"Рубиновый залив",c:"blood",x:62,y:30,run:1,base:8100000,cap:34000000},261:{n:"Золотой перекос",c:"gold",x:44,y:36,run:1,base:8100000,cap:34000000},262:{n:"Солнечный засвет",c:"flare",x:56,y:22,run:1,base:8100000,cap:34000000},263:{n:"Древний отпечаток",c:"emboss",x:38,y:40,run:1,base:8100000,cap:34000000},264:{n:"Полярный глитч",c:"glit",x:30,y:24,run:1,base:11000000,cap:46000000},265:{n:"Туманная плёнка",c:"sepia",x:62,y:30,run:1,base:11000000,cap:46000000},266:{n:"Алмазный скол",c:"crys",x:44,y:36,run:1,base:11000000,cap:46000000},267:{n:"Небесная пыль",c:"gemrain",x:56,y:22,run:1,base:11000000,cap:46000000},268:{n:"Пепельный перегрев",c:"burn",x:38,y:40,run:1,base:11000000,cap:46000000},269:{n:"Морозный неон",c:"neon",x:30,y:24,run:1,base:11000000,cap:46000000},270:{n:"Песок и золото",c:"dust",x:62,y:30,run:1,base:11000000,cap:46000000},271:{n:"Сдвиг спектра",c:"rgb",x:44,y:36,run:1,base:11000000,cap:46000000},272:{n:"Янтарная царапина",c:"scratch",x:56,y:22,run:1,base:11000000,cap:46000000},273:{n:"Космический шов",c:"cosmos",x:38,y:40,run:1,base:11000000,cap:46000000},274:{n:"Чернильная волна",c:"ink",x:30,y:24,run:1,base:15000000,cap:56000000},275:{n:"Кобальтовая синька",c:"blueprint",x:62,y:30,run:1,base:15000000,cap:56000000},276:{n:"Легенда в красках",c:"comic",x:44,y:36,run:1,base:15000000,cap:56000000},277:{n:"Спектр без края",c:"rain",x:56,y:22,run:1,base:15000000,cap:56000000},278:{n:"Медная патина",c:"rust",x:38,y:40,run:1,base:15000000,cap:56000000},279:{n:"Морской сигнал",c:"vhs",x:30,y:24,run:1,base:15000000,cap:56000000},280:{n:"Фантом гавани",c:"phantom",x:62,y:30,run:1,base:15000000,cap:56000000},281:{n:"Огненный край",c:"fire",x:44,y:36,run:1,base:15000000,cap:56000000},282:{n:"Водяная печать",c:"water",x:56,y:22,run:1,base:15000000,cap:56000000},283:{n:"Брызги шторма",c:"splash",x:38,y:40,run:1,base:15000000,cap:56000000}};
+const DIAC_P={left:1/5000,right:1/15000},DIAC_HALF={1:.15,2:.25};
+const isDiac=c=>!!c&&c.f===DIA_F&&!!DIAC[c.h];
+const diaOf=h=>DIA[h]||DIAC[h];
+function diacCap(c){if(isDiac(c)&&!c.part&&c.v>DIAC[c.h].cap)c.v=DIAC[c.h].cap;return c}
+function makeDiacHalf(ctx,h,part){const D=DIAC[h],B=cardBody(h,DIA_F);
+  return {id:ctx.newId(),h,f:DIA_F,no:part*1000+1,sn:genNumber(ctx,DIA_F),part,hue:B.hue,stats:B.stats,v:Math.round(D.base*DIAC_HALF[part]),xp:0,wins:0,stars:0,frame:null,away:0,dest:null,listed:0,listPrice:0}}
+function rollDiacHalf(ctx){if(!ctx.freeChest||!ctx.diacFree)return null;const r=Math.random(),part=r<DIAC_P.right?2:r<DIAC_P.right+DIAC_P.left?1:0;if(!part)return null;
+  const pool=GOLD_COMP.filter(h=>DIAC[h]&&ctx.diacFree(h,part));if(!pool.length)return null;const h=pool[Math.floor(Math.random()*pool.length)];ctx.diacTake(h,part);
+  const c=makeDiacHalf(ctx,h,part);ctx.events&&ctx.events.push({k:"diac",h,part});return c}
 /* ❄️ Новогодние карты (декабрь 2026). Индексы постоянные — новые записи только в конец. */
 HEROES.push(["Дед Мороз","Новогодние легенды",4,"Хозяин зимы. Приходит раз в год — и только к одному воину на всём свете.",{one:1,own:1,ny:1,sn:"1",hue:200,glow:"#bff3ff",p:[9,8,8,9,9]}]);
 const DEDM=HEROES.length-1;
@@ -522,7 +537,7 @@ const COPY_P={spin:.0005,legend:.02,empire:.03,mythic:.05};
 const copyRun=h=>COPY[h]?COPY[h].run:0;
 const relicChest=I=>!!(I.cards||I.goldb||I.collb||I.roul||I.twins||I.errq);
 function rollRelic(ctx){return makeCard(ctx,RELICS[Math.floor(Math.random()*RELICS.length)],RELIC_F)}
-const isDia=h=>!!DIA[h], finRun=c=>c.f===COPY_F&&COPY[c.h]?COPY[c.h].run:c.f===4&&HEROES[c.h]?.[4]?.fp?HEROES[c.h][4].fp:HEROES[c.h]?.[4]?.towerChamp?1:c.f===DIA_F&&DIA[c.h]?DIA[c.h].run:FIN[c.f].run;
+const isDia=h=>!!DIA[h], finRun=c=>c.f===COPY_F&&COPY[c.h]?COPY[c.h].run:c.f===4&&HEROES[c.h]?.[4]?.fp?HEROES[c.h][4].fp:HEROES[c.h]?.[4]?.towerChamp?1:c.f===DIA_F&&DIA[c.h]?DIA[c.h].run:c.f===DIA_F&&typeof DIAC!=="undefined"&&DIAC[c.h]?1:FIN[c.f].run;
 /* три карточки «Основатель»: создаются сервером один раз, лежат в казне игры, пока их не заработают */
 const FOUNDERS=[{h:30,sn:"111111",stats:[640,640,600,620,660]},{h:31,sn:"222222",stats:[560,600,600,640,720]},{h:23,sn:"333333",stats:[620,580,640,600,660]}], FOUNDER_REFS=15;
 const HW=[10,4.5,1.15,.25,.045];   // при 10 прокрутках раз в 4 часа редкие выпадают чуть реже          // вес выпадения воина по его редкости
@@ -920,6 +935,7 @@ function makeHalf(ctx,h,part,f){
   const sn=genNumber(ctx,f),B=cardBody(h,f);
   return {id:ctx.newId(),h,f,no,sn,part,hue:B.hue,stats:B.stats,v:priceOf(h,f,no,sn,B.top,part),xp:0,wins:0,stars:0,frame:null,away:0,dest:null,listed:0,listPrice:0}}
 function rollHalf(ctx,rightP,candidates,fromChest=false){
+  if(fromChest&&!candidates){const d=rollDiacHalf(ctx);if(d)return d}
   const regular=candidates||COMMON_COMP;
   const gold=fromChest&&!candidates?GOLD_COMP:[];
   let part=Math.random()<rightP?2:1, pool=regular, goldPool=gold;
@@ -1623,7 +1639,7 @@ const ACTIONS={
   train(G){const c=notHalf(own(G,G.p.id));if(c.listed)fail("Карточка на рынке");if(lvl(c)>=LMAX)fail("Максимальный уровень");pay(G.st,trainCost(c));addXp(G.ctx,c,50);return {}},
   forge(G){const c=notHalf(own(G,G.p.id));if(HEROES[c.h]?.[4]?.towerChamp)fail(NOTRADE_MSG);if(c.listed)fail("Карточка на рынке");const s=c.stars||0;if(s>=STAR_MAX)fail("Уже максимум звёзд");
     if(lvl(c)<STAR_LVL[s])fail("Нужен уровень "+STAR_LVL[s]+". Качай воина в боях, походах и у тренера");
-    pay(G.st,forgeCost(c));c.stars=s+1;G.st.achForge=Math.max(G.st.achForge||0,c.stars);c.v=Math.round(c.v*STAR_V*100)/100;return {stars:c.stars,v:c.v}},
+    pay(G.st,forgeCost(c));c.stars=s+1;G.st.achForge=Math.max(G.st.achForge||0,c.stars);c.v=Math.round(c.v*STAR_V*100)/100;diacCap(c);return {stars:c.stars,v:c.v}},
   rage(G){const B=boss(G.st,G.ctx.now);if((B.extra||0)>=2)fail("Лимит зелий на сегодня");pay(G.st,150);B.extra=(B.extra||0)+1;return {}},
   map(G){if(G.st.mapDay===today(G.ctx.now))fail("Карта уже куплена");pay(G.st,120);G.st.mapDay=today(G.ctx.now);return {}},
   frame(G){const c=notHalf(own(G,G.p.id)),F=FRAMES[G.p.frame];if(!F)fail("Нет такой рамки");if(F.only==="season"){if(!(G.st.frames||[]).includes("season"))fail("Рамка сезона — награда боевого пропуска")}else if(F.only==="pioneer"){if(!G.ctx.pioneer)fail("Эта рамка только для первых "+PIONEERS+" игроков")}else if(F.only){if(!(G.st.frames||[]).includes(F.only))fail("Сначала получи рамку «"+F.k+"»")}if(c.listed)fail("Карточка на рынке");if(c.frame===G.p.frame)fail("Эта рамка уже надета");pay(G.st,F.cost);c.frame=G.p.frame;return {}},
@@ -1745,6 +1761,9 @@ const ACTIONS={
   assemble(G){const {st,ctx}=G;const h=G.p.h|0;if(!isComp(h))fail("Это не составной воин");
     const L=G.cards.filter(c=>c.h===h&&c.part===1&&!away(c)),R=G.cards.filter(c=>c.h===h&&c.part===2&&!away(c));
     if(!L.length||!R.length)fail("Нужны свободные левая и правая половинки воина «"+HEROES[h][0]+"»");
+    {const dl=L.find(isDiac),dr=R.find(isDiac);if(dl&&dr){const D=DIAC[h];if(ctx.diacFree&&!ctx.diacFree(h,0))fail("Алмазный «"+HEROES[h][0]+"» уже собран в мире");if(ctx.diacTake)ctx.diacTake(h,0);
+      const B=cardBody(h,DIA_F),card={id:ctx.newId(),h,f:DIA_F,no:1,sn:dr.sn,part:0,hue:dr.hue,stats:B.stats,v:D.base,xp:Math.max(dl.xp||0,dr.xp||0),wins:0,stars:0,frame:null,away:0,dest:null,listed:0,listPrice:0};
+      burn(G,[dl.id,dr.id]);if(ctx.takeSn)ctx.takeSn(dr.sn);card.how="build";G.cards.push(card);noteCard(st,card);st.built=(st.built||0)+1;ctx.events&&ctx.events.push({k:"diac",h,part:0});return {card,dia:1}}}
     let l=L.find(c=>c.f===4),r=R.find(c=>c.f===4),f=4;if(!(l&&r)||ctx.compErr(h,0)){f=compFinish(h);l=L.find(c=>c.f===f);r=R.find(c=>c.f===f)}
     if(!l||!r)fail("Нужны две половинки одной отделки");
     const no=f===4?1:r.no,B=cardBody(h,f);if(f===4)ctx.compErrTake(h,0);
@@ -1781,7 +1800,7 @@ const ACTIONS={
     if(/^er-cache:1$/.test(p.pid))st.erCacheClaimed=p.pid;
     st.prz.push({k:p.item,pid:p.pid,src:String(p.src||"Приз").slice(0,60),at:G.ctx.now});return {n:st.prz.length}},
   prize_open(G){const {st}=G,L=st.prz||[],i=Math.max(0,G.p.i|0),x=L[i];if(!x)fail("Сундук уже открыт");L.splice(i,1);if(!L.length)delete st.prz;
-    G.p={item:x.k,pid:x.pid,now:1};const was=G.ctx.grant;G.ctx.grant=true;try{const r=ACTIONS.grant(G)||{};r.item=x.k;r.src=x.src;return r}finally{G.ctx.grant=was}},
+    G.p={item:x.k,pid:x.pid,now:1};const was=G.ctx.grant;G.ctx.grant=true;G.ctx.freeChest=!/^lot|^\d+$/.test(String(x.pid||""))&&!/Подарок от игрока/.test(x.src||"");try{const r=ACTIONS.grant(G)||{};r.item=x.k;r.src=x.src;return r}finally{G.ctx.grant=was}},
   grant(G){if(!G.ctx.grant)fail("Неизвестное действие");const {st,ctx,p}=G,I=SHOP[p.item];if(!I)fail("Нет такого товара");
     /* выданный (не купленный) сундук не открывается сам: ждёт игрока в «🎁 Призах», он открывает его сам */
     if(!p.now&&przChest(p.item)){const r=ACTIONS.prize_add({...G,p:{item:p.item,pid:p.pid,src:p.src||przSrc(p.pid)}})||{};r.q=1;r.item=p.item;return r}
@@ -1806,7 +1825,8 @@ const ACTIONS={
       if(I.title){st.titles=st.titles||[];if(!st.titles.includes(I.title))st.titles.push(I.title);st.title=I.title}
       note="❄️ "+I.n+": всё уже у тебя"+(I.frames&&I.frames.length?" · рамки — в «Лавке»":"")+(I.title?" · титул надет":"")}
     if(I.fixh){const h=p.h|0;if(!isComp(h)||HEROES[h][4].rift)fail("Выбери своего составного воина");
-      const L=G.cards.filter(c=>c.h===h&&c.part===1&&!away(c)),R=G.cards.filter(c=>c.h===h&&c.part===2&&!away(c));
+      const L=G.cards.filter(c=>c.h===h&&c.part===1&&!away(c)&&!isDiac(c)),R=G.cards.filter(c=>c.h===h&&c.part===2&&!away(c)&&!isDiac(c));
+      if(!L.length&&!R.length&&G.cards.some(c=>c.h===h&&c.part&&isDiac(c)))fail("Алмазную половинку нельзя допечатать — вторую можно только найти");
       if(L.length&&R.length)fail("У тебя уже есть обе половинки — собери воина бесплатно в коллекции");if(!L.length&&!R.length)fail("У тебя нет половинки этого воина");
       const mine=(L[0]||R[0]),need=L.length?2:1;let f=mine.f;if(f===4&&ctx.compErr(h,need))f=compFinish(h);
       const half=makeHalf(ctx,h,need,f);half.how="fixhalf";G.cards.push(half);noteCard(st,half);
@@ -1903,7 +1923,7 @@ const ACTIONS={
     const s=c.stars||0;if(s>=STAR_MAX)fail("Уже максимум звёзд");const need=s+1,ids=[...new Set(p.ids||[])].filter(x=>x!==c.id);
     if(ids.length!==need)fail("Для ★"+(s+1)+" нужно "+need+" "+(need===1?"копия":"копии")+" этого воина");
     const don=ids.map(id=>{const d=notHalf(burnable(freeCard(G,id)),"Половинки не сжечь");if(d.h!==c.h)fail("Сжечь можно только копии этого же воина");if(FIN[d.f].excl)fail("Эту карточку нельзя сжечь");return d});
-    const sum=don.reduce((a,d)=>a+d.v,0);burn(G,ids);c.stars=s+1;st.achForge=Math.max(st.achForge||0,c.stars);c.v=Math.round((c.v*STAR_V+sum*.2)*100)/100;c.xp=Math.max(c.xp||0,0);
+    const sum=don.reduce((a,d)=>a+d.v,0);burn(G,ids);c.stars=s+1;st.achForge=Math.max(st.achForge||0,c.stars);c.v=Math.round((c.v*STAR_V+sum*.2)*100)/100;diacCap(c);c.xp=Math.max(c.xp||0,0);
     passAdd(st,ctx,"up",1);passAdd(st,ctx,"craft",1);return {stars:c.stars,v:c.v,burned:need}},
 
   /* боевой пропуск: забрать награду уровня */

@@ -1144,14 +1144,14 @@ function faceV2(root,c){const q=s=>root.querySelector(s),H=HEROES[c.h],t=H[2],ar
 const HALF_CLIP=["","polygon(0 0,52% 0,47% 9%,54% 18%,46% 28%,53% 38%,45% 49%,54% 60%,46% 71%,53% 82%,47% 92%,51% 100%,0 100%)","polygon(52% 0,100% 0,100% 100%,51% 100%,47% 92%,53% 82%,46% 71%,54% 60%,45% 49%,53% 38%,46% 28%,54% 18%,47% 9%)"];
 const SEAM_D="M156 0 L141 38 L162 76 L138 118 L159 160 L135 206 L162 252 L138 298 L159 344 L141 386 L153 420";
 const SEAM='<svg class="seam" viewBox="0 0 300 420" preserveAspectRatio="none" aria-hidden="true"><path d="'+SEAM_D+'" fill="none" stroke="#ffd23f" stroke-width="6" stroke-linejoin="round"/><path d="'+SEAM_D+'" fill="none" stroke="#fff6c8" stroke-width="2"/></svg>';
-function compFin(c){if(!isComp(c.h))return "";const err=c.f===4;
+function compFin(c){if(!isComp(c.h))return "";if(c.f===DIA_F&&typeof DIAC!=="undefined"&&DIAC[c.h])return "💎 "+DIAC[c.h].n+(c.part?" · "+PART_K[c.part]:"")+" 1/1";const err=c.f===4;
   const gold=HEROES[c.h][4].goldComp?"Золото · ":"";
   if(c.part)return (err?"Ошибка · ":gold)+PART_K[c.part]+(err?" 1/1":c.part===2?" · "+c.no+"/"+compRun(c.h):"");
   return err?"Ошибка печати 1/1":gold+"Составной "+c.no+"/"+compRun(c.h)}
 /* 💎 Алмазная серия: дефект печати (класс dia-…) + спрятанный бриллиант */
 const DIA_GEM='<svg viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="dgm" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e8ffff"/><stop offset=".5" stop-color="#5ad8ff"/><stop offset="1" stop-color="#2a6aff"/></linearGradient></defs><path d="M20 30 L35 12 L65 12 L80 30 L50 90Z" fill="url(#dgm)" stroke="#0d1030" stroke-width="5" stroke-linejoin="round"/><path d="M20 30 L80 30 M35 12 L42 30 L50 90 L58 30 L65 12" fill="none" stroke="#0d1030" stroke-width="3.5" stroke-linejoin="round"/><path d="M38 16 L44 28" stroke="#fff" stroke-width="5" stroke-linecap="round"/></svg>';
 function diaFace(root,c){[...root.classList].filter(x=>x.startsWith("dia-")).forEach(x=>root.classList.remove(x));root.querySelectorAll(".diam,.dxtra").forEach(e=>e.remove());
-  const D=c.f===DIA_F&&DIA[c.h];if(!D)return;root.classList.add("dia-"+D.c);const art=root.querySelector(".art");if(!art)return;
+  const D=c.f===DIA_F&&diaOf(c.h);if(!D)return;root.classList.add("dia-"+D.c);const art=root.querySelector(".art");if(!art)return;
   art.insertAdjacentHTML("beforeend",'<div class="diam" style="left:'+D.x+'%;top:'+D.y+'%">'+DIA_GEM+'</div>'+(["pix","ink","water","cosmos","ice","fire","flare","sepia","rust","splash","half","scratch","gemrain","eclipse","aurora","dust","glass","vhs","comic","blueprint"].includes(D.c)?'<div class="dxtra">'+(D.c==="water"?"ОШИБКА · ".repeat(60):"")+'</div>':""))}
 const paintBirthdayPrint=(()=>{
 const artInk='#0d1030', gold='#ffd23f', pink='#ff547d', aqua='#65e6ff', white='#fff5d0';
@@ -1487,7 +1487,7 @@ function openCardView(c,o){o=o||{};const m=$("modal"),sh=$("msheet");sh.innerHTM
     const cl=classify(cur.sn);
     info.innerHTML="";const t=document.createElement("div");t.className="who";t.innerHTML="<span></span><small></small>";
     t.children[0].textContent=HEROES[cur.h][0]+((cur.stars||0)>=3?" «"+epithet(cur)+"»":"");
-    t.children[1].textContent=(o.owner?"Владелец: "+o.owner+". ":"")+(isCollab(cur)?"Бесценная, 1 из 1, номер А777МР 77. Коллаборация «Воинов Эпох» и «Номерка» — такой больше нет ни у кого.":HEROES[cur.h][4].sale?"Ошибка печати одного дня · экземпляр № "+cur.no+", номер "+fmtSn(cur.sn)+". "+(HEROES[cur.h][4].day?"Карта дня: всего 2 экземпляра, больше не выпускается.":"Продавался только 12.11 — больше не выпускается."):(cur.f===DIA_F&&DIA[cur.h]?"💎 Алмазная серия, «"+DIA[cur.h].n+"»":FIN[cur.f].k)+(FIN[cur.f].run!==Infinity?", "+cur.no+" из "+finRun(cur):"")+", № "+fmtSn(cur.sn)+(cl?" ("+cl.k.toLowerCase()+")":"")+". Таких больше нет ни у кого.");
+    t.children[1].textContent=(o.owner?"Владелец: "+o.owner+". ":"")+(isCollab(cur)?"Бесценная, 1 из 1, номер А777МР 77. Коллаборация «Воинов Эпох» и «Номерка» — такой больше нет ни у кого.":HEROES[cur.h][4].sale?"Ошибка печати одного дня · экземпляр № "+cur.no+", номер "+fmtSn(cur.sn)+". "+(HEROES[cur.h][4].day?"Карта дня: всего 2 экземпляра, больше не выпускается.":"Продавался только 12.11 — больше не выпускается."):(cur.f===DIA_F&&diaOf(cur.h)?(DIAC[cur.h]?"💎 Алмазная пара, «"+DIAC[cur.h].n+"»"+(cur.part?" — "+(cur.part===1?"левая":"правая")+" половинка, 1 из 1 на весь мир":", единственная в мире"):"💎 Алмазная серия, «"+DIA[cur.h].n+"»"):FIN[cur.f].k)+(FIN[cur.f].run!==Infinity?", "+cur.no+" из "+finRun(cur):"")+", № "+fmtSn(cur.sn)+(cl?" ("+cl.k.toLowerCase()+")":"")+". Таких больше нет ни у кого.");
     {const fl=document.createElement("p");fl.className="cv-flavor";fl.textContent=HEROES[cur.h][3];t.appendChild(fl);const A=abil(cur.h),ab=document.createElement("p");if(isCollab(cur))ab.hidden=true;ab.className="cv-abil";ab.textContent="⚡ Способность в рейтинговом бою: "+A[0]+" "+A[1]+" — "+A[2]+" · "+WC_IC[wclass(cur.h)]+" "+WCLASS[wclass(cur.h)];t.appendChild(ab)}
     info.appendChild(t);
     trainer.hidden=!o.mine||!!cur.part||!!FIN[cur.f].excl||cur.f===9;
@@ -2785,7 +2785,7 @@ async function loadGold(){const r=await act("shop");if(r){goldData=r;renderGold(
 function fxName(el,prefix,name,uid){el.textContent=prefix||"";const tk=S&&S.ttl&&uid!=null&&S.ttl[uid];if(tk&&TITLES[tk])el.insertAdjacentHTML("beforeend",'<span class="ttlb'+(TITLES[tk].stars?" ttls":"")+(tk==="author"?" ttla":"")+'" data-ttl="'+tk+'">'+TITLES[tk].ic+" "+TITLES[tk].n+'</span> ');const s=document.createElement("span");s.textContent=name;const fx=S&&S.nfx&&uid!=null&&S.nfx[uid];if(fx)s.className="nfx nfx-"+fx;el.appendChild(s);
   if(S&&S.king&&uid!=null&&S.king==uid)el.insertAdjacentHTML("beforeend",' <span class="kingb">👑 Король Эпох</span>');return el}
 function compHave(h){const L=S.cards.filter(c=>c.h===h&&c.part===1),R=S.cards.filter(c=>c.h===h&&c.part===2),F=S.cards.filter(c=>c.h===h&&!c.part);
-  const fr=x=>x.filter(c=>!away(c));const basic=compFinish(h);const ok=fr(L).some(c=>c.f===basic)&&fr(R).some(c=>c.f===basic)||fr(L).some(c=>c.f===4)&&fr(R).some(c=>c.f===4);return {L,R,F,ok}}
+  const fr=x=>x.filter(c=>!away(c));const basic=compFinish(h);const ok=fr(L).some(c=>c.f===basic)&&fr(R).some(c=>c.f===basic)||fr(L).some(c=>c.f===4)&&fr(R).some(c=>c.f===4)||fr(L).some(c=>c.f===DIA_F)&&fr(R).some(c=>c.f===DIA_F);return {L,R,F,ok}}
 const demoComp=(h,o)=>Object.assign({id:"g"+h+"_"+(o&&o.part||0),h,f:compFinish(h),no:17,sn:"482913",hue:HEROES[h][4].hue,v:0,stats:HEROES[h][4].p.map(k=>440+k*18),xp:0,wins:0,stars:0,part:0},o||{});
 const escH=t=>String(t).replace(/[&<>"]/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[ch]));
 const demoOne=(h,f)=>({id:"o"+h,h,f:f==null?4:f,no:1,sn:HEROES[h][4].sn||"318274",hue:HEROES[h][4].hue,v:0,stats:HEROES[h][4].p.map(k=>440+k*18),xp:0,wins:0,stars:0,part:0});
