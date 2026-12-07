@@ -3,7 +3,7 @@
 const KEY="we-diac1";
 const seen=()=>{try{return !!localStorage.getItem(KEY)}catch(e){return true}};
 const mark=()=>{try{localStorage.setItem(KEY,"1")}catch(e){}};
-function go(){try{closeModal()}catch(e){}try{openGold("dia")}catch(e){}}
+function go(){try{closeModal()}catch(e){}try{openGold("dws")}catch(e){}}
 function show(){const m=$("modal"),sh=$("msheet");m.hidden=false;
   const H=[254,264,279].filter(h=>HEROES[h]&&typeof DIAC!=="undefined"&&DIAC[h]);
   const cards=H.map(h=>'<div class="dca-c">'+miniSlot(Object.assign(demoOne(h,DIA_F),{part:0,sn:"000001"}))+'</div>').join("");
@@ -14,7 +14,7 @@ function show(){const m=$("modal"),sh=$("msheet");m.hidden=false;
    '<li>💰 В полной закалке она стоит <b>до 34–56 млн 🪙</b> — это сразу верх топа</li>'+
    '<li>🎁 Ищи в половинках <b>бесплатных сундуков из «Призов»</b>: конкурсы, испытания, война кланов, награды</li>'+
    '<li>🎲 Шанс честный и открытый: левая — 1 из 5 000 половинок, правая — 1 из 15 000</li>'+
-   '<li>🏪 Не хочешь ждать удачи? В <b>Алмазной мастерской</b> левая половинка на выбор — от 999 ⭐, целая пара — 4 500 ⭐</li></ul>'+
+   '<li>🏪 Не хочешь ждать удачи? В <b>Алмазной мастерской</b> (Донат → 🏪 Мастерская) левая половинка на выбор — от 1 999 ⭐, целая пара — 5 999 ⭐</li></ul>'+
    '<button type="button" class="craftbtn" id="dca-go">💎 Смотреть все 30 пар</button><button type="button" class="ghost" id="dca-x">Понятно</button></div>';
   $("dca-go").onclick=()=>{mark();go()};$("dca-x").onclick=()=>{mark();closeModal()};
   try{sfx.reveal&&sfx.reveal(3);hapN("success")}catch(e){}}

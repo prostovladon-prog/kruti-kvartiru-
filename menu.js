@@ -27,7 +27,7 @@ const MENU_GROUPS=[
   {k:"enc",ic:"📚",n:"Энциклопедия карт",c:["#ffe8b0","#a0600a"]},
   {k:"odds",ic:"🎲",n:"Шансы",c:["#e0c8ff","#6a3ab0"]}]],
  ["⭐ Донат",[
-  {k:"gold",ic:"🏪",n:"Сокровищница",c:["#ffe066","#ff9f0a"]},
+  {k:"dws",ic:"💎",n:"Алмазная мастерская",c:["#9ae8ff","#c03a8a"]},{k:"gold",ic:"🏪",n:"Сокровищница",c:["#ffe066","#ff9f0a"]},
   {k:"don",ic:"⭐",n:"Донат и понт",c:["#ffe9a8","#d06a00"]},
   {k:"topup",ic:"💳",n:"Пополнить",c:["#b8ffd8","#1a8a5a"]},
   {k:"lott",ic:"🎰",n:"Лотерея дня",c:["#ffe066","#d0202e"]},
@@ -53,6 +53,7 @@ const MENU_GROUPS=[
 function menuGo(k){const fromMenu=$("drw")?.classList.contains("on");menuClose();hap&&hap("light");
   if(k==="icehunt")return window.huntOpen?.(fromMenu?"menu":"");
   if(k==="ach")return achOpen();
+  if(k==="dws")return openGold("dws");
   if(k==="gold")return openGold();
   if(k==="don")return openGold("flex");
   if(k==="promo")return promoOpen();
