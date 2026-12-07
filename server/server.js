@@ -359,10 +359,17 @@ async function createUser(env,me){const st=freshState(),cash=st.cash,now=Date.no
   const src=inviter&&(promo?REF20.id:refCampaignAt(now)===REF30?REF30.id:null)||srcCode(me.start);
   const ins=await env.DB.prepare("INSERT OR IGNORE INTO users(id,name,cash,state,ver,created,updated,ref,src,ref_t) VALUES(?,?,?,?,0,?,?,?,?,?)").bind(me.id,me.name,cash,JSON.stringify(st),now,now,inviter,src,inviter?now:null).run();
   /* «Старт» в боте без входа в игру — награду пригласившему отложить до первого входа (защита от накрутки) */
-  if(inviter&&ins.meta.changes===1&&me.bot){await kvSet(env,"refpend:"+me.id,{inv:inviter,x2:x2?1:0});}
-  else if(inviter&&ins.meta.changes===1)await refReward(env,inviter,x2);
+  /* награда пригласившему — только когда друг сделает REF_SPINS прокруток (refPayCheck после прокрутки), защита от пустых аккаунтов */
+  if(inviter&&ins.meta.changes===1)await kvSet(env,"refpend:"+me.id,{inv:inviter,x2:x2?1:0});
   if(ins.meta.changes===1)try{await env.DB.batch([bump(env,"new"),...(inviter?[bump(env,"new_ref")]:[])])}catch(e){}
   return ins.meta.changes===1}
+const REF_SPINS=15;
+/* друг сделал REF_SPINS прокруток — платим пригласившему один раз (атомарно через kv) */
+async function refPayCheck(env,uid,nOp){if(!(nOp>=REF_SPINS))return;const k="refpend:"+uid,pd=await kvGet(env,k);if(!pd||!pd.inv||pd.done)return;
+  const r=await env.DB.prepare("UPDATE kv SET v=? WHERE k=? AND COALESCE(json_extract(v,'$.done'),0)=0").bind(JSON.stringify({inv:pd.inv,x2:pd.x2||0,done:1,t:Date.now()}),k).run();if(!r.meta||r.meta.changes!==1)return;
+  const u=await env.DB.prepare("SELECT banned,COALESCE(NULLIF(nick,''),name,'Друг') AS n FROM users WHERE id=?").bind(uid).first();if(!u||u.banned)return;
+  await refReward(env,pd.inv,!!pd.x2);
+  notify(env,pd.inv,"👥 Твой друг "+u.n+" сделал "+REF_SPINS+" прокруток — тебе +"+(pd.x2?20:10)+" прокруток!","🎴 Крутить").catch(()=>{})}
 async function refReward(env,inviter,x2){{await env.DB.prepare("UPDATE users SET refs=refs+1,gift_spins=gift_spins+? WHERE id=?").bind(x2?20:10,inviter).run();
     await promoCheck(env,inviter);
     // 15 друзей: первые трое получают по карточке «Основатель» из казны
@@ -385,8 +392,8 @@ async function loadUser(env,me){
         const now=Date.now(),r=await env.DB.prepare("UPDATE users SET ref=?,ref_t=? WHERE id=? AND ref IS NULL").bind(inv,now,me.id).run();
         if(r.meta.changes===1){u.ref=inv;u.ref_t=now;let x2=false;try{const C=await chalCfg(env);x2=!!C&&now>=C.start&&now<C.end;if(!x2)x2=await invOn(env,now)}catch(e){}
           if(x2)try{const s2=JSON.parse(u.state||"{}");s2.guar=(s2.guar||0)+1;await env.DB.prepare("UPDATE users SET state=?,ver=ver+1 WHERE id=?").bind(JSON.stringify(s2),me.id).run();u=await env.DB.prepare("SELECT * FROM users WHERE id=?").bind(me.id).first()}catch(e){}
-          try{await refReward(env,inv,x2);await bump(env,"new_ref_late").run()}catch(e){console.error("lateref",e&&e.message)}}}}}
-  else if(u.ref&&!u.seen)try{const pd=await kvGet(env,"refpend:"+me.id);if(pd&&pd.inv){await kvSet(env,"refpend:"+me.id,{done:1});await env.DB.prepare("UPDATE users SET ref_t=? WHERE id=?").bind(Date.now(),me.id).run();await refReward(env,pd.inv,!!pd.x2)}}catch(e){console.error("refpend",e&&e.message)}
+          try{await kvSet(env,"refpend:"+me.id,{inv,x2:x2?1:0});await bump(env,"new_ref_late").run()}catch(e){console.error("lateref",e&&e.message)}}}}}
+  else if(u.ref&&!u.seen)try{const pd=await kvGet(env,"refpend:"+me.id);if(pd&&pd.inv&&!pd.done&&!pd.t0){pd.t0=1;await kvSet(env,"refpend:"+me.id,pd);await env.DB.prepare("UPDATE users SET ref_t=? WHERE id=?").bind(Date.now(),me.id).run()}}catch(e){console.error("refpend",e&&e.message)}
   const cards=(await env.DB.prepare("SELECT * FROM cards WHERE owner=?").bind(me.id).all()).results.map(rowToCard);
   return {u,cards};
 }
@@ -1303,7 +1310,7 @@ async function birthdayReward(env,name,st,p,now){
 }
 
 /* ---------- обычное действие: правила считают, сервер записывает всё одной пачкой ---------- */
-async function doAction(env,me,name,p,extra){const __r=await doAction0(env,me,name,p,extra);if(__r&&(name==="tower_shop"||name==="tower_grant")){try{const n=(await env.DB.prepare("UPDATE cards SET nick='Хранитель Башни' WHERE owner=? AND how='tower_keeper' AND nick IS NULL").bind(me.id).run());if(n&&n.meta&&n.meta.changes&&__r.S&&Array.isArray(__r.S.cards))for(const c of __r.S.cards)if(!c.nick&&c.cust&&__r.res&&__r.res.card&&c.sn===__r.res.card.sn)c.nick="Хранитель Башни"}catch(e){}}return __r}
+async function doAction(env,me,name,p,extra){const __r=await doAction0(env,me,name,p,extra);if(__r&&(name==="open"||name==="open_multi"))try{await refPayCheck(env,me.id,__r.S&&__r.S.nOp)}catch(e){console.error("refpay",e&&e.message)}if(__r&&(name==="tower_shop"||name==="tower_grant")){try{const n=(await env.DB.prepare("UPDATE cards SET nick='Хранитель Башни' WHERE owner=? AND how='tower_keeper' AND nick IS NULL").bind(me.id).run());if(n&&n.meta&&n.meta.changes&&__r.S&&Array.isArray(__r.S.cards))for(const c of __r.S.cards)if(!c.nick&&c.cust&&__r.res&&__r.res.card&&c.sn===__r.res.card.sn)c.nick="Хранитель Башни"}catch(e){}}return __r}
 async function doAction0(env,me,name,p,extra){try{await xhLoad(env)}catch(e){}let recruitProof;
   for(let attempt=0;attempt<8;attempt++){
     if(attempt)await new Promise(r=>setTimeout(r,Math.random()*40*attempt));  // кто-то менял игрока одновременно: ждём и пробуем снова
