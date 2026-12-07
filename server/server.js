@@ -7462,19 +7462,26 @@ function epochRiftOfferScope(run, offer, now, job) {
   return {stage:run.stage,period:offer.kind === "convoy" ? period : null,job:target};
 }
 
+/* текущий поход клана: 2 сезон, если 1-й пройден и 2-й начат; иначе 1-й */
+async function erCurRun(env, clan) {
+  if (!clan) return {s:1,key:null,run:null};
+  const r1 = await kvGet(env,"epoch-rift:run:1:" + clan);
+  if (r1?.finished) { const r2 = await kvGet(env,"epoch-rift:run:2:" + clan); if (r2) return {s:2,key:"epoch-rift:run:2:" + clan,run:r2}; return {s:2,key:null,run:null}; }
+  return {s:1,key:"epoch-rift:run:1:" + clan,run:r1};
+}
 async function epochRiftSponsorItem(env, uid, p, except) {
   const offer = EPOCH_RIFT.sponsor.find(x => x.id === p.offer);
   if (!offer) fail("Такой помощи нет");
   const clan = (await env.DB.prepare("SELECT clan FROM users WHERE id=?").bind(uid).first())?.clan;
-  const run = clan && await kvGet(env,"epoch-rift:run:1:" + clan);
-  if (run?.finished) fail("Во 2 сезоне «Раскола эпох» помощь за звёзды отключена — только честный поход");
+  const cur = await erCurRun(env, clan), run = cur.run;
+  if (except && (p.s || 1) !== cur.s) fail("Условия похода изменились. Обнови экран и открой новый счёт");
   const scope = epochRiftOfferScope(run,offer,Date.now(),except ? p.job : undefined);
   if (!run?.roster.includes(uid) || !scope || (except && (p.clan !== clan || p.stage !== scope.stage || p.period !== scope.period || p.job !== scope.job))) {
     fail("Условия похода изменились. Обнови экран и открой новый счёт");
   }
   const route = EPOCH_RIFT.routes[epochRiftVote(run.votes,3).winner];
   const objective = scope.job === null ? "" : " Задание: " + (EPOCH_RIFT.stageJobs[run.stage] || route.jobs)[scope.job] + ".";
-  return {item:"er_sponsor",title:offer.name,stars:offer.stars,desc:offer.desc + objective,data:{offer:offer.id,clan,...scope}};
+  return {item:"er_sponsor",title:offer.name,stars:offer.stars,desc:offer.desc + objective,data:{offer:offer.id,clan,s:cur.s,...scope}};
 }
 
 async function epochRiftPayApply(env, P) {
@@ -7489,10 +7496,10 @@ async function epochRiftPayApply(env, P) {
     return;
   }
   const offer = EPOCH_RIFT.sponsor.find(x => x.id === data.offer);
-  const key = "epoch-rift:run:1:" + data.clan;
+  const key = "epoch-rift:run:" + (data.s || 1) + ":" + data.clan;
   const row = await env.DB.prepare("SELECT v FROM kv WHERE k=?").bind(key).first();
   const run = row && JSON.parse(row.v);
-  const scope = offer && epochRiftOfferScope(run,offer,Date.now(),data.job);
+  const scope = offer && run && !((data.s || 1) === 1 && run.finished) && epochRiftOfferScope(run,offer,Date.now(),data.job);
   const aid = {id:offer?.id,uid:P.uid,period:data.period,job:data.job};
   if (!scope || !run.roster.includes(P.uid) || scope.stage !== data.stage || scope.period !== data.period || scope.job !== data.job) {
     const change = await env.DB.prepare("UPDATE payments SET status='er_refund' WHERE id=? AND status='paid'").bind(P.id).run();
@@ -7526,7 +7533,7 @@ async function epochRiftPayApply(env, P) {
 }
 
 async function epochRiftSponsorView(env, uid, clan) {
-  const run = clan && await kvGet(env,"epoch-rift:run:1:" + clan);
+  const run = (await erCurRun(env, clan)).run;
   const now = Date.now();
   const offers = run?.roster.includes(uid) ? EPOCH_RIFT.sponsor
     .filter(offer => epochRiftOfferScope(run,offer,now)).map(offer => offer.id) : [];

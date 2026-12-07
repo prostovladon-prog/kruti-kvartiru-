@@ -373,6 +373,34 @@ sec("Раскол эпох: рыцарь, этапы, ограничения и 
   }
 }
 
+sec("Раскол эпох: помощь во 2 сезоне смотрит текущий поход, тайник — только с 3-го этапа");
+{
+  const donor = 913590, mate = 913591, clan = 781, dayMs = 864e5;
+  let now = Date.now();
+  Date.now = () => now;
+  await call(donor,"sync");await call(mate,"sync");
+  db.prepare("UPDATE users SET clan=? WHERE id IN (?,?)").run(clan,donor,mate);
+  await call(donor,"kn_get");await call(mate,"kn_get");
+  env.PAY_SIM = "1";
+  await call(donor,"er_vote",{choice:0});
+  const k1 = "epoch-rift:run:1:" + clan, k2 = "epoch-rift:run:2:" + clan;
+  const r1 = JSON.parse(db.prepare("SELECT v FROM kv WHERE k=?").get(k1).v);
+  db.prepare("UPDATE kv SET v=? WHERE k=?").run(JSON.stringify({...r1,stage:6,finished:now,cache:null}),k1);
+  await call(donor,"er_vote",{choice:1,s:2});await call(mate,"er_vote",{choice:1,s:2});
+  now += dayMs;
+  ok(!!db.prepare("SELECT 1 FROM kv WHERE k=?").get(k2),"2 сезон начат");
+  let view = (await call(donor,"er_sponsor_view")).res;
+  ok(view.offers.includes("scout") && view.offers.includes("supply") && !view.offers.includes("key") && !view.offers.includes("seal"),"во 2 сезоне на ранних этапах доступны приказы и обозы, тайника нет",view.offers);
+  const inv = await call(donor,"invoice",{item:"er_sponsor",offer:"supply"});
+  ok(inv.ok,"счёт на обоз во 2 сезоне выставляется",inv.err);
+  ok((await call(donor,"pay_sim",{pid:inv.res.pid})).res.status === "done","оплата применяется");
+  const r2 = JSON.parse(db.prepare("SELECT v FROM kv WHERE k=?").get(k2).v), r1b = JSON.parse(db.prepare("SELECT v FROM kv WHERE k=?").get(k1).v);
+  ok(r2.aids && r2.aids[r2.stage] && !(r1b.aids && r1b.aids[r1.stage] && r1b.aids[r1.stage].uid===donor && r1b.aids[r1.stage].id==="supply"),"помощь легла во 2-й поход, а не в 1-й");
+  db.prepare("UPDATE kv SET v=? WHERE k=?").run(JSON.stringify({...r2,stage:3,tasks:[0,0,0]}),k2);
+  view = (await call(donor,"er_sponsor_view")).res;
+  ok(view.offers.includes("key"),"с 3-го этапа 2 сезона открывается тайник",view.offers);
+}
+
 sec("Раскол эпох: 10 голосов — старт сразу");
 {
   const ids = Array.from({length:11}, (_, i) => 915000 + i), clan = 790;
