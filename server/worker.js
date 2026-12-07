@@ -313,6 +313,9 @@ const compFinish=h=>HEROES[h]?.[4].goldComp?GOLD_COMP_F:0;
    («Призы», не лотерея и не подарок за звёзды) с крошечным шансом. Оценка собранной: база по группе, ★5 = база×1,3⁵, потолок 34/46/56 млн. */
 const DIAC={254:{n:"Северный оттиск",c:"aurora",x:30,y:24,run:1,base:8100000,cap:34000000},255:{n:"Стальной растр",c:"pix",x:62,y:30,run:1,base:8100000,cap:34000000},256:{n:"Витраж грома",c:"glass",x:44,y:36,run:1,base:8100000,cap:34000000},257:{n:"Чёрное серебро",c:"neg",x:56,y:22,run:1,base:8100000,cap:34000000},258:{n:"Двойной след",c:"dbl",x:38,y:40,run:1,base:8100000,cap:34000000},259:{n:"Ледяной разлом",c:"ice",x:30,y:24,run:1,base:8100000,cap:34000000},260:{n:"Рубиновый залив",c:"blood",x:62,y:30,run:1,base:8100000,cap:34000000},261:{n:"Золотой перекос",c:"gold",x:44,y:36,run:1,base:8100000,cap:34000000},262:{n:"Солнечный засвет",c:"flare",x:56,y:22,run:1,base:8100000,cap:34000000},263:{n:"Древний отпечаток",c:"emboss",x:38,y:40,run:1,base:8100000,cap:34000000},264:{n:"Полярный глитч",c:"glit",x:30,y:24,run:1,base:11000000,cap:46000000},265:{n:"Туманная плёнка",c:"sepia",x:62,y:30,run:1,base:11000000,cap:46000000},266:{n:"Алмазный скол",c:"crys",x:44,y:36,run:1,base:11000000,cap:46000000},267:{n:"Небесная пыль",c:"gemrain",x:56,y:22,run:1,base:11000000,cap:46000000},268:{n:"Пепельный перегрев",c:"burn",x:38,y:40,run:1,base:11000000,cap:46000000},269:{n:"Морозный неон",c:"neon",x:30,y:24,run:1,base:11000000,cap:46000000},270:{n:"Песок и золото",c:"dust",x:62,y:30,run:1,base:11000000,cap:46000000},271:{n:"Сдвиг спектра",c:"rgb",x:44,y:36,run:1,base:11000000,cap:46000000},272:{n:"Янтарная царапина",c:"scratch",x:56,y:22,run:1,base:11000000,cap:46000000},273:{n:"Космический шов",c:"cosmos",x:38,y:40,run:1,base:11000000,cap:46000000},274:{n:"Чернильная волна",c:"ink",x:30,y:24,run:1,base:15000000,cap:56000000},275:{n:"Кобальтовая синька",c:"blueprint",x:62,y:30,run:1,base:15000000,cap:56000000},276:{n:"Легенда в красках",c:"comic",x:44,y:36,run:1,base:15000000,cap:56000000},277:{n:"Спектр без края",c:"rain",x:56,y:22,run:1,base:15000000,cap:56000000},278:{n:"Медная патина",c:"rust",x:38,y:40,run:1,base:15000000,cap:56000000},279:{n:"Морской сигнал",c:"vhs",x:30,y:24,run:1,base:15000000,cap:56000000},280:{n:"Фантом гавани",c:"phantom",x:62,y:30,run:1,base:15000000,cap:56000000},281:{n:"Огненный край",c:"fire",x:44,y:36,run:1,base:15000000,cap:56000000},282:{n:"Водяная печать",c:"water",x:56,y:22,run:1,base:15000000,cap:56000000},283:{n:"Брызги шторма",c:"splash",x:38,y:40,run:1,base:15000000,cap:56000000}};
 const DIAC_P={left:1/5000,right:1/15000},DIAC_HALF={1:.15,2:.25};
+/* 💎 Алмазная мастерская: левая половинка на выбор (999/1599/1999 ⭐ по группе) и целая карта (4500 ⭐, одна на игрока, только пополненными звёздами) */
+const DIAC_LP=[999,1599,1999],DIAC_FULL=4500;
+const diacLP=h=>DIAC_LP[Math.min(2,Math.floor((h-254)/10))];
 const isDiac=c=>!!c&&c.f===DIA_F&&!!DIAC[c.h];
 const diaOf=h=>DIA[h]||DIAC[h];
 function diacCap(c){if(isDiac(c)&&!c.part&&c.v>DIAC[c.h].cap)c.v=DIAC[c.h].cap;return c}
@@ -987,6 +990,8 @@ const SHOP={
  warrior:{n:"Сундук воина",stars:75,cards:5,epic:1,d:["🃏 <b>5</b> карточек","минимум <b>1 эпическая</b>"]},
  legend:{n:"Легендарный сундук",stars:300,cards:10,leg:1,d:["🃏 <b>10</b> карточек","гарантированно <b>легендарная</b>","💎 шанс <b>2%</b> на Алмазную серию","шанс <b>4%</b> на богатыря"]},
  mythic:{n:"Мифический сундук",stars:1000,cards:10,myth:1,leg:1,month:30,d:["🃏 <b>10</b> карточек","💎 шанс <b>5%</b> на Алмазную серию","гарантированно <b>мифический</b>: Сёгун, Мерлин или богатырь","+ легендарная","шанс <b>2%</b> на легенду 1 из 1","всего <b>30</b> в месяц на всю игру"]}};
+SHOP.diacl={n:"Алмазная левая половинка",stars:999,diacBuy:1,d:["◧ левая алмазная половинка выбранного героя","1 из 1 на весь мир","правую — найти в бесплатных сундуках или купить у нашедшего"]};
+SHOP.diacf={n:"Алмазная пара целиком",stars:4500,diacBuy:2,d:["👑 собранная алмазная карта выбранного героя","единственная в мире","до 34–56 млн 🪙 в полной закалке"]};
 /* новые сундуки: удачи, промокодов, полководца, Империи */
 SHOP.luckbox={n:"Сундук удачи",stars:60,sp:10,luckH:3,d:["🎴 <b>10</b> прокруток","🍀 <b>3 часа</b> удачи: Голограмма и Золото ×1,25"]};
 SHOP.riftchest={n:"Сундук Разлома",stars:149,halves:3,riftChest:1,rightP:.01,d:["🧩 <b>3</b> половинки только «Стражей Разлома»","◧ левая <b>99%</b> · ◨ правая <b>1%</b> на каждую часть при наличии тиража","правая <b>не гарантирована</b>, все три могут оказаться левыми","для сборки нужны две части <b>одного героя и одной отделки</b>","по <b>50</b> обычных правых на героя; уникальные ошибки — по общим правилам"]};
@@ -1809,6 +1814,11 @@ const ACTIONS={
     st.pays=st.pays||[];if(st.pays.includes(p.pid))return {dup:1};
     const got=[],add=c=>{c.how=c.how||"chest";G.cards.push(c);noteCard(st,c);got.push(c)};   // купленное кладётся сверх лимита коллекции
     if(I.sp)st.spins+=I.sp;if(I.guar)st.guar=(st.guar||0)+I.guar;if(I.once)st.newbie=1;if(I.luckH)st.luckU=Math.max(st.luckU||0,ctx.now)+I.luckH*36e5;if(I.horn)st.warXD=today(ctx.now);
+    if(I.diacBuy){const h=p.h|0,D=DIAC[h];if(!D)fail("Выбери алмазного героя");const full=I.diacBuy===2;
+      if(ctx.diacFree&&!(full?ctx.diacFree(h,0)&&ctx.diacFree(h,1)&&ctx.diacFree(h,2):ctx.diacFree(h,1)))fail("Эта алмазная карта уже у другого игрока");
+      if(full){ctx.diacTake&&ctx.diacTake(h,0);const B=cardBody(h,DIA_F),card={id:ctx.newId(),h,f:DIA_F,no:1,sn:genNumber(ctx,DIA_F),part:0,hue:B.hue,stats:B.stats,v:D.base,xp:0,wins:0,stars:0,frame:null,away:0,dest:null,listed:0,listPrice:0};card.how="diacbuy";add(card)}
+      else{ctx.diacTake&&ctx.diacTake(h,1);const c=makeDiacHalf(ctx,h,1);c.how="diacbuy";add(c)}
+      ctx.events&&ctx.events.push({k:"diac",h,part:full?0:1,buy:1})}
     for(let i=0;i<(I.halves||0);i++)add(rollHalf(ctx,i===0&&I.right1?1:I.rightP,I.riftChest?RIFT:undefined,true));
     if(I.any)add(makeAny(ctx,p.h|0,p.f|0));
     if(I.kolo)add(makeCard(ctx,KOLO,4));
@@ -2916,6 +2926,7 @@ async function makeCtx(env,test){
   /* 💎 алмазные пары: на героя одна левая, одна правая, одна собранная; пока идёт аукцион — все части героя заняты */
   const dset=new Set();
   for(const r of (await env.DB.prepare("SELECT h,part FROM cards WHERE f=? AND h BETWEEN ? AND ?").bind(DIA_F,GOLD_COMP_FIRST,GOLD_COMP_FIRST+GOLD_COMP.length-1).all()).results)dset.add(r.h+"-"+(r.part||0));
+  try{for(const r of (await env.DB.prepare("SELECT item,json_extract(p,'$.h') AS h FROM payments WHERE item IN ('diacl','diacf') AND status='new' AND created>?").bind(Date.now()-PAY_HOLD).all()).results)for(const pt of r.item==="diacf"?[0,1,2]:[1])dset.add((r.h|0)+"-"+pt)}catch(e){}
   try{for(const r of (await env.DB.prepare("SELECT h FROM auc WHERE done=0 AND f=? AND h BETWEEN ? AND ?").bind(DIA_F,GOLD_COMP_FIRST,GOLD_COMP_FIRST+GOLD_COMP.length-1).all()).results)for(const pt of [0,1,2])dset.add(r.h+"-"+pt)}catch(e){}
   return {now:Date.now(),test,events:[],
     diacFree:(h,part)=>!dset.has(h+"-"+part)&&!dset.has(h+"-0"),diacTake:(h,part)=>dset.add(h+"-"+part),
@@ -4850,15 +4861,15 @@ let dqBusy=false;async function dqTick(env){const now=Date.now();if(dqBusy||now<
 /* 💎 выпала алмазная половинка / собрана алмазная пара — пост в канал и уведомление админу (разово на героя и часть) */
 async function diacAnnounce(env,me,e){const D=DIAC[e.h];if(!D)return;if(!await kvClaim(env,"diac-post:"+e.h+":"+e.part))return;
   const u=await env.DB.prepare("SELECT COALESCE(NULLIF(nick,''),name,'Игрок') AS n FROM users WHERE id=?").bind(me.id).first(),nm=(u&&u.n)||"Игрок",H=HEROES[e.h][0];
-  const t=e.part?"💎 АЛМАЗНАЯ ПОЛОВИНКА ВЫПАЛА!\n\n"+nm+" выбил "+(e.part===1?"ЛЕВУЮ":"ПРАВУЮ")+" половинку «"+H+" · "+D.n+"» — 1 из 1 на весь мир.\n\n"+(e.part===1?"Правая":"Левая")+" половинка этого героя ещё где-то в игре. Кто соберёт пару — получит карту, которая в полной закалке стоит до "+Math.round(D.cap/1e6)+" млн 🪙 и сразу поднимает в топ.\n\n👉 @VoinyEpohBot"
+  const t=e.buy?(e.part?"💎 "+nm+" забрал ЛЕВУЮ алмазную половинку «"+H+" · "+D.n+"» в Алмазной мастерской.\n\nПравая — всё ещё где-то в бесплатных сундуках. Кто её найдёт, сможет собрать пару сам или продать её за миллионы 💰\n\n👉 @VoinyEpohBot":"👑 "+nm+" купил ЦЕЛУЮ алмазную пару «"+H+" · "+D.n+"» — единственную в мире. В полной закалке до "+Math.round(D.cap/1e6)+" млн 🪙.\n\nОсталось целых пар в мастерской: смотри в игре 💎\n\n👉 @VoinyEpohBot"):e.part?"💎 АЛМАЗНАЯ ПОЛОВИНКА ВЫПАЛА!\n\n"+nm+" выбил "+(e.part===1?"ЛЕВУЮ":"ПРАВУЮ")+" половинку «"+H+" · "+D.n+"» — 1 из 1 на весь мир.\n\n"+(e.part===1?"Правая":"Левая")+" половинка этого героя ещё где-то в игре. Кто соберёт пару — получит карту, которая в полной закалке стоит до "+Math.round(D.cap/1e6)+" млн 🪙 и сразу поднимает в топ.\n\n👉 @VoinyEpohBot"
     :"👑 СОБРАНА АЛМАЗНАЯ ПАРА!\n\n"+nm+" собрал «"+H+" · "+D.n+"» — единственную в мире. Оценка сейчас "+Math.round(D.base/1e6*10)/10+" млн 🪙, в полной закалке — до "+Math.round(D.cap/1e6)+" млн.\n\n👉 @VoinyEpohBot";
   for(const a of ADMINS)notify(env,a,"💎 Алмазная пара: "+nm+" ("+me.id+") — "+H+" "+(e.part?["","левая","правая"][e.part]:"СОБРАНА"),"⚔️ Открыть").catch(()=>{});
   if(env.BOT_TOKEN&&!(env.DEV==="1"&&!env.NOTIFY_TEST))try{await tgApi(env,"sendMessage",{chat_id:env.CHANNEL||CHANNEL,text:t,reply_markup:{inline_keyboard:[[{text:"💎 Алмазные пары",url:"https://t.me/VoinyEpohBot?startapp=diac"}]]}})}catch(x){}}
 /* 💎 анонс Алмазных пар: через 20 минут после старта «Великого призыва» (чтобы посты не слиплись), разово */
-const DIAC_POST="💎 НОВОЕ: 30 АЛМАЗНЫХ ПАР — РЕАЛЬНЫЙ ШАНС ВОРВАТЬСЯ В ТОП\n\nУ 30 золотых составных воинов (Один, Арес, Кали, Хель, Сет, Мусаси, Чёрная Борода…) появилась алмазная разновидность.\n\n◧ На каждого героя в мире всего ОДНА левая и ОДНА правая половинка\n👑 Собрал пару — у тебя единственная в мире карта\n💰 В полной закалке она стоит до 34–56 млн 🪙 — это сразу верх топа\n\n🎁 Где искать: в половинках бесплатных сундуков из «Призов» (конкурсы, испытания, война кланов, награды). Шанс крошечный: левая — 1 из 5 000 половинок, правая — 1 из 15 000.\n\nКаждая найденная половинка — пост в канале с ником. Охота началась!\n\n👉 @VoinyEpohBot";
+const DIAC_POST="💎 НОВОЕ: 30 АЛМАЗНЫХ ПАР — РЕАЛЬНЫЙ ШАНС ВОРВАТЬСЯ В ТОП\n\nУ 30 золотых составных воинов появилась алмазная разновидность. На каждого героя в мире — ОДНА левая и ОДНА правая половинка.\n\n👑 Собрал пару — единственная в мире карта, в полной закалке до 34–56 млн 🪙. Это сразу верх топа.\n\n🎁 Найти: в половинках бесплатных сундуков из «Призов». Левая — 1 из 5 000, правая — 1 из 15 000.\n\n🏪 Алмазная мастерская: левая половинка на выбор — 999 / 1 599 / 1 999 ⭐. Целая пара сразу — 4 500 ⭐ (одна в руки). Правые за звёзды не продаются — только найти или выкупить у нашедшего.\n\nКаждая находка и покупка — пост в канале с ником. Охота началась!\n\n👉 @VoinyEpohBot";
 async function diacLaunchTick(env){const now=Date.now();if(now<Date.UTC(2026,11,7,4)||now>Date.UTC(2026,11,9))return;const t0=(await invStart(env))||0;if(!t0||now<t0+20*60e3)return;
   await blastRun(env,{id:"diac-launch",photo:"event-assets/diac-sheet-1.jpg",btn:"💎 Смотреть 30 пар",url:"https://t.me/VoinyEpohBot?startapp=diac",chan:DIAC_POST,
-    dm:"💎 В игре появились 30 Алмазных пар! На каждого героя — всего одна левая и одна правая половинка во всём мире. Собрал пару — карта до 56 млн 🪙 в полной закалке и место в топе. Ищи в бесплатных сундуках из «Призов» 👇"})}
+    dm:"💎 В игре появились 30 Алмазных пар! На каждого героя — всего одна левая и одна правая половинка во всём мире. Собрал пару — карта до 56 млн 🪙 в полной закалке и место в топе. Ищи в бесплатных сундуках из «Призов» или загляни в Алмазную мастерскую 👇"})}
 let d1206Busy=false;async function d1206Tick(env){const now=Date.now();if(d1206Busy||now<KD.start||now>KD.end+6*36e5)return;d1206Busy=true;try{
  for(const Q of RZ1206){if(now<Q.at||now>Q.at+3*36e5)continue;
   await env.DB.prepare("INSERT INTO promo(code,sp,cash,mx,until,created,off,x2,bon,bmin,st) VALUES(?,25,0,15,?,?,0,0,0,0,0) ON CONFLICT(code) DO NOTHING").bind(promoKey(Q.code),RZ_UNTIL,now).run();
@@ -6871,6 +6882,14 @@ const DED_LAUNCH={id:"dm_dc_0112",at:DED_DC.at,photo:"event-assets/dm-daycard-20
  dm:"🎅 Сегодня с 14:30 до 00:00 — КАРТА ДНЯ: ДЕД МОРОЗ!\n\nОн один на всю игру. Кто его получит — до Нового года каждый день дарит подарки трём игрокам.\n\nОткрой вкладку «🎅 Дед Мороз» и напиши, почему подарок должен достаться тебе 🎁"};
 const DED_REMIND="⏳ ДЕД МОРОЗ ВСЁ ЕЩЁ НИЧЕЙ!\n\nКарта дня идёт до 00:00 по Минску. Он один на всю игру — выбей в Особом прокруте или купи за 5999 ⭐.\n\nИ не забудь оставить желание во вкладке «🎅 Дед Мороз» — подарки начнутся, как только у него появится хозяин 🎁";
 /* 🧩 Сундук Целого Воина: каждого Золотого составного — только 1 раз на всю игру */
+/* 💎 занята ли алмазная левая (или вся пара целиком): карта уже в мире или кто-то сейчас оплачивает */
+async function diacTaken(env,h,full,except=0){
+ if(await env.DB.prepare("SELECT 1 FROM cards WHERE h=? AND f=? AND part IN ("+(full?"0,1,2":"0,1")+") LIMIT 1").bind(h,DIA_F).first())return true;
+ return !!(await env.DB.prepare("SELECT 1 FROM payments WHERE item IN ('diacl','diacf') AND json_extract(p,'$.h')=? AND id<>? AND (status='paid' OR (status='new' AND created>?))"+(full?"":" AND 1")+" LIMIT 1").bind(h,except|0,Date.now()-PAY_HOLD).first())}
+/* сколько на балансе именно пополненных звёзд: пополнения через Telegram минус всё, что уже потрачено с баланса (промо, призы и подарки не считаются) */
+async function realStars(env,uid){const one=async q=>((await env.DB.prepare(q).bind(uid).first())||{}).s||0;
+ const top=await one("SELECT COALESCE(SUM(stars),0) AS s FROM payments WHERE uid=? AND item='bal' AND status IN ('paid','done') AND COALESCE(charge,'')<>'bal'");
+ const spent=await one("SELECT COALESCE(SUM(stars),0) AS s FROM payments WHERE uid=? AND charge='bal' AND status IN ('paid','done')");return Math.max(0,top-spent)}
 async function wholeTaken(env,h,except=0){if(await kvGet(env,"whole:"+h))return true;
  if(await env.DB.prepare("SELECT 1 FROM cards WHERE h=? AND f=4 AND part=0 LIMIT 1").bind(h).first())return true;
  return !!(await env.DB.prepare("SELECT 1 FROM payments WHERE item='whole' AND json_extract(p,'$.h')=? AND id<>? AND (status IN ('paid','done') OR (status='new' AND created>?)) LIMIT 1").bind(h,except|0,Date.now()-PAY_HOLD).first())}
@@ -6897,6 +6916,10 @@ async function payItem(env,uid,p,except){const item=String(p.item||""),I=SHOP[it
    if(!C.once){const keys=C.kind==="bundle"?C.items:[k];const have=(await env.DB.prepare("SELECT k FROM kn_cos WHERE uid=? AND k IN ("+keys.map(()=>"?").join(",")+")").bind(to,...keys).all()).results;if(have.length===keys.length)fail(to===uid?"У тебя это уже есть":"У игрока это уже есть")}
    if(C.kind==="statue"){const n=(await env.DB.prepare("SELECT COUNT(*) AS n FROM kn_statues WHERE until>?").bind(Date.now()).first()).n;if(n>=KN_STATUES&&!except)fail("На Аллее героев сейчас "+KN_STATUES+" статуи — место освободится позже")}
    return {item,stars:C.stars,title:C.n,desc:(to===uid?"":"Подарок другу · ")+"Внешний вид рыцаря и витрины. Силы не даёт.",data:{k,to}}}
+  if(item==="diacl"||item==="diacf"){const h=p.h|0,D=DIAC[h];if(!D)fail("Выбери алмазного героя");const full=item==="diacf";
+    if(await diacTaken(env,h,full,except))fail(full?"Целую «"+HEROES[h][0]+"» уже не купить — часть этой пары уже у игроков":"Левая алмазная «"+HEROES[h][0]+"» уже у другого игрока");
+    if(full&&await env.DB.prepare("SELECT 1 FROM payments WHERE uid=? AND item='diacf' AND id<>? AND (status IN ('paid','done') OR (status='new' AND created>?)) LIMIT 1").bind(uid,except|0,Date.now()-PAY_HOLD).first())fail("Целую алмазную карту можно купить только одну");
+    return {item,stars:full?DIAC_FULL:diacLP(h),title:(full?"Алмазная пара: ":"Алмазная левая: ")+HEROES[h][0],desc:full?"Собранная алмазная карта «"+HEROES[h][0]+" · "+D.n+"» — единственная в мире. До "+Math.round(D.cap/1e6)+" млн монет в полной закалке.":"Левая алмазная половинка «"+HEROES[h][0]+" · "+D.n+"» — 1 из 1 на весь мир. Правую можно найти в бесплатных сундуках.",data:{h}}}
   if(item==="tower_key")return {item,stars:199,title:"Ключ Башни",desc:"+1 забег в Башне испытаний",data:{}};
   if(item==="tower_set")return {item,stars:499,title:"Набор Стража",desc:"+2 забега в Башне и карточка",data:{}};
   if(item==="tower_pass")return {item,stars:899,title:"Пропуск Башни · 7 дней",desc:"+1 бесплатный забег в день и +20% осколков",data:{}};
@@ -11546,6 +11569,7 @@ async function handle(req,env){{
       if(a==="fp_get")return J({ok:true,res:await fpState(env)});
       if(a==="invoice")return J({ok:true,res:await invoice(env,me,p)});
       if(a==="pay_bal"){if(p.item==="bal"||p.item==="support"||p.item==="game_gift"||p.item==="er_sponsor")fail("Это можно оплатить только звёздами Telegram");const I=await payItem(env,me.id,p),now=Date.now();
+        if(I.item==="diacf"){const rs=await realStars(env,me.id);if(rs<I.stars)fail("Целая алмазная карта покупается только пополненными звёздами. Пополненных на балансе: "+rs+" ⭐ из "+I.stars+". Промо-, призовые и подаренные звёзды не подходят — пополни баланс или оплати напрямую в Telegram")}
         if(fpProduct(I.item)){
           if(!fpLive(now))fail("Витрина закрылась");
           const pack=FP_PRODUCTS[I.item],receipt=JSON.stringify({...I.data,request:crypto.randomUUID()});
