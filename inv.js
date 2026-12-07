@@ -33,12 +33,36 @@ function bar(){const sp=$("sec-spin");if(!sp||typeof S==="undefined"||!S)return;
   if(!b){b=document.createElement("button");b.type="button";b.id="inv-slide";b.className="lot-bar inv-bar";b.onclick=()=>invOpen();sp.insertBefore(b,sp.firstChild);if(typeof evCar==="function")evCar()}
   const my=D.my||{},t='<i aria-hidden="true">👥</i><span><b>Великий призыв</b><small>'+(D.on?(my.n?"у тебя "+my.n+" · "+(my.place?my.place+" место":"")+" · ещё "+left(D.end-Date.now()):"1000 ⭐ за 1 место · до 21:00"):"итоги в 21:30 — призы придут в игру")+'</small></span><em aria-hidden="true">›</em>';
   if(b.innerHTML!==t)b.innerHTML=t}
+/* блок конкурса на главном экране — там же, где обычно «Челлендж дня» */
+function mainBox(){const anchor=$("chal");if(!anchor||typeof S==="undefined"||!S)return;let box=$("inv-main");
+  if(!live()){if(box)box.remove();return}
+  if(!box){box=document.createElement("div");box.id="inv-main";box.className="chal invitec inv-main";anchor.parentNode.insertBefore(box,anchor);
+    box.addEventListener("click",e=>{if(e.target.closest("#invm-go"))invite();else if(e.target.closest("#invm-more"))invOpen()})}
+  const d=D,my=d.my||{},now=Date.now();
+  const top=(d.top||[]).slice(0,3).map((r,i)=>'<div class="inv-r'+(r.me?" me":"")+'"><b>'+MED[i]+'</b><span>'+esc(r.name)+'</span><em>'+r.n+'</em></div>').join("")||'<div class="chal-t">Топ пока пуст — займи первое место!</div>';
+  const h='<div class="chal-h"><span>👥 ВЕЛИКИЙ ПРИЗЫВ</span><b>'+(d.on?left(d.end-now):d.paid?"ИТОГИ":"итоги в 21:30")+'</b></div>'+
+   '<div class="chal-t">'+(d.on?"Зови друзей до 21:00 по Минску: топ получает звёзды и сундуки, каждый друг — билет в розыгрыш, лучший клан — сундук всем бойцам.":d.paid?"Конкурс завершён — призы уже в игре 🎁":"Приём друзей закрыт, итоги в 21:30")+'</div>'+
+   '<div class="chal-p"><div>🥇<b>'+d.prizes[0]+' ⭐</b>+ Мифический</div><div>🥈<b>'+d.prizes[1]+' ⭐</b>+ Легендарный</div><div>🥉<b>'+d.prizes[2]+' ⭐</b>+ Королевский</div></div>'+
+   '<div class="chal-me">'+(my.n?"У тебя <b>"+my.n+"</b> "+(my.n===1?"друг":"друзей")+(my.place?" · <b>"+my.place+"</b> место":""):"Тебя ещё нет в конкурсе — позови первого друга!")+(my.pend?" · ещё "+my.pend+" в пути":"")+'</div>'+
+   '<div class="chal-top">'+top+'</div>'+
+   (d.on?'<button type="button" class="craftbtn" id="invm-go">👥 ПОЗВАТЬ ДРУГА</button>':'')+'<button type="button" class="linkbtn" id="invm-more">Все правила и топ кланов →</button>';
+  if(box.dataset.h!==h){box.dataset.h=h;box.innerHTML=h}}
+/* плашка «тебя ещё нет в конкурсе» — до 2 раз в день, не чаще раза в 3 часа, только тем, кто играет, но никого не позвал */
+const T0=Date.now();
+function nudge(){const d=D;if(!d||!d.on||typeof S==="undefined"||!S)return;const my=d.my||{};if(my.n||my.pend||(S.nOp||0)<5)return;
+  if(Date.now()-T0<90e3||!$("modal").hidden||$("boot")||$("tut")||$("nks")||$("inv-nudge"))return;
+  const k="inv-nudge:"+new Date(Date.now()+3*36e5).toISOString().slice(0,10);let v={n:0,t:0};try{v=JSON.parse(localStorage.getItem(k)||'{"n":0,"t":0}')}catch(e){}
+  if(v.n>=2||Date.now()-v.t<3*36e5)return;v.n++;v.t=Date.now();try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}
+  const el=document.createElement("div");el.id="inv-nudge";el.className="inv-nudge";
+  el.innerHTML='<i>👥</i><span><b>Тебя ещё нет в конкурсе!</b><small>«Великий призыв» до 21:00 — залетай: 1000 ⭐ за 1 место и сундук за каждого друга</small></span><button type="button" class="buy sm" id="inn-go">Залетаю</button><button type="button" class="inn-x" id="inn-x" aria-label="Закрыть">✕</button>';
+  document.body.appendChild(el);try{hap&&hap("light")}catch(e){}
+  const off=()=>el.remove();$("inn-x").onclick=off;$("inn-go").onclick=()=>{off();invOpen()};setTimeout(off,25000)}
 if(typeof nowItems==="function"){const _ni=nowItems;nowItems=function(){const L=_ni.apply(this,arguments);try{if(D&&D.t0&&D.on){const my=D.my||{};
   L.unshift({k:"inv",ic:"👥",t:"Великий призыв · до 21:00",s:my.n?"у тебя "+my.n+" друзей · "+(my.place?my.place+" место":"зови ещё"):"зови друзей: 1000 ⭐ за 1 место",c:"#1f8a5a,#1a4a8a",hot:true,em:"!"})}}catch(e){}return L}}
 /* клик по пункту «Важно» */
 document.addEventListener("click",e=>{const el=e.target.closest&&e.target.closest('[data-nk="inv"]');if(el){e.preventDefault();e.stopPropagation();invOpen()}},true);
-setInterval(async()=>{try{if(typeof S==="undefined"||!S||$("boot"))return;await load();bar()}catch(e){}},20000);
-setTimeout(async()=>{try{await load();bar()}catch(e){}},4000);
+setInterval(async()=>{try{if(typeof S==="undefined"||!S||$("boot"))return;await load();bar();mainBox();nudge()}catch(e){}},20000);
+setTimeout(async()=>{try{await load();bar();mainBox()}catch(e){}},4000);
 {const q=(()=>{try{return new URLSearchParams(location.search).get("startapp")||(tg&&tg.initDataUnsafe&&tg.initDataUnsafe.start_param)||""}catch(e){return ""}})();
  if(q==="inv"){const tm=setInterval(()=>{if(typeof S==="undefined"||!S||$("boot"))return;clearInterval(tm);invOpen()},500)}}
 })();
