@@ -313,10 +313,12 @@ const DIAC_HALF={1:.15,2:.25};
 /* 💎 Алмазная мастерская: левая половинка на выбор (1999/2499/2999 ⭐ по группе) и целая карта (5999 ⭐, не больше 2 на игрока, только пополненными звёздами) */
 const DIAC_LP=[1999,2499,2999],DIAC_FULL=5999,DIAC_FULL_MAX=2;
 const diacLP=h=>DIAC_LP[Math.min(2,Math.floor((h-254)/10))];
+/* характеристики алмазных пар фиксированные: верх обычного диапазона составного воина (×1,18) — сильнее любой случайной, но не выше возможного у обычных */
+const DIAC_STAT=1.18,diacStats=h=>HEROES[h][4].p.map(k=>Math.round((440+k*18)*DIAC_STAT));
 const isDiac=c=>!!c&&c.f===DIA_F&&!!DIAC[c.h];
 const diaOf=h=>DIA[h]||DIAC[h];
 function diacCap(c){if(isDiac(c)&&!c.part&&c.v>DIAC[c.h].cap)c.v=DIAC[c.h].cap;return c}
-function makeDiacHalf(ctx,h,part){const D=DIAC[h],B=cardBody(h,DIA_F);
+function makeDiacHalf(ctx,h,part){const D=DIAC[h],B=cardBody(h,DIA_F,{stats:diacStats(h)});
   return {id:ctx.newId(),h,f:DIA_F,no:part*1000+1,sn:genNumber(ctx,DIA_F),part,hue:B.hue,stats:B.stats,v:Math.round(D.base*DIAC_HALF[part]),xp:0,wins:0,stars:0,frame:null,away:0,dest:null,listed:0,listPrice:0}}
 /* ❄️ Новогодние карты (декабрь 2026). Индексы постоянные — новые записи только в конец. */
 HEROES.push(["Дед Мороз","Новогодние легенды",4,"Хозяин зимы. Приходит раз в год — и только к одному воину на всём свете.",{one:1,own:1,ny:1,sn:"1",hue:200,glow:"#bff3ff",p:[9,8,8,9,9]}]);
@@ -1769,7 +1771,7 @@ const ACTIONS={
     const L=G.cards.filter(c=>c.h===h&&c.part===1&&!away(c)),R=G.cards.filter(c=>c.h===h&&c.part===2&&!away(c));
     if(!L.length||!R.length)fail("Нужны свободные левая и правая половинки воина «"+HEROES[h][0]+"»");
     {const dl=L.find(isDiac),dr=R.find(isDiac);if(dl&&dr){const D=DIAC[h];if(ctx.diacFree&&!ctx.diacFree(h,0))fail("Алмазный «"+HEROES[h][0]+"» уже собран в мире");if(ctx.diacTake)ctx.diacTake(h,0);
-      const B=cardBody(h,DIA_F),card={id:ctx.newId(),h,f:DIA_F,no:1,sn:dr.sn,part:0,hue:dr.hue,stats:B.stats,v:D.base,xp:Math.max(dl.xp||0,dr.xp||0),wins:0,stars:0,frame:null,away:0,dest:null,listed:0,listPrice:0};
+      const B=cardBody(h,DIA_F,{stats:diacStats(h)}),card={id:ctx.newId(),h,f:DIA_F,no:1,sn:dr.sn,part:0,hue:dr.hue,stats:B.stats,v:D.base,xp:Math.max(dl.xp||0,dr.xp||0),wins:0,stars:0,frame:null,away:0,dest:null,listed:0,listPrice:0};
       burn(G,[dl.id,dr.id]);if(ctx.takeSn)ctx.takeSn(dr.sn);card.how="build";G.cards.push(card);noteCard(st,card);st.built=(st.built||0)+1;ctx.events&&ctx.events.push({k:"diac",h,part:0});return {card,dia:1}}}
     let l=L.find(c=>c.f===4),r=R.find(c=>c.f===4),f=4;if(!(l&&r)||ctx.compErr(h,0)){f=compFinish(h);l=L.find(c=>c.f===f);r=R.find(c=>c.f===f)}
     if(!l||!r)fail("Нужны две половинки одной отделки");
@@ -1816,7 +1818,7 @@ const ACTIONS={
     if(I.sp)st.spins+=I.sp;if(I.guar)st.guar=(st.guar||0)+I.guar;if(I.once)st.newbie=1;if(I.luckH)st.luckU=Math.max(st.luckU||0,ctx.now)+I.luckH*36e5;if(I.horn)st.warXD=today(ctx.now);
     if(I.diacBuy){const h=p.h|0,D=DIAC[h];if(!D)fail("Выбери алмазного героя");const full=I.diacBuy===2;
       if(ctx.diacFree&&!(full?ctx.diacFree(h,0)&&ctx.diacFree(h,1)&&ctx.diacFree(h,2):ctx.diacFree(h,1)))fail("Эта алмазная карта уже у другого игрока");
-      if(full){ctx.diacTake&&ctx.diacTake(h,0);const B=cardBody(h,DIA_F),card={id:ctx.newId(),h,f:DIA_F,no:1,sn:genNumber(ctx,DIA_F),part:0,hue:B.hue,stats:B.stats,v:D.base,xp:0,wins:0,stars:0,frame:null,away:0,dest:null,listed:0,listPrice:0};card.how="diacbuy";add(card)}
+      if(full){ctx.diacTake&&ctx.diacTake(h,0);const B=cardBody(h,DIA_F,{stats:diacStats(h)}),card={id:ctx.newId(),h,f:DIA_F,no:1,sn:genNumber(ctx,DIA_F),part:0,hue:B.hue,stats:B.stats,v:D.base,xp:0,wins:0,stars:0,frame:null,away:0,dest:null,listed:0,listPrice:0};card.how="diacbuy";add(card)}
       else{ctx.diacTake&&ctx.diacTake(h,1);const c=makeDiacHalf(ctx,h,1);c.how="diacbuy";add(c)}
       ctx.events&&ctx.events.push({k:"diac",h,part:full?0:1,buy:1})}
     if(p.fixedHalves&&PAID_HALF_CHESTS[p.item])for(const h of PAID_HALF_CHESTS[p.item])add(makeHalf(ctx,h,1,0));
