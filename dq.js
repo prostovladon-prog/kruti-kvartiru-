@@ -1,4 +1,4 @@
-/* 🎯 «Испытания дня» 07.12 — 8 заданий, награда за каждое + Королевский сундук за любые 6 */
+/* 🎯 «Испытания дня» (07.12 — 15 заданий, 08.12 — 25): награда за каждое + Королевский сундук за все */
 (function(){
 let D=null,last=0,busy=false;
 const esc=s=>typeof escH==="function"?escH(s):String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -8,7 +8,7 @@ async function load(force){if(typeof ONLINE!=="undefined"&&!ONLINE)return null;i
 const done=()=>D&&D.tasks?D.tasks.filter(t=>t.got).length:0;
 const ready=()=>D&&D.tasks?D.tasks.filter(t=>!t.got&&t.n>=t.need).length+(!D.finGot&&done()>=D.fin?1:0):0;
 function go(k){closeModal();try{
-  if(k==="b3")return window.b3Open&&b3Open();if(k==="inv")return window.invOpen&&invOpen();if(k==="chat")return openChat();
+  if(k==="invite")return sendLink("Залетай в «Воины Эпох» — крути карточки воинов, собирай легенды и сражайся! По моей ссылке тебе бонус 🎁",linkFor("r_"+S.uid));if(k==="b3")return window.b3Open&&b3Open();if(k==="inv")return window.invOpen&&invOpen();if(k==="chat")return openChat();
   if(k==="knight"){const b=$("tab-dragon");if(b)b.click();return}
   return menuGo(k)}catch(e){}}
 function view(){const d=D;if(!d||!d.tasks)return;const sh=$("msheet"),n=done();
@@ -30,10 +30,10 @@ function bar(){const sp=$("sec-spin");if(!sp||typeof S==="undefined"||!S)return;
   if(!D||!D.tasks||!D.on){if(b)b.remove();return}
   try{if(typeof EVENT_BARS!=="undefined"&&!EVENT_BARS.includes("dq-slide"))EVENT_BARS.unshift("dq-slide")}catch(e){}
   if(!b){b=document.createElement("button");b.type="button";b.id="dq-slide";b.className="lot-bar dq-bar";b.onclick=()=>dqOpen();sp.insertBefore(b,sp.firstChild);if(typeof evCar==="function")evCar()}
-  const r=ready(),t='<i aria-hidden="true">🎯</i><span><b>Испытания дня</b><small>'+(r?"🎁 можно забрать: "+r:"выполнено "+done()+" из 15 · все 15 → Королевский сундук")+'</small></span><em aria-hidden="true">›</em>';
+  const r=ready(),t='<i aria-hidden="true">🎯</i><span><b>Испытания дня</b><small>'+(r?"🎁 можно забрать: "+r:"выполнено "+done()+" из "+D.fin+" · все "+D.fin+" → Королевский сундук")+'</small></span><em aria-hidden="true">›</em>';
   if(b.innerHTML!==t)b.innerHTML=t}
 if(typeof nowItems==="function"){const _ni=nowItems;nowItems=function(){const L=_ni.apply(this,arguments);try{if(D&&D.tasks&&D.on&&!D.finGot){const r=ready();
-  L.unshift({k:"dq",ic:"🎯",t:"Испытания дня",s:r?"можно забрать: "+r:"сделано "+done()+" из 15",c:"#c4400a,#7a1a8a",hot:!!r,em:r?r:""})}}catch(e){}return L}}
+  L.unshift({k:"dq",ic:"🎯",t:"Испытания дня",s:r?"можно забрать: "+r:"сделано "+done()+" из "+D.fin,c:"#c4400a,#7a1a8a",hot:!!r,em:r?r:""})}}catch(e){}return L}}
 document.addEventListener("click",e=>{const el=e.target.closest&&e.target.closest('[data-nk="dq"]');if(el){e.preventDefault();e.stopPropagation();dqOpen()}},true);
 setInterval(async()=>{try{if(typeof S==="undefined"||!S||$("boot"))return;await load();bar()}catch(e){}},30000);
 setTimeout(async()=>{try{await load();bar()}catch(e){}},5000);
