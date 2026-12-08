@@ -29,7 +29,7 @@ async function checkInit(initData,token){
 let schemaOk=false;
 /* Миграции базы. На бесплатном тарифе Cloudflare одно обращение может сделать не больше 50 запросов к базе,
    поэтому сначала смотрим, что уже есть (2 запроса), и выполняем только недостающее. Номер версии хранится в kv. */
-const SCHEMA_V=96;const NEWB_MS=3*864e5;
+const SCHEMA_V=97;const NEWB_MS=3*864e5;
 const MIGRATIONS=[
     /* 08.12: в бою на карточку под удар идёт только та карта, с которой игрок сам дрался на карточку (24 ч) */
     "ALTER TABLE cards ADD COLUMN stk_t INTEGER NOT NULL DEFAULT 0",
@@ -37,6 +37,9 @@ const MIGRATIONS=[
     "ALTER TABLE cards ADD COLUMN stk_u INTEGER NOT NULL DEFAULT 0",
     "CREATE INDEX IF NOT EXISTS cards_stk ON cards(stk_u) WHERE stk_u>0",
     "CREATE INDEX IF NOT EXISTS cards_won ON cards(away) WHERE dest='won'",
+    /* 09.12: письма Снегурочке и её подарки (как у Деда Мороза), до Нового года */
+    "CREATE TABLE IF NOT EXISTS snow_wish (uid INTEGER PRIMARY KEY, text TEXT NOT NULL, t INTEGER NOT NULL)",
+    "CREATE TABLE IF NOT EXISTS snow_gift (day TEXT NOT NULL, uid INTEGER NOT NULL, by INTEGER NOT NULL, card INTEGER NOT NULL, t INTEGER NOT NULL, PRIMARY KEY(day,uid))",
  "UPDATE cards SET nick='Хранитель Башни' WHERE how='tower_keeper' AND nick IS NULL",
  "CREATE TABLE IF NOT EXISTS recruit_entries (event TEXT NOT NULL,uid INTEGER NOT NULL,inviter INTEGER NOT NULL,opened_at INTEGER NOT NULL,checked_at INTEGER NOT NULL DEFAULT 0,qualified_at INTEGER NOT NULL DEFAULT 0,qualified INTEGER NOT NULL DEFAULT 0,reason TEXT NOT NULL DEFAULT 'pending',retry_at INTEGER NOT NULL DEFAULT 0,PRIMARY KEY(event,uid))",
  "CREATE TABLE IF NOT EXISTS recruit_awards (event TEXT NOT NULL,place INTEGER NOT NULL,uid INTEGER NOT NULL,n INTEGER NOT NULL,spins INTEGER NOT NULL,paid INTEGER NOT NULL DEFAULT 0,PRIMARY KEY(event,place),UNIQUE(event,uid))",
@@ -7291,34 +7294,45 @@ async function snowRaffleTick(env){if(snowRaffleBusy||Date.now()<SNOW_DAY.end+50
       try{await doAction(env,w,"snow_raffle",{h:SNOW_H},{snowRaffle:true})}catch(e){if(!await kvGet(env,claimKey))throw e}
       claim=await kvGet(env,claimKey);if(!claim)return;
       await kvSet(env,"snow1209:raffle-done",{uid:w.id,name:w.name,entrants:pool.length,sn:claim.sn});
-      notify(env,w.id,"❄️ Ты выиграл Снегурочку в розыгрыше карты дня! Ошибка печати уже в твоей коллекции. 14 дней она будет дарить твоим друзьям по 30 прокруток 🎁","❄️ Открыть").catch(()=>{});
+      notify(env,w.id,"❄️ Ты выиграл Снегурочку в розыгрыше карты дня! Ошибка печати уже в твоей коллекции. До Нового года читай письма игроков и дари троим в день по 30 прокруток 🎁","❄️ Открыть").catch(()=>{});
       await blastRun(env,{id:"snow1209-raffle",photo:"event-assets/snow-2026-12-09.jpg",btn:"⚔️ Открыть игру",url:"https://t.me/VoinyEpohBot",
-        chan:"❄️ СНЕГУРОЧКА НАШЛА ХОЗЯИНА!\n\nВ Особом прокруте её никто не выбил — и, как обещали, второй экземпляр разыграли среди всех, кто крутил. Участников: "+pool.length+".\n\n🏆 Победитель: "+w.name+"\n\nПоздравляем! Следи за картами дня — следующая может стать твоей 👀\n\n👉 @VoinyEpohBot"});
+        chan:"❄️ СНЕГУРОЧКА НАШЛА ХОЗЯИНА!\n\nВ Особом прокруте её никто не выбил — и, как обещали, второй экземпляр разыграли среди всех, кто крутил. Участников: "+pool.length+".\n\n🏆 Победитель: "+w.name+"\n\nПоздравляем! А всем остальным — пишите письма Снегурочке во вкладке «❄️ Снегурочка»: каждый день до Нового года она дарит троим по 30 прокруток 🎁\n\n👉 @VoinyEpohBot"});
       return}
     await kvSet(env,"snow1209:raffle-done",{natural:true,uid:claim.uid})}finally{snowRaffleBusy=false}}
-/* «Подарок для друга»: раз в сутки (по Минску) каждый экземпляр Снегурочки дарит 3 разным игрокам по 30 прокруток (14 дней) */
-async function snowStatus(env,uid,now=Date.now()){const d=today(now+3*36e5);
-  const rows=(await env.DB.prepare("SELECT id,no FROM cards WHERE owner=? AND h=? ORDER BY no").bind(uid,SNOW_H).all()).results;
-  const out=[];for(const c of rows){const L=(await env.DB.prepare("SELECT k FROM kv WHERE k>=? AND k<?").bind("snow-gto:"+c.id+":"+d+":","snow-gto:"+c.id+":"+d+";").all()).results;
-    const ids=L.map(x=>+x.k.split(":").pop());let names=[];if(ids.length)names=(await env.DB.prepare("SELECT COALESCE(NULLIF(nick,''),name,'Игрок') AS n FROM users WHERE id IN ("+ids.map(()=>"?").join(",")+")").bind(...ids).all()).results.map(x=>x.n);
-    out.push({id:c.id,no:c.no,left:Math.max(0,SNOW_GIFT.n-ids.length),to:names})}
-  return {cards:out,on:snowPerk(now),until:SNOW_PERK_END,n:SNOW_GIFT.n,sp:SNOW_GIFT.sp}}
-async function snowGift(env,me,p){const now=Date.now();if(!snowPerk(now))fail("Способность Снегурочки закончилась");
-  const id=Math.floor(+p.id);const c=await env.DB.prepare("SELECT id FROM cards WHERE id=? AND owner=? AND h=?").bind(id,me.id,SNOW_H).first();if(!c)fail("Выбери свою Снегурочку");
-  const T=await trUser(env,p);if(!T)fail("Игрока с таким ником нет");if(T.id===me.id)fail("Себе дарить нельзя — порадуй друга 🙂");
-  const tb=await env.DB.prepare("SELECT COALESCE(banned,0) AS b FROM users WHERE id=?").bind(T.id).first();if(!tb||tb.b)fail("Этому игроку подарить нельзя");
-  const d=today(now+3*36e5),key="snow-gto:"+id+":"+d+":"+T.id;
-  const ins=await env.DB.prepare("INSERT OR IGNORE INTO kv(k,v) VALUES(?,?)").bind(key,JSON.stringify({t:now,from:me.id})).run();if(!ins.meta.changes)fail(T.name+" уже получил подарок от этой Снегурочки сегодня");
-  const n=(await env.DB.prepare("SELECT COUNT(*) AS n FROM kv WHERE k>=? AND k<?").bind("snow-gto:"+id+":"+d+":","snow-gto:"+id+":"+d+";").first()).n;
-  if(n>SNOW_GIFT.n){await env.DB.prepare("DELETE FROM kv WHERE k=?").bind(key).run();fail("Сегодня Снегурочка уже подарила "+SNOW_GIFT.n+" подарка. Завтра снова!")}
-  await doAction(env,{id:T.id,name:T.name},"tour_prize",{sp:SNOW_GIFT.sp,cash:0},{tour:1});
-  const myName=(await env.DB.prepare("SELECT COALESCE(NULLIF(nick,''),name,'Игрок') AS n FROM users WHERE id=?").bind(me.id).first()||{}).n;
-  notify(env,T.id,"❄️ Снегурочка игрока "+myName+" подарила тебе "+SNOW_GIFT.sp+" прокруток! 🎁 Они уже в игре.","🎴 Крутить").catch(()=>{});
-  return {to:T.name,sp:SNOW_GIFT.sp,...await snowStatus(env,me.id,now)}}
+/* ❄️ СНЕГУРОЧКА — как Дед Мороз: игроки пишут ей письма, хозяин (у кого Снегурочка) каждый день до Нового года выбирает
+   троих (с каждого экземпляра) и дарит по 30 прокруток. Одному игроку — не чаще раза в 2 дня. */
+async function snowOwners(env){return (await env.DB.prepare("SELECT c.id,c.no,c.owner AS uid,COALESCE(NULLIF(u.nick,''),u.name,'Игрок') AS name FROM cards c JOIN users u ON u.id=c.owner WHERE c.h=? ORDER BY c.no").bind(SNOW_H).all()).results}
+async function snowApi(env,me,a,p){const now=Date.now(),day=dedDay(now),on=snowPerk(now),O=await snowOwners(env),myCards=O.filter(c=>c.uid===me.id);
+  if(a==="snow_wish"){if(!on)fail("Снегурочка уже раздала все подарки — до следующей зимы!");if(myCards.length)fail("Ты сам хозяин Снегурочки — твоё дело дарить ❄️");
+    const t=String(p.text||"").replace(/\s+/g," ").trim().slice(0,200);if(t.length<10)fail("Напиши хотя бы пару слов — почему подарок нужен именно тебе");
+    const last=await env.DB.prepare("SELECT t FROM snow_wish WHERE uid=?").bind(me.id).first();if(last&&now-last.t<60e3)fail("Подожди минуту и попробуй снова");
+    await env.DB.prepare("INSERT INTO snow_wish(uid,text,t) VALUES(?,?,?) ON CONFLICT(uid) DO UPDATE SET text=excluded.text,t=excluded.t").bind(me.id,t,now).run()}
+  else if(a==="snow_gift"){if(!on)fail("Новый год наступил — подарки Снегурочки закончились");if(!myCards.length)fail("Дарить может только хозяин Снегурочки");
+    let uid=+p.uid||0;if(!uid){const T=await trUser(env,p);if(!T)fail("Игрок с таким ником не найден — проверь, как он написан");uid=T.id}
+    if(!uid||uid===me.id)fail("Себе дарить нельзя — порадуй другого игрока 🙂");
+    const U=await env.DB.prepare("SELECT id,COALESCE(NULLIF(nick,''),name,'Игрок') AS name,COALESCE(banned,0) AS b FROM users WHERE id=?").bind(uid).first();if(!U||U.b)fail("Этому игроку подарить нельзя");
+    if(await env.DB.prepare("SELECT 1 FROM snow_gift WHERE uid=? AND day IN (?,?)").bind(uid,day,dedPrev(day)).first())fail(U.name+" недавно получил подарок Снегурочки — одному игроку не чаще раза в 2 дня");
+    const used=(await env.DB.prepare("SELECT card,COUNT(*) AS n FROM snow_gift WHERE day=? AND by=? GROUP BY card").bind(day,me.id).all()).results;
+    const card=myCards.find(c=>((used.find(x=>x.card===c.id)||{}).n||0)<SNOW_GIFT.n);if(!card)fail("Сегодня твоя Снегурочка уже подарила все подарки — завтра новые!");
+    const ins=await env.DB.prepare("INSERT OR IGNORE INTO snow_gift(day,uid,by,card,t) VALUES(?,?,?,?,?)").bind(day,uid,me.id,card.id,now).run();if(!ins.meta.changes)fail(U.name+" уже получил подарок Снегурочки сегодня");
+    if((await env.DB.prepare("SELECT COUNT(*) AS n FROM snow_gift WHERE day=? AND card=?").bind(day,card.id).first()).n>SNOW_GIFT.n){await env.DB.prepare("DELETE FROM snow_gift WHERE day=? AND uid=?").bind(day,uid).run();fail("Сегодня подарки уже вручены")}
+    await doAction(env,{id:uid,name:U.name},"tour_prize",{sp:SNOW_GIFT.sp,cash:0},{tour:1});
+    await env.DB.prepare("DELETE FROM snow_wish WHERE uid=?").bind(uid).run();
+    notify(env,uid,"❄️ Снегурочка игрока "+card.name+" выбрала тебя!\n\nТвой подарок уже в игре: "+SNOW_GIFT.sp+" прокруток 🎁","🎴 Крутить").catch(()=>{})}
+  const used=(await env.DB.prepare("SELECT card,COUNT(*) AS n FROM snow_gift WHERE day=? GROUP BY card").bind(day).all()).results;
+  const out={on,end:SNOW_PERK_END,day,gift:SNOW_GIFT,owners:O.map(c=>({name:c.name,no:c.no,left:Math.max(0,SNOW_GIFT.n-((used.find(x=>x.card===c.id)||{}).n||0)),me:c.uid===me.id?1:0})),
+    isOwner:myCards.length?1:0,wishes:(await env.DB.prepare("SELECT COUNT(*) AS n FROM snow_wish").first()).n,
+    wish:await env.DB.prepare("SELECT text,t FROM snow_wish WHERE uid=?").bind(me.id).first()||null,
+    lastGift:((await env.DB.prepare("SELECT day FROM snow_gift WHERE uid=? ORDER BY t DESC LIMIT 1").bind(me.id).first())||{}).day||null,
+    feed:(await env.DB.prepare("SELECT g.day,COALESCE(NULLIF(u.nick,''),u.name,'Игрок') AS name FROM snow_gift g JOIN users u ON u.id=g.uid ORDER BY g.t DESC LIMIT 20").all()).results,
+    dc:{at:SNOW_DAY.start,until:SNOW_DAY.end,stars:SNOW_DAY.stars}};
+  if(myCards.length){out.today=myCards.reduce((a,c)=>a+Math.min(SNOW_GIFT.n,(used.find(x=>x.card===c.id)||{}).n||0),0);out.max=myCards.length*SNOW_GIFT.n;
+    out.list=(await env.DB.prepare("SELECT w.uid,w.text,w.t,COALESCE(NULLIF(u.nick,''),u.name,'Игрок') AS name FROM snow_wish w JOIN users u ON u.id=w.uid WHERE COALESCE(u.banned,0)=0 AND w.uid<>? AND NOT EXISTS(SELECT 1 FROM snow_gift g WHERE g.uid=w.uid AND g.day IN (?,?)) ORDER BY w.t DESC LIMIT 80").bind(me.id,day,dedPrev(day)).all()).results}
+  return out}
 const SNOW_POSTS=[
  {id:"snow1209",at:SNOW_DAY.start,window:3*36e5,photo:"event-assets/snow-2026-12-09.jpg",anim:"event-assets/snow-2026-12-09.mp4",btn:"❄️ Забрать Снегурочку",url:"https://t.me/VoinyEpohBot?startapp=dayzeus",
-  chan:"❄️ СНЕГУРОЧКА — КАРТА ДНЯ!\n\nМифическая «Ошибка печати», всего 2 экземпляра:\n⭐ первый — за 3 999 ⭐\n🎰 второй — в Особом прокруте\n\nЕё сила — 14 дней «Подарок для друга»: каждый день владелец дарит ТРЁМ игрокам по 30 прокруток. Дружи с хозяином Снегурочки 😉\n\n🎁 Если до 23:59 второй экземпляр никто не выбьет — разыграем его среди ВСЕХ, кто делал Особый прокрут. Покрутил хоть раз — уже в розыгрыше!\n\n⏰ Только сегодня, 18:00–23:59 по Минску\n\n👉 @VoinyEpohBot",
-  dm:"❄️ Карта дня — Снегурочка! Всего 2 экземпляра, 14 дней дарит друзьям по 30 прокруток.\n\nНе выбьют до 23:59 — второй экземпляр разыграем среди всех, кто крутил Особый прокрут. Только сегодня до 23:59 по Минску 👇"},
+  chan:"❄️ СНЕГУРОЧКА — КАРТА ДНЯ!\n\nМифическая «Ошибка печати», всего 2 экземпляра:\n⭐ первый — за 3 999 ⭐\n🎰 второй — в Особом прокруте\n\nЕё сила — до самого Нового года: как Деду Морозу, ей пишут письма ✍️ Каждый день хозяин Снегурочки выбирает ТРОИХ и дарит им по 30 прокруток. Пиши письмо уже сейчас — во вкладке «❄️ Снегурочка»!\n\n🎁 Если до 23:59 второй экземпляр никто не выбьет — разыграем его среди ВСЕХ, кто делал Особый прокрут. Покрутил хоть раз — уже в розыгрыше!\n\n⏰ Только сегодня, 18:00–23:59 по Минску\n\n👉 @VoinyEpohBot",
+  dm:"❄️ Карта дня — Снегурочка! Всего 2 экземпляра. До Нового года ей пишут письма, а она каждый день дарит троим по 30 прокруток.\n\nНе выбьют до 23:59 — второй экземпляр разыграем среди всех, кто крутил Особый прокрут. Только сегодня до 23:59 по Минску 👇"},
  {id:"snow1209-23",at:Date.UTC(2026,11,9,20,0),window:50*60e3,photo:"event-assets/snow-2026-12-09.jpg",anim:"event-assets/snow-2026-12-09.mp4",btn:"❄️ Успеть",url:"https://t.me/VoinyEpohBot?startapp=dayzeus",
   chan:"⏰ ПОСЛЕДНИЙ ЧАС СНЕГУРОЧКИ!\n\nДо 23:59 по Минску ещё можно выбить её в Особом прокруте. Не выбьют — разыграем среди всех, кто крутил. Сделай хотя бы один Особый прокрут, чтобы попасть в розыгрыш!\n\n👉 @VoinyEpohBot"}];
 let snowPostBusy=false;async function snowPostTick(env){const now=Date.now();if(snowPostBusy)return;snowPostBusy=true;try{for(const P of SNOW_POSTS)if(now>=P.at&&now<P.at+P.window)await blastRun(env,P);await snowRaffleTick(env)}catch(e){console.error("snow",e)}finally{snowPostBusy=false}}
@@ -9304,8 +9318,7 @@ async function handle(req,env){{
       if(a==="ach_progress")return J({ok:true,res:await achHistory(env,me.id)});
       if(a==="copy_info")return J({ok:true,res:await cached("copy_info",30e3,async()=>{const R=(await env.DB.prepare("SELECT h,COUNT(*) AS n FROM cards WHERE f=? GROUP BY h").bind(COPY_F).all()).results,M={};for(const r of R)M[r.h]=r.n;return Object.keys(COPY).map(Number).map(h=>({h,run:copyRun(h),left:Math.max(0,copyRun(h)-(M[h]||0))}))})});
       if(a==="queen_status")return J({ok:true,res:await queenStatus(env,me.id)});
-      if(a==="snow_status")return J({ok:true,res:await snowStatus(env,me.id)});
-      if(a==="snow_gift")return J({ok:true,res:await snowGift(env,me,p),S:await stateFor(env,me)});
+      if(/^snow_(state|wish|gift)$/.test(a))return J({ok:true,res:await snowApi(env,me,a,p),S:await stateFor(env,me)});
       if(a==="queen_freeze")return J({ok:true,res:await queenFreeze(env,me,p.id),S:await stateFor(env,me)});
       if(a==="queen_gift")return J({ok:true,res:await queenGift(env,me,p.id),S:await stateFor(env,me)});
       if(a==="thief_status")return J({ok:true,res:await thiefStatus(env,me.id)});

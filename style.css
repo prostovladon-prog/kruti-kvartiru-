@@ -4226,3 +4226,6 @@ body:has(#sec-spin:not([hidden]) #chal[data-birthday]:not([hidden]))::after{
 .pc3-ask .tk-pr>div{display:grid;gap:3px;align-content:center;text-align:center}.pc3-ask .tk-pr b{font-size:16px;color:#ffe066}
 
 .snow-gf{display:flex;gap:8px;margin:8px 0}.snow-gf input{flex:1;min-width:0;padding:10px 12px;border-radius:12px;border:2px solid #9fd8ff;font:inherit}
+
+.snowbox{background:linear-gradient(180deg,#2a62c8 0%,#16307a 45%,#0a1638 100%)!important;border-color:#bfe8ff!important}
+.snowbox .ded-rules p,.snowbox .ded-rules{color:#eaf4ff!important}.snowbox .ded-rules b{color:#bfe8ff}.snowbox .tk-k{color:#bfe8ff}
