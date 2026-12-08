@@ -843,7 +843,7 @@ function kingDraw(){const r=KG,m=$("modal"),sh=$("msheet");m.hidden=false;const 
 {const _sh=mapSheet;mapSheet=function(){_sh.apply(this,arguments);try{if(mapSel!==0)return;const b=document.querySelector("#msheet .ms-h");if(b&&!document.querySelector(".kg-th"))b.insertAdjacentHTML("afterend",'<div class="kg-th">👑 <b>Тронный зал.</b> Король, который держит Рим, получает 10% казны вместо 5%. Захвати Рим — и корона твоя до конца недели!</div>')}catch(e){}}}
 
 /* ---------- 🧩 половинки: понятная причина, почему не собираются, и сборка прямо из меню карточки ---------- */
-function compBusy(c){if(c.listed)return "выставлена на рынке";if(c.lock)return "сейчас в бою на арене";if(c.away){const d=String(c.dest||"");if(d.startsWith("map:"))return "охраняет регион на карте";if(typeof DEST!=="undefined"&&DEST[d])return "в походе «"+DEST[d].k+"»";return "сейчас занята"}return ""}
+function compBusy(c){if(c.listed)return "выставлена на рынке";if(c.lock)return "сейчас в бою на арене";if(c.away){const d=String(c.dest||"");if(d==="won")return "ждёт реванша после боя на карточку (24 ч)";if(d.startsWith("map:"))return "охраняет регион на карте";if(typeof DEST!=="undefined"&&DEST[d])return "в походе «"+DEST[d].k+"»";return "сейчас занята"}return ""}
 function compWhy(h){const H=compHave(h),n=HEROES[h][0];if(H.ok)return "";if(!H.L.length&&!H.R.length)return "Нет половинок воина «"+n+"»";
   if(!H.L.length)return "Не хватает левой половинки «"+n+"» ◧";if(!H.R.length)return "Не хватает правой половинки «"+n+"» ◨";
   const fl=H.L.filter(c=>!away(c)),fr=H.R.filter(c=>!away(c));

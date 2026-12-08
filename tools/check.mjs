@@ -60,6 +60,20 @@ if (existsSync(path.join(root, 'server/tower-test.mjs'))) {
   }
 }
 
+/* ---------- бои на карточку между игроками (правила 08.12) ---------- */
+if (existsSync(path.join(root, 'server/stake-pvp-test.mjs'))) {
+  try {
+    const out = execFileSync(process.execPath, ['server/stake-pvp-test.mjs'], {
+      cwd: root, stdio: 'pipe', encoding: 'utf8', timeout: 180000,
+    });
+    const last = out.trim().split('\n').filter(Boolean).pop() || 'ok';
+    oks.push(`бои на карточку между игроками: ${last.replace(/^✅\s*/, '')}`);
+  } catch (e) {
+    const out = String(e.stdout || '') + String(e.stderr || '');
+    const bad = out.split('\n').filter(l => l.includes('✗')).slice(0, 6).join('\n');
+    fails.push(`тест боёв на карточку между игроками провален${bad ? ':\n' + bad : ''}`);
+  }
+}
 /* ---------- тест фарма карт через бота в бою на карточку ---------- */
 if (existsSync(path.join(root, 'server/stake-test.mjs'))) {
   try {

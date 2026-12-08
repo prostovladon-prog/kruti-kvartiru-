@@ -29,10 +29,14 @@ async function checkInit(initData,token){
 let schemaOk=false;
 /* Миграции базы. На бесплатном тарифе Cloudflare одно обращение может сделать не больше 50 запросов к базе,
    поэтому сначала смотрим, что уже есть (2 запроса), и выполняем только недостающее. Номер версии хранится в kv. */
-const SCHEMA_V=95;const NEWB_MS=3*864e5;
+const SCHEMA_V=96;const NEWB_MS=3*864e5;
 const MIGRATIONS=[
     /* 08.12: в бою на карточку под удар идёт только та карта, с которой игрок сам дрался на карточку (24 ч) */
     "ALTER TABLE cards ADD COLUMN stk_t INTEGER NOT NULL DEFAULT 0",
+    /* 08.12 (2): в боях на карточку у игрока ОДНА выбранная карта — пока она у него (stk_u=owner) и ставки включены; выигранная у игрока карта 24 ч заблокирована (dest='won') */
+    "ALTER TABLE cards ADD COLUMN stk_u INTEGER NOT NULL DEFAULT 0",
+    "CREATE INDEX IF NOT EXISTS cards_stk ON cards(stk_u) WHERE stk_u>0",
+    "CREATE INDEX IF NOT EXISTS cards_won ON cards(away) WHERE dest='won'",
  "UPDATE cards SET nick='Хранитель Башни' WHERE how='tower_keeper' AND nick IS NULL",
  "CREATE TABLE IF NOT EXISTS recruit_entries (event TEXT NOT NULL,uid INTEGER NOT NULL,inviter INTEGER NOT NULL,opened_at INTEGER NOT NULL,checked_at INTEGER NOT NULL DEFAULT 0,qualified_at INTEGER NOT NULL DEFAULT 0,qualified INTEGER NOT NULL DEFAULT 0,reason TEXT NOT NULL DEFAULT 'pending',retry_at INTEGER NOT NULL DEFAULT 0,PRIMARY KEY(event,uid))",
  "CREATE TABLE IF NOT EXISTS recruit_awards (event TEXT NOT NULL,place INTEGER NOT NULL,uid INTEGER NOT NULL,n INTEGER NOT NULL,spins INTEGER NOT NULL,paid INTEGER NOT NULL DEFAULT 0,PRIMARY KEY(event,place),UNIQUE(event,uid))",
@@ -502,8 +506,12 @@ async function stateFor(env,me){
   Object.assign(S,await nickFx(env));S.shopOn=1;S.gameGiftOn=0;try{S.sday=await sdayNow(env)}catch(e){S.sday=null}   // переливающиеся ники и «Король Эпох» месяца
   if(u.founder&&!u.founder_seen){await env.DB.prepare("UPDATE users SET founder_seen=1 WHERE id=?").bind(me.id).run();delete topCache.founders}
   // кто нападал на мои карточки за 3 дня: для уведомлений и реванша
-  try{S.stakeCards=(await env.DB.prepare("SELECT id,stk_t FROM cards WHERE owner=? AND stk_t>?").bind(me.id,Date.now()-STK_WIN).all()).results.map(x=>({id:x.id,until:x.stk_t+STK_WIN}))}catch(e){S.stakeCards=[]}
-  S.fights=(await env.DB.prepare("SELECT id,att_name,att_card,att_h,def_h,w,l,t,seen,stake,took FROM fights WHERE def=? AND t>? ORDER BY id DESC LIMIT 6").bind(me.id,Date.now()-3*864e5).all()).results;
+  try{S.stakeCards=(await env.DB.prepare("SELECT id FROM cards WHERE owner=? AND stk_u=? AND stk_t>0").bind(me.id,me.id).all()).results.map(x=>({id:x.id}))}catch(e){S.stakeCards=[]}
+  S.fights=(await env.DB.prepare("SELECT f.id,f.att,f.def,f.att_name,f.att_card,f.def_card,f.att_h,f.def_h,f.w,f.l,f.t,f.seen,f.stake,f.took,COALESCE(u.nick,u.name) AS def_name FROM fights f LEFT JOIN users u ON u.id=f.def WHERE (f.def=? OR (f.att=? AND f.stake=1 AND f.took=1 AND f.w<f.l)) AND f.t>? ORDER BY f.id DESC LIMIT 8").bind(me.id,me.id,Date.now()-3*864e5).all()).results;
+  /* по проигранным картам — данные для реванша: сумма характеристик цели, сколько попыток осталось, до какого времени */
+  for(const f of S.fights){const lost=f.stake&&f.took&&((f.def===me.id&&f.w>f.l)||(f.att===me.id&&f.w<f.l));if(!lost)continue;f.lost=1;f.rvUntil=f.t+RV_WIN;
+    try{if(await kvGet(env,"fight:recovery:"+f.id)){f.rvDone=1;continue}const t=(await kvGet(env,"fight:rvtry:"+f.id))||{n:0};f.rvLeft=Math.max(0,RV_TRIES-t.n);
+      const iDef=f.def===me.id,row=await env.DB.prepare("SELECT * FROM cards WHERE id=? AND owner=?").bind(iDef?f.def_card:f.att_card,iDef?f.att:f.def).first();if(row)f.rvSum=csum(await cardG(env,row));else f.rvGone=1}catch(e){}}
   if(S.fights.some(f=>!f.seen))await env.DB.prepare("UPDATE fights SET seen=1 WHERE def=? AND seen=0").bind(me.id).run();
   S.chatLast=await cached("chatlast",5e3,async()=>((await env.DB.prepare("SELECT MAX(id) AS m FROM chat").first())||{}).m||0);
   S.chatTop=await cached("chattop",5e3,async()=>{const r=await env.DB.prepare("SELECT id,name,text,t FROM chat ORDER BY id DESC LIMIT 1").first();return r?{id:r.id,name:r.name,text:String(r.text||"").slice(0,90),t:r.t}:null});
@@ -1343,7 +1351,7 @@ async function doAction0(env,me,name,p,extra){try{await xhLoad(env)}catch(e){}le
     const stakeGuard=name==="duel"&&p.mode&&ctx.oppUid!=null?
       " AND (SELECT COUNT(*) FROM users WHERE id IN ("+Number(me.id)+","+Number(ctx.oppUid)+") AND stake=1)=2":"";
     const recoveryGuard=ctx.recovery?" AND NOT EXISTS (SELECT 1 FROM kv WHERE k=?)":"";
-    const take=ctx.takeCard?env.DB.prepare("UPDATE cards SET owner=? WHERE id=? AND owner=? AND list_price IS NULL AND away=0 AND room_id IS NULL"+stakeGuard+recoveryGuard+" AND (SELECT ver FROM users WHERE id=?)=?")
+    const take=ctx.takeCard?env.DB.prepare("UPDATE cards SET owner=?,stk_t=0,stk_u=0 WHERE id=? AND owner=? AND list_price IS NULL AND "+(ctx.recovery?"(away=0 OR dest='won')":"away=0")+" AND room_id IS NULL"+stakeGuard+recoveryGuard+" AND (SELECT ver FROM users WHERE id=?)=?")
       .bind(me.id,ctx.takeCard,ctx.oppUid,...(ctx.recovery?[ctx.recovery]:[]),me.id,u.ver):null;
     const own=take?" AND changes()=1 AND (SELECT owner FROM cards WHERE id="+Math.floor(+ctx.takeCard)+")="+Math.floor(+me.id):"";   // id в Telegram больше 32 бит: без |0
     const stm=[env.DB.prepare("UPDATE users SET state=?,cash=cash+?,gift_spins=gift_spins-?,ver=?,name=?,updated=?,refill_at=?,camp_at=?,camp_dk=?,camp_dr=?,camp_wk=?,camp_wr=?,dg_pow=?,dg_exp=? WHERE id=? AND ver=?"+own+stakeGuard).bind(JSON.stringify(st),delta,gift,nv,me.name,ctx.now,st.refillAt||0,(st.camp&&st.camp.fullAt)||0,(st.camp&&st.camp.dK)||null,(st.camp&&st.camp.dR)||0,(st.camp&&st.camp.wK)||null,(st.camp&&st.camp.wR)||0,st.dg?dgPower(st.dg):0,st.dg&&st.dg.exp?st.dg.exp.end:0,me.id,u.ver)];
@@ -1404,7 +1412,7 @@ async function doAction0(env,me,name,p,extra){try{await xhLoad(env)}catch(e){}le
         .bind(me.id,out.res.credited,(comebackAction?"Возвращение в игру · бонусная попытка ":"День рождения · бесплатная попытка ")+p.roll,ctx.now,me.id,nv));
     }
     for(const id of before.keys())if(!keep.has(id)){
-      if(id===ctx.giveAway)stm.push(env.DB.prepare(`UPDATE cards SET owner=? WHERE id=? AND owner=? AND list_price IS NULL AND ${guard}`).bind(ctx.oppUid,id,me.id,me.id,nv));   // проиграл игроку: карточка уходит к нему
+      if(id===ctx.giveAway)stm.push(env.DB.prepare(`UPDATE cards SET owner=?,away=?,dest='won',stk_t=0,stk_u=0 WHERE id=? AND owner=? AND list_price IS NULL AND ${guard}`).bind(ctx.oppUid,ctx.now+WON_LOCK,id,me.id,me.id,nv));   // проиграл игроку: карточка уходит к нему и 24 ч ждёт реванша   // проиграл игроку: карточка уходит к нему
       else stm.push(env.DB.prepare(`DELETE FROM cards WHERE id=? AND owner=? AND list_price IS NULL AND room_id IS NULL AND ${guard}`).bind(id,me.id,me.id,nv))}
     stm.push(...ins);
     for(const c of out.cards)if(typeof c.id==="string"&&c.how==="relicc")stm.push(env.DB.prepare(`INSERT OR IGNORE INTO kv(k,v) SELECT ?,? WHERE ${guard}`).bind("relicc:"+c.h,JSON.stringify({uid:me.id,t:ctx.now}),me.id,nv));
@@ -1738,27 +1746,42 @@ async function adminStatsX(env,now,t0,D,days,by){const one=async(q,...a)=>(await
 /* ---------- бои с настоящими игроками ---------- */
 /* «на интерес»: любая карточка похожей редкости.
    «на карточку»: ищем включившего ставки игрока с картой 0,25×–4× моей; если его нет, rules.js создаёт бота-карточку близкой редкости. */
-async function recoveryOpponent(env,me,id){
-  const f=await env.DB.prepare("SELECT * FROM fights WHERE def=? AND id=? AND stake=1 AND took=1 AND w>l AND t>?").bind(me.id,Number(id),Date.now()-3*864e5).first();
-  if(!f)fail("Нет проигранной карты для этого реванша");
+async function recoveryOpponent(env,me,id,myId){
+  /* реванш: моя проигранная карта (я защищался и проиграл — или сам напал и проиграл), 24 ч, моей картой с суммой ±STK_D, до RV_TRIES попыток */
+  const f=await env.DB.prepare("SELECT * FROM fights WHERE id=? AND stake=1 AND took=1 AND t>? AND ((def=? AND w>l) OR (att=? AND w<l))").bind(Number(id),Date.now()-RV_WIN,me.id,me.id).first();
+  if(!f)fail("Реванш недоступен: прошло больше 24 часов или карта не была проиграна");
   const recovery="fight:recovery:"+f.id;
   if(await kvGet(env,recovery))fail("Карта по этому бою уже возвращена");
-  const c=await env.DB.prepare("SELECT c.*,COALESCE(u.nick,u.name) AS owner_name FROM cards c JOIN users u ON u.id=c.owner WHERE c.id=? AND c.owner=? AND c.list_price IS NULL AND c.away=0 AND c.room_id IS NULL").bind(f.def_card,f.att).first();
-  if(!c||stakeProtected(rowToCard(c)))fail("У соперника нет этой карты или она недоступна для боя");
-  return {card:pub(rowToCard(c)),name:c.owner_name||"Игрок",owner:c.owner,recovery};
+  const tries=(await kvGet(env,"fight:rvtry:"+f.id))||{n:0};if(tries.n>=RV_TRIES)fail("Попытки реванша закончились ("+RV_TRIES+" из "+RV_TRIES+")");
+  const iDef=f.def===me.id,cid=iDef?f.def_card:f.att_card,holder=iDef?f.att:f.def;
+  const row=await env.DB.prepare("SELECT c.*,COALESCE(u.nick,u.name) AS owner_name FROM cards c JOIN users u ON u.id=c.owner WHERE c.id=? AND c.owner=? AND c.list_price IS NULL AND (c.away=0 OR c.dest='won') AND c.room_id IS NULL").bind(cid,holder).first();
+  if(!row)fail("У соперника уже нет этой карты");
+  const c=await cardG(env,row);if(stakeProtected(c))fail("Эта карта недоступна для боя");
+  const mineRow=await env.DB.prepare("SELECT * FROM cards WHERE id=? AND owner=?").bind(myId|0,me.id).first();if(!mineRow)fail("Выбери свою карту для реванша");
+  const ts=csum(c),ms=csum(await cardG(env,mineRow));
+  if(Math.abs(ms-ts)>STK_D)fail("Для реванша нужна твоя карта с суммой характеристик от "+(ts-STK_D)+" до "+(ts+STK_D)+" (у выбранной "+ms+")");
+  return {card:pub(c),name:row.owner_name||"Игрок",owner:row.owner,recovery,fid:f.id};
 }
-/* сколько карта остаётся «под ставкой» после боя на карточку */
-const STK_WIN=24*36e5;
+/* карта с гемами владельца (гемы лежат в state.gsock) */
+async function cardG(env,row){const c=rowToCard(row);try{const u=await env.DB.prepare("SELECT json_extract(state,'$.gsock') AS g FROM users WHERE id=?").bind(row.owner).first();const g=u&&u.g?(JSON.parse(u.g)[c.id]||[]):[];if(g.length)c.gm=g}catch(e){}return c}
 async function pickOpponent(env,me,p,stake){
   const row=async(sql,...a)=>env.DB.prepare(sql).bind(...a).first();
-  const mine=await row("SELECT h,v FROM cards WHERE id=? AND owner=?",p.id|0,me.id);if(!mine)return null;
+  const mineRow=await row("SELECT * FROM cards WHERE id=? AND owner=?",p.id|0,me.id);if(!mineRow)return null;const mine=mineRow;
   let SEL="SELECT c.*,COALESCE(u.nick,u.name) AS owner_name FROM cards c JOIN users u ON u.id=c.owner WHERE c.owner>0 AND c.owner<>? AND c.list_price IS NULL AND c.away=0 AND c.room_id IS NULL AND c.f<>5 AND NOT (c.f=4 AND c.sn='000010') AND c.part=0";   // «Основатель» в боях не участвует
   const args=[me.id];
-  if(stake){SEL+=" AND c.f<>? AND u.stake=1 AND c.stk_t>"+(Date.now()-STK_WIN)+" AND c.v BETWEEN ? AND ? AND (SELECT COUNT(*) FROM cards x WHERE x.owner=c.owner)<COALESCE(json_extract(u.state,'$.capOld'),?)+(CASE COALESCE(json_extract(u.state,'$.castle'),0) "+CASTLE.map((x,i)=>"WHEN "+(i+1)+" THEN "+castleSlots(i+1)).join(" ")+" ELSE 0 END)+"+SLOT_STEP+"*MIN(1,COALESCE(json_extract(u.state,'$.capC'),0))+"+SLOT_STAR.n+"*MIN("+SLOT_STAR.max+",COALESCE(json_extract(u.state,'$.capS'),0))";args.push(BIRTHDAY_PRINT_F,mine.v*.25,mine.v*4,CAP)}
+  if(stake){
+    /* на карточку: только ВЫБРАННАЯ карта соперника (та, которой он сам дрался на карточку, пока она у него и ставки включены), сумма характеристик ±STK_D */
+    SEL+=" AND c.f<>? AND u.stake=1 AND c.stk_u>0 AND c.stk_u=c.owner AND c.stk_t>0 AND (SELECT COUNT(*) FROM cards x WHERE x.owner=c.owner)<COALESCE(json_extract(u.state,'$.capOld'),?)+(CASE COALESCE(json_extract(u.state,'$.castle'),0) "+CASTLE.map((x,i)=>"WHEN "+(i+1)+" THEN "+castleSlots(i+1)).join(" ")+" ELSE 0 END)+"+SLOT_STEP+"*MIN(1,COALESCE(json_extract(u.state,'$.capC'),0))+"+SLOT_STAR.n+"*MIN("+SLOT_STAR.max+",COALESCE(json_extract(u.state,'$.capS'),0))";args.push(BIRTHDAY_PRINT_F,CAP);
+    const ms=csum(await cardG(env,mine));
+    const L=(await env.DB.prepare(SEL+(p.rematch?" AND c.id=?":"")+" ORDER BY RANDOM() LIMIT 120").bind(...args,...(p.rematch?[p.rematch|0]:[])).all()).results;
+    const ok=[];for(const r of L){const c=await cardG(env,r);if(stakeProtected(c))continue;if(Math.abs(csum(c)-ms)<=STK_D)ok.push({r,c})}
+    if(!ok.length)return null;const x=ok[Math.floor(Math.random()*ok.length)];
+    return {card:pub(x.c),name:x.r.owner_name||"Игрок",owner:x.r.owner};
+  }
   let r=null;
   if(p.rematch)r=await row(SEL+" AND c.id=?",...args,p.rematch|0);
-   if(!r){if(!stake&&Math.random()<.2)return null;   // для «на интерес» иногда отдаём выбор бота rules.js
-    const t=HEROES[mine.h][2],hs=stake?HEROES.map((H,i)=>H[4].fan?-1:i).filter(i=>i>=0).join(","):HEROES.map((H,i)=>Math.abs(H[2]-t)<=1?i:-1).filter(i=>i>=0).join(",");
+   if(!r){if(Math.random()<.2)return null;   // для «на интерес» иногда отдаём выбор бота rules.js
+    const t=HEROES[mine.h][2],hs=HEROES.map((H,i)=>Math.abs(H[2]-t)<=1?i:-1).filter(i=>i>=0).join(",");
     const mm=await cached("cardids",60e3,async()=>(await env.DB.prepare("SELECT MIN(id) AS a,MAX(id) AS b FROM cards").first())||{});
     const start=Math.floor((mm.a||0)+Math.random()*((mm.b||0)-(mm.a||0)+1));
     r=await row(SEL+` AND c.h IN (${hs}) AND c.id>=? ORDER BY c.id LIMIT 1`,...args,start)||await row(SEL+` AND c.h IN (${hs}) AND c.id<? ORDER BY c.id DESC LIMIT 1`,...args,start)}
@@ -1774,7 +1797,7 @@ async function logFight(env,me,myCardId,opp,res,stake){
     if(d.meta.changes===1){const H=HEROES[opp.card.h][0],att=(u&&u.n)||me.name,took=stake&&(res.gotCard||res.lostCard);
       const txt=res.w>res.l?(took?"⚔️ "+att+" победил твоего воина «"+H+"» в бою на карточку и забрал его!":"⚔️ "+att+" напал на твоего воина «"+H+"» и победил "+res.w+":"+res.l+"!")
         :res.w<res.l?(took?"🛡 Твой «"+H+"» отбился от "+att+" и забрал его карточку!":"🛡 Твой «"+H+"» отбился от "+att+" "+res.l+":"+res.w+"!"):"⚔️ Ничья с "+att+": твой «"+H+"» устоял";
-      await notify(env,opp.owner,txt+"\n\nОтветь реваншем 👇","⚔️ Реванш",PAGE+"?startapp="+(stake&&res.gotCard&&fight?.id?"rv_"+fight.id:"c_"+(myCardId|0)))}
+      await notify(env,opp.owner,txt+(took&&res.w>res.l?"\n\nВерни её реваншем: 24 часа, до "+RV_TRIES+" попыток, своей картой с суммой характеристик ±"+STK_D+" от проигранной. Пока срок не вышел, соперник не может её продать, подарить или обменять 👇":"\n\nОтветь реваншем 👇"),"⚔️ Реванш",PAGE+"?startapp="+(stake&&res.gotCard&&fight?.id?"rv_"+fight.id:"c_"+(myCardId|0)))}
   }catch(e){console.error("fight",e)}
 }
 
@@ -2419,6 +2442,17 @@ let dqBusy=false;async function dqTick(env){const now=Date.now();if(dqBusy||now<
   const at=Date.UTC(2026,11,7,16,0);if(now>=at&&now<at+2*36e5&&at>t0+2*36e5)await blastRun(env,{id:"dq1207-19",photo:"event-assets/dq-2026-12-07.jpg",btn:"🎯 Добить задания",url:"https://t.me/VoinyEpohBot?startapp=dq",
     chan:"⏰ ИСПЫТАНИЯ ДНЯ: до полуночи 5 часов!\n\nУспей закрыть все 15 заданий — Королевский сундук ждёт. А до 21:00 ещё идёт «Великий призыв»: приведи друга — и закроешь сразу два задания конкурса 👥\n\n👉 @VoinyEpohBot"})
  }catch(e){console.error("dq",e)}finally{dqBusy=false}}
+/* ⚔️ пост «Бои на карточку переработаны» — один раз, сразу после обновления сервера (окно до 09.12 22:00 Минск) */
+let duelPostBusy=false;async function duelPostTick(env){const now=Date.now();if(duelPostBusy||now<Date.UTC(2026,11,8,13,0)||now>Date.UTC(2026,11,9,19,0))return;duelPostBusy=true;try{
+  await blastRun(env,{id:"duel-rework-1208",photo:"event-assets/duel-rework-2026-12-08.jpg",anim:"event-assets/duel-rework-2026-12-08.mp4",btn:"⚔️ В бой",url:"https://t.me/VoinyEpohBot?startapp=duel",
+    chan:"⚔️ БОИ НА КАРТОЧКУ ПЕРЕРАБОТАНЫ!\n\nНовые правила составили вместе с самыми активными игроками — спасибо за идеи 🙌\n\n"+
+      "1️⃣ Выбираешь карту для боя.\n2️⃣ Соперник ищется по сумме характеристик ±"+STK_D+" — уровень, звёзды и гемы учитываются. Никаких «слабак против монстра».\n"+
+      "3️⃣ Три раунда: первую характеристику выбираешь ты, вторую — соперник, третья случайная. Повторов нет.\n\n"+
+      "🛡 В бою участвует ТОЛЬКО выбранная тобой карта. Пока бои на карточку включены, другие игроки могут вызвать только её — остальные твои карты в полной безопасности.\n\n"+
+      "🔒 Выигранную карту 24 часа нельзя продать, подарить, обменять, отправить в поход или в другие бои.\n\n"+
+      "🔁 Реванш: 24 часа с момента потери, до "+RV_TRIES+" попыток, своей картой с суммой характеристик ±"+STK_D+" от проигранной. Проиграл реванш — твоя карта остаётся у тебя.\n\n"+
+      "Включить бои на карточку — вкладка «Бой» 👇\n\n👉 @VoinyEpohBot"})
+ }catch(e){console.error("duelpost",e)}finally{duelPostBusy=false}}
 /* посты «Испытаний дня» 08.12: утром (после Арены и конкурса) и вечером */
 let dq8Busy=false;async function dq8Tick(env){const now=Date.now(),Q=DQ8;if(dq8Busy||now<Q.from||now>Q.end)return;dq8Busy=true;try{
   const L=Q.tasks.map((T,i)=>(i+1)+". "+T.ic+" "+T.t).join("\n");
@@ -6621,7 +6655,7 @@ async function winterGiftDmTick(env,now){
 let kn26Busy=false;async function kn26Tick(env){if(kn26Busy)return;kn26Busy=true;const now=Date.now();
  try{for(const B of [KNP1,KNP2,ARP1,ARP2])if(now>=B.at&&now<B.at+3*36e5)await blastRun(env,B);
   for(const R of [KN_REACT,R28A,R28B,...R30_REACTIONS])if(R.on&&now>=R.at&&now<R.until){await blastRun(env,R);const st=await kvGet(env,"blast:"+R.id);if(st&&st.mid&&(st.rc||0)>=R.goal&&st.rev!==1)await reactionCodePost(env,R,st)}
-  await winterGiftDmTick(env,now);if(now>=HUNT2.at&&now<HUNT2.until)await blastRun(env,HUNTP2);if(now>=DCAID.at&&now<DCAID.at+3*36e5)await blastRun(env,DCAID);await qz29Tick(env);await upd29Tick(env);return30Tick(env).catch(e=>console.error("return 1130",e));return2Tick(env).catch(e=>console.error("return 1201",e));d1201Tick(env).catch(e=>console.error("d1201",e));d1202Tick(env).catch(e=>console.error("d1202",e));pcResultTick(env).catch(e=>console.error("pcres",e));sqTick(env).catch(e=>console.error("sq",e));b3Tick(env).catch(e=>console.error("b3",e));queenThawTick(env).catch(e=>console.error("qthaw",e));d1206Tick(env).catch(e=>console.error("d1206",e));er2PostTick(env).catch(e=>console.error("er2",e));erS1Gift(env).catch(e=>console.error("ers1",e));copyStatsFix(env).catch(e=>console.error("copyfix",e));invTick(env).catch(e=>console.error("inv",e));firstTopupOff(env).catch(e=>console.error("ftoff",e));invNudgeTick(env).catch(e=>console.error("invn",e));dqTick(env).catch(e=>console.error("dq",e));dq8Tick(env).catch(e=>console.error("dq8",e));pc3Tick(env).catch(e=>console.error("pc3",e));diacLaunchTick(env).catch(e=>console.error("diacl",e));dwsPostTick(env).catch(e=>console.error("dws",e));allyTick(env).catch(e=>console.error("ally",e));allyPostsTick(env).catch(e=>console.error("allyp",e));albumFixTick(env).catch(e=>console.error("album fix",e));dedTick(env).catch(e=>console.error("dm",e))}finally{kn26Busy=false}}
+  await winterGiftDmTick(env,now);if(now>=HUNT2.at&&now<HUNT2.until)await blastRun(env,HUNTP2);if(now>=DCAID.at&&now<DCAID.at+3*36e5)await blastRun(env,DCAID);await qz29Tick(env);await upd29Tick(env);return30Tick(env).catch(e=>console.error("return 1130",e));return2Tick(env).catch(e=>console.error("return 1201",e));d1201Tick(env).catch(e=>console.error("d1201",e));d1202Tick(env).catch(e=>console.error("d1202",e));pcResultTick(env).catch(e=>console.error("pcres",e));sqTick(env).catch(e=>console.error("sq",e));b3Tick(env).catch(e=>console.error("b3",e));queenThawTick(env).catch(e=>console.error("qthaw",e));d1206Tick(env).catch(e=>console.error("d1206",e));er2PostTick(env).catch(e=>console.error("er2",e));erS1Gift(env).catch(e=>console.error("ers1",e));copyStatsFix(env).catch(e=>console.error("copyfix",e));invTick(env).catch(e=>console.error("inv",e));firstTopupOff(env).catch(e=>console.error("ftoff",e));invNudgeTick(env).catch(e=>console.error("invn",e));dqTick(env).catch(e=>console.error("dq",e));dq8Tick(env).catch(e=>console.error("dq8",e));duelPostTick(env).catch(e=>console.error("duelpost",e));env.DB.prepare("UPDATE cards SET away=0,dest=NULL WHERE dest='won' AND away>0 AND away<=?").bind(Date.now()).run().catch(e=>console.error("won",e&&e.message));pc3Tick(env).catch(e=>console.error("pc3",e));diacLaunchTick(env).catch(e=>console.error("diacl",e));dwsPostTick(env).catch(e=>console.error("dws",e));allyTick(env).catch(e=>console.error("ally",e));allyPostsTick(env).catch(e=>console.error("allyp",e));albumFixTick(env).catch(e=>console.error("album fix",e));dedTick(env).catch(e=>console.error("dm",e))}finally{kn26Busy=false}}
 let towerReactBusy=false;
 async function towerReactTick(env){
   const now=Date.now();
@@ -9239,13 +9273,15 @@ async function handle(req,env){{
         }
         /* Бот остаётся доступен для фарма карт. Реальных соперников ищем только
            если игрок включил ставки; отсутствие живого соперника не отменяет бой. */
-        const o=p.recovery!=null?await recoveryOpponent(env,me,p.recovery):
+        const o=p.recovery!=null?await recoveryOpponent(env,me,p.recovery,p.id):
           cardMode&&!liveStake?null:await pickOpponent(env,me,p,liveStake);
         if(o&&o.card)try{const ou=await env.DB.prepare("SELECT state FROM users WHERE id=?").bind(o.owner).first();const g=(JSON.parse((ou&&ou.state)||"{}").gsock||{})[o.card.id];if(g&&g.length)o.card.gm=g}catch(e){}
         const r=await doAction(env,me,"duel",{...p,mode:cardMode},o?{oppCard:o.card,oppName:o.name,oppUid:o.owner,recovery:o.recovery}:null);
         if(o&&!o.recovery)await logFight(env,me,p.id,o,r.res,liveStake);await dtopAdd(env,"fight",me.id,1);
-        /* сам дрался этой картой на карточку — теперь на 24 ч только она может стать целью других игроков */
-        let S2=r.S;if(liveStake&&!o?.recovery)try{const u=await env.DB.prepare("UPDATE cards SET stk_t=? WHERE id=? AND owner=?").bind(Date.now(),p.id|0,me.id).run();if(u.meta&&u.meta.changes)S2=await stateFor(env,me)}catch(e){console.error("stk",e&&e.message)}
+        if(o&&o.recovery)try{const k="fight:rvtry:"+o.fid,t=(await kvGet(env,k))||{n:0};t.n++;await kvSet(env,k,t)}catch(e){}
+        /* дрался этой картой на карточку — теперь она ЕДИНСТВЕННАЯ моя карта в боях на карточку (пока она у меня и ставки включены) */
+        let S2=r.S;if(liveStake&&!o?.recovery)try{await env.DB.batch([env.DB.prepare("UPDATE cards SET stk_t=0,stk_u=0 WHERE owner=? AND stk_u=? AND id<>?").bind(me.id,me.id,p.id|0),
+          env.DB.prepare("UPDATE cards SET stk_t=?,stk_u=? WHERE id=? AND owner=?").bind(Date.now(),me.id,p.id|0,me.id)]);S2=await stateFor(env,me)}catch(e){console.error("stk",e&&e.message)}
         return J({ok:true,...r,S:S2})}
       if(a==="pm_on"){await env.DB.prepare("UPDATE users SET pm=1 WHERE id=?").bind(me.id).run();
         const b=await env.DB.prepare("UPDATE users SET pm_bonus=3,gift_spins=gift_spins+?,star_bal=star_bal+? WHERE id=? AND pm_bonus=0").bind(PM_BONUS,PM_STARS,me.id).run();
@@ -9255,7 +9291,8 @@ async function handle(req,env){{
         if(dayNum(Date.now())<=dayNum(u.created||Date.now()))fail("Сундук откроется завтра — заходи!");
         const r=await env.DB.prepare("UPDATE users SET cb_claim=1,gift_spins=gift_spins+?,cash=cash+? WHERE id=? AND cb_claim=0").bind(CB.sp,CB.cash,me.id).run();if(r.meta.changes!==1)fail("Сундук уже забран");
         return J({ok:true,res:CB,S:await stateFor(env,me)})}
-      if(a==="stake_set"){await env.DB.prepare("UPDATE users SET stake=? WHERE id=?").bind(p.on?1:0,me.id).run();return J({ok:true,res:{on:!!p.on},S:await stateFor(env,me)})}
+      if(a==="stake_set"){await env.DB.prepare("UPDATE users SET stake=? WHERE id=?").bind(p.on?1:0,me.id).run();
+        if(!p.on)await env.DB.prepare("UPDATE cards SET stk_t=0,stk_u=0 WHERE owner=? AND stk_u>0").bind(me.id).run();   /* выключил — выбранная карта выходит из боёв на карточку */return J({ok:true,res:{on:!!p.on},S:await stateFor(env,me)})}
       if(a==="chat_get")return J({ok:true,res:await chatGet(env,p)});
       if(a==="chat_send")return J({ok:true,res:await chatSend(env,me,p)});
       if(a==="chat_del"||a==="chat_mute"||a==="chat_pin"||a==="chat_unpin")return J({ok:true,res:await chatAdmin(env,me,a,p)});

@@ -577,6 +577,10 @@ const rint=(a,b)=>Math.round(a+Math.random()*(b-a));
 function lvl(c){return Math.min(LMAX,1+Math.floor(Math.sqrt((c.xp||0)/25)))}
 function lvlNext(c){const l=lvl(c);return l>=LMAX?null:25*l*l}
 function eff(c,i){return Math.round((c.stats||[])[i]*(1+.04*(lvl(c)-1))*(1+.1*(c.stars||0))*gemMul(c))}
+/* ⚔️ БОИ НА КАРТОЧКУ (08.12, правила от игроков): соперник подбирается по сумме характеристик (с уровнем, звёздами и гемами) ±STK_D;
+   реванш — 24 ч, своей картой с суммой ±STK_D от проигранной, до RV_TRIES попыток; выигранная у игрока карта 24 ч заблокирована (WON_LOCK) */
+const STK_D=50,RV_WIN=24*36e5,RV_TRIES=3,WON_LOCK=24*36e5;
+function csum(c){let s=0;for(let i=0;i<5;i++)s+=eff(c,i)||0;return s}
 /* ---------- закалка: звёзды ★1–★5. Карточка становится сильнее, дороже и меняется внешне ---------- */
 const STAR_MAX=5, STAR_LVL=[2,4,6,8,10], STAR_V=1.3;
 const forgeCost=c=>Math.round(40*Math.pow(2.2,c.stars||0)+c.v*.3);
@@ -1204,7 +1208,7 @@ function noteCard(st,c){st.best=Math.max(st.best||0,HEROES[c.h][2]);st.bestFin=M
 
 /* ---------- помощники для действий ---------- */
 function own(G,id){const c=G.cards.find(x=>x.id===id);if(!c)fail("Карточка не найдена");return c}
-function freeCard(G,id){const c=own(G,id);if(c.lock)fail("Эта карточка сейчас в бою на арене");if(c.away)fail(c.dest==="frost"?"🧊 Эта карта заморожена Ледяной Королевой — она растает и вернётся в игру":/^map:/.test(String(c.dest||""))?"Этот воин охраняет регион на карте мира":"Этот воин в походе");if(c.listed)fail("Эта карточка выставлена на рынок");return c}
+function freeCard(G,id){const c=own(G,id);if(c.dest==="won"&&c.away&&c.away<=G.ctx.now){c.away=0;c.dest=null}if(c.lock)fail("Эта карточка сейчас в бою на арене");if(c.away)fail(c.dest==="won"?"🔒 Карта выиграна в бою на карточку: ещё "+Math.max(1,Math.ceil((c.away-G.ctx.now)/36e5))+" ч её нельзя продать, подарить, обменять, отправить в поход или в другие бои — у соперника есть право на реванш":c.dest==="frost"?"🧊 Эта карта заморожена Ледяной Королевой — она растает и вернётся в игру":/^map:/.test(String(c.dest||""))?"Этот воин охраняет регион на карте мира":"Этот воин в походе");if(c.listed)fail("Эта карточка выставлена на рынок");return c}
 /* «Основатель» — трофей: не дерётся и не сгорает, только рынок, витрина и походы */
 /* подарочная карточка «Ошибка печати» № 000010 (приз за 10 друзей): не продаётся, не меняется, не сжигается, в боях «на карточку» не участвует */
 const PRIZE_SN="000010", noTrade=c=>!!c&&(c.f===4&&String(c.sn)===PRIZE_SN||c.f===9||!!(HEROES[c.h]&&(HEROES[c.h][4].bro||HEROES[c.h][4].towerChamp)));
@@ -1584,18 +1588,22 @@ const ACTIONS={
     // соперник: карточка настоящего игрока (сервер подбирает её сам), иначе бот
     const real=G.ctx.oppCard||null;
     if(real&&(p.mode||ctx.recovery)&&G.cards.length>=capOf(st))fail("Коллекция заполнена ("+capOf(st)+"). Освободи место, чтобы драться на карточку");
-    const opp=real||phantom(oh,Math.random()<.2?1:0),before=snap(me);
-    const dk=dgBonus(st,ctx.now),p2=aiPick(opp,[stat]),p3=rndPick([stat,p2]),picks=[stat,p2,p3],R=fight3(me,opp,picks,dk,!p.mode&&!ctx.recovery);
+    const base=real?null:phantom(oh,Math.random()<.2?1:0),before=snap(me);
+    /* на карточку против бота: бот подгоняется к сумме моих характеристик ±STK_D (как живой соперник), но выигранная карта — с обычными статами бота */
+    let opp=real||base;if(p.mode&&!real){const ms=csum(me),os=csum(base);if(os>0){const k=(ms+Math.round((Math.random()*2-1)*STK_D))/os;opp={...base,stats:base.stats.map(x=>Math.max(1,Math.round(x*k)))}}}
+    /* раунд 1 — мой выбор; раунд 2 — выбор соперника: живой игрок сейчас не в бою (не выбрал за 30 с) → случайная из оставшихся, бот выбирает сам;
+       раунд 3 — случайная, без повторов */
+    const dk=dgBonus(st,ctx.now),p2=real?rndPick([stat]):aiPick(opp,[stat]),p3=rndPick([stat,p2]),picks=[stat,p2,p3],R=fight3(me,opp,picks,dk,!p.mode&&!ctx.recovery);
     let reward=0,gotCard=null,lostCard=false,dg=null;
     if(ctx.recovery){
-      if(R.w>R.l){ctx.takeCard=real.id;gotCard=snap(real);addCard(G,gotCard)}
+      if(R.w>R.l){ctx.takeCard=real.id;gotCard=snap(real);gotCard.away=0;gotCard.dest=null;addCard(G,gotCard)}   // вернул свою карту — без блокировки
       return {me:before,opp,picks,rounds:R.rounds,w:R.w,l:R.l,reward:0,gotCard,lostCard:false,real:true,oppName:ctx.oppName,oppUid:ctx.oppUid,dk};
     }
     st.firstTopupBattle=1;
     if(R.w===R.l)addXp(ctx,me,15);
     else if(R.w>R.l){me.wins=(me.wins||0)+1;st.totalWins=(st.totalWins||0)+1;addXp(ctx,me,30);day(st,ctx.now).wins++;dg=dgWin(st,ctx);
-      if(p.mode&&real){ctx.takeCard=real.id;gotCard=snap(real);addCard(G,gotCard)}   // забираем карточку игрока
-      else if(p.mode&&G.cards.length<capOf(st)){gotCard=makeCard(ctx,opp.h,opp.f,{stats:opp.stats,hue:opp.hue});addCard(G,gotCard)}
+      if(p.mode&&real){ctx.takeCard=real.id;gotCard=snap(real);gotCard.away=ctx.now+WON_LOCK;gotCard.dest="won";addCard(G,gotCard)}   // забираем карточку игрока: 24 ч она ждёт реванша
+      else if(p.mode&&G.cards.length<capOf(st)){gotCard=makeCard(ctx,base.h,base.f,{stats:base.stats,hue:base.hue});addCard(G,gotCard)}
       else{   // награда без ставки: не больше DUEL_CAP, а за повторные победы над одной и той же карточкой сегодня — вдвое меньше каждый раз
         /* фикс фарма: награда не больше 30% от DUEL_CAP, за повторные победы над тем же ИГРОКОМ сегодня — вдвое меньше, и не больше DUEL_DAY монет в день с боёв */
         let base=duelPay(me,opp);   /* награда растёт и от СВОЕЙ карты: сильной картой фармить ботов-слабаков выгоднее, чем раньше (было 100–300 монет) */const d=today(ctx.now);if(!st.dw||st.dw.d!==d)st.dw={d,m:{},sum:0};
@@ -1634,10 +1642,10 @@ const ACTIONS={
     return {card,t:M.t}},
 
   exp_start(G){const {st,ctx,p}=G;const c=notHalf(freeCard(G,p.id)),d=p.dest|0;if(!DEST[d])fail("Нет такого похода");
-    const slots=EX_SLOTS+(st.mapDay===today(ctx.now)?1:0);if(G.cards.filter(x=>x.away&&x.dest!=="frost"&&!/^map:/.test(String(x.dest||""))).length>=slots)fail("Все места для походов заняты");
+    const slots=EX_SLOTS+(st.mapDay===today(ctx.now)?1:0);if(G.cards.filter(x=>x.away&&x.dest!=="frost"&&x.dest!=="won"&&!/^map:/.test(String(x.dest||""))).length>=slots)fail("Все места для походов заняты");
     c.away=ctx.now+DEST[d].ms;c.dest=d;return {}},
-  exp_rush(G){if(!G.ctx.test&&!G.ctx.admin)fail("Ускорение доступно только в тестовом режиме");const c=own(G,G.p.id);if(c.dest==="frost"||/^map:/.test(String(c.dest||"")))fail("Этот воин охраняет регион");if(!c.away)fail("Воин не в походе");c.away=G.ctx.now-1;return {}},
-  exp_claim(G){const {st,ctx}=G;const c=own(G,G.p.id);if(!c.away)fail("Воин не в походе");if(c.dest==="frost")fail("🧊 Эта карта заморожена Ледяной Королевой");if(/^map:/.test(String(c.dest||"")))fail("Этот воин охраняет регион на карте мира");if(c.away>ctx.now)fail("Воин ещё в пути");
+  exp_rush(G){if(!G.ctx.test&&!G.ctx.admin)fail("Ускорение доступно только в тестовом режиме");const c=own(G,G.p.id);if(c.dest==="won")fail("Это не поход");if(c.dest==="frost"||/^map:/.test(String(c.dest||"")))fail("Этот воин охраняет регион");if(!c.away)fail("Воин не в походе");c.away=G.ctx.now-1;return {}},
+  exp_claim(G){const {st,ctx}=G;const c=own(G,G.p.id);if(!c.away)fail("Воин не в походе");if(c.dest==="won")fail("Это не поход: карта заблокирована после боя на карточку");if(c.dest==="frost")fail("🧊 Эта карта заморожена Ледяной Королевой");if(/^map:/.test(String(c.dest||"")))fail("Этот воин охраняет регион на карте мира");if(c.away>ctx.now)fail("Воин ещё в пути");
     const D=DEST[c.dest]||DEST[0],money=rint(D.m[0],D.m[1]),sp=Math.floor(D.sp)+(Math.random()<D.sp%1?1:0);
     earn(st,money);addXp(ctx,c,D.xp);st.spins+=sp;c.away=0;c.dest=null;let card=null;
     if(Math.random()<D.card&&G.cards.length<capOf(st)){card=rollCard(ctx,false);addCard(G,card)}

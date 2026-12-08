@@ -1232,7 +1232,7 @@ function fillFace(root,c){
   const pw=q(".power");pw.textContent=H[3];if(st>=3){const eb=document.createElement("b");eb.textContent="«"+epithet(c)+"» ";pw.prepend(eb)}
   q(".stats").innerHTML=["Атака","Броня","Скорость","Выносливость","Боевой дух"].map((n,i)=>`<span>${n}</span><span class="num">${c.stats?eff(c,i):"?"}</span>`).join("");
   const lb=q(".lvl");lb.hidden=lvl(c)<=1;lb.textContent="Ур. "+lvl(c);
-  q(".finish").textContent=c.dest==="frost"?"🧊 Заморожена · тает через "+tleft(c.away-NOW()):H[4].fp?"Ошибка печати "+c.no+"/"+H[4].fp:(c.h===SMITH_H||c.h===GATE_H||c.h===THIEF_H||c.h===QUEEN_H)?"Ошибка печати "+c.no+"/2":compFin(c)||(c.f===COPY_F?"📠 Копия ошибки "+c.no+"/"+copyRun(c.h):F.dia&&DIA[c.h]?"💎 "+DIA[c.h].n+" "+c.no+"/"+DIA[c.h].run:(HEROES[c.h]&&!HEROES[c.h][4].sale&&F.run!==Infinity&&c.no>F.run?F.k+" "+c.no+"/"+F.run+" · 🐞 БАГ":F.k+(HEROES[c.h]&&HEROES[c.h][4].sale?" · № "+c.no:F.run===Infinity?"":" "+c.no+"/"+F.run)));
+  q(".finish").textContent=c.dest==="won"&&c.away>NOW()?"🔒 Ждёт реванша · ещё "+tleft(c.away-NOW()):c.dest==="frost"?"🧊 Заморожена · тает через "+tleft(c.away-NOW()):H[4].fp?"Ошибка печати "+c.no+"/"+H[4].fp:(c.h===SMITH_H||c.h===GATE_H||c.h===THIEF_H||c.h===QUEEN_H)?"Ошибка печати "+c.no+"/2":compFin(c)||(c.f===COPY_F?"📠 Копия ошибки "+c.no+"/"+copyRun(c.h):F.dia&&DIA[c.h]?"💎 "+DIA[c.h].n+" "+c.no+"/"+DIA[c.h].run:(HEROES[c.h]&&!HEROES[c.h][4].sale&&F.run!==Infinity&&c.no>F.run?F.k+" "+c.no+"/"+F.run+" · 🐞 БАГ":F.k+(HEROES[c.h]&&HEROES[c.h][4].sale?" · № "+c.no:F.run===Infinity?"":" "+c.no+"/"+F.run)));
   const sn=c.sn||"482913",cl=classify(sn),se=q(".foot .sn");
   se.innerHTML="<small>№</small>"+(H[4].fp?escH(sn):fmtSn(sn));se.classList.toggle("nice",!!cl);
   const rb=q(".ribbon");rb.hidden=!cl&&!c.cust;if(c.cust)rb.textContent=c.nick==="Хранитель Башни"?"🏰 Хранитель Башни":"✍️ Именной номер";else if(cl)rb.textContent=cl.k+", ×"+cl.m;
@@ -1878,36 +1878,56 @@ function renderDuel(){
   if(!duBusy)$("du-rounds").innerHTML=pipsHTML([duStat,null,null],[],0);
   const go=$("du-go");go.disabled=!me||duBusy;go.textContent=duRecovery?"Реванш за свою карту":duMode?"В бой на карточку!":"В бой!";
   const pk=$("du-pick");pk.innerHTML="";
-  pickTop(S.cards,duStat,me).forEach(c=>{
+  const rv=duRecovery?((S.fights||[]).find(f=>f.id===duRecovery)||{}):null,rvOk=c=>!rv||rv.rvSum==null||Math.abs(cSum(c)-rv.rvSum)<=STK_D;
+  pickTop(S.cards.filter(rvOk),duStat,me).forEach(c=>{
     const H=HEROES[c.h],b=document.createElement("button");b.type="button";b.className="pc";b.style.setProperty("--hc",HT[H[2]].c);b.setAttribute("aria-pressed",c.id===duMine);
     b.innerHTML=`<span class="pv">${miniSlot(c)}</span><span></span><span style="color:#5a5f80">${STN[duStat]}: ${eff(c,duStat)}</span><b>Ур. ${lvl(c)}${c.wins?", побед "+c.wins:""}</b>`;b.children[1].textContent=H[0];
     b.onclick=()=>{if(duBusy)return;duMine=c.id;$("du-res").textContent="";renderDuel();setTimeout(()=>$("du-go").scrollIntoView({block:"end",behavior:reduce?"auto":"smooth"}),60)};pk.appendChild(b)});
   $("du-wins").textContent="Побед сегодня: "+day(S,NOW()).wins;
-  $("du-mode").title=duMode?"Бот близкой редкости: победа даёт его карту при наличии места (иначе монеты), поражение сжигает твою. Для поиска живых игроков включи ставки.":"";
+  $("du-mode").title=duMode?"Бот подбирается по сумме характеристик ±"+STK_D+": победа даёт его карту при наличии места (иначе монеты), поражение сжигает твою. Для поиска живых игроков включи ставки.":"";
   renderAttacks();renderStake();
-  if(duRecovery&&!duBusy)$("du-res").textContent="Победи, чтобы вернуть свою карту. Твой воин не на ставке.";
+  if(duRecovery&&!duBusy){const n=S.cards.filter(c=>!away(c)&&!(FIN[c.f].excl||c.part)&&rvOk(c)).length;
+    $("du-res").textContent=rv&&rv.rvSum!=null?"Реванш: подходят твои карты с суммой характеристик "+(rv.rvSum-STK_D)+"–"+(rv.rvSum+STK_D)+(n?" (таких "+n+")":" — у тебя таких нет")+". Попыток осталось: "+(rv.rvLeft??RV_TRIES)+". Твой воин не на ставке.":"Победи, чтобы вернуть свою карту. Твой воин не на ставке.";
+    if(me&&!rvOk(me)){duMine=null}}
   if(duMode&&!duBusy&&!$("du-res").textContent)$("du-res").textContent=ONLINE&&S.stake
-    ?"На карточку: ищем игрока с включёнными ставками; если его нет — бота похожей редкости"
-    :"На карточку с ботом близкой редкости: победа — карта, если есть место, иначе монеты. Включи ставки, чтобы искать игроков";
+    ?"На карточку: ищем игрока с включёнными ставками и суммой характеристик "+(me?(cSum(me)-STK_D)+"–"+(cSum(me)+STK_D):"±"+STK_D)+"; если его нет — бота такой же силы. Воин, которым ты дерёшься, станет твоей картой в боях на карточку"
+    :"На карточку с ботом такой же силы (сумма характеристик ±"+STK_D+"): победа — карта, если есть место, иначе монеты. Включи ставки, чтобы искать игроков";
 }
+/* сумма характеристик карты (с уровнем, звёздами и гемами) — по ней подбираются соперники в боях на карточку */
+function cSum(c){const g=(S.gsock||{})[c.id];return csum(g&&g.length&&!c.gm?{...c,gm:g}:c)}
 function renderStake(){const b=$("stake-go"),t=$("stake-t");if(!b)return;const on=!!S.stake;
   b.textContent=on?"Выключить":"Включить";b.style.background=on?"#e8eaf3":"";
-  const stk=(S.stakeCards||[]).filter(x=>x.until>Date.now()).map(x=>{const c=S.cards.find(c=>c.id===x.id);return c?HEROES[c.h][0]+" (ещё "+Math.max(1,Math.ceil((x.until-Date.now())/36e5))+" ч)":""}).filter(Boolean);
-  t.textContent=(on?"Включено. ":"")+"Другие игроки могут вызвать на бой на карточку только того воина, с которым ты сам дрался на карточку за последние 24 часа — остальные твои карты в безопасности."+(on?(stk.length?" Сейчас под ставкой: "+stk.join(", ")+".":" Сейчас под ставкой нет ни одной карты."):"")+" Отобьётся твой воин — заберёшь карточку нападавшего; проиграет — твоя карточка уйдёт ему. Для боёв с ботом включать ставки не нужно: бот подбирается похожей редкости, победа даёт его карту при наличии места (иначе — монетную награду), поражение сжигает твою. Реальные соперники подбираются от ¼ до 4× стоимости твоей карты; на арене — от ½ до 2×. Карточки на рынке и в походе не участвуют."+(ONLINE?"":" Работает в игре через Telegram.")}
+  const sc=(S.stakeCards||[]).map(x=>S.cards.find(c=>c.id===x.id)).filter(Boolean)[0];
+  t.style.whiteSpace="pre-line";
+  t.textContent=(on?(sc?"✅ Твоя карта в боях: "+HEROES[sc.h][0]+" (сумма характеристик "+cSum(sc)+")":"✅ Включено. Карта ещё не выбрана — сыграй бой на карточку, и этот воин станет твоей картой в боях")+"\n\n":"")+
+    "1️⃣ Выбираешь карту и жмёшь «В бой на карточку».\n"+
+    "2️⃣ Соперник ищется по сумме характеристик ±"+STK_D+" (уровень, звёзды и гемы учитываются).\n"+
+    "3️⃣ Три раунда: первую характеристику выбираешь ты, вторую — соперник (если его нет в бою — случайно), третья случайная. Повторов нет.\n"+
+    "🛡 В бою участвует ТОЛЬКО выбранная карта: другие игроки могут вызвать только её, остальные твои карты в безопасности.\n"+
+    "🔁 Проиграл — карта уходит сопернику, но 24 часа её нельзя продать, подарить, обменять или отправить в поход: у тебя реванш, до "+RV_TRIES+" попыток, своей картой с суммой ±"+STK_D+" от проигранной.\n"+
+    "🤖 Для боёв с ботом ставки не нужны: бот тоже подбирается по сумме характеристик."+(ONLINE?"":"\nРаботает в игре через Telegram.")}
 $("stake-go").onclick=async()=>{if(!ONLINE){toast("Бои с игроками работают в игре через Telegram");return}const on=!S.stake;const r=await act("stake_set",{on:on?1:0});if(r){renderDuel();toast(on?"Бои на карточку с игроками включены. Удачи!":"Бои на карточку с игроками выключены")}};
 /* кто нападал на мои карточки: уведомление и реванш */
 const seenFights=new Set();
 function renderAttacks(){const box=$("du-att"),list=$("du-att-list"),F=(S&&S.fights)||[];box.hidden=!F.length;list.innerHTML="";
-  F.forEach(f=>{const won=f.w>f.l,d=document.createElement("div");d.className="fr";
+  F.forEach(f=>{const d=document.createElement("div");d.className="fr";const mine=f.att===S.uid;
     d.innerHTML='<span><b></b><br><small></small></span><button type="button" class="mini2">Реванш</button>';
-    d.querySelector("b").textContent=f.att_name;
-    d.querySelector("small").textContent=defTxt(f)+" · "+ago(f.t);
-    d.querySelector("button").onclick=()=>f.stake&&f.took&&f.w>f.l?startRecovery(f.id):openCardDuel(f.att_card);list.appendChild(d)})}
+    d.querySelector("b").textContent=mine?"Ты напал на "+(f.def_name||"игрока"):f.att_name;
+    const btn=d.querySelector("button");let note="";
+    if(f.lost){const left=f.rvUntil-NOW();
+      if(f.rvDone){note=" · карта возвращена";btn.disabled=true;btn.textContent="Вернул"}
+      else if(left<=0){note=" · срок реванша вышел";btn.disabled=true}
+      else if(f.rvGone){note=" · у соперника уже нет карты";btn.disabled=true}
+      else if(!f.rvLeft){note=" · попытки закончились";btn.disabled=true}
+      else{note=" · реванш ещё "+tleft(left)+", попыток "+f.rvLeft;btn.onclick=()=>startRecovery(f.id)}}
+    else btn.onclick=()=>openCardDuel(f.att_card);
+    d.querySelector("small").textContent=(mine?"Бой на карточку: твой "+HEROES[f.att_h][0]+" проиграл "+f.w+":"+f.l+" и ушёл к сопернику":defTxt(f))+" · "+ago(f.t)+note;
+    list.appendChild(d)})}
 /* счёт с точки зрения защитника: сначала его раунды */
 function defTxt(f){const H=HEROES[f.def_h][0],sc=f.l+":"+f.w;
   if(f.stake&&f.took)return f.w>f.l?"Бой на карточку: твой "+H+" проиграл "+sc+" и ушёл к сопернику":"Бой на карточку: твой "+H+" отбился "+sc+" и забрал карточку соперника ("+HEROES[f.att_h][0]+")";
   return f.w>f.l?"Твой "+H+" проиграл "+sc:f.w<f.l?"Твой "+H+" отбился "+sc:"Твой "+H+": ничья "+sc}
-function fightNews(){((S&&S.fights)||[]).filter(f=>!f.seen&&!seenFights.has(f.id)).forEach(f=>{seenFights.add(f.id);
+function fightNews(){((S&&S.fights)||[]).filter(f=>f.att!==S.uid&&!f.seen&&!seenFights.has(f.id)).forEach(f=>{seenFights.add(f.id);
   toast("Нападение от "+f.att_name+": "+defTxt(f).replace("Твой","твой")+". Реванш во вкладке «Бой»")})}
 function startRecovery(id){
   if(duBusy)return;
@@ -2122,7 +2142,7 @@ setInterval(()=>{if(arVisible()&&arRoom)arTimer()},250);
 
 /* ---------- походы ---------- */
 let exDest=0,exPick=null;
-function exList(){return S.cards.filter(c=>c.away&&c.dest!=="frost")}
+function exList(){return S.cards.filter(c=>c.away&&c.dest!=="frost"&&c.dest!=="won")}
 function exSlots(){return EX_SLOTS+(S.mapDay===todayL()?1:0)}
 function tleft(ms){const s=Math.max(0,Math.ceil(ms/1000)),d=Math.floor(s/86400),h=Math.floor(s%86400/3600)+(d?0:0),m=Math.floor(s%3600/60),x=s%60;if(d)return d+" д "+h+":"+String(m).padStart(2,"0")+":"+String(x).padStart(2,"0");const H=Math.floor(s/3600);return (H?H+":":"")+String(m).padStart(H?2:1,"0")+":"+String(x).padStart(2,"0")}
 function renderExp(){
@@ -2418,6 +2438,7 @@ async function openParam(p){
   }
   if(p==="forbidden"){window.fpOpen?.();return}
   if(p==="topup"){openGold("flex");return}
+  if(p==="duel"){setTab("duel");btView="duel";duMode=1;renderBattle();setTimeout(()=>{const e=$("stake-t");e&&e.scrollIntoView({block:"center",behavior:"smooth"})},400);return}
   if(p==="diamonds"){openGold("dia");return}
   if(p==="icehunt"){window.huntOpen?.();return}
   if(p==="dayzeus"){dcOpen();return}

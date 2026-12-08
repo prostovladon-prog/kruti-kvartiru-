@@ -63,37 +63,31 @@ const opened = await call(uid, "open");
 const card = opened.res?.card;
 ok(!!card, "создана своя карта для проверки");
 
+/* 08.12: бот подбирается по сумме характеристик ±50 — победа не гарантирована, крутим бои, пока не выиграем */
+const sum = c => (c?.stats || []).reduce((a, x) => a + x, 0);
+async function winVsBot(label) {
+  let sawBot = false, near = true, won = null;
+  for (let i = 0; i < 60 && !won; i++) {
+    db.prepare("UPDATE users SET state=json_set(COALESCE(state,'{}'),'$.spins',50) WHERE id=?").run(uid);
+    const o = await call(uid, "open"); const c = o.res?.card; if (!c) continue;
+    const before = db.prepare("SELECT COUNT(*) AS n FROM cards WHERE owner=?").get(uid).n;
+    const d = await call(uid, "duel", { id: c.id, stat: 0, mode: 1 });
+    if (!d.ok) { ok(false, label + ": бой запускается", d.err); return }
+    if (!d.res.real && d.res.opp?.h != null) sawBot = true;
+    if (Math.abs(sum(d.res.opp) - sum(d.res.me)) > 55) near = false;
+    if (d.res.w > d.res.l) won = { d, before };
+  }
+  ok(sawBot, label + ": без живого соперника бой идёт с ботом");
+  ok(near, label + ": бот подобран по сумме характеристик ±50");
+  ok(!!won && !!won.d.res.gotCard && db.prepare("SELECT owner FROM cards WHERE id=?").get(won.d.res.gotCard.id)?.owner === uid &&
+    db.prepare("SELECT COUNT(*) AS n FROM cards WHERE owner=?").get(uid).n === won.before + 1, label + ": победа над ботом выдаёт его карточку", won && won.d.res);
+}
 if (card) {
-  const original = db.prepare("SELECT stats,v FROM cards WHERE id=? AND owner=?").get(card.id, uid);
-  db.prepare("UPDATE cards SET stats=?,v=? WHERE id=? AND owner=?")
-    .run(JSON.stringify([1e9, 1e9, 1e9, 1e9, 1e9]), 1e9, card.id, uid);
-  const before = db.prepare("SELECT COUNT(*) AS n FROM cards WHERE owner=?").get(uid).n;
-  const duel = await call(uid, "duel", { id: card.id, stat: 0, mode: 1 });
-  ok(duel.ok && !duel.res.real && duel.res.opp?.h != null,
-    "без живого соперника бой на карточку запускается с ботом", duel.err || duel.res);
-  ok(duel.ok && duel.res.w > duel.res.l && !!duel.res.gotCard &&
-    db.prepare("SELECT owner FROM cards WHERE id=?").get(duel.res.gotCard.id)?.owner === uid &&
-    db.prepare("SELECT COUNT(*) AS n FROM cards WHERE owner=?").get(uid).n === before + 1,
-    "победа над ботом выдаёт его карточку игроку", duel.err || duel.res);
-  const stillMine = db.prepare("SELECT 1 FROM cards WHERE id=? AND owner=?").get(card.id, uid);
-  if (stillMine) db.prepare("UPDATE cards SET stats=?,v=? WHERE id=? AND owner=?")
-    .run(original.stats, original.v, card.id, uid);
+  await winVsBot("ставки выключены");
   ok((db.prepare("SELECT stake FROM users WHERE id=?").get(uid)?.stake || 0) === 0,
     "фарм с ботом доступен без включения ставок для реальных игроков");
-
   await call(uid, "stake_set", { on: 1 });
-  const owned = db.prepare("SELECT stats,v FROM cards WHERE id=? AND owner=?").get(card.id, uid);
-  if (owned) db.prepare("UPDATE cards SET stats=?,v=? WHERE id=? AND owner=?")
-    .run(JSON.stringify([1e9, 1e9, 1e9, 1e9, 1e9]), 1e9, card.id, uid);
-  const beforeFallback = db.prepare("SELECT COUNT(*) AS n FROM cards WHERE owner=?").get(uid).n;
-  const fallback = await call(uid, "duel", { id: card.id, stat: 0, mode: 1 });
-  ok(fallback.ok && !fallback.res.real && fallback.res.opp?.h != null,
-    "если ставки включены, но живого соперника нет, тоже появляется бот", fallback.err || fallback.res);
-  ok(fallback.ok && fallback.res.w > fallback.res.l && !!fallback.res.gotCard &&
-    db.prepare("SELECT COUNT(*) AS n FROM cards WHERE owner=?").get(uid).n === beforeFallback + 1,
-    "победа над ботом после поиска живого игрока тоже выдаёт карту");
-  if (owned && db.prepare("SELECT 1 FROM cards WHERE id=? AND owner=?").get(card.id, uid))
-    db.prepare("UPDATE cards SET stats=?,v=? WHERE id=? AND owner=?").run(owned.stats, owned.v, card.id, uid);
+  await winVsBot("ставки включены, живых соперников нет");
 }
 
 if (process.exitCode) console.log("\n❌ ПРОВЕРКА БОЯ НА КАРТОЧКУ НЕ ПРОЙДЕНА");
