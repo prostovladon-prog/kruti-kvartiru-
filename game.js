@@ -2750,6 +2750,8 @@ let lastRu=-1;function updCash(){if(!S)return;const e=$("cash");e.textContent=fm
 $("cash-rw").onclick=()=>openCamp();$("free-camp").onclick=()=>openCamp();
 let firstTopup=null,firstTopupAt=0,firstTopupBusy=false,firstTopupDismissed=false;
 function firstTopupBanner(){
+  /* «Первая звезда» (1 ⭐ → +50 ⭐) убрана навсегда 08.12 */
+  {const o=$("first-topup-banner");if(o)o.remove();return}
   const root=$("sec-spin");if(!root||root.hidden||!ONLINE||!S)return;
   const id="first-topup-"+S.uid;
   let dismissed=firstTopupDismissed;

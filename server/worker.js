@@ -5248,6 +5248,8 @@ const LIVE_TOPUP_150={code:"САЛЮТ150",id:"live-topup-150-20261205",end:Date
 const strictTopupCodes=[...flashCodes,LIVE_TOPUP_150.code,FIRST_TOPUP.code],flashSlots=strictTopupCodes.map(()=>"?").join(",");
 /* «Первая звезда» (1 ⭐ → +50 ⭐) отключена 07.12.2026 по решению владельца: злоупотребляли. Новых предложений нет, невыданные бонусы обнулены (firstTopupOff) */
 const FIRST_TOPUP_ON=false;
+/* 08.12: пополнение баланса — от 50 ⭐. Пополнения по 1 ⭐ ради «+50 ⭐ к любому пополнению» больше не работают */
+const TOPUP_MIN=50;
 async function firstTopupOff(env){if(!await kvClaim(env,"first-topup-off:1"))return;
  const r=await env.DB.prepare("UPDATE promo_uses SET bon=0 WHERE code=? AND bon>0").bind(FIRST_TOPUP.code).run();
  for(const a of ADMINS)notify(env,a,"⭐ «Первая звезда» отключена: аннулировано неиспользованных бонусов — "+((r.meta&&r.meta.changes)||0),"⚔️ Открыть").catch(()=>{})}
@@ -5508,7 +5510,7 @@ async function catInfo(env){return cached("catinfo",60e3,async()=>{const c={};
 
 /* ---------- 🎁 Реф-кейс и 🪙 Плинко: 1 прокрутка = 1 приглашённый друг, который начал играть (≥10 открытий), только новые приглашения ---------- */
 const RF={start:Date.UTC(2026,10,9,4,30),giftCut:Date.UTC(2026,10,9,5,0),gift2Cut:Date.UTC(2026,10,10,21,0),op:10,gifts:Object.keys(GIFTS).sort((a,b)=>(GIFTS[a].stars||1e9)-(GIFTS[b].stars||1e9)),
-  P:[{k:"0",n:"Пусто",w:12.05},{k:"x2",n:"x2 к пополнению (до 400 ⭐)",x2:400,w:3},{k:"b50",n:"+50 ⭐ к любому пополнению",bon:50,w:4},{k:"b60",n:"+60 ⭐ к любому пополнению",bon:60,w:3},{k:"s1",n:"1 ⭐",st:1,w:20},{k:"s2",n:"2 ⭐",st:2,w:17},{k:"s3",n:"3 ⭐",st:3,w:13},{k:"s5",n:"5 ⭐",st:5,w:10},{k:"s10",n:"10 ⭐",st:10,w:6},{k:"s15",n:"15 ⭐",st:15,w:4},
+  P:[{k:"0",n:"Пусто",w:12.05},{k:"x2",n:"x2 к пополнению (до 400 ⭐)",x2:400,w:3},{k:"b50",n:"+50 ⭐ к пополнению от 50 ⭐",bon:50,bmin:50,w:4},{k:"b60",n:"+60 ⭐ к пополнению от 50 ⭐",bon:60,bmin:50,w:3},{k:"s1",n:"1 ⭐",st:1,w:20},{k:"s2",n:"2 ⭐",st:2,w:17},{k:"s3",n:"3 ⭐",st:3,w:13},{k:"s5",n:"5 ⭐",st:5,w:10},{k:"s10",n:"10 ⭐",st:10,w:6},{k:"s15",n:"15 ⭐",st:15,w:4},
      {k:"ch",n:"Сундук промокодов",chest:"promo",w:4},{k:"s25",n:"25 ⭐",st:25,w:2},{k:"s50",n:"50 ⭐",st:50,w:1},{k:"nft",n:"NFT-подарок",gift:1,w:.6},{k:"s100",n:"100 ⭐",st:100,w:.3},{k:"s500",n:"500 ⭐",st:500,w:.05}]};
 async function rfInfo(env,uid){const e=await env.DB.prepare("SELECT SUM(CASE WHEN (COALESCE(json_extract(state,'$.nOp'),0)>=? AND COALESCE(json_extract(state,'$.subGot2'),0)=1 AND COALESCE(nick,'')<>'') THEN 1 ELSE 0 END) AS ok,COUNT(*) AS all_ FROM users WHERE ref=? AND created>=?").bind(RF.op,uid,RF.start).first()||{};
   const u=await env.DB.prepare("SELECT (SELECT COUNT(*) FROM rf_spin WHERE uid=? AND g NOT LIKE '%*') AS used,(SELECT COUNT(*) FROM rf_spin WHERE uid=? AND g IN ('rc*','pl*')) AS gu,(SELECT COUNT(*) FROM rf_spin WHERE uid=? AND g LIKE '%2*') AS gu2,(SELECT created FROM users WHERE id=?) AS cr").bind(uid,uid,uid,uid).first()||{};
@@ -5545,7 +5547,7 @@ async function rfApi(env,me,a,p){const now=Date.now();
     const ins=gs?await env.DB.prepare("INSERT INTO rf_spin(uid,g,k,code,t) SELECT ?,?,?,?,? WHERE NOT EXISTS(SELECT 1 FROM rf_spin WHERE uid=? AND g IN (?,?)) RETURNING id").bind(me.id,gm,P.k,null,now,me.id,I.g1?"rc*":"rc2*",I.g1?"pl*":"pl2*").first()
       :cs?await env.DB.prepare("INSERT INTO rf_spin(uid,g,k,code,t) SELECT ?,?,?,?,? WHERE (SELECT COUNT(*) FROM rf_spin WHERE uid=? AND g IN ('rc~*','pl~*'))<? RETURNING id").bind(me.id,g+"~*",P.k,null,now,me.id,I.capN).first()
       :await env.DB.prepare("INSERT INTO rf_spin(uid,g,k,code,t) SELECT ?,?,?,?,? WHERE (SELECT COUNT(*) FROM rf_spin WHERE uid=? AND g NOT LIKE '%*')<? RETURNING id").bind(me.id,g,P.k,null,now,me.id,I.ok+(I.x||0)).first();if(!ins||!ins.id)fail("Нет прокруток");
-    let code=null;if(P.k!=="0"){for(let i=0;i<5&&!code;i++){const c="РЕФ"+Math.random().toString(36).slice(2,8).toUpperCase();const q=await env.DB.prepare("INSERT OR IGNORE INTO promo(code,sp,cash,mx,until,created,off,x2,bon,bmin,st,gift,chest) VALUES(?,0,0,1,?,?,0,?,?,0,?,?,?)").bind(c,P.x2||P.bon?now+3*864e5:0,now,P.x2||0,P.bon||0,P.st||0,P.gift?1:0,P.chest||null).run();if(q.meta&&q.meta.changes===1)code=c}}
+    let code=null;if(P.k!=="0"){for(let i=0;i<5&&!code;i++){const c="РЕФ"+Math.random().toString(36).slice(2,8).toUpperCase();const q=await env.DB.prepare("INSERT OR IGNORE INTO promo(code,sp,cash,mx,until,created,off,x2,bon,bmin,st,gift,chest) VALUES(?,0,0,1,?,?,0,?,?,?,?,?,?)").bind(c,P.x2||P.bon?now+3*864e5:0,now,P.x2||0,P.bon||0,P.bmin||0,P.st||0,P.gift?1:0,P.chest||null).run();if(q.meta&&q.meta.changes===1)code=c}}
     if(code)await env.DB.prepare("UPDATE rf_spin SET code=? WHERE id=?").bind(code,ins.id).run();
     if(["s100","s500","nft","s50"].includes(P.k))try{await hypeAdd(env,me.id,(me.name||"Игрок")+" выбил "+P.n+" в "+(g==="pl"?"🪙 Плинко":"🎁 Реф-кейсе")+"!",P.k==="s500")}catch(e){}
     const res=await rfApi(env,me,"rf_get",{});res.win={k:P.k,n:P.n,code};return res}
@@ -7148,7 +7150,7 @@ async function payItem(env,uid,p,except){const item=String(p.item||""),I=SHOP[it
     return {item,stars:MPASS.stars,title:"🎖 Пропуск завоевателя",desc:"Премиум-награды карты мира на весь месяц: прокрутки, руны, гарантированный эпик, легендарная карточка и «Флаг завоевателя»",data:{m:mapMon(Date.now())}}}
   if(item==="mstatue"){const rid=p.rid|0,r=await env.DB.prepare("SELECT statue FROM map_reg WHERE id=? AND owner=?").bind(rid,uid).first();if(!r)fail("Статую можно поставить только в своём регионе");if(r.statue)fail("Статуя здесь уже стоит");
     return {item,stars:MAP.statue,title:"🗿 Статуя: "+MAP_R[rid][0],desc:"Статуя твоего воина в регионе «"+MAP_R[rid][0]+"» — её видят все на карте, пока ты держишь регион",data:{rid}}}
-  if(item==="bal"){const n=Math.floor(+p.n||0);if(!(n>=1&&n<=10000))fail("Сумма — от 1 до 10 000 ⭐");const promo=await topupBonus(env,uid,n),b=promo?.bonus||0,bn=await bonLeft(env,uid,n);
+  if(item==="bal"){const n=Math.floor(+p.n||0);if(!(n>=TOPUP_MIN&&n<=10000))fail("Пополнение — от "+TOPUP_MIN+" до 10 000 ⭐");const promo=await topupBonus(env,uid,n),b=promo?.bonus||0,bn=await bonLeft(env,uid,n);
     return {item,stars:n,title:"⭐ Пополнение баланса",desc:"+"+n+" ⭐ на игровой баланс «Воинов Эпох»"+(b?" и ещё +"+b+" ⭐ бонусом по промокоду (×"+promo.xmul+")":"")+(bn?" и +"+bn+" ⭐ в подарок по промокоду":"")+". Тратятся на любые покупки в игре",data:{n}}}
   if(item==="support"){const n=Math.floor(+p.n||0);if(!(n>=SUP.min&&n<=SUP.max))fail("Сумма — от "+SUP.min+" до "+SUP.max+" ⭐");
     return {item,stars:n,title:"❤️ Поддержка проекта",desc:"Спасибо, что поддерживаешь «Воинов Эпох»! Звёзды идут на развитие игры: новых воинов, события и сервер. От "+SUP.title+" ⭐ — титул «Меценат» ❤️",data:{n}}}   /* n обязателен: при pre_checkout сумма проверяется ещё раз */
@@ -7413,6 +7415,11 @@ async function payApply(env,pid){const P=await env.DB.prepare("SELECT * FROM pay
       res=(await doAction(env,{id:P.uid,name:u.name||"Игрок"},P.item==="mflag"?"mflag_grant":P.item==="mpack"?"mpack_grant":"mpass_grant",d,{grant:true})).res;delete res.events;
       msg=P.item==="mflag"?MFLAG[d.k].ic+" «"+MFLAG[d.k].n+"» поднят над твоими регионами!"+(d.k==="photo"?" Загрузи фото на карте мира — после проверки оно появится на флаге.":""):P.item==="mpack"?"⚔️ +"+MAP.pack+" атаки на карте мира — вперёд!":"🎖 Пропуск завоевателя активирован! Забирай премиум-награды на карте мира."}
     else if(P.item==="mstatue"){const r=await env.DB.prepare("UPDATE map_reg SET statue=1 WHERE id=? AND owner=?").bind(d.rid,P.uid).run();if(r.meta.changes!==1)fail("Регион уже не твой — статую поставить нельзя");res={rid:d.rid};msg="🗿 Статуя твоего воина стоит в регионе «"+MAP_R[d.rid][0]+"» — её видят все!"}
+    else if(P.item==="bal"&&(d.n|0)<TOPUP_MIN){const n=d.n|0;
+      const [done]=await env.DB.batch([env.DB.prepare("UPDATE payments SET status='done',res=json_object('n',?,'b',0) WHERE id=? AND status='paid'").bind(n,P.id),
+        env.DB.prepare("UPDATE users SET star_bal=star_bal+? WHERE id=? AND changes()=1").bind(n,P.uid)]);
+      if(!done.meta.changes)return;res={n,b:0};try{await trackDon(env,P)}catch(e){}delete topCache.donors;
+      await notify(env,P.uid,"⭐ Баланс пополнен: +"+n+" ⭐. Бонусы к пополнению работают от "+TOPUP_MIN+" ⭐.","🎴 Открыть игру");return}
     else if(P.item==="bal"){const n=d.n|0;let b=0;
       /* +N ⭐ сверху по промокоду: один раз, если пополнил до конца срока (оплата пришла чуть позже — всё равно засчитываем, срок проверяем по времени счёта) */
       // Flash bonuses use the actual payment time and must have been activated before payment.
@@ -7566,7 +7573,7 @@ async function onUpdate(env,upd){
   if(cmd==="/start"&&arg&&/^a_[A-Za-z0-9_-]{1,32}$/.test(arg))await adStart(env,m.from.id,arg.slice(2));   // сначала считаем рекламу — пока игрок ещё «новый»
   if(cmd==="/start"&&arg&&/^(r_\d+|s_[A-Za-z0-9_-]{1,32})$/.test(arg)){await createUser(env,{id:m.from.id,name,start:arg,bot:1});await trackSrc(env,{id:m.from.id,start:arg})}
   else if(cmd==="/start")try{await createUser(env,{id:m.from.id,name,start:"",bot:1})}catch(e){console.error("start-create",e&&e.message)}   // голый «Старт» тоже сохраняем — чтобы попал в рассылку
-  const topup=/^topup_([1-9]\d{0,3}|10000)$/.exec(arg||"");
+  const topup=/^topup_([1-9]\d{0,3}|10000)$/.exec(arg||"");if(topup&&+topup[1]<TOPUP_MIN)topup[1]=String(TOPUP_MIN);
   if(cmd==="/start"&&topup){
    try{return await invoice(env,{id:m.from.id,name},{item:"bal",n:Number(topup[1])},m.chat.id)}
    catch(e){return tgApi(env,"sendMessage",{chat_id:m.chat.id,text:e instanceof GameError?e.message:"Не удалось создать счёт. Открой ссылку ещё раз."})}

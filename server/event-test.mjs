@@ -952,12 +952,13 @@ sec("Промокод за пополнение на 20 минут");
   await call(good,"sync");await call(late,"sync");
   await flashTopupTick(env);
   ok((await call(good,"promo_use",{code})).ok&&(await call(late,"promo_use",{code})).ok,"оба игрока активировали код в отведённое окно");
-  const pay=(uid,paid)=>Number(db.prepare("INSERT INTO payments(uid,item,p,stars,status,charge,created,paid) VALUES(?,'bal',?,1,'paid','sim',?,?)").run(uid,JSON.stringify({n:1}),at,paid).lastInsertRowid);
+  const pay=(uid,paid)=>Number(db.prepare("INSERT INTO payments(uid,item,p,stars,status,charge,created,paid) VALUES(?,'bal',?,50,'paid','sim',?,?)").run(uid,JSON.stringify({n:50}),at,paid).lastInsertRowid);
   const goodPay=pay(good,end-1), latePay=pay(late,end), second=pay(good,end-1);
   Date.now=()=>end+1000;
   await payApply(env,goodPay);await payApply(env,goodPay);await payApply(env,latePay);await payApply(env,second);
   const bonus=id=>JSON.parse(db.prepare("SELECT res FROM payments WHERE id=?").get(id).res).b;
   ok(bonus(goodPay)===100&&bonus(latePay)===0&&bonus(second)===0,"дедлайн по оплате, один бонус, позднее начисление разрешено");
+  {const tiny=Number(db.prepare("INSERT INTO payments(uid,item,p,stars,status,charge,created,paid) VALUES(?,'bal',?,1,'paid','sim',?,?)").run(good,JSON.stringify({n:1}),at,end-1).lastInsertRowid);await payApply(env,tiny);ok(bonus(tiny)===0,"старый счёт на 1 ⭐ зачисляется без бонусов")}
   ok(!(await call(89402,"promo_use",{code})).ok&&(await call(late,"promo_x2")).res.bon===0,"просроченный код и активированный бонус исчезли");
 }
 
