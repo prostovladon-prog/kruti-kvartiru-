@@ -2354,11 +2354,11 @@ let storyStep=0;
    Telegram разрешает боту писать только тем, кто согласился. Спрашиваем, когда кончились прокрутки: тогда это реально полезно. */
 const canPmAsk=()=>ONLINE&&!S.pm&&tg&&tg.requestWriteAccess&&(!tg.isVersionAtLeast||tg.isVersionAtLeast("6.9"));
 function renderPm(){const row=$("pm-row");if(row)row.hidden=!canPmAsk()}
-function enablePm(){if(!canPmAsk())return;try{tg.requestWriteAccess(ok=>{if(ok){act("pm_on").then(r=>{S.pm=1;renderAll();renderPm();if(r&&r.bonus){sfx.reveal(2);burst(3);hapN("success");toast("🔔 Напоминания включены! +"+r.bonus+" прокрутки в подарок 🎁")}else toast("🔔 Напоминания включены! Бот напишет, когда прокрутки будут готовы")})}else toast("Без разрешения бот не сможет напомнить о прокрутках")})}catch(e){}}
+function enablePm(){if(!canPmAsk())return;try{tg.requestWriteAccess(ok=>{if(ok){act("pm_on").then(r=>{S.pm=1;renderAll();renderPm();if(r&&r.bonus){sfx.reveal(2);burst(3);hapN("success");toast("🔔 Уведомления включены! +"+r.bonus+" прокруток"+(r.stars?" и +"+r.stars+" ⭐ на баланс":"")+" 🎁")}else toast("🔔 Напоминания включены! Бот напишет, когда прокрутки будут готовы")})}else toast("Без разрешения бот не сможет напомнить о прокрутках")})}catch(e){}}
 $("pm-go").onclick=enablePm;
 function askPm(){if(!canPmAsk()||!$("modal").hidden)return;const k="we-pm-ask-"+mskDay(NOW());let asked=null;try{asked=localStorage.getItem(k)}catch(e){}if(asked)return;try{localStorage.setItem(k,"1")}catch(e){}
   const m=$("modal"),sh=$("msheet");sh.innerHTML="";m.hidden=false;
-  sh.innerHTML='<div class="box nickbox"><h3>🔔 Включи напоминания — +5 🎴</h3><p>Новые '+SPINS_MAX+' прокруток будут через 4 часа. Бот напишет, когда они будут готовы, а ещё если кто-то нападёт на твоих воинов или купит твою карточку. Ночью не пишет.</p><button type="button" class="craftbtn" id="pm-yes">Да, напоминать</button><button type="button" class="ghost" id="pm-no">Не надо</button></div>';
+  const nb=!S.pmB;sh.innerHTML='<div class="box nickbox"><h3>🔔 Включи уведомления'+(nb?' — +20 🎴 и +30 ⭐':'')+'</h3><p>Новые '+SPINS_MAX+' прокруток будут через 4 часа. Бот напишет, когда они будут готовы, а ещё если кто-то нападёт на твоих воинов или купит твою карточку. Ночью не пишет.</p>'+(nb?'<p class="pc3-warn">🎁 Сразу +20 прокруток и +30 ⭐ на игровой баланс. ⚠️ Если потом заблокируешь бота или выключишь уведомления, бонус спишется.</p>':'')+'<button type="button" class="craftbtn" id="pm-yes">Да, напоминать</button><button type="button" class="ghost" id="pm-no">Не надо</button></div>';
   $("pm-yes").onclick=()=>{closeModal();enablePm()};$("pm-no").onclick=closeModal}
 
 /* ---------- подсказка про закалку ---------- */

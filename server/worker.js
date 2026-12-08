@@ -2990,7 +2990,7 @@ async function stateFor(env,me){
   const prints=await cached("prints",30e3,async()=>{const o={};for(const r of (await env.DB.prepare("SELECT h,f,COUNT(*) AS m FROM cards WHERE (f>0 OR h>=26) AND owner<>-1 GROUP BY f,h").all()).results)o[r.h+"-"+r.f]=r.m;return o});
   const news=(await env.DB.prepare("SELECT h,buyer_name AS buyer,price,got FROM sales WHERE seller=? AND seen=0").bind(me.id).all()).results;
   if(news.length)await env.DB.prepare("UPDATE sales SET seen=1 WHERE seller=? AND seen=0").bind(me.id).run();
-  const S=Object.assign(JSON.parse(u.state||"{}"),{hunt:await huntNow(env).catch(()=>null),cash:u.cash,cards,prints,news,hype:await hypeList(env),uid:me.id,name:u.nick||u.name,nick:u.nick||null,test:env.TEST==="1",refs:u.refs||0,admin:isAdmin(env,me.id),stake:u.stake?1:0,champion:await cached("champ",30e3,async()=>{const c=await kvGet(env,"champion");return c&&c.until>Date.now()?c:null}),vipUntil:u.vip_until||0,pm:(u.pm||me.pm)?1:0,pioneer:u.pioneer||0,pioneerNew,founder:u.founder||0,founderNew:!!(u.founder&&!u.founder_seen),foundersLeft:await cached("founders",10e3,async()=>((await env.DB.prepare("SELECT COUNT(*) AS n FROM cards WHERE owner=-1 AND f=5").first())||{}).n||0),pioneersLeft:Math.max(0,PIONEERS-await pioneersCount(env))});
+  const S=Object.assign(JSON.parse(u.state||"{}"),{hunt:await huntNow(env).catch(()=>null),cash:u.cash,cards,prints,news,hype:await hypeList(env),uid:me.id,name:u.nick||u.name,nick:u.nick||null,test:env.TEST==="1",refs:u.refs||0,admin:isAdmin(env,me.id),stake:u.stake?1:0,champion:await cached("champ",30e3,async()=>{const c=await kvGet(env,"champion");return c&&c.until>Date.now()?c:null}),vipUntil:u.vip_until||0,pm:(u.pm||me.pm)?1:0,pmB:u.pm_bonus||0,pioneer:u.pioneer||0,pioneerNew,founder:u.founder||0,founderNew:!!(u.founder&&!u.founder_seen),foundersLeft:await cached("founders",10e3,async()=>((await env.DB.prepare("SELECT COUNT(*) AS n FROM cards WHERE owner=-1 AND f=5").first())||{}).n||0),pioneersLeft:Math.max(0,PIONEERS-await pioneersCount(env))});
   if(!S.dg)S.dgFr=await cached("dgfr:"+me.id,15e3,()=>dgFriends(env,me.id));
   try{S.rd=await rdState(env,me)}catch(e){}
   try{const P=await cached("poll",15e3,async()=>await env.DB.prepare("SELECT id,q FROM polls WHERE closed=0 ORDER BY id DESC LIMIT 1").first());if(P){const v=await env.DB.prepare("SELECT 1 FROM poll_votes WHERE poll=? AND uid=?").bind(P.id,me.id).first();S.poll={id:P.id,q:P.q,v:v?1:0}}}catch(e){}
@@ -5803,7 +5803,7 @@ async function notify(env,uid,text,btn,url,photo){
     let r=photo?await tgApi(env,"sendPhoto",{chat_id:uid,photo,caption:text.slice(0,1024),reply_markup:kb}):await tgApi(env,"sendMessage",{chat_id:uid,text,reply_markup:kb});
     if(!r.ok&&photo&&r.error_code===400&&!/chat not found|user is deactivated/i.test(r.description||""))r=await tgApi(env,"sendMessage",{chat_id:uid,text,reply_markup:kb});   // фото не скачалось (только что запушили) — шлём текстом
     /* pm=0 только если игрок реально недоступен: заблокировал бота / не начинал чат / удалён. Раньше любая 400 (например, битая ссылка на фото) снимала pm у всех */
-    if(!r.ok&&(r.error_code===403||/chat not found|user is deactivated|bot was blocked|bot can't initiate/i.test(r.description||"")))await env.DB.prepare("UPDATE users SET pm=0 WHERE id=?").bind(uid).run();
+    if(!r.ok&&(r.error_code===403||/chat not found|user is deactivated|bot was blocked|bot can't initiate/i.test(r.description||"")))await pmRevoke(env,uid),await env.DB.prepare("UPDATE users SET pm=0 WHERE id=?").bind(uid).run();
     return !!r.ok}catch(e){return false}}
 const lootCardText=c=>{
   const h=HEROES[c.h],f=FIN[c.f],name=h?h[0]:"Воин";
@@ -7480,10 +7480,10 @@ async function payApply(env,pid){const P=await env.DB.prepare("SELECT * FROM pay
 /* оплата прошла, а выдача упала (сервер перезапускался): добиваем раз в 5 секунд. И один раз включаем платежи в вебхуке бота */
 async function payTick(env){
   for(const r of (await env.DB.prepare("SELECT id FROM payments WHERE status IN ('paid','er_refund','fp_refund') AND paid<? LIMIT 3").bind(Date.now()-20e3).all()).results){try{await payApply(env,r.id)}catch(e){console.error("payment retry",r.id,e.message)}}
-  if(!env.BOT_TOKEN||env.DEV==="1"||await cached("hookpay",600e3,()=>kvGet(env,"hook_pay_v4")))return;
+  if(!env.BOT_TOKEN||env.DEV==="1"||await cached("hookpay",600e3,()=>kvGet(env,"hook_pay_v5")))return;
   const w=await tgApi(env,"getWebhookInfo",{});if(!w.ok||!w.result||!w.result.url)return;
-  const r=await tgApi(env,"setWebhook",{url:w.result.url,secret_token:await hookSecret(env),allowed_updates:["message","pre_checkout_query","message_reaction_count","poll_answer"]});
-  if(r.ok){await kvSet(env,"hook_pay_v4",{t:Date.now()});delete topCache.hookpay}}
+  const r=await tgApi(env,"setWebhook",{url:w.result.url,secret_token:await hookSecret(env),allowed_updates:["message","pre_checkout_query","message_reaction_count","poll_answer","my_chat_member"]});
+  if(r.ok){await kvSet(env,"hook_pay_v5",{t:Date.now()});delete topCache.hookpay}}
 async function payStatus(env,me,p){const P=await env.DB.prepare("SELECT id,item,status,res FROM payments WHERE id=? AND uid=?").bind(p.pid|0,me.id).first();if(!P)fail("Нет такого счёта");
   return {pid:P.id,item:P.item,status:P.status,res:P.res?JSON.parse(P.res):null}}
 /* топ донатеров месяца (без администраторов) и «Король Эпох» — первое место */
@@ -7525,7 +7525,7 @@ async function exportChunk(env,url){
 async function maintenance(env){return cached("maint",5e3,async()=>{try{const m=await kvGet(env,"maintenance");return !!(m&&m.on)}catch(e){return false}})}
 async function hookSecret(env){return hex(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode("hook:"+env.BOT_TOKEN)))).slice(0,48)}
 async function setup(env,origin){const out={};
-  out.webhook=await tgApi(env,"setWebhook",{url:origin+"/tg",secret_token:await hookSecret(env),allowed_updates:["message","pre_checkout_query","message_reaction_count","poll_answer"]});
+  out.webhook=await tgApi(env,"setWebhook",{url:origin+"/tg",secret_token:await hookSecret(env),allowed_updates:["message","pre_checkout_query","message_reaction_count","poll_answer","my_chat_member"]});
   out.name=await tgApi(env,"setMyName",{name:BOT_TEXT.name});
   out.short=await tgApi(env,"setMyShortDescription",{short_description:BOT_TEXT.short});
   out.desc=await tgApi(env,"setMyDescription",{description:BOT_TEXT.desc});
@@ -7570,6 +7570,10 @@ async function onUpdate(env,upd){
     try{await fire30React(env,upd.message_reaction_count)}catch(e){console.error("f30r",e)}
     return;
   }
+  /* заблокировал бота — сразу снимаем с рассылки и списываем бонус за уведомления; разблокировал — снова в рассылке (без бонуса) */
+  if(upd.my_chat_member){const c=upd.my_chat_member;if(c.chat&&c.chat.type==="private"&&c.from){const st=c.new_chat_member&&c.new_chat_member.status;
+    try{if(st==="kicked"){await pmRevoke(env,c.from.id);await env.DB.prepare("UPDATE users SET pm=0 WHERE id=?").bind(c.from.id).run();await bump(env,"bot_block").run()}
+      else if(st==="member"){await env.DB.prepare("UPDATE users SET pm=1 WHERE id=?").bind(c.from.id).run();await bump(env,"bot_unblock").run()}}catch(e){console.error("mcm",e&&e.message)}}return}
   if(upd.message&&upd.message.successful_payment&&upd.message.from)return paidUpdate(env,upd.message.from.id,upd.message.successful_payment);
   {const g=upd.message;if(g&&g.chat&&(g.chat.type==="supergroup"||g.chat.type==="group")&&String(g.chat.username||"").toLowerCase()===CHAT.slice(1).toLowerCase()){try{await modChat(env,g)}catch(e){console.error("mod",e&&e.message)}return}}
   const m=upd.message;if(!m||!m.chat||m.chat.type!=="private"||!m.from)return;
@@ -7583,7 +7587,7 @@ async function onUpdate(env,upd){
    try{return await invoice(env,{id:m.from.id,name},{item:"bal",n:Number(topup[1])},m.chat.id)}
    catch(e){return tgApi(env,"sendMessage",{chat_id:m.chat.id,text:e instanceof GameError?e.message:"Не удалось создать счёт. Открой ссылку ещё раз."})}
   }
-  if(cmd==="/stop"){try{await env.DB.prepare("UPDATE users SET pm=0 WHERE id=?").bind(m.from.id).run()}catch(e){}
+  if(cmd==="/stop"){try{await pmRevoke(env,m.from.id);await env.DB.prepare("UPDATE users SET pm=0 WHERE id=?").bind(m.from.id).run()}catch(e){}
     return tgApi(env,"sendMessage",{chat_id:m.chat.id,text:"🔕 Уведомления выключены. Чтобы включить их снова, напиши /start"})}
   if(cmd==="/terms")return tgApi(env,"sendMessage",{chat_id:m.chat.id,text:"📜 Пользовательское соглашение и политика конфиденциальности: "+PAGE+"terms.html"});
   if(/^\/paysupport(?:@[A-Za-z0-9_]+)?$/i.test(cmd))return tgApi(env,"sendMessage",{chat_id:m.chat.id,text:"⭐ Поддержка платежей и возвраты\n\nЕсли покупка не выдана или возникла другая проблема с оплатой, напиши @voinyepohbotadmn. Укажи свой игровой ID: "+m.from.id+", дату, название покупки и идентификатор операции из Telegram → Настройки → Мои звёзды. Не присылай пароли, коды входа и данные банковской карты.\n\nМы проверим оплату и выдачу; при обоснованном возврате Telegram Stars возвращаются через Telegram. Игровой баланс — внутренняя валюта игры, он не является личным балансом Telegram Stars.\n\nУсловия: "+PAGE+"terms.html",reply_markup:{inline_keyboard:[[{text:"Поддержка платежей",url:"https://t.me/voinyepohbotadmn"}]]}});
@@ -8296,7 +8300,12 @@ async function clanWeekTick(env){if(clanWBusy)return;const now=Date.now(),prev=m
       for(const m of await clanMembers(env,top[i].clan)){await env.DB.prepare("UPDATE users SET gift_spins=gift_spins+? WHERE id=?").bind(CLAN.week[i],m.id).run();
         await notify(env,m.id,["🥇","🥈","🥉"][i]+" Клан «"+C.name+"» — "+(i+1)+" место за неделю! Каждому участнику +"+CLAN.week[i]+" прокруток.","⚔️ Клан",PAGE+"?clan=1")}}}finally{clanWBusy=false}}
 /* удержание: +3 прокрутки за включённые напоминания; сундук возвращения на следующий день после регистрации, бот зовёт за ним с 12:00 до 21:00 */
-const PM_BONUS=5, CB={sp:5,cash:300};
+const PM_BONUS=20, CB={sp:5,cash:300};
+/* 08.12: за включение уведомлений +20 прокруток и +30 ⭐ (один раз, pm_bonus=3). Заблокировал бота / /stop / выключил — бонус списывается (pm_bonus=2), повторно не даётся.
+   Списываем только выданное (не ниже нуля), ничего сверх. Старый бонус (pm_bonus=1, 5 прокруток) не трогаем. */
+const PM_STARS=30;
+async function pmRevoke(env,uid){try{const r=await env.DB.prepare("UPDATE users SET pm=0,pm_bonus=2,gift_spins=MAX(0,gift_spins-?),star_bal=MAX(0,star_bal-?) WHERE id=? AND pm_bonus=3").bind(PM_BONUS,PM_STARS,uid).run();
+  if(r.meta&&r.meta.changes===1)await env.DB.prepare("INSERT INTO star_grants(uid,amt,note,t,by) VALUES(?,?,?,?,0)").bind(uid,-PM_STARS,"Списан бонус за уведомления: бот заблокирован",Date.now()).run()}catch(e){console.error("pmRevoke",e&&e.message)}}
 let cbBusy=false;
 async function cbTick(env){if(cbBusy||!env.BOT_TOKEN||env.DEV==="1"&&!env.NOTIFY_TEST)return;const now=Date.now(),h=new Date(now+TZ).getUTCHours();if(h<12||h>=21)return;
   cbBusy=true;try{const d0=dayNum(now)*864e5-TZ,y0=d0-864e5;
@@ -9569,7 +9578,7 @@ async function recruitSend(env,id,chat,text,photo=false,button=birthdayButton){
  if(r.ok&&r.result?.message_id)result={...state,pending:false,lockedUntil:0,mid:r.result.message_id,chat:r.result.chat?.id||chat};
  else{const terminal=typeof chat==="number"&&chat>0&&(r.error_code===403||(r.error_code===400&&/chat not found|user is deactivated/i.test(r.description||"")));
   result={...state,pending:false,lockedUntil:0,nextTry:now+Math.max(30,r.parameters?.retry_after||0)*1000,terminal,error:String(r.description||"Telegram не подтвердил отправку").slice(0,250)};
-  if(terminal)await env.DB.prepare("UPDATE users SET pm=0 WHERE id=?").bind(chat).run();
+  if(terminal){await pmRevoke(env,chat);await env.DB.prepare("UPDATE users SET pm=0 WHERE id=?").bind(chat).run()}
  }
  await env.DB.prepare("UPDATE kv SET v=? WHERE k=? AND v=?").bind(JSON.stringify(result),key,locked).run();
  return !!(result.mid||result.terminal);
@@ -11752,8 +11761,9 @@ async function handle(req,env){{
         let S2=r.S;if(liveStake&&!o?.recovery)try{const u=await env.DB.prepare("UPDATE cards SET stk_t=? WHERE id=? AND owner=?").bind(Date.now(),p.id|0,me.id).run();if(u.meta&&u.meta.changes)S2=await stateFor(env,me)}catch(e){console.error("stk",e&&e.message)}
         return J({ok:true,...r,S:S2})}
       if(a==="pm_on"){await env.DB.prepare("UPDATE users SET pm=1 WHERE id=?").bind(me.id).run();
-        const b=await env.DB.prepare("UPDATE users SET pm_bonus=1,gift_spins=gift_spins+? WHERE id=? AND pm_bonus=0").bind(PM_BONUS,me.id).run();
-        return J({ok:true,res:{bonus:b.meta.changes===1?PM_BONUS:0},S:await stateFor(env,me)})}
+        const b=await env.DB.prepare("UPDATE users SET pm_bonus=3,gift_spins=gift_spins+?,star_bal=star_bal+? WHERE id=? AND pm_bonus=0").bind(PM_BONUS,PM_STARS,me.id).run();
+        if(b.meta.changes===1)await env.DB.prepare("INSERT INTO star_grants(uid,amt,note,t,by) VALUES(?,?,?,?,0)").bind(me.id,PM_STARS,"Бонус за уведомления от бота",Date.now()).run();
+        return J({ok:true,res:{bonus:b.meta.changes===1?PM_BONUS:0,stars:b.meta.changes===1?PM_STARS:0},S:await stateFor(env,me)})}
       if(a==="cb_claim"){const u=await env.DB.prepare("SELECT created,cb_claim FROM users WHERE id=?").bind(me.id).first();if(!u||u.cb_claim)fail("Сундук уже забран");
         if(dayNum(Date.now())<=dayNum(u.created||Date.now()))fail("Сундук откроется завтра — заходи!");
         const r=await env.DB.prepare("UPDATE users SET cb_claim=1,gift_spins=gift_spins+?,cash=cash+? WHERE id=? AND cb_claim=0").bind(CB.sp,CB.cash,me.id).run();if(r.meta.changes!==1)fail("Сундук уже забран");
