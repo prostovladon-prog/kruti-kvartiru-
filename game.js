@@ -3189,7 +3189,10 @@ $("stage").addEventListener("click",()=>{$("p-lbl").textContent="Цена кар
 document.addEventListener("visibilitychange",()=>{document.body.classList.toggle("paused",document.hidden)});
 
 /* раз в день предлагаем включить сообщения от бота (+5 прокруток) — когда игрок уже освоился */
-setInterval(()=>{try{if(S&&ONLINE&&S.nick&&(S.nOp||0)>=5&&canPmAsk()&&!popShown&&$("modal").hidden&&!document.querySelector(".wsheet,.wrev,.terms,#onb,.onb-hl,.cqbt,.sdscr:not([hidden])"))askPm()}catch(e){}},7000);
+/* 08.12: раньше ждали, чтобы за сессию не было ни одного объявления (popShown) — из-за ежедневных объявлений окно почти не показывалось, и 91% новичков бот не мог написать.
+   Теперь: после 3 прокруток, раз в день, когда игрок закрыл другие окна и 20 секунд ничего не всплывало */
+let pmQuiet=0;setInterval(()=>{try{const busy=!$("modal").hidden||document.querySelector(".wsheet,.wrev,.terms,#onb,.onb-hl,.cqbt,.sdscr:not([hidden])");if(busy){pmQuiet=0;return}pmQuiet+=7;
+  if(pmQuiet>=21&&S&&ONLINE&&S.nick&&(S.nOp||0)>=3&&canPmAsk())askPm()}catch(e){}},7000);
 
 /* 📋 Заказы: «куплю такого воина» — монеты заморожены, любой у кого есть карта продаёт в один клик */
 let ordCache=null;
