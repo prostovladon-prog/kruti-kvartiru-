@@ -2542,8 +2542,10 @@ async function checkInit(initData,token){
 let schemaOk=false;
 /* Миграции базы. На бесплатном тарифе Cloudflare одно обращение может сделать не больше 50 запросов к базе,
    поэтому сначала смотрим, что уже есть (2 запроса), и выполняем только недостающее. Номер версии хранится в kv. */
-const SCHEMA_V=94;const NEWB_MS=3*864e5;
+const SCHEMA_V=95;const NEWB_MS=3*864e5;
 const MIGRATIONS=[
+    /* 08.12: в бою на карточку под удар идёт только та карта, с которой игрок сам дрался на карточку (24 ч) */
+    "ALTER TABLE cards ADD COLUMN stk_t INTEGER NOT NULL DEFAULT 0",
  "UPDATE cards SET nick='Хранитель Башни' WHERE how='tower_keeper' AND nick IS NULL",
  "CREATE TABLE IF NOT EXISTS recruit_entries (event TEXT NOT NULL,uid INTEGER NOT NULL,inviter INTEGER NOT NULL,opened_at INTEGER NOT NULL,checked_at INTEGER NOT NULL DEFAULT 0,qualified_at INTEGER NOT NULL DEFAULT 0,qualified INTEGER NOT NULL DEFAULT 0,reason TEXT NOT NULL DEFAULT 'pending',retry_at INTEGER NOT NULL DEFAULT 0,PRIMARY KEY(event,uid))",
  "CREATE TABLE IF NOT EXISTS recruit_awards (event TEXT NOT NULL,place INTEGER NOT NULL,uid INTEGER NOT NULL,n INTEGER NOT NULL,spins INTEGER NOT NULL,paid INTEGER NOT NULL DEFAULT 0,PRIMARY KEY(event,place),UNIQUE(event,uid))",
@@ -3013,6 +3015,7 @@ async function stateFor(env,me){
   Object.assign(S,await nickFx(env));S.shopOn=1;S.gameGiftOn=0;try{S.sday=await sdayNow(env)}catch(e){S.sday=null}   // переливающиеся ники и «Король Эпох» месяца
   if(u.founder&&!u.founder_seen){await env.DB.prepare("UPDATE users SET founder_seen=1 WHERE id=?").bind(me.id).run();delete topCache.founders}
   // кто нападал на мои карточки за 3 дня: для уведомлений и реванша
+  try{S.stakeCards=(await env.DB.prepare("SELECT id,stk_t FROM cards WHERE owner=? AND stk_t>?").bind(me.id,Date.now()-STK_WIN).all()).results.map(x=>({id:x.id,until:x.stk_t+STK_WIN}))}catch(e){S.stakeCards=[]}
   S.fights=(await env.DB.prepare("SELECT id,att_name,att_card,att_h,def_h,w,l,t,seen,stake,took FROM fights WHERE def=? AND t>? ORDER BY id DESC LIMIT 6").bind(me.id,Date.now()-3*864e5).all()).results;
   if(S.fights.some(f=>!f.seen))await env.DB.prepare("UPDATE fights SET seen=1 WHERE def=? AND seen=0").bind(me.id).run();
   S.chatLast=await cached("chatlast",5e3,async()=>((await env.DB.prepare("SELECT MAX(id) AS m FROM chat").first())||{}).m||0);
@@ -4257,12 +4260,14 @@ async function recoveryOpponent(env,me,id){
   if(!c||stakeProtected(rowToCard(c)))fail("У соперника нет этой карты или она недоступна для боя");
   return {card:pub(rowToCard(c)),name:c.owner_name||"Игрок",owner:c.owner,recovery};
 }
+/* сколько карта остаётся «под ставкой» после боя на карточку */
+const STK_WIN=24*36e5;
 async function pickOpponent(env,me,p,stake){
   const row=async(sql,...a)=>env.DB.prepare(sql).bind(...a).first();
   const mine=await row("SELECT h,v FROM cards WHERE id=? AND owner=?",p.id|0,me.id);if(!mine)return null;
   let SEL="SELECT c.*,COALESCE(u.nick,u.name) AS owner_name FROM cards c JOIN users u ON u.id=c.owner WHERE c.owner>0 AND c.owner<>? AND c.list_price IS NULL AND c.away=0 AND c.room_id IS NULL AND c.f<>5 AND NOT (c.f=4 AND c.sn='000010') AND c.part=0";   // «Основатель» в боях не участвует
   const args=[me.id];
-  if(stake){SEL+=" AND c.f<>? AND u.stake=1 AND c.v BETWEEN ? AND ? AND (SELECT COUNT(*) FROM cards x WHERE x.owner=c.owner)<COALESCE(json_extract(u.state,'$.capOld'),?)+(CASE COALESCE(json_extract(u.state,'$.castle'),0) "+CASTLE.map((x,i)=>"WHEN "+(i+1)+" THEN "+castleSlots(i+1)).join(" ")+" ELSE 0 END)+"+SLOT_STEP+"*MIN(1,COALESCE(json_extract(u.state,'$.capC'),0))+"+SLOT_STAR.n+"*MIN("+SLOT_STAR.max+",COALESCE(json_extract(u.state,'$.capS'),0))";args.push(BIRTHDAY_PRINT_F,mine.v*.25,mine.v*4,CAP)}
+  if(stake){SEL+=" AND c.f<>? AND u.stake=1 AND c.stk_t>"+(Date.now()-STK_WIN)+" AND c.v BETWEEN ? AND ? AND (SELECT COUNT(*) FROM cards x WHERE x.owner=c.owner)<COALESCE(json_extract(u.state,'$.capOld'),?)+(CASE COALESCE(json_extract(u.state,'$.castle'),0) "+CASTLE.map((x,i)=>"WHEN "+(i+1)+" THEN "+castleSlots(i+1)).join(" ")+" ELSE 0 END)+"+SLOT_STEP+"*MIN(1,COALESCE(json_extract(u.state,'$.capC'),0))+"+SLOT_STAR.n+"*MIN("+SLOT_STAR.max+",COALESCE(json_extract(u.state,'$.capS'),0))";args.push(BIRTHDAY_PRINT_F,mine.v*.25,mine.v*4,CAP)}
   let r=null;
   if(p.rematch)r=await row(SEL+" AND c.id=?",...args,p.rematch|0);
    if(!r){if(!stake&&Math.random()<.2)return null;   // для «на интерес» иногда отдаём выбор бота rules.js
@@ -11742,7 +11747,10 @@ async function handle(req,env){{
           cardMode&&!liveStake?null:await pickOpponent(env,me,p,liveStake);
         if(o&&o.card)try{const ou=await env.DB.prepare("SELECT state FROM users WHERE id=?").bind(o.owner).first();const g=(JSON.parse((ou&&ou.state)||"{}").gsock||{})[o.card.id];if(g&&g.length)o.card.gm=g}catch(e){}
         const r=await doAction(env,me,"duel",{...p,mode:cardMode},o?{oppCard:o.card,oppName:o.name,oppUid:o.owner,recovery:o.recovery}:null);
-        if(o&&!o.recovery)await logFight(env,me,p.id,o,r.res,liveStake);await dtopAdd(env,"fight",me.id,1);return J({ok:true,...r})}
+        if(o&&!o.recovery)await logFight(env,me,p.id,o,r.res,liveStake);await dtopAdd(env,"fight",me.id,1);
+        /* сам дрался этой картой на карточку — теперь на 24 ч только она может стать целью других игроков */
+        let S2=r.S;if(liveStake&&!o?.recovery)try{const u=await env.DB.prepare("UPDATE cards SET stk_t=? WHERE id=? AND owner=?").bind(Date.now(),p.id|0,me.id).run();if(u.meta&&u.meta.changes)S2=await stateFor(env,me)}catch(e){console.error("stk",e&&e.message)}
+        return J({ok:true,...r,S:S2})}
       if(a==="pm_on"){await env.DB.prepare("UPDATE users SET pm=1 WHERE id=?").bind(me.id).run();
         const b=await env.DB.prepare("UPDATE users SET pm_bonus=1,gift_spins=gift_spins+? WHERE id=? AND pm_bonus=0").bind(PM_BONUS,me.id).run();
         return J({ok:true,res:{bonus:b.meta.changes===1?PM_BONUS:0},S:await stateFor(env,me)})}
