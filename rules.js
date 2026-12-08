@@ -408,6 +408,15 @@ const QUEEN_DAY={name:"Ледяная Королева",start:Date.UTC(2026,11,6
 const ICE27_COMP=HEROES.map((H,i)=>i).filter(i=>HEROES[i][4].ice27);
 /* 🎩 06.12.2026: «Карточка мечты» игрока Lers13 — Барон Мюнхгаузен верхом на ядре (именная, одна в мире). Индекс постоянный. */
 HEROES.push(["Барон Мюнхгаузен","Сказки Европы",4,"Летал на Луну, вытащил себя из болота за косичку и оседлал пушечное ядро — честное баронское! Именная карточка Lers13.",{don:1,one:1,own:1,nick:"Lers13",sn:"001785",rl:"Сказочный",rc:"#ffd23f",hue:30,p:[9,9,9,9,9]}]);
+/* ❄️ 09.12.2026: карта дня «Снегурочка» — 18:00–23:59 по Минску, 2 «Ошибки печати»: одна за ⭐, вторая — в Особом прокруте.
+   Не выбили до конца — второй экземпляр разыгрывается среди всех, кто делал Особый прокрут во время Снегурочки.
+   Способность 14 дней «Подарок для друга»: раз в сутки (по Минску) владелец дарит 3 разным игрокам по 30 прокруток. Индекс постоянный. */
+const SNOW_H=HEROES.length;
+HEROES.push(["Снегурочка","Зимние легенды",4,"«Подарок для друга»",{day:27,don:1,own:1,sale:1,hid:1,female:1,hair:"braids",hairc:"#f3ead8",helm:"diadem",armor:"cloth",cape:"#5fb6ff",weapon:"staff",hue:205,glow:"#cdefff",skinc:"#fde7dc",x:["star","aura"],p:[8,9,9,8,10]}]);
+const SNOW_DAY={name:"Снегурочка",start:Date.UTC(2026,11,9,15),end:Date.UTC(2026,11,9,20,59),stars:3999,
+ snBuy:["912091"],snSpin:["912092"],value:1888888,stats:[598,624,631,590,662],hue:205};
+const SNOW_GIFT={n:3,sp:30},SNOW_PERK_END=Date.UTC(2026,11,23,21);   // дарит до 24.12 00:00 по Минску
+const snowPerk=t=>t<SNOW_PERK_END;
 /* ✒️ Чернильные ключи: 10 ключей = копия «Ошибки печати» на выбор, один раз на игрока */
 const INKEY={need:10,daily:1,b3:1,chest:1};
 /* способности Королевы действуют 14 дней (до 21.12 00:00 по Минску), потом пропадают */
@@ -909,7 +918,7 @@ function touch(st,now){refill(st,now);checkStreak(st,now);day(st,now);boss(st,no
    ctx даёт доступ к общему миру: сколько экземпляров уже выпущено и какие номера заняты.
    ctx = {now, issuedOf(h,f), nextNo(h,f), snFree(sn), takeSn(sn), newId(), events:[], test} */
 function genNumber(ctx,f){
-  const free=n=>ctx.snFree(n)&&!SMITH_DAY.snBuy.includes(n)&&!SMITH_DAY.snSpin.includes(n)&&!GATE_DAY.snBuy.includes(n)&&!GATE_DAY.snSpin.includes(n)&&!THIEF_DAY.snBuy.includes(n)&&!THIEF_DAY.snSpin.includes(n)&&!QUEEN_DAY.snBuy.includes(n)&&!QUEEN_DAY.snSpin.includes(n);
+  const free=n=>ctx.snFree(n)&&!SMITH_DAY.snBuy.includes(n)&&!SMITH_DAY.snSpin.includes(n)&&!GATE_DAY.snBuy.includes(n)&&!GATE_DAY.snSpin.includes(n)&&!THIEF_DAY.snBuy.includes(n)&&!THIEF_DAY.snSpin.includes(n)&&!QUEEN_DAY.snBuy.includes(n)&&!QUEEN_DAY.snSpin.includes(n)&&!SNOW_DAY.snBuy.includes(n)&&!SNOW_DAY.snSpin.includes(n);
   if(ctx.luck||Math.random()<NICE_P[f]){
     const w=ctx.luck?NICE.map((x,i)=>i<3?8:i<6?5:1):NICE.map((x,i)=>i<3?(f>=3?6:f===2?1.5:.3):i<6?(f>=2?4:1.2):3);
     for(let t=0;t<6;t++){const c=NICE[pick(w)],opts=c.gen().filter(free);if(opts.length){const n=opts[Math.floor(Math.random()*opts.length)];ctx.takeSn(n);return n}}
@@ -1113,15 +1122,15 @@ const GATE_DAY={name:"Хранитель Северных Врат",start:Date.U
 const repeatDaySpin=edition=>edition===HADES_DAY;
 function dayEdition(h){
   const H=HEROES[h];if(!H?.[4].day)return null;
-  return h===QUEEN_H?QUEEN_DAY:h===THIEF_H?THIEF_DAY:h===GATE_H?GATE_DAY:h===SMITH_H?SMITH_DAY:H[0]===SON_SHOGUN.name?SON_SHOGUN:H[0]===DOMOVOY_DAY.name?DOMOVOY_DAY:H[0]===ZEUS_DAY.name?ZEUS_DAY:H[0]===HADES_DAY.name?HADES_DAY:null;
+  return h===SNOW_H?SNOW_DAY:h===QUEEN_H?QUEEN_DAY:h===THIEF_H?THIEF_DAY:h===GATE_H?GATE_DAY:h===SMITH_H?SMITH_DAY:H[0]===SON_SHOGUN.name?SON_SHOGUN:H[0]===DOMOVOY_DAY.name?DOMOVOY_DAY:H[0]===ZEUS_DAY.name?ZEUS_DAY:H[0]===HADES_DAY.name?HADES_DAY:null;
 }
 function dayCardMake(ctx,h,how){
   const edition=dayEdition(h),opts=HEROES[h][4];
   const list=edition?(how==="dspin"?edition.snSpin:[].concat(edition.snBuy)):null;
   const sn=list?list.find(n=>ctx.snFree(n)):opts[how==="dspin"?"sn2":"sn"];
   if(edition&&(!sn||!ctx.snFree(sn)))fail("Уникальный номер карты дня уже занят");
-  const c=makeCard(ctx,h,4,edition?{stats:edition.stats}:null);c.how=how;dcSn(ctx,c,sn);
-  if(edition){if(c.sn!==sn)fail("Уникальный номер карты дня уже занят");c.v=edition.value;if(edition===SMITH_DAY||edition===GATE_DAY||edition===THIEF_DAY||edition===QUEEN_DAY)c.no=how==="dspin"?2:1}
+  const c=makeCard(ctx,h,4,edition?{stats:edition.stats,hue:edition.hue}:null);c.how=how;dcSn(ctx,c,sn);
+  if(edition){if(c.sn!==sn)fail("Уникальный номер карты дня уже занят");c.v=edition.value;if(edition===SMITH_DAY||edition===GATE_DAY||edition===THIEF_DAY||edition===QUEEN_DAY||edition===SNOW_DAY)c.no=how==="dspin"?2:1}
   return c;
 }
 function xhApply(X){for(const k in X||{}){const H=HEROES[+k],x=X[k];if(!H||!H[4].day||!x)continue;H[0]=String(x.n||"Карта дня").slice(0,40);H[1]=String(x.e||"Карта дня").slice(0,40);H[3]=String(x.d||"").slice(0,200);
@@ -1478,6 +1487,12 @@ const ACTIONS={
     const {st,ctx,p}=G;
     if(!ctx.hadesRaffle||dayEdition(p.h)!==HADES_DAY)fail("Розыгрыш Аида недоступен");
     const card=dayCardMake(ctx,p.h,"dspin");G.cards.push(card);noteCard(st,card);
+    return {card};
+  },
+  snow_raffle(G){
+    const {st,ctx,p}=G;
+    if(!ctx.snowRaffle||p.h!==SNOW_H||ctx.now<SNOW_DAY.end)fail("Розыгрыш недоступен");
+    const card=dayCardMake(ctx,SNOW_H,"dspin");G.cards.push(card);noteCard(st,card);
     return {card};
   },
   zeus_raffle(G){

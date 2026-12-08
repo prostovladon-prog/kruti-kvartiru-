@@ -4224,3 +4224,5 @@ body:has(#sec-spin:not([hidden]) #chal[data-birthday]:not([hidden]))::after{
 .pc3-q{font-size:19px;text-align:center;margin:12px 0 6px;color:#ffe066}.pc3-q b{color:#ffe066}.tkbox .pc3-ask p,.pc3-ask.tkbox>p{color:#fff}
 .pc3-ask .tk-pr{margin:8px 0}
 .pc3-ask .tk-pr>div{display:grid;gap:3px;align-content:center;text-align:center}.pc3-ask .tk-pr b{font-size:16px;color:#ffe066}
+
+.snow-gf{display:flex;gap:8px;margin:8px 0}.snow-gf input{flex:1;min-width:0;padding:10px 12px;border-radius:12px;border:2px solid #9fd8ff;font:inherit}

@@ -94,6 +94,26 @@ function drawThiefHeists(host,only=null){
     });
   });
 }
+/* ❄️ Снегурочка: «Подарок для друга» — раз в сутки 3 разным игрокам по 30 прокруток */
+function drawSnowGifts(host,only=null){
+  if(!ONLINE)return;
+  act("snow_status",{}).then(R=>{
+    if(!host.isConnected||!R||!Array.isArray(R.cards))return;
+    const list=only===null?R.cards:R.cards.filter(c=>c.id===only);
+    host.innerHTML=list.map(c=>'<div class="dc-so"><b>🎁 Подарок для друга · № '+c.no+'/2</b>'+
+      (!R.on?'<p>14 дней способности истекли.</p>':
+       '<p>Каждый день Снегурочка дарит '+R.n+' разным игрокам по '+R.sp+' прокруток. Сегодня осталось подарков: <b>'+c.left+'</b>'+(c.to.length?' · уже получили: '+c.to.map(escH).join(", "):'')+'.</p>'+
+       (c.left?'<div class="snow-gf"><input type="text" maxlength="32" placeholder="Ник игрока" data-snow-nick="'+c.id+'"><button type="button" class="mini2" data-snow-gift="'+c.id+'">🎁 Подарить '+R.sp+'</button></div>':'<p>Новые подарки — завтра после 00:00 по Минску.</p>')+
+       '<p><small>Способность действует до 23 декабря включительно.</small></p>')+'</div>').join("");
+    host.querySelectorAll("[data-snow-gift]").forEach(b=>b.onclick=async()=>{
+      const id=b.dataset.snowGift,inp=host.querySelector('[data-snow-nick="'+id+'"]'),nick=(inp&&inp.value||"").trim().replace(/^@/,"");
+      if(!nick){toast("Впиши ник игрока");return}
+      b.disabled=true;const r=await act("snow_gift",{id:Number(id),nick});
+      if(r){toast("❄️ "+r.to+" получил "+r.sp+" прокруток!");try{hapN("success")}catch(e){}}
+      if(host.isConnected)drawSnowGifts(host,only);else b.disabled=false;
+    });
+  });
+}
 function drawQueenGifts(host,only=null){
   if(!ONLINE)return;
   act("queen_status",{}).then(cards=>{
@@ -123,6 +143,7 @@ function dcDraw(tick){const sh=$("msheet"),now=Date.now(),L0=(S.dcs||(S.dc?[S.dc
   h+=dspBox(L0);
   if(S.cards?.some(c=>c.h===THIEF_H))h+='<section id="dc-thief-heists"></section>';
   if(S.cards?.some(c=>c.h===QUEEN_H))h+='<section id="dc-queen-gifts"></section>';
+  if(S.cards?.some(c=>c.h===SNOW_H))h+='<section id="dc-snow-gifts"></section>';
   if(now>=GATE_DAY.start&&now<Date.UTC(2026,11,11,21))h+='<section id="dc-north-gate"></section>';
   if(now>=SMITH_DAY.end)h+='<div id="dc-smith-gift"></div>';
   L0.forEach((D,i)=>{if(!HEROES[D.h])return;const H=HEROES[D.h],on=now>=D.at&&now<D.until,L=D.left||{buy:0,spin:0};
@@ -156,6 +177,7 @@ function dcDraw(tick){const sh=$("msheet"),now=Date.now(),L0=(S.dcs||(S.dc?[S.dc
   if($("dc-ded"))$("dc-ded").onclick=()=>{if(typeof dedOpen==="function")dedOpen()};
   const thiefHost=$("dc-thief-heists");if(thiefHost)drawThiefHeists(thiefHost);
   const queenHost=$("dc-queen-gifts");if(queenHost)drawQueenGifts(queenHost);
+  const snowHost=$("dc-snow-gifts");if(snowHost)drawSnowGifts(snowHost);
   const farm=$("thief-farm");if(farm)farm.onclick=async()=>{
     farm.disabled=true;const r=await act("thief_farm",{});if(r)toast("🎰 +"+r.dsp+" прокрут на Вора");dcDraw();
   };
