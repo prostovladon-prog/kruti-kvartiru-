@@ -98,6 +98,9 @@ function drawThiefHeists(host,only=null){
 function drawSnowGifts(host){if(!ONLINE)return;host.innerHTML='<div class="dc-so"><b>🎁 Подарок для друга</b><p>Каждый день до Нового года твоя Снегурочка дарит 3 игрокам по 30 прокруток. Выбирай из писем, которые ей пишут игроки.</p><button type="button" class="mini2" id="snow-open-'+(++drawSnowGifts.n)+'">📜 Открыть письма</button></div>';
   host.querySelector("button").onclick=()=>{if(window.snowOpen)snowOpen()}}
 drawSnowGifts.n=0;
+function drawNutGifts(host){if(!ONLINE)return;host.innerHTML='<div class="dc-so"><b>🥜 Волшебный орех</b><p>Каждый день до Нового года твой Щелкунчик раскалывает 3 ореха: игрокам — по 30 прокруток, тебе — +10 за каждый. Выбирай из желаний, которые шлют игроки.</p><button type="button" class="mini2" id="nut-open-'+(++drawNutGifts.n)+'">🥜 Открыть орехи</button></div>';
+  host.querySelector("button").onclick=()=>{if(window.nutOpen)nutOpen()}}
+drawNutGifts.n=0;
 function drawQueenGifts(host,only=null){
   if(!ONLINE)return;
   act("queen_status",{}).then(cards=>{
@@ -128,6 +131,7 @@ function dcDraw(tick){const sh=$("msheet"),now=Date.now(),L0=(S.dcs||(S.dc?[S.dc
   if(S.cards?.some(c=>c.h===THIEF_H))h+='<section id="dc-thief-heists"></section>';
   if(S.cards?.some(c=>c.h===QUEEN_H))h+='<section id="dc-queen-gifts"></section>';
   if(S.cards?.some(c=>c.h===SNOW_H))h+='<section id="dc-snow-gifts"></section>';
+  if(S.cards?.some(c=>c.h===NUT_H))h+='<section id="dc-nut-gifts"></section>';
   if(now>=GATE_DAY.start&&now<Date.UTC(2026,11,11,21))h+='<section id="dc-north-gate"></section>';
   if(now>=SMITH_DAY.end)h+='<div id="dc-smith-gift"></div>';
   L0.forEach((D,i)=>{if(!HEROES[D.h])return;const H=HEROES[D.h],on=now>=D.at&&now<D.until,L=D.left||{buy:0,spin:0};
@@ -148,7 +152,7 @@ function dcDraw(tick){const sh=$("msheet"),now=Date.now(),L0=(S.dcs||(S.dc?[S.dc
       '<b class="dd-s">⭐ Плюшки Деда Мороза</b><ul><li>⭐ <b>100 звёзд</b> на баланс каждый день до Нового года</li><li>🎴 <b>25 прокруток</b> каждый день</li><li>👑 Единственная карточка, которой нет ни у кого больше</li></ul>'+
       '<b class="dd-s">Как получить</b><ul><li>🎰 Выбить в Особом прокруте — шанс <b>1 на миллион</b></li><li>⭐ Купить за <b>'+fmtN(D.stars)+' звёзд</b> — кнопка ниже, только сегодня до 00:00</li></ul><p>💰 Цена на самой карте — <b>9 999 999 🪙</b>.</p>'+
       '<button type="button" class="mini2" id="dc-ded">🎅 Открыть вкладку Деда Мороза</button></div>';
-    else if(!D.ns&&D.h!==THIEF_H)h+='<div class="dc-so">🎰 '+escH(H[0])+(D.so?' <b>не продаётся</b> — только выбить в Особом прокруте, всего 1 экземпляр.':D.one?' — <b>одна карта на всю игру</b>: достанется первому покупателю за ⭐ или победителю Особого прокрута.':' — второй экземпляр выбивается в Особом прокруте, даже если первый уже купили за ⭐.')+' Шанс <b>'+String(+((D.ch||0)*100).toFixed(2)).replace(".",",")+'%</b> за прокрут'+(D.guarantee?' до последнего часа. В последний час — <b>100%</b> для первого Особого прокрута, если экземпляр из прокрута ещё не выбили.':': <b>одинаковый весь вечер</b>, от времени не зависит.')+'</div>';
+    else if(!D.ns&&D.h!==THIEF_H)h+='<div class="dc-so">🎰 '+escH(H[0])+(D.so?' <b>не продаётся</b> — только выбить в Особом прокруте, всего 1 экземпляр.':D.one?' — <b>одна карта на всю игру</b>: достанется первому покупателю за ⭐ или победителю Особого прокрута.':' — второй экземпляр выбивается в Особом прокруте, даже если первый уже купили за ⭐.')+(D.h===NUT_H?'':' Шанс <b>'+String(+((D.ch||0)*100).toFixed(2)).replace(".",",")+'%</b> за прокрут'+(D.guarantee?' до последнего часа. В последний час — <b>100%</b> для первого Особого прокрута, если экземпляр из прокрута ещё не выбили.':': <b>одинаковый весь вечер</b>, от времени не зависит.'))+'</div>';
     if(!D.so)h+='<button type="button" class="gem-go dc-buy" data-h="'+D.h+'"'+(on&&L.buy?"":" disabled")+'>⭐ Купить «'+escH(H[0])+'» за '+(D.stars||SHOP.daycard.stars)+'<small>достанется тому, кто оплатит первым · '+(D.h===THIEF_H?'до 23:59 по Минску':'с '+dcHM(D.at)+' до '+dcHM(D.until))+'</small></button>'});
   if(!L0.length)h+='<p class="gem-p">Сегодня карты дня нет. Загляни вечером!</p>';
   {const Q=S.dq&&S.dq.d===today(now)?S.dq:{c:{},got:[]};h+='<div class="dq"><b class="dq-h">🎯 Задания за Особые прокруты</b>'+DQ.map((T,i)=>{const v=Math.min(T.n,dqProg(S,now,T.k)),ok=v>=T.n,got=Q.got.includes(i);return '<div class="dq-r'+(got?' got':'')+'"><i>'+T.ic+'</i><span>'+T.t+'<u><em style="width:'+Math.round(v/T.n*100)+'%"></em></u><small>'+v+' / '+T.n+'</small></span>'+(got?'<b>✅</b>':'<button type="button" class="mini2 dq-c" data-dq="'+i+'"'+(ok?'':' disabled')+'>+1 🎰</button>')+'</div>'}).join("")+
@@ -161,7 +165,7 @@ function dcDraw(tick){const sh=$("msheet"),now=Date.now(),L0=(S.dcs||(S.dc?[S.dc
   if($("dc-ded"))$("dc-ded").onclick=()=>{if(typeof dedOpen==="function")dedOpen()};
   const thiefHost=$("dc-thief-heists");if(thiefHost)drawThiefHeists(thiefHost);
   const queenHost=$("dc-queen-gifts");if(queenHost)drawQueenGifts(queenHost);
-  const snowHost=$("dc-snow-gifts");if(snowHost)drawSnowGifts(snowHost);
+  const snowHost=$("dc-snow-gifts");if(snowHost)drawSnowGifts(snowHost);const nutHost=$("dc-nut-gifts");if(nutHost)drawNutGifts(nutHost);
   const farm=$("thief-farm");if(farm)farm.onclick=async()=>{
     farm.disabled=true;const r=await act("thief_farm",{});if(r)toast("🎰 +"+r.dsp+" прокрут на Вора");dcDraw();
   };
@@ -377,7 +381,7 @@ function dspBox(L0){const C=dspCands(L0),n=(S.dsp||0)+(C[0]?.h===THIEF_H&&S.dq?.
   return '<div class="dspb" id="dspb"><div class="dspb-h"><b>🎰 ОСОБЫЙ ПРОКРУТ</b><em>у тебя: '+n+'</em></div>'+
    '<div class="rl"><div class="rl-s" id="rl-s">'+strip.map(dspTile).join("")+'</div><i class="rl-m"></i></div>'+
    '<button type="button" class="dspb-go" id="dsp-go"'+(n>0&&C.length?'':' disabled')+'>'+(!C.length?'Нет доступных карт':n>0?'КРУТИТЬ ×1':'Нет прокрутов — выполни задание ниже 👇')+'</button>'+
-   '<small class="dspb-f">Выпадает карта дня или «пусто». Можно выбить: '+(C.map(x=>escH(HEROES[x.h][0])+(x.h===THIEF_H?'':' '+(x.rp?Math.round((x.ch||0)*100):(DSP.ch*100).toFixed(1))+'%')).join(" · ")||"сейчас нечего")+'</small></div>'}
+   '<small class="dspb-f">Выпадает карта дня или «пусто». Можно выбить: '+(C.map(x=>escH(HEROES[x.h][0])+(x.h===THIEF_H||x.h===NUT_H?'':' '+(x.rp?Math.round((x.ch||0)*100):(DSP.ch*100).toFixed(1))+'%')).join(" · ")||"сейчас нечего")+'</small></div>'}
 let dspBusy=false;
 function dspBind(){const b=$("dsp-go");if(!b)return;b.onclick=async()=>{if(dspBusy)return;dspBusy=true;b.disabled=true;const C=dspCands();
   const r=await act("dsp_roll",{});if(!r){dspBusy=false;dcDraw();return}

@@ -29,7 +29,7 @@ async function checkInit(initData,token){
 let schemaOk=false;
 /* Миграции базы. На бесплатном тарифе Cloudflare одно обращение может сделать не больше 50 запросов к базе,
    поэтому сначала смотрим, что уже есть (2 запроса), и выполняем только недостающее. Номер версии хранится в kv. */
-const SCHEMA_V=98;const NEWB_MS=3*864e5;
+const SCHEMA_V=99;const NEWB_MS=3*864e5;
 const MIGRATIONS=[
     /* 08.12: в бою на карточку под удар идёт только та карта, с которой игрок сам дрался на карточку (24 ч) */
     "ALTER TABLE cards ADD COLUMN stk_t INTEGER NOT NULL DEFAULT 0",
@@ -42,6 +42,8 @@ const MIGRATIONS=[
     /* 09.12: вступление в клан — по заявке, одобряет глава или правая рука (одна заявка на игрока) */
     "CREATE TABLE IF NOT EXISTS clan_req (uid INTEGER PRIMARY KEY, clan INTEGER NOT NULL, inv INTEGER NOT NULL DEFAULT 0, t INTEGER NOT NULL)",
     "CREATE INDEX IF NOT EXISTS clan_req_clan ON clan_req(clan,t)",
+    "CREATE TABLE IF NOT EXISTS nut_wish (uid INTEGER PRIMARY KEY, text TEXT NOT NULL, t INTEGER NOT NULL)",
+    "CREATE TABLE IF NOT EXISTS nut_gift (day TEXT NOT NULL, uid INTEGER NOT NULL, by INTEGER NOT NULL, card INTEGER NOT NULL, t INTEGER NOT NULL, PRIMARY KEY(day,uid))",
     "CREATE TABLE IF NOT EXISTS snow_gift (day TEXT NOT NULL, uid INTEGER NOT NULL, by INTEGER NOT NULL, card INTEGER NOT NULL, t INTEGER NOT NULL, PRIMARY KEY(day,uid))",
  "UPDATE cards SET nick='Хранитель Башни' WHERE how='tower_keeper' AND nick IS NULL",
  "CREATE TABLE IF NOT EXISTS recruit_entries (event TEXT NOT NULL,uid INTEGER NOT NULL,inviter INTEGER NOT NULL,opened_at INTEGER NOT NULL,checked_at INTEGER NOT NULL DEFAULT 0,qualified_at INTEGER NOT NULL DEFAULT 0,qualified INTEGER NOT NULL DEFAULT 0,reason TEXT NOT NULL DEFAULT 'pending',retry_at INTEGER NOT NULL DEFAULT 0,PRIMARY KEY(event,uid))",
@@ -500,7 +502,7 @@ async function stateFor(env,me){
   })}catch(e){}
   try{const T=(await kvGet(env,"dia_tmp"))||{};if(T[me.id]>Date.now())S.diaT=T[me.id]}catch(e){}
   S.shN=S.shelfX?15:SHELF_N;   // id запоминается навсегда — смена ника не отнимет алмаз
-  try{await xhLoad(env);S.xh=dcPublicHeroes();const L=[];for(const X of DCS)if(Date.now()<X.until+36e5)L.push({...X,left:await dcLeft(env,0,X.h),ch:(dayEdition(X.h)===ZEUS_DAY||X.h===THIEF_H||repeatDaySpin(dayEdition(X.h)))?undefined:dcChance(X)});if(L.length){S.dcs=L;S.dc=L[0]}}catch(e){}
+  try{await xhLoad(env);S.xh=dcPublicHeroes();const L=[];for(const X of DCS)if(Date.now()<X.until+36e5)L.push({...X,left:await dcLeft(env,0,X.h),ch:(dayEdition(X.h)===ZEUS_DAY||X.h===THIEF_H||X.h===NUT_H||repeatDaySpin(dayEdition(X.h)))?undefined:dcChance(X)});if(L.length){S.dcs=L;S.dc=L[0]}}catch(e){}
   try{const L=await vtState(env,me);S.vts=L;S.vt=L.find(x=>!x.ch)||L[0]||null}catch(e){}
   try{S.ft=await ftState(env,me)}catch(e){}
   try{const R=await rsCount(env,me.id);S.rs={sp:R.sp,act:R.act,pend:R.pend}}catch(e){}
@@ -4221,6 +4223,10 @@ async function xhLoad(env,force){if(!force&&Date.now()-XHT<15e3)return;XHT=Date.
   /* Снегурочка: без «гарантии в последний час» — не выбили, второй экземпляр разыгрывается среди крутивших (snowRaffleTick) */
   if(Date.now()>=SNOW_DAY.start-20*36e5&&Date.now()<SNOW_DAY.end+36e5)
     DCS.unshift({h:SNOW_H,at:SNOW_DAY.start,until:SNOW_DAY.end,stars:SNOW_DAY.stars,ch:DSP.ch});
+  XH[NUT_H]={n:NUT_DAY.name,e:"Зимние легенды",d:"«Волшебный орех»",o:{hue:350},on:1};
+  /* Щелкунчик 10.12: без гарантии и без розыгрыша; шанс в Особом прокруте — 1 на миллион */
+  if(Date.now()>=NUT_DAY.start-20*36e5&&Date.now()<NUT_DAY.end+36e5)
+    DCS.unshift({h:NUT_H,at:NUT_DAY.start,until:NUT_DAY.end,stars:NUT_DAY.stars,ch:1e-6});
   XH[GATE_H]={n:GATE_DAY.name,e:"Зимние легенды",d:"«Три печати»",o:{hue:205},on:1};
   if(Date.now()>=GATE_DAY.start-20*36e5&&Date.now()<GATE_DAY.end+36e5)
     DCS.unshift({h:GATE_H,at:GATE_DAY.start,until:GATE_DAY.end,stars:GATE_DAY.stars,ch:DSP.ch});
@@ -4232,6 +4238,7 @@ async function dcLeft(env,except,h){const X=h!=null?dcOf(h):DC;if(!X)return {buy
   const edition=dayEdition(X.h);
   if(X.h===THIEF_H)return {buy:+!(sold||await kvGet(env,"dc:claimed:"+THIEF_H+":dbuy")),spin:+!await kvGet(env,"dc:claimed:"+THIEF_H+":dspin")};
   if(X.h===QUEEN_H)return {buy:+!(sold||await kvGet(env,"dc:claimed:"+QUEEN_H+":dbuy")),spin:+!await kvGet(env,"dc:claimed:"+QUEEN_H+":dspin")};
+  if(X.h===NUT_H)return {buy:+!(sold||await kvGet(env,"dc:claimed:"+NUT_H+":dbuy")),spin:+!await kvGet(env,"dc:claimed:"+NUT_H+":dspin")};
   if(X.h===SNOW_H)return {buy:+!(sold||await kvGet(env,"dc:claimed:"+SNOW_H+":dbuy")),spin:+!await kvGet(env,"dc:claimed:"+SNOW_H+":dspin")};
   if(X.h===GATE_H)return {buy:+!(sold||await kvGet(env,"dc:claimed:"+GATE_H+":dbuy")),spin:+!await kvGet(env,"dc:claimed:"+GATE_H+":dspin")};
   if(X.h===SMITH_H)return {buy:+!(sold||await kvGet(env,smithClaim("dbuy"))),spin:+!await kvGet(env,smithClaim("dspin"))};
@@ -4506,9 +4513,9 @@ async function smithTick(env){
 async function dcApi(env,me,a,p){await xhLoad(env,1);
   if(a==="dc_smith_state")return {gift:await smithCanGift(env,me.id)};
   if(a==="dc_smith_gift")return smithGift(env,me.id,p.nick);
-  if(a==="dc_state")return {dc:DC&&repeatDaySpin(dayEdition(DC.h))?{...DC,ch:undefined}:DC,xh:dcPublicHeroes(),on:dcOn(),left:await dcLeft(env)};
+  if(a==="dc_state")return {dc:DC&&(repeatDaySpin(dayEdition(DC.h))||DC.h===NUT_H)?{...DC,ch:undefined}:DC,xh:dcPublicHeroes(),on:dcOn(),left:await dcLeft(env)};
   if(!isAdmin(env,me.id))fail("Только для админа");
-  if(a==="dc_set"){const used=new Set(Object.keys(XH).map(Number));let h=p.h!=null&&+p.h!==SMITH_H&&+p.h!==GATE_H&&+p.h!==THIEF_H&&+p.h!==QUEEN_H&&+p.h!==SNOW_H&&HEROES[p.h]&&HEROES[p.h][4].day?+p.h:DAY_SLOTS.find(i=>i!==THIEF_H&&i!==QUEEN_H&&i!==SNOW_H&&!used.has(i));if(h==null)fail("Слоты карты дня закончились — попроси добавить ещё");
+  if(a==="dc_set"){const used=new Set(Object.keys(XH).map(Number));let h=p.h!=null&&+p.h!==SMITH_H&&+p.h!==GATE_H&&+p.h!==THIEF_H&&+p.h!==QUEEN_H&&+p.h!==SNOW_H&&+p.h!==NUT_H&&HEROES[p.h]&&HEROES[p.h][4].day?+p.h:DAY_SLOTS.find(i=>i!==THIEF_H&&i!==QUEEN_H&&i!==SNOW_H&&!used.has(i));if(h==null)fail("Слоты карты дня закончились — попроси добавить ещё");
     const o={};for(const q of ["helm","weapon","armor","shield","cape","hair","hairc","glow","hue","skin","female","gold","fierce"])if(p.o&&p.o[q]!=null&&p.o[q]!=="")o[q]=p.o[q];
     XH[h]={n:String(p.n||"").slice(0,40)||"Карта дня",e:String(p.e||"").slice(0,40),d:String(p.d||"").slice(0,200),o,on:1};await kvSet(env,"xh",XH);
     const now=Date.now(),msk=new Date(now+3*36e5);let at=Date.UTC(msk.getUTCFullYear(),msk.getUTCMonth(),msk.getUTCDate(),16,0);if(p.now)at=now;else if(now>at+4*36e5)at+=864e5;
@@ -7440,7 +7447,44 @@ const SNOW_POSTS=[
   dm:"❄️ Карта дня — Снегурочка! Всего 2 экземпляра. До Нового года ей пишут письма, а она каждый день дарит троим по 30 прокруток.\n\nНе выбьют до 23:59 — второй экземпляр разыграем среди всех, кто крутил Особый прокрут. Только сегодня до 23:59 по Минску 👇"},
  {id:"snow1209-23",at:Date.UTC(2026,11,9,20,0),window:50*60e3,photo:"event-assets/snow-2026-12-09.jpg",anim:"event-assets/snow-2026-12-09.mp4",btn:"❄️ Успеть",url:"https://t.me/VoinyEpohBot?startapp=dayzeus",
   chan:"⏰ ПОСЛЕДНИЙ ЧАС СНЕГУРОЧКИ!\n\nДо 23:59 по Минску ещё можно выбить её в Особом прокруте. Не выбьют — разыграем среди всех, кто крутил. Сделай хотя бы один Особый прокрут, чтобы попасть в розыгрыш!\n\n👉 @VoinyEpohBot"}];
-let snowPostBusy=false;async function snowPostTick(env){const now=Date.now();if(snowPostBusy)return;snowPostBusy=true;try{await tp5Tick(env);for(const P of SNOW_POSTS)if(now>=P.at&&now<P.at+P.window)await blastRun(env,P);await snowRaffleTick(env)}catch(e){console.error("snow",e)}finally{snowPostBusy=false}}
+let snowPostBusy=false;async function snowPostTick(env){const now=Date.now();if(snowPostBusy)return;snowPostBusy=true;try{await tp5Tick(env);for(const P of SNOW_POSTS)if(now>=P.at&&now<P.at+P.window)await blastRun(env,P);for(const P of NUT_POSTS)if(now>=P.at&&now<P.at+P.window)await blastRun(env,P);await snowRaffleTick(env)}catch(e){console.error("snow",e)}finally{snowPostBusy=false}}
+/* 🥜 ЩЕЛКУНЧИК — «Волшебный орех»: игроки шлют орехи с желанием, хозяин каждый день до Нового года раскалывает три
+   (с каждого экземпляра): игроку 30 прокруток, хозяину +10 за орех. Одному игроку — не чаще раза в 2 дня. */
+async function nutOwners(env){return (await env.DB.prepare("SELECT c.id,c.no,c.owner AS uid,COALESCE(NULLIF(u.nick,''),u.name,'Игрок') AS name FROM cards c JOIN users u ON u.id=c.owner WHERE c.h=? ORDER BY c.no").bind(NUT_H).all()).results}
+async function nutApi(env,me,a,p){const now=Date.now(),day=dedDay(now),on=nutPerk(now),O=await nutOwners(env),myCards=O.filter(c=>c.uid===me.id);
+  if(a==="nut_wish"){if(!on)fail("Щелкунчик уже расколол все орехи — до следующей зимы!");if(myCards.length)fail("Ты сам хозяин Щелкунчика — твоё дело раскалывать орехи 🥜");
+    const t=String(p.text||"").replace(/\s+/g," ").trim().slice(0,200);if(t.length<10)fail("Напиши хотя бы пару слов — что загадываешь");
+    const last=await env.DB.prepare("SELECT t FROM nut_wish WHERE uid=?").bind(me.id).first();if(last&&now-last.t<60e3)fail("Подожди минуту и попробуй снова");
+    await env.DB.prepare("INSERT INTO nut_wish(uid,text,t) VALUES(?,?,?) ON CONFLICT(uid) DO UPDATE SET text=excluded.text,t=excluded.t").bind(me.id,t,now).run()}
+  else if(a==="nut_gift"){if(!on)fail("Новый год наступил — волшебные орехи закончились");if(!myCards.length)fail("Раскалывать орехи может только хозяин Щелкунчика");
+    let uid=+p.uid||0;if(!uid){const T=await trUser(env,p);if(!T)fail("Игрок с таким ником не найден — проверь, как он написан");uid=T.id}
+    if(!uid||uid===me.id)fail("Себе нельзя — порадуй другого игрока 🙂");
+    const U=await env.DB.prepare("SELECT id,COALESCE(NULLIF(nick,''),name,'Игрок') AS name,COALESCE(banned,0) AS b FROM users WHERE id=?").bind(uid).first();if(!U||U.b)fail("Этому игроку подарить нельзя");
+    if(await env.DB.prepare("SELECT 1 FROM nut_gift WHERE uid=? AND day IN (?,?)").bind(uid,day,dedPrev(day)).first())fail(U.name+" недавно получил орех Щелкунчика — одному игроку не чаще раза в 2 дня");
+    const used=(await env.DB.prepare("SELECT card,COUNT(*) AS n FROM nut_gift WHERE day=? AND by=? GROUP BY card").bind(day,me.id).all()).results;
+    const card=myCards.find(c=>((used.find(x=>x.card===c.id)||{}).n||0)<NUT_GIFT.n);if(!card)fail("Сегодня твой Щелкунчик уже расколол все орехи — завтра новые!");
+    const ins=await env.DB.prepare("INSERT OR IGNORE INTO nut_gift(day,uid,by,card,t) VALUES(?,?,?,?,?)").bind(day,uid,me.id,card.id,now).run();if(!ins.meta.changes)fail(U.name+" уже получил орех сегодня");
+    if((await env.DB.prepare("SELECT COUNT(*) AS n FROM nut_gift WHERE day=? AND card=?").bind(day,card.id).first()).n>NUT_GIFT.n){await env.DB.prepare("DELETE FROM nut_gift WHERE day=? AND uid=?").bind(day,uid).run();fail("Сегодня орехи уже расколоты")}
+    await doAction(env,{id:uid,name:U.name},"tour_prize",{sp:NUT_GIFT.sp,cash:0},{tour:1});
+    await doAction(env,me,"tour_prize",{sp:NUT_GIFT.own,cash:0},{tour:1});
+    await env.DB.prepare("DELETE FROM nut_wish WHERE uid=?").bind(uid).run();
+    notify(env,uid,"🥜 Щелкунчик игрока "+card.name+" расколол твой орех!\n\nЖелание сбылось: "+NUT_GIFT.sp+" прокруток уже в игре 🎁","🎴 Крутить").catch(()=>{})}
+  const used=(await env.DB.prepare("SELECT card,COUNT(*) AS n FROM nut_gift WHERE day=? GROUP BY card").bind(day).all()).results;
+  const out={on,end:NUT_PERK_END,day,gift:NUT_GIFT,owners:O.map(c=>({name:c.name,no:c.no,left:Math.max(0,NUT_GIFT.n-((used.find(x=>x.card===c.id)||{}).n||0)),me:c.uid===me.id?1:0})),
+    isOwner:myCards.length?1:0,wishes:(await env.DB.prepare("SELECT COUNT(*) AS n FROM nut_wish").first()).n,
+    wish:await env.DB.prepare("SELECT text,t FROM nut_wish WHERE uid=?").bind(me.id).first()||null,
+    lastGift:((await env.DB.prepare("SELECT day FROM nut_gift WHERE uid=? ORDER BY t DESC LIMIT 1").bind(me.id).first())||{}).day||null,
+    feed:(await env.DB.prepare("SELECT g.day,COALESCE(NULLIF(u.nick,''),u.name,'Игрок') AS name FROM nut_gift g JOIN users u ON u.id=g.uid ORDER BY g.t DESC LIMIT 20").all()).results,
+    dc:{at:NUT_DAY.start,until:NUT_DAY.end,stars:NUT_DAY.stars}};
+  if(myCards.length){out.today=myCards.reduce((a,c)=>a+Math.min(NUT_GIFT.n,(used.find(x=>x.card===c.id)||{}).n||0),0);out.max=myCards.length*NUT_GIFT.n;
+    out.list=(await env.DB.prepare("SELECT w.uid,w.text,w.t,COALESCE(NULLIF(u.nick,''),u.name,'Игрок') AS name FROM nut_wish w JOIN users u ON u.id=w.uid WHERE COALESCE(u.banned,0)=0 AND w.uid<>? AND NOT EXISTS(SELECT 1 FROM nut_gift g WHERE g.uid=w.uid AND g.day IN (?,?)) ORDER BY w.t DESC LIMIT 80").bind(me.id,day,dedPrev(day)).all()).results}
+  return out}
+const NUT_POSTS=[
+ {id:"nut1210",at:NUT_DAY.start,window:3*36e5,photo:"event-assets/nut-2026-12-10.jpg",anim:"event-assets/nut-2026-12-10.mp4",btn:"🥜 Забрать Щелкунчика",url:"https://t.me/VoinyEpohBot?startapp=dayzeus",
+  chan:"🥜 ЩЕЛКУНЧИК — КАРТА ДНЯ!\n\nМифическая «Ошибка печати» — новый герой, которого ещё не было в игре. Всего 2 экземпляра:\n⭐ первый — за 3 999 ⭐\n🎰 второй — в Особом прокруте\n\n🥜 Его сила — «Волшебный орех», до самого Нового года:\n• игроки шлют Щелкунчику орехи с желанием\n• каждый день хозяин раскалывает ТРИ ореха — каждому игроку по 30 прокруток\n• а сам хозяин за каждый орех получает +10 прокруток — это +30 каждый день до 31 декабря!\n\nТолько сегодня до 23:59 по Минску 👇\n\n👉 @VoinyEpohBot",
+  dm:"🥜 Карта дня — Щелкунчик! Новый герой, всего 2 экземпляра.\n\nЕго хозяин до Нового года каждый день раскалывает 3 волшебных ореха: игрокам — по 30 прокруток, себе — +30 прокруток в день.\n\nТолько сегодня до 23:59 по Минску 👇"},
+ {id:"nut1210-23",at:Date.UTC(2026,11,10,20,0),window:50*60e3,photo:"event-assets/nut-2026-12-10.jpg",anim:"event-assets/nut-2026-12-10.mp4",btn:"🥜 Успеть",url:"https://t.me/VoinyEpohBot?startapp=dayzeus",
+  chan:"⏰ ПОСЛЕДНИЙ ЧАС ЩЕЛКУНЧИКА!\n\nДо 23:59 по Минску его ещё можно забрать за 3 999 ⭐ или попытаться выбить в Особом прокруте. Хозяин Щелкунчика до Нового года каждый день получает +30 прокруток и дарит ещё по 30 троим игрокам 🥜\n\nПосле полуночи — уже никак.\n\n👉 @VoinyEpohBot"}];
 let zeusRaffleBusy=false;
 async function zeusRaffleTick(env){
   if(zeusRaffleBusy||Date.now()<ZEUS_DAY.end+5000)return;
@@ -7768,7 +7812,7 @@ async function er2PostTick(env) {
 /* 📊 Где играют люди: действия игроков по разделам игры (сегодня и за 7 дней, уникальные игроки и число действий) */
 const ACT_SKIP=/^(open|open_multi|auc|kn_alley|dtop|rk|sync|top|stats|market|card|profile|hype|seen|terms_ok|nick|pm_on|src|first|notice|theme|upd|task|goal|path|nb)$|_(get|state|info|list|top|feed|view|status|stats|check|url|left|ping|track|looks|log|feats|inv|trades|board_get|show_get|roster|stake|cr|rep|claim_list)$|^(adm|ad|dc_set|tour_admin|tower_admin|ev_admin|kn_admin|poll_create|poll_close|poll_del|chat_del|chat_mute|chat_pin|chat_unpin|broadcast|live|pcode|promo_set|grant|dg_grant)(_|$)/;
 const PLAY_MAP=[
- ["🎰 Прокрутки",/^spin$/],["🌙 Карта дня и особый прокрут",/^(dsp_|dc_|thief_|queen_|snow_|gate_|hades_|zeus|ded_|buy_daycard)/],
+ ["🎰 Прокрутки",/^spin$/],["🌙 Карта дня и особый прокрут",/^(dsp_|dc_|thief_|queen_|snow_|nut_|gate_|hades_|zeus|ded_|buy_daycard)/],
  ["⚔️ Битва Трёх",/^b3_/],["🏟 Арена",/^(tower_arena_|arena)/],["🏰 Башня",/^tower_/],["⚔️ Поединки рыцарей",/^kn_(duel|bro|tactic|food|raid)/],["🛡 Рыцарь: кузня, экипировка",/^kn_/],
  ["🐲 Арена драконов",/^dga_/],["🐉 Дракон",/^dg_/],["🏆 Рейтинговые бои",/^rk/],["🥊 Бои и дуэли",/^(duel|fduel|pvp_|crash)/],["👹 Босс",/^boss/],
  ["🎲 Казино",/^(cas_|roc_|slots|wheel|luck)/],["👥 Кланы",/^(clan_|cw_|war_)/],["⚔️ Раскол эпох",/^er_/],["🗺 Карта мира",/^(map_|conq_)/],["🔥 Лагерь",/^camp_/],
@@ -9424,6 +9468,7 @@ async function handle(req,env){{
       if(a==="copy_info")return J({ok:true,res:await cached("copy_info",30e3,async()=>{const R=(await env.DB.prepare("SELECT h,COUNT(*) AS n FROM cards WHERE f=? GROUP BY h").bind(COPY_F).all()).results,M={};for(const r of R)M[r.h]=r.n;return Object.keys(COPY).map(Number).map(h=>({h,run:copyRun(h),left:Math.max(0,copyRun(h)-(M[h]||0))}))})});
       if(a==="queen_status")return J({ok:true,res:await queenStatus(env,me.id)});
       if(/^snow_(state|wish|gift)$/.test(a))return J({ok:true,res:await snowApi(env,me,a,p),S:await stateFor(env,me)});
+      if(/^nut_(state|wish|gift)$/.test(a))return J({ok:true,res:await nutApi(env,me,a,p),S:await stateFor(env,me)});
       if(a==="tp5_top")return J({ok:true,res:await tp5Top(env,me)});
       if(a==="queen_freeze")return J({ok:true,res:await queenFreeze(env,me,p.id),S:await stateFor(env,me)});
       if(a==="queen_gift")return J({ok:true,res:await queenGift(env,me,p.id),S:await stateFor(env,me)});

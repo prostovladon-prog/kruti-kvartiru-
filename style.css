@@ -4240,3 +4240,7 @@ body:has(#sec-spin:not([hidden]) #chal[data-birthday]:not([hidden]))::after{
 
 /* 🐢 лёгкий режим (09.12): бесконечные украшения проигрываются один раз и замирают — карта и выпадение работают как обычно */
 body.lite>:not(#boot),body.lite>:not(#boot) *,body.lite>:not(#boot) *::before,body.lite>:not(#boot) *::after{animation-iteration-count:1!important}
+/* 🥜 Щелкунчик — красно-золотая тема */
+.nutbox{background:linear-gradient(180deg,#b3122e 0%,#6e0a1f 48%,#2a0610 100%)!important;border-color:#ffd98a!important}
+.nutbox .ded-rules p,.nutbox .ded-rules{color:#fff3e0!important}
+.nutbox .ded-rules b,.nutbox .tk-k{color:#ffd98a}

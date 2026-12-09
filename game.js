@@ -893,6 +893,18 @@ function portrait(h,c,mini){
     const star=`<g><animateTransform attributeName="transform" type="rotate" values="-6 100 6;6 100 6;-6 100 6" dur="3s" repeatCount="indefinite"/><path d="M100 -10 L105 2 L118 2 L108 10 L112 22 L100 15 L88 22 L92 10 L82 2 L95 2 Z" fill="#ffd23a" ${st} stroke-width="2.5"/><circle cx="96" cy="4" r="2" fill="#fff"/></g>`;
     let sn="";for(let i=0;i<18;i++){const x=(i*37+11)%196+2,d=(4+(i*7)%5).toFixed(1),b=(-(i*.73)%4).toFixed(2);sn+=`<circle cx="${x}" cy="-6" r="${1.5+(i%3)*.8}" fill="#fff" opacity=".95"><animate attributeName="cy" values="-6;214" dur="${d}s" begin="${b}s" repeatCount="indefinite"/></circle>`}
     o+=`<circle cx="100" cy="6" r="30" fill="url(#XS${u})"><animate attributeName="r" values="24;36;24" dur="2.4s" repeatCount="indefinite"/></circle>`+t+g+star+`<g>${sn}</g>`}
+  /* 🥜 «toys»: новогодняя сцена Щелкунчика — тёплое сияние, гирлянда дугой, леденцы, подарки, золотой снег */
+  if(X.includes("toys")){defs+=`<radialGradient id="TG${u}" cx=".5" cy=".5" r=".55"><stop offset="0" stop-color="#ffe7a8" stop-opacity=".75"/><stop offset=".6" stop-color="#ff9a5a" stop-opacity=".25"/><stop offset="1" stop-color="#ff9a5a" stop-opacity="0"/></radialGradient>`;
+    let t=`<ellipse cx="100" cy="100" rx="122" ry="118" fill="url(#TG${u})"><animate attributeName="opacity" values=".85;1;.85" dur="3s" repeatCount="indefinite"/></ellipse>`;
+    const C=["#ff3b4e","#ffd23a","#4fc3ff","#7dff8a","#ff7ad9"];
+    t+=`<path d="M-4 30 Q100 -18 204 30" fill="none" stroke="#2f6b3a" stroke-width="7" stroke-linecap="round"/><path d="M-4 30 Q100 -18 204 30" fill="none" stroke="#4caf5c" stroke-width="3" stroke-dasharray="4 5"/>`;
+    for(let i=0;i<15;i++){const f=i/14,x=-4+f*208,y=30-48*4*f*(1-f)*.5;t+=`<circle cx="${x.toFixed(1)}" cy="${(y+5).toFixed(1)}" r="4.2" fill="${C[i%5]}" stroke="#1a1208" stroke-width="1.1"><animate attributeName="opacity" values="1;.25;1" dur="${(1.1+(i%4)*.3).toFixed(2)}s" begin="${((i%5)*.2).toFixed(2)}s" repeatCount="indefinite"/></circle>`}
+    const cane=(x,y,fl)=>`<g transform="translate(${x} ${y}) scale(${fl} 1)"><path d="M0 0 V-58 Q0 -74 14 -74 Q28 -74 28 -60" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round"/><path d="M0 0 V-58 Q0 -74 14 -74 Q28 -74 28 -60" fill="none" stroke="#e0203c" stroke-width="9" stroke-linecap="round" stroke-dasharray="6 7"/></g>`;
+    t+=cane(8,150,1)+cane(192,150,-1);
+    const gift=(x,y,w,h,c,r)=>`<g><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="3" fill="${c}" ${st} stroke-width="2.5"/><rect x="${x+w/2-4}" y="${y}" width="8" height="${h}" fill="${r}"/><rect x="${x}" y="${y+h/2-4}" width="${w}" height="8" fill="${r}"/><path d="M${x+w/2} ${y} q-12 -14 -16 -2 q4 6 16 2 q12 -14 16 -2 q-4 6 -16 2" fill="${r}" ${st} stroke-width="2"/></g>`;
+    t+=gift(-2,178,40,36,"#2f7fd8","#ffd23a")+gift(30,192,30,24,"#ffd23a","#e0203c")+gift(160,180,42,34,"#7a2bd1","#ffd23a")+gift(142,194,28,22,"#2fb35a","#fff");
+    let sn="";for(let i=0;i<20;i++){const x=(i*41+7)%198+1,d=(4.5+(i*7)%5).toFixed(1),b=(-(i*.61)%4).toFixed(2),r=1.4+(i%3)*.8;sn+=`<path d="M${x} -8 l${r} ${r*2.2} l${r*2.2} ${r} l-${r*2.2} ${r} l-${r} ${r*2.2} l-${r} -${r*2.2} l-${r*2.2} -${r} l${r*2.2} -${r} Z" fill="${i%3?"#fff":"#ffe08a"}" opacity=".95"><animateTransform attributeName="transform" type="translate" values="0 0;${(i%2?6:-6)} 222" dur="${d}s" begin="${b}s" repeatCount="indefinite"/></path>`}
+    o+=t+`<g>${sn}</g>`}
   if(X.includes("aura")){let r="";for(let i=0;i<14;i++){const a=i/14*Math.PI*2,a1=a-.09,a2=a+.09;r+=`M${(100+Math.cos(a1)*38).toFixed(1)} ${(88+Math.sin(a1)*38).toFixed(1)} L${(100+Math.cos(a)*(i%2?66:80)).toFixed(1)} ${(88+Math.sin(a)*(i%2?66:80)).toFixed(1)} L${(100+Math.cos(a2)*38).toFixed(1)} ${(88+Math.sin(a2)*38).toFixed(1)} Z `}
     o+=`<path d="${r}" fill="${W.glow||"#ffd60a"}" opacity=".55"/><circle cx="100" cy="88" r="46" fill="none" stroke="${W.glow||"#ffd60a"}" stroke-width="3" opacity=".7"/>`}
   if(X.includes("wings")){const wc=W.cape==="#14101c"?"#241a30":"#f4f1ff",wl=W.cape==="#14101c"?"#5a4a6a":"#c9c0e8",wg=`<path d="M78 146 C36 128 8 90 8 34 C22 62 34 72 48 78 C32 58 28 38 32 14 C46 44 58 60 72 74 C62 58 60 42 64 26 C78 56 86 92 92 128 Z" fill="${wc}" ${st}/><path d="M26 60 Q44 80 70 96 M40 40 Q56 66 78 90 M18 80 Q44 102 76 116" fill="none" stroke="${wl}" stroke-width="2.5"/>`;
@@ -976,6 +988,10 @@ function portrait(h,c,mini){
     else o+=(fierce?`<path d="M81 84 L96 90 M119 84 L104 90" ${st} stroke-width="4" stroke="${W.brows||INK}"/>`:`<path d="M82 86 Q89 82 96 86 M104 86 Q111 82 118 86" fill="none" ${st} stroke-width="3.4" stroke="${W.brows||INK}"/>`)+`<path d="${h===THIEF_H?"M93 110 Q104 114 110 105":"M93 109 Q100 "+(fierce?105:113)+" 107 109"}" fill="none" ${st} stroke-width="3"/><path d="M98 98 Q100 103 103 101" fill="none" stroke="${shade(skinBase,-.35)}" stroke-width="2.4"/>`;
     o+=shadow("M70 92 A30 30 0 0 0 100 122 A34 34 0 0 1 80 92 A34 34 0 0 1 100 62 A30 30 0 0 0 70 92 Z");
     if(W.beard)o+=`<path d="M70 98 Q72 138 100 148 Q128 138 130 98 Q120 112 100 112 Q80 112 70 98 Z" fill="${W.beard}" ${st}/><path d="M86 118 Q90 132 100 138 Q110 132 114 118" fill="none" stroke="${shade(W.beard,-.3)}" stroke-width="2.5"/>`;
+    /* 🥜 лицо Щелкунчика: румянец, белые закрученные усы, белая бородка */
+    if(X.includes("nutface"))o+=`<circle cx="79" cy="104" r="6.5" fill="#ff6a7a" opacity=".55"/><circle cx="121" cy="104" r="6.5" fill="#ff6a7a" opacity=".55"/>`+
+      `<path d="M86 116 Q100 138 114 116 Q100 124 86 116 Z" fill="#ffffff" ${st} stroke-width="2.2"/>`+
+      `<path d="M100 106 Q92 100 84 104 Q76 108 74 102 Q74 112 84 112 Q94 112 100 108 Q106 112 116 112 Q126 112 126 102 Q124 108 116 104 Q108 100 100 106 Z" fill="#ffffff" ${st} stroke-width="2.2"/>`;
     if(W.stache)o+=`<path d="M81 106 Q92 98 100 104 Q108 98 119 106 Q121 116 112 110 Q100 106 88 110 Q79 116 81 106 Z" fill="${W.stache}" ${st} stroke-width="2.5"/>`;
     // front hair for women
     if(W.hair==="braids"){o+=`<path d="M70 86 Q76 56 100 54 Q124 56 130 86 Q116 70 100 72 Q84 70 70 86 Z" fill="${hc}" ${st}/>`;
@@ -1022,6 +1038,12 @@ function portrait(h,c,mini){
     winged:`<path d="M66 88 Q66 52 100 50 Q134 52 134 88 Z" fill="${M}" ${st}/><rect x="64" y="82" width="72" height="8" fill="${m2}" ${st}/>${shine("M80 58 Q92 52 104 52")}<path d="M66 76 C48 64 38 46 40 28 C48 40 54 46 62 50 C54 40 52 30 56 20 C62 36 68 46 72 62 Z M134 76 C152 64 162 46 160 28 C152 40 146 46 138 50 C146 40 148 30 144 20 C138 36 132 46 128 62 Z" fill="#f4f7fb" ${st}/>`,
     diadem:`<path d="M70 76 Q100 60 130 76 L128 82 Q100 70 72 82 Z" fill="${M}" ${st}/><circle cx="100" cy="68" r="5" fill="#c0392b" ${st} stroke-width="2"/>`,
     /* кокошник Снегурочки: высокий, белый с голубым, жемчуг по краю, снежинка в центре */
+    /* кивер Щелкунчика: высокий красный, золотые обручи, звезда-кокарда, белый плюмаж, чёрный козырёк */
+    shako:`<path d="M100 4 C93 -10 103 -19 110 -12 C117 -19 124 -3 114 5 C110 12 102 12 100 4 Z" fill="#ffffff" ${st} stroke-width="2.5"/>`+
+      `<path d="M74 82 L78 14 Q100 6 122 14 L126 82 Q100 75 74 82 Z" fill="#c8102e" ${st}/><path d="M88 18 L86 78" stroke="#e8455e" stroke-width="5" opacity=".55"/>`+
+      `<path d="M77 24 Q100 17 123 24 L123 31 Q100 24 77 31 Z" fill="#ffd23a" ${st} stroke-width="2.2"/><path d="M75 66 Q100 59 125 66 L125 74 Q100 67 75 74 Z" fill="#ffd23a" ${st} stroke-width="2.2"/>`+
+      `<path d="M100 34 L104 43 L114 43 L106 49 L109 58 L100 52 L91 58 L94 49 L86 43 L96 43 Z" fill="#ffd23a" ${st} stroke-width="2"/><circle cx="100" cy="47" r="2.8" fill="#c8102e"/>`+
+      `<path d="M70 82 Q100 74 130 82 Q133 88 128 89 Q100 82 72 89 Q67 88 70 82 Z" fill="#14101c" ${st} stroke-width="2.2"/>`,
     kokoshnik:`<path d="M62 90 Q58 38 100 18 Q142 38 138 90 Q100 70 62 90 Z" fill="#f2faff" ${st}/><path d="M71 83 Q69 46 100 30 Q131 46 129 83 Q100 67 71 83 Z" fill="#4f9fe8" ${st} stroke-width="2.5"/>`+
       `<g stroke="#ffffff" stroke-width="3" stroke-linecap="round"><path d="M100 38 V70 M86 46 L114 62 M86 62 L114 46"/><path d="M100 38 l-4 4 M100 38 l4 4 M100 70 l-4 -4 M100 70 l4 -4" stroke-width="2"/></g>`+
       [[64,84],[63,70],[66,56],[72,44],[80,34],[90,26],[100,22],[110,26],[120,34],[128,44],[134,56],[137,70],[136,84]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="3.2" fill="#fff" stroke="#9fc8e8" stroke-width="1.2"/>`).join("")+
@@ -1498,6 +1520,7 @@ function openCardView(c,o){o=o||{};const m=$("modal"),sh=$("msheet");sh.innerHTM
   const info=document.createElement("div");info.className="cv-info";sh.appendChild(info);
   if(c.h===QUEEN_H&&o.mine&&ONLINE){const g=document.createElement("section");sh.appendChild(g);drawQueenGifts(g,c.id)}
   if(c.h===SNOW_H&&o.mine&&ONLINE){const g=document.createElement("section");sh.appendChild(g);drawSnowGifts(g,c.id)}
+  if(c.h===NUT_H&&o.mine&&ONLINE){const g=document.createElement("section");sh.appendChild(g);drawNutGifts(g,c.id)}
   if(c.h===THIEF_H&&o.mine&&ONLINE){
     const heist=document.createElement("section");sh.appendChild(heist);drawThiefHeists(heist,c.id);
   }
