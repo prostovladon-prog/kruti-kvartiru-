@@ -796,10 +796,11 @@ function balBadge(){if(!S)return;const n=S.starBal||0;let b=$("starbal");const h
 /* ===================== КЛАН: роли, приглашения по нику, награды, исключение ===================== */
 const esc=t=>String(t==null?"":t).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"})[c]);
 {const _dcl=drawClan;drawClan=function(){_dcl();try{clanExtra()}catch(e){console.error(e)}}}
-function clanExtra(){const b=$("clan-body"),D=clData;if(!b||!D)return;
-  if(!D.clan&&D.myReq){const box=document.createElement("div");box.className="box clinv";box.innerHTML='<h3>⏳ Заявка отправлена</h3><div class="clir"><span><b></b><small>ждём одобрения главы или правой руки</small></span><button type="button" class="mini2" id="cl-rqx">Отменить</button></div>';
+function clanExtra(){const b=$("clan-body"),D=clData;if(!b||!D)return;b.querySelectorAll(".clreq,.clmyreq").forEach(e=>e.remove());
+  if(!D.clan&&D.myReq){const box=document.createElement("div");box.className="box clinv clmyreq";box.innerHTML='<h3>⏳ Заявка отправлена</h3><div class="clir"><span><b></b><small>ждём одобрения главы или правой руки</small></span><button type="button" class="mini2" id="cl-rqx">Отменить</button></div>';
     box.querySelector("b").textContent="🛡 "+D.myReq.name;b.prepend(box);$("cl-rqx").onclick=async()=>{await act("clan_req_cancel");toast("Заявка отменена");await loadClan()}}
-  if(D.clan&&D.clan.reqs&&D.clan.reqs.length&&(D.clan.owner===S.uid||D.clan.deputy===S.uid)){const R=D.clan.reqs,box=document.createElement("div");box.className="box clinv clreq";
+  const RQ=D.clan?(D.reqs||D.clan.reqs||[]):[];
+  if(D.clan&&RQ.length&&(D.clan.owner===S.uid||D.clan.deputy===S.uid)){const R=RQ,box=document.createElement("div");box.className="box clinv clreq";
     box.innerHTML='<h3>📨 Заявки в клан · '+R.length+'</h3>'+R.map((q,i)=>'<div class="clir"><span><b data-rn="'+i+'"></b><small>карт: '+fmtN(q.cards)+' · прокруток: '+fmtN(q.spins)+'</small></span><button type="button" class="craftbtn" data-ra="'+q.uid+'">Принять</button><button type="button" class="mini2" data-rr="'+q.uid+'">✕</button></div>').join("");
     box.querySelectorAll("[data-rn]").forEach(e=>e.textContent=R[+e.dataset.rn].name);
     box.onclick=async e=>{const a=e.target.closest("[data-ra]"),d=e.target.closest("[data-rr]");if(!a&&!d)return;(a||d).disabled=true;
