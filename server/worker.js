@@ -321,6 +321,12 @@ const DIAC_STAT=1.22,diacStats=h=>HEROES[h][4].p.map(k=>Math.round((440+k*18)*DI
 const isDiac=c=>!!c&&c.f===DIA_F&&!!DIAC[c.h];
 const diaOf=h=>DIA[h]||DIAC[h];
 function diacCap(c){if(isDiac(c)&&!c.part&&c.v>DIAC[c.h].cap)c.v=DIAC[c.h].cap;return c}
+function cardUpgradeCap(c){
+  diacCap(c);
+  const cap=c.f===DUO_F?HEROES[c.h][4].diamondTwin:0;
+  if(cap&&c.v>cap)c.v=cap;
+  return c
+}
 function makeDiacHalf(ctx,h,part){const D=DIAC[h],B=cardBody(h,DIA_F,{stats:diacStats(h)});
   return {id:ctx.newId(),h,f:DIA_F,no:part*1000+1,sn:genNumber(ctx,DIA_F),part,hue:B.hue,stats:B.stats,v:Math.round(D.base*DIAC_HALF[part]),xp:0,wins:0,stars:0,frame:null,away:0,dest:null,listed:0,listPrice:0}}
 function rollDiacHalf(ctx){if(!ctx.freeChest||!ctx.diacFree)return null;const r=Math.random(),part=r<DIAC_P.right?2:r<DIAC_P.right+DIAC_P.left?1:0;if(!part)return null;
@@ -419,6 +425,46 @@ const SNOW_DAY={name:"Снегурочка",start:Date.UTC(2026,11,9,15),end:Dat
  snBuy:["912091"],snSpin:["912092"],value:1888888,stats:[598,624,631,590,662],hue:205};
 const SNOW_GIFT={n:3,sp:30},SNOW_PERK_END=Date.UTC(2026,11,31,21);   // письма и подарки — до Нового года (01.01 00:00 по Минску)
 const snowPerk=t=>t<SNOW_PERK_END;
+/* Новые индексы добавляются в конец каталога. Старые выпуски сохраняют свои номера. */
+const NEW_WARRIORS=[
+  ["Мостовой дозорный","Средние века",0,"Различает своих по шагам на мосту.",{base:1,helm:"kettle",weapon:"halberd",hue:202,p:[2,4,2,3,2],skin:0,armor:"mail",beard:"#59351f",shield:"tower"}],
+  ["Гонец сигнальных башен","Древний мир",0,"Передаёт весть огнём быстрее конного гонца.",{base:1,helm:"band",weapon:"spear",hue:34,p:[2,1,5,2,3],skin:1}],
+  ["Дозорная камышей","Древний Египет",0,"Слышит лодку за поворотом реки.",{base:1,helm:"band",weapon:"bow",hue:150,p:[2,1,4,3,3],skin:2,female:1,hair:"pony"}],
+  ["Оруженосец огненной башни","Средние века",0,"Носит щит и ведро. Ведро пригодилось чаще.",{base:1,helm:"hood",weapon:"sword",hue:14,p:[2,3,2,3,3],skin:3,beard:"#59351f",shield:"kite"}],
+  ["Портовый дозорный","Древний Рим",0,"Гасит ночные драки одним свистком.",{base:1,helm:"galea",weapon:"spear",hue:6,p:[3,3,2,3,2],skin:0,armor:"mail",shield:"parma"}],
+  ["Следопыт перевала","Русь",0,"Видит в снегу дорогу, по которой уже никто не рискнёт идти.",{base:1,helm:"phood",weapon:"bow",hue:181,p:[3,1,5,3,2],skin:1}],
+  ["Курьер сёгуната","Япония",1,"Приносит приказ прежде, чем стихнет первый выстрел.",{base:1,helm:"jingasa",weapon:"bow",hue:232,p:[3,2,6,4,4],skin:2,armor:"lam",beard:"#59351f"}],
+  ["Щитоносица фьорда","Вальхалла",1,"Прикрывает сход с корабля, пока остальные ещё на вёслах.",{base:1,helm:"gaul",weapon:"axe",hue:191,p:[4,6,3,5,3],skin:3,armor:"mail",female:1,hair:"long",shield:"round"}],
+  ["Охотник на бархане","Древний Египет",1,"По одной тени узнаёт, где засел противник.",{base:1,helm:"hood",weapon:"bow",hue:46,p:[5,2,6,3,4],skin:0}],
+  ["Капитан переправы","Средние века",1,"Держит берег, пока не переправится последний.",{base:1,helm:"kettle",weapon:"halberd",hue:156,p:[4,5,3,5,4],skin:1,armor:"mail",beard:"#59351f"}],
+  ["Клинок яшмовых ворот","Япония",1,"Охраняет ворота, которые открывают только на рассвете.",{base:1,helm:"kabuto",weapon:"katana",hue:124,p:[5,4,5,3,4],skin:2,armor:"lam"}],
+  ["Трубач девятой когорты","Древний Рим",1,"Даже в тумане когорта узнаёт его сигнал.",{base:1,helm:"galea",hue:350,p:[4,4,3,4,6],skin:3,armor:"mail",shield:"scutum",weapon:"aquila"}],
+  ["Страж кедровой тропы","Древний мир",2,"Провожает путников через лес и помнит каждый обход.",{base:1,helm:"shishak",weapon:"spear",hue:112,p:[6,5,5,6,5],skin:0,armor:"mail",beard:"#59351f"}],
+  ["Ловчая степных бурь","Древний мир",2,"Стреляет в тот миг, когда ветер стихает.",{base:1,helm:"phood",weapon:"bow",hue:40,p:[7,3,7,5,5],skin:1,armor:"lam",female:1,hair:"long"}],
+  ["Княжеский щитоносец","Русь",2,"Последним уходит с поля и выносит знамя.",{base:1,helm:"shishak",weapon:"axe",hue:357,p:[5,7,4,7,5],skin:2,armor:"mail",shield:"kite"}],
+  ["Мастер медной маски","Древний Египет",2,"Отблеском маски подаёт знак бойцам на другом берегу.",{base:1,helm:"band",weapon:"staff",hue:23,p:[6,5,5,5,7],skin:3,armor:"lam",beard:"#59351f",bronze:1,shield:"pelta"}],
+  ["Мечница Красных Клёнов","Япония",2,"Находит слабое место между двумя ударами.",{base:1,helm:"kabuto",weapon:"katana",hue:338,p:[7,4,7,5,5],skin:0,armor:"lam",female:1,hair:"long"}],
+  ["Хранитель синего маяка","Средние века",2,"Зажигает маяк даже во время осады.",{base:1,helm:"hood",weapon:"staff",hue:221,p:[5,6,4,6,7],skin:1,armor:"mail"}],
+  ["Вардан Мамиконян","Древний мир",3,"Собирает строй там, где его уже считают разбитым.",{base:1,helm:"shishak",weapon:"sword",hue:12,p:[7,7,5,8,8],skin:2,armor:"mail",beard:"#59351f",gold:1,x:["wings"],glow:"#a0e8ff",shield:"cross"}],
+  ["Леди Тридью","Средние века",3,"У моря слушают её приказы раньше, чем капитан поднимает флаг.",{base:1,helm:"band",weapon:"sword",hue:176,p:[7,6,8,7,8],skin:3,armor:"mail",female:1,hair:"long",gold:1,x:["moon"],glow:"#c29aff"}],
+  ["Ода Нобунага","Япония",3,"Меняет строй в момент, когда противник ждёт привычный ход.",{base:1,helm:"kabuto",weapon:"katana",hue:352,p:[8,7,8,6,8],skin:0,armor:"lam",gold:1,x:["aura"],glow:"#ffe17f"}],
+  ["Спаситель Капитолия","Древний Рим",3,"Поднимает гарнизон, когда враг уже у стены.",{base:1,helm:"galea",weapon:"spear",hue:27,p:[7,8,6,8,7],skin:1,armor:"mail",beard:"#59351f",gold:1,x:["flames"],glow:"#ff7855",shield:"scutum"}],
+  ["Синмара","Вальхалла",3,"Хранит ключи от оружия, которое боятся даже великаны.",{base:1,helm:"berserk",weapon:"axe",hue:8,p:[8,7,6,8,8],skin:2,armor:"mail",female:1,hair:"long",gold:1,x:["wings"],glow:"#a0e8ff"}],
+  ["Дочь Облачного Хребта","Древний мир",3,"Ведёт отряд по скалам, где облака лежат ниже ног.",{base:1,helm:"band",weapon:"bow",hue:285,p:[7,6,9,7,8],skin:3,armor:"lam",female:1,hair:"pony",gold:1,x:["moon"],glow:"#c29aff"}],
+  ["Эгида Последнего Утра","Древний мир",4,"Поднимает щит, чтобы союзники дождались рассвета.",{base:1,helm:"kettle",weapon:"spear",hue:47,p:[8,10,7,10,9],skin:0,armor:"mail",beard:"#59351f",gold:1,x:["aura"],glow:"#ffe17f",shield:"achilles"}],
+  ["Астрея","Древний мир",4,"Судит воинов под открытым небом, где видно каждую звезду.",{base:1,helm:"band",weapon:"staff",hue:263,p:[8,8,9,8,10],skin:1,female:1,hair:"long",gold:1,x:["flames"],glow:"#ff7855"}],
+  ["Сехмет","Древний Египет",4,"Её шаги слышны прежде, чем поднимется песок.",{base:1,helm:"band",hue:5,p:[10,9,8,9,9],skin:2,armor:"lam",female:1,hair:"pony",gold:1,x:["wings"],glow:"#a0e8ff",head:"jackal",weapon:"ankh"}],
+  ["Форсети","Вальхалла",4,"Заканчивает спор прежде, чем стороны обнажат оружие.",{base:1,helm:"gaul",weapon:"sword",hue:190,p:[8,9,8,9,10],skin:3,armor:"mail",beard:"#59351f",gold:1,x:["moon"],glow:"#c29aff",shield:"round"}],
+  ["Пламенная птица Сузаку","Япония",4,"Несёт над крепостью огонь, который виден за горами.",{base:1,helm:"kabuto",weapon:"spear",hue:345,p:[10,8,10,8,9],skin:0,armor:"lam",female:1,hair:"long",gold:1,x:["aura"],glow:"#ffe17f"}],
+  ["Лунная всадница Аринна","Древний мир",4,"Находит путь по мерцанию серебра на камнях.",{base:1,helm:"shishak",weapon:"bow",hue:242,p:[9,8,10,8,10],skin:1,armor:"lam",female:1,hair:"pony",gold:1,x:["flames"],glow:"#ff7855",shield:"pelta"}]
+];
+HEROES.push(...NEW_WARRIORS);
+const DIAMOND_TWIN_DROP=1/25000;
+HEROES.push(...NEW_WARRIORS.slice(5).map(([name,era,tier,desc,art],i)=>[
+  name+" · Алмазный оттиск",era,4,desc,
+  {...art,base:0,duo:1,pair:"Алмазные близнецы",diamondTwin:5000000+Math.round(i*5000000/24),
+    x:[...new Set([...(art.x||[]),"aura"])],glow:"#93f9ff"}
+]));
 /* ✒️ Чернильные ключи: 10 ключей = копия «Ошибки печати» на выбор, один раз на игрока */
 const INKEY={need:10,daily:1,b3:1,chest:1};
 /* способности Королевы действуют 14 дней (до 21.12 00:00 по Минску), потом пропадают */
@@ -433,6 +479,7 @@ const inAlbum=h=>isBase(h)||!!(HEROES[h]&&(HEROES[h][4].dgc||HEROES[h][4].relic)
 const SERIES_WEIGHT=HT.map((_,tier)=>{const all=HEROES.filter((H,i)=>(isBase(i)||H[4].dgc)&&H[2]===tier),w=H=>H[4].dgc?.5:1;const sum=all.reduce((n,H)=>n+w(H),0);return sum?all.filter(H=>!H[4].exp30).reduce((n,H)=>n+w(H),0)/sum:1});
 const MYTH_WEIGHT=(()=>{const all=HEROES.filter((H,i)=>(isBase(i)||H[4].dgc)&&H[2]===4),w=H=>H[4].dgc?.5:1;return all.filter(H=>!H[4].myth26).reduce((n,H)=>n+w(H),0)/all.reduce((n,H)=>n+w(H),0)})();
 const DUO=HEROES.map((H,i)=>i).filter(i=>HEROES[i][4].duo), isDuo=h=>!!(HEROES[h]&&HEROES[h][4].duo), DUO_F=7, DUO_RUN=2;
+const ORIGINAL_DUO=DUO.filter(h=>!HEROES[h][4].diamondTwin), DIAMOND_TWINS=DUO.filter(h=>HEROES[h][4].diamondTwin);
 const DUO_PAIRS=(()=>{const m={};DUO.forEach(h=>{const k=HEROES[h][4].pair;(m[k]=m[k]||[]).push(h)});return Object.keys(m).map(k=>({n:k,h:m[k]}))})();
 const COMP=HEROES.map((H,i)=>i).filter(i=>HEROES[i][4].comp), isComp=h=>!!(HEROES[h]&&HEROES[h][4].comp);
 const COMMON_COMP=COMP.filter(h=>!HEROES[h][4].rift&&!HEROES[h][4].goldComp);
@@ -934,7 +981,10 @@ function cardBody(h,f,preset){
   const hue=preset&&preset.hue!=null?preset.hue:(HEROES[h][4].hue+Math.floor(Math.random()*7-3)*25+360)%360;
   return {stats,hue,top:stats.reduce((a,b)=>a+b,0)>=(base+90)*5*1.12};
 }
-function priceOf(h,f,no,sn,top,part){const [a,b]=HT[HEROES[h][2]].b;let v=(a+Math.random()*(b-a))*FIN[f].m;
+function priceOf(h,f,no,sn,top,part){
+  const twin=HEROES[h][4].diamondTwin;
+  if(twin&&f===DUO_F)return Math.ceil(twin/STAR_V**STAR_MAX*100)/100;
+ const [a,b]=HT[HEROES[h][2]].b;let v=(a+Math.random()*(b-a))*FIN[f].m;
   if(isComp(h)){if(HEROES[h][4].rift)v*=RIFT_P.price;v*=[5,.3,1.5][part|0];if(!part&&f===0&&no===1)v*=3}
   if(FIN[f].run!==Infinity&&no===1)v*=3;const cl=classify(sn);if(cl)v*=cl.m;if(top)v*=2;return Math.round(v*100)/100}
 function makeCard(ctx,h,f,preset){
@@ -977,7 +1027,7 @@ function rollTier(ctx,tier,extra){const pool=HEROES.map((H,i)=>i).filter(i=>(isB
 function rollOne(ctx,want1){const free=ONE.filter(h=>ctx.issuedOf(h,4)<1&&(h!==THOR||want1===THOR)&&(!HEROES[h][4].own||want1===h));if(!free.length)return null;const h=want1!=null?want1:free[Math.floor(Math.random()*free.length)];if(!free.includes(h))fail("Эта легенда уже у другого игрока");
   const c=makeCard(ctx,h,4),want=HEROES[h][4].sn;if(want&&ctx.snFree(want)){ctx.takeSn(want);c.sn=want;c.v=priceOf(h,4,1,want,false)}if(h===DEDM)c.v=DED_PRICE;return c}
 /* Близнец: свободная карточка из 2 на весь мир. null — если все уже разобраны */
-function rollDuo(ctx,want){const free=DUO.filter(h=>ctx.issuedOf(h,DUO_F)<DUO_RUN);if(!free.length)return null;const h=want!=null?want:free[Math.floor(Math.random()*free.length)];
+function rollDuo(ctx,want,series=ORIGINAL_DUO){const free=series.filter(h=>ctx.issuedOf(h,DUO_F)<DUO_RUN);if(!free.length)return null;const h=want!=null?want:free[Math.floor(Math.random()*free.length)];
   if(!free.includes(h))fail("Оба Близнеца «"+HEROES[h][0]+"» уже у игроков");return makeCard(ctx,h,DUO_F)}
 const ONE_P={legend:.005,mythic:.02}, DON_P={legend:.04}, SPIN_P={don:.0002,one:.000007,duo:.00025};   // в прокрутке: богатырь 0,03% (каждый 0,01%), легенда 1 из 1 — 0,001%
 /* ---------- Сокровищница: покупки за Telegram Stars ----------
@@ -1066,6 +1116,7 @@ function makeAny(ctx,h,f){if(!HEROES[h]||!FIN[f]||FIN[f].excl||FIN[f].dia||FIN[f
   if(h===THOR)fail("Тора нельзя купить — его можно только выбить в прокрутке");
   if(W.ny)fail("Новогодние карты нельзя купить — только выбить или заслужить в Зимней Битве Эпох");
   if(W.one){if(f!==4)fail("Легенды 1 из 1 бывают только «Ошибкой печати»");return rollOne(ctx,h)}
+  if(W.diamondTwin)fail("Алмазные близнецы выпадают только в обычных прокрутках");
   if(W.duo){if(f!==DUO_F)fail("Близнецы бывают только с отделкой «Близнец»");return rollDuo(ctx,h)}
   if(f===DUO_F)fail("Отделка «Близнец» есть только у воинов-Близнецов");
   if(W.comp){if(f!==0)fail("Составного воина можно взять только обычной отделки");const no=ctx.compSlot(h);if(!no)fail("Тираж воина «"+HEROES[h][0]+"» закончился");
@@ -1561,6 +1612,7 @@ const ACTIONS={
     if(c){}else if(rr<SPIN_P.one)try{c=rollOne(ctx)}catch(e){}   // легенда 1 из 1: один шанс на сто тысяч
     else if(rr<SPIN_P.one+SPIN_P.don)c=rollTier(ctx,-1,DON);   // богатырь
     else if(rr<SPIN_P.one+SPIN_P.don+SPIN_P.duo)c=rollDuo(ctx);   // Близнец: 2 на весь мир
+    if(!c&&!epic&&(st.lpity||0)<LPITY-1&&(st.fpity||0)<LUCK.pity-1&&st.nOp!==14&&st.wel!==0&&!ctx.noRare&&Math.random()<DIAMOND_TWIN_DROP)c=rollDuo(ctx,null,DIAMOND_TWINS);
     if(!c&&!ctx.noRare&&Math.random()<DIA_P.spin)c=rollDia(ctx);   // 💎 Алмазная серия: 1 на 2000 прокруток
     if(!c&&!ctx.noRare&&Math.random()<COPY_P.spin)c=rollCopy(ctx);   // 📠 Серия «Копия»: 1 на 2000 прокруток
     if(!c&&!epic&&(st.lpity||0)<LPITY-1&&(st.fpity||0)<LUCK.pity-1&&!((st.nOp||0)===14&&!st.o15)&&!(st.wel===0&&(st.nOp||0)===1)&&!ctx.noRare&&Math.random()<RIFT_P.drop)try{c=rollHalf(ctx,RIFT_P.right,RIFT)}catch(e){}
@@ -1678,7 +1730,7 @@ const ACTIONS={
   train(G){const c=notHalf(own(G,G.p.id));if(c.listed)fail("Карточка на рынке");if(lvl(c)>=LMAX)fail("Максимальный уровень");pay(G.st,trainCost(c));addXp(G.ctx,c,50);return {}},
   forge(G){const c=notHalf(own(G,G.p.id));if(HEROES[c.h]?.[4]?.towerChamp)fail(NOTRADE_MSG);if(c.listed)fail("Карточка на рынке");const s=c.stars||0;if(s>=STAR_MAX)fail("Уже максимум звёзд");
     if(lvl(c)<STAR_LVL[s])fail("Нужен уровень "+STAR_LVL[s]+". Качай воина в боях, походах и у тренера");
-    pay(G.st,forgeCost(c));c.stars=s+1;G.st.achForge=Math.max(G.st.achForge||0,c.stars);c.v=Math.round(c.v*STAR_V*100)/100;diacCap(c);return {stars:c.stars,v:c.v}},
+    pay(G.st,forgeCost(c));c.stars=s+1;G.st.achForge=Math.max(G.st.achForge||0,c.stars);c.v=Math.round(c.v*STAR_V*100)/100;cardUpgradeCap(c);return {stars:c.stars,v:c.v}},
   rage(G){const B=boss(G.st,G.ctx.now);if((B.extra||0)>=2)fail("Лимит зелий на сегодня");pay(G.st,150);B.extra=(B.extra||0)+1;return {}},
   map(G){if(G.st.mapDay===today(G.ctx.now))fail("Карта уже куплена");pay(G.st,120);G.st.mapDay=today(G.ctx.now);return {}},
   frame(G){const c=notHalf(own(G,G.p.id)),F=FRAMES[G.p.frame];if(!F)fail("Нет такой рамки");if(F.only==="season"){if(!(G.st.frames||[]).includes("season"))fail("Рамка сезона — награда боевого пропуска")}else if(F.only==="pioneer"){if(!G.ctx.pioneer)fail("Эта рамка только для первых "+PIONEERS+" игроков")}else if(F.only){if(!(G.st.frames||[]).includes(F.only))fail("Сначала получи рамку «"+F.k+"»")}if(c.listed)fail("Карточка на рынке");if(c.frame===G.p.frame)fail("Эта рамка уже надета");pay(G.st,F.cost);c.frame=G.p.frame;return {}},
@@ -1967,7 +2019,7 @@ const ACTIONS={
     const s=c.stars||0;if(s>=STAR_MAX)fail("Уже максимум звёзд");const need=s+1,ids=[...new Set(p.ids||[])].filter(x=>x!==c.id);
     if(ids.length!==need)fail("Для ★"+(s+1)+" нужно "+need+" "+(need===1?"копия":"копии")+" этого воина");
     const don=ids.map(id=>{const d=notHalf(burnable(freeCard(G,id)),"Половинки не сжечь");if(d.h!==c.h)fail("Сжечь можно только копии этого же воина");if(FIN[d.f].excl)fail("Эту карточку нельзя сжечь");return d});
-    const sum=don.reduce((a,d)=>a+d.v,0);burn(G,ids);c.stars=s+1;st.achForge=Math.max(st.achForge||0,c.stars);c.v=Math.round((c.v*STAR_V+sum*.2)*100)/100;diacCap(c);c.xp=Math.max(c.xp||0,0);
+    const sum=don.reduce((a,d)=>a+d.v,0);burn(G,ids);c.stars=s+1;st.achForge=Math.max(st.achForge||0,c.stars);c.v=Math.round((c.v*STAR_V+sum*.2)*100)/100;cardUpgradeCap(c);c.xp=Math.max(c.xp||0,0);
     passAdd(st,ctx,"up",1);passAdd(st,ctx,"craft",1);return {stars:c.stars,v:c.v,burned:need}},
 
   /* боевой пропуск: забрать награду уровня */
@@ -7170,9 +7222,9 @@ async function payItem(env,uid,p,except){const item=String(p.item||""),I=SHOP[it
         if(await env.DB.prepare("SELECT 1 FROM cards WHERE h=? AND f=? LIMIT 1").bind(h,f).first()||pend.includes(h+":"+f))fail("«"+FIN[f].k+"» героя «"+HEROES[h][0]+"» уже занята — выбери другого героя")}}
     let relH=null;if(I.relicPick){relH=p.h|0;if(!RELICS.includes(relH))fail("Выбери героя Забытых Эпох");if(await relicTaken(env,relH,except))fail("«"+HEROES[relH][0]+"» из сундука уже куплен — выбери другого героя");}
     let wholeH=null;if(I.whole){wholeH=p.h|0;if(!WHOLE_POOL().includes(wholeH))fail("Выбери составного воина");if(await wholeTaken(env,wholeH,except))fail("Целого «"+HEROES[wholeH][0]+"» уже купили — выбери другого воина");}
-    if(I.twins&&((await env.DB.prepare("SELECT COUNT(*) AS n FROM cards WHERE f=?").bind(DUO_F).first())||{}).n>=DUO.length*DUO_RUN)fail("Все Близнецы уже разобраны игроками");
+    if(I.twins&&((await env.DB.prepare("SELECT COUNT(*) AS n FROM cards WHERE f=? AND h IN ("+ORIGINAL_DUO.map(()=>"?").join(",")+")").bind(DUO_F,...ORIGINAL_DUO).first())||{}).n>=ORIGINAL_DUO.length*DUO_RUN)fail("Все Близнецы уже разобраны игроками");
     let data={},title=I.n;
-    if(I.any){const h=p.h|0,f=p.f|0,H=HEROES[h];if(!H||!FIN[f]||FIN[f].excl||FIN[f].dia||H[4].collab)fail("Такой карточки нет");if([ZEUS_DAY.name,HADES_DAY.name].includes(H[0])||H[4].day||H[4].goldComp||H[4].ny||H[4].fp)fail("Этот воин недоступен в «Понте»");if(H[4].relic)fail("Конкретного героя Забытых Эпох нельзя купить: только случайное выпадение");if(H[4].rift)fail("Стражей Разлома собирают из половинок, купить целиком нельзя");if(h===THOR)fail("Тора нельзя купить — его можно только выбить в прокрутке");
+    if(I.any){const h=p.h|0,f=p.f|0,H=HEROES[h];if(H?.[4].diamondTwin)fail("Алмазные близнецы выпадают только в обычных прокрутках");if(!H||!FIN[f]||FIN[f].excl||FIN[f].dia||H[4].collab)fail("Такой карточки нет");if([ZEUS_DAY.name,HADES_DAY.name].includes(H[0])||H[4].day||H[4].goldComp||H[4].ny||H[4].fp)fail("Этот воин недоступен в «Понте»");if(H[4].relic)fail("Конкретного героя Забытых Эпох нельзя купить: только случайное выпадение");if(H[4].rift)fail("Стражей Разлома собирают из половинок, купить целиком нельзя");if(h===THOR)fail("Тора нельзя купить — его можно только выбить в прокрутке");
       if(H[4].one&&f!==4)fail("Легенды 1 из 1 бывают только «Ошибкой печати»");if(H[4].comp&&f!==0)fail("Составного воина можно взять только обычной отделки");
       const f2=H[4].comp?0:f,n=((await env.DB.prepare(H[4].comp?"SELECT COUNT(*) AS n FROM cards WHERE h=? AND f=0 AND no<=?":"SELECT COUNT(*) AS n FROM cards WHERE h=? AND f=?").bind(h,H[4].comp?HALF_RUN:f2).first())||{}).n||0;
       const run=H[4].one?1:H[4].comp?HALF_RUN:FIN[f2].run;if(n>=run)fail("Тираж «"+H[0]+"» ("+FIN[f2].k.toLowerCase()+") уже закончился. Выбери другую");

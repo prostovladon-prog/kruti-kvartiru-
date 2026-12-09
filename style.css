@@ -1861,6 +1861,10 @@ body.lite .chatfab.ping{animation:none}
 
 .front.duo .art::after{content:"";position:absolute;inset:0;pointer-events:none;mix-blend-mode:overlay;background:linear-gradient(115deg,transparent 30%,rgba(255,255,255,.8) 47%,transparent 62%);background-size:250% 100%;animation:sweep 2.4s linear infinite}
 .front.duo .top b{text-shadow:-2px 0 #7cf7ff,2px 0 #b59bff}
+.front.diamond-twin{--edge:conic-gradient(from 35deg,#672bda,#80faff,#fff,#567bff,#e09aff,#fff,#672bda)}
+.front.diamond-twin .in{background:linear-gradient(135deg,#101738 8%,#17345d 36%,#302360 70%,#0b1129);border-color:#97eaff}
+.front.diamond-twin .finish{background:#182546;color:#d9fbff;border-color:#8aefff}
+.front.diamond-twin .art::after{background-image:linear-gradient(112deg,transparent 25%,#7efbff99 41%,#fff 49%,#d595fc99 57%,transparent 74%)}
 .front.duo .top span{background:linear-gradient(90deg,#7cf7ff,#b59bff);color:#0d1030}
 .front.duo .finish{background:linear-gradient(90deg,#7cf7ff,#ffffff,#b59bff)!important;color:#0d1030!important;font-weight:900}
 .front.duo .hero{filter:drop-shadow(-4px 0 0 rgba(124,247,255,.55)) drop-shadow(4px 0 0 rgba(181,155,255,.55))}
