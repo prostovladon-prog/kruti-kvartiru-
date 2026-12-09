@@ -3057,6 +3057,8 @@ async function stateFor(env,me){
   // кто нападал на мои карточки за 3 дня: для уведомлений и реванша
   try{S.stakeCards=(await env.DB.prepare("SELECT id FROM cards WHERE owner=? AND stk_u=? AND stk_t>0").bind(me.id,me.id).all()).results.map(x=>({id:x.id}))}catch(e){S.stakeCards=[]}
   S.fights=(await env.DB.prepare("SELECT f.id,f.att,f.def,f.att_name,f.att_card,f.def_card,f.att_h,f.def_h,f.w,f.l,f.t,f.seen,f.stake,f.took,COALESCE(u.nick,u.name) AS def_name FROM fights f LEFT JOIN users u ON u.id=f.def WHERE (f.def=? OR (f.att=? AND f.stake=1 AND f.took=1 AND f.w<f.l)) AND f.t>? ORDER BY f.id DESC LIMIT 8").bind(me.id,me.id,Date.now()-3*864e5).all()).results;
+  /* 🏆 ТОП5: участник конкурса — показываем блок в «Топе» */
+  if(Date.now()<TP5.end+3*864e5)try{if(await env.DB.prepare("SELECT 1 FROM promo_uses WHERE code=? AND uid=?").bind(TP5.code,me.id).first())S.tp5={end:TP5.end}}catch(e){}
   /* проигранные боту карты (реванш 24 ч) */
   try{S.botLosses=(await env.DB.prepare("SELECT k,v FROM kv WHERE k>=? AND k<? ORDER BY k DESC LIMIT 6").bind("botrv:"+me.id+":"+(Date.now()-3*864e5),"botrv:"+me.id+";").all()).results.map(x=>{const R=JSON.parse(x.v);
     return {k:x.k,t:R.t,h:R.card.h,f:R.card.f,oh:R.opp.h,rvSum:R.sum,rvLeft:Math.max(0,RV_TRIES-(R.tries||0)),rvUntil:R.t+RV_WIN,done:R.done?1:0}})}catch(e){S.botLosses=[]}
@@ -5800,6 +5802,7 @@ async function promoApi(env,me,a,p){const now=Date.now();
     if(code===RETURN30.code)return return30Claim(env,me,now);
     if(code===RETURN2.code)return return2Claim(env,me,now);
     if(code===ADERR.code)return adErrClaim(env,me,now);
+    if(code===TP5.code)return tp5Claim(env,me,now);
     await d1201Code(env,code,now);await d1202Code(env,me,code,now);
     const reaction=R30_REACTIONS.find(R=>R.code===code);
     if(reaction&&!(await kvGet(env,"react_release:"+reaction.id)))fail("Промокод ещё не опубликован — дождись "+reaction.goal+" реакций в канале");
@@ -9070,6 +9073,33 @@ async function adErrClaim(env,me,now){const R=ADERR;
  await doAction(env,me,"tour_prize",{sp:R.sp,cash:0},{tour:1});
  return {code:R.code,st:R.st,sp:R.sp,cash:0};
 }
+/* 🏆 ТОП5 (09.12–16.12, реклама в TikTok): промокод для новых игроков (аккаунт с 09.12 00:00 Минск) — +30 круток и участие.
+   Через неделю 5 участников с самой дорогой коллекцией (users.worth) получают Telegram Premium на 3 месяца — дарит владелец вручную,
+   бот присылает список админам и пишет победителям. Админы игры не участвуют. */
+const TP5={code:"ТОП5",start:Date.UTC(2026,11,8,21),end:Date.UTC(2026,11,16,21),sp:30,n:5};
+async function tp5Claim(env,me,now){
+ if(now<TP5.start)fail("Такого промокода нет. Проверь, как он написан");
+ if(now>=TP5.end)fail("Конкурс ТОП5 закончился — промокод больше не действует");
+ if(isAdmin(env,me.id))fail("Админы в конкурсе не участвуют");
+ const u=await env.DB.prepare("SELECT created FROM users WHERE id=?").bind(me.id).first();
+ if(!u||u.created<TP5.start)fail("Промокод ТОП5 — для новых игроков, которые пришли в игру с 9 декабря");
+ const r=await env.DB.prepare("INSERT OR IGNORE INTO promo_uses(code,uid,t) VALUES(?,?,?)").bind(TP5.code,me.id,now).run();
+ if(!r.meta.changes)fail("Ты уже активировал этот промокод");
+ await doAction(env,me,"tour_prize",{sp:TP5.sp,cash:0},{tour:1});
+ return {code:TP5.code,sp:TP5.sp,cash:0,st:0,tp5:1};
+}
+async function tp5List(env,lim){return (await env.DB.prepare("SELECT u.id AS uid,COALESCE(u.nick,u.name) AS name,u.worth AS w,p.t FROM promo_uses p JOIN users u ON u.id=p.uid WHERE p.code=? AND u.created>=? ORDER BY u.worth DESC,p.t LIMIT ?").bind(TP5.code,TP5.start,lim+5).all()).results
+ .filter(r=>!isAdmin(env,r.uid)).slice(0,lim).map(r=>({uid:r.uid,name:r.name||"Игрок",w:Math.round((r.w||0)*100)/100}))}
+async function tp5Top(env,me){const list=await tp5List(env,10),mine=await env.DB.prepare("SELECT u.worth AS w,p.t FROM promo_uses p JOIN users u ON u.id=p.uid WHERE p.code=? AND p.uid=?").bind(TP5.code,me.id).first();
+ let rank=null;if(mine)rank=((await env.DB.prepare("SELECT COUNT(*) AS n FROM promo_uses p JOIN users u ON u.id=p.uid WHERE p.code=? AND u.created>=? AND (u.worth>? OR (u.worth=? AND p.t<?))").bind(TP5.code,TP5.start,mine.w||0,mine.w||0,mine.t).first()).n||0)+1;
+ const n=(await env.DB.prepare("SELECT COUNT(*) AS n FROM promo_uses WHERE code=?").bind(TP5.code).first()).n||0;
+ return {start:TP5.start,end:TP5.end,n,list,me:mine?{rank,w:Math.round((mine.w||0)*100)/100}:null,done:Date.now()>=TP5.end?1:0}}
+let tp5Busy=false;async function tp5Tick(env){const now=Date.now();if(tp5Busy||now<TP5.end+60e3||now>TP5.end+3*864e5)return;tp5Busy=true;
+ try{if(await kvGet(env,"tp5:done"))return;await kvSet(env,"tp5:done",now);const W=await tp5List(env,TP5.n);
+  const txt="🏆 Итоги конкурса ТОП5 (Telegram Premium на 3 месяца):\n\n"+(W.length?W.map((w,i)=>(i+1)+". "+w.name+" — id "+w.uid+" — коллекция "+w.w).join("\n"):"участников нет")+"\n\nПроверь победителей (мульти-аккаунты, передачи карт) и подари Premium через профиль игрока в Telegram.";
+  for(const x of ADMINS)try{await notify(env,x,txt)}catch(e){}
+  for(let i=0;i<W.length;i++)try{await notify(env,W[i].uid,"🏆 Ты занял "+(i+1)+" место в конкурсе ТОП5!\n\nТвой приз — Telegram Premium на 3 месяца. Администратор подарит его тебе в течение 3 дней прямо в Telegram. Не закрывай личные сообщения от бота.","🏆 Конкурс",PAGE)}catch(e){}
+ }catch(e){console.error("tp5",e&&e.message)}finally{tp5Busy=false}}
 /* 🎉 01.12 — развлекательный день в канале и чате (время по Минску) */
 const D1201=[
  {id:"d1201-09",h:9,to:["ch","chat"],photo:"d1201-winter.jpg",text:"❄️ ПЕРВЫЙ ДЕНЬ ЗИМЫ, ВОИНЫ!\n\nВопрос на утро: кто из воинов переживёт зиму легче всех?\n\n🔥 — Викинг: он с ней родился\n❤️ — Спартанец: без плаща, на характере\n👍 — Самурай: дисциплина сильнее мороза\n\nГолосуй реакцией 👇 Вечером посмотрим, кто победил"},
@@ -9917,7 +9947,7 @@ const SNOW_POSTS=[
   dm:"❄️ Карта дня — Снегурочка! Всего 2 экземпляра. До Нового года ей пишут письма, а она каждый день дарит троим по 30 прокруток.\n\nНе выбьют до 23:59 — второй экземпляр разыграем среди всех, кто крутил Особый прокрут. Только сегодня до 23:59 по Минску 👇"},
  {id:"snow1209-23",at:Date.UTC(2026,11,9,20,0),window:50*60e3,photo:"event-assets/snow-2026-12-09.jpg",anim:"event-assets/snow-2026-12-09.mp4",btn:"❄️ Успеть",url:"https://t.me/VoinyEpohBot?startapp=dayzeus",
   chan:"⏰ ПОСЛЕДНИЙ ЧАС СНЕГУРОЧКИ!\n\nДо 23:59 по Минску ещё можно выбить её в Особом прокруте. Не выбьют — разыграем среди всех, кто крутил. Сделай хотя бы один Особый прокрут, чтобы попасть в розыгрыш!\n\n👉 @VoinyEpohBot"}];
-let snowPostBusy=false;async function snowPostTick(env){const now=Date.now();if(snowPostBusy)return;snowPostBusy=true;try{for(const P of SNOW_POSTS)if(now>=P.at&&now<P.at+P.window)await blastRun(env,P);await snowRaffleTick(env)}catch(e){console.error("snow",e)}finally{snowPostBusy=false}}
+let snowPostBusy=false;async function snowPostTick(env){const now=Date.now();if(snowPostBusy)return;snowPostBusy=true;try{await tp5Tick(env);for(const P of SNOW_POSTS)if(now>=P.at&&now<P.at+P.window)await blastRun(env,P);await snowRaffleTick(env)}catch(e){console.error("snow",e)}finally{snowPostBusy=false}}
 let zeusRaffleBusy=false;
 async function zeusRaffleTick(env){
   if(zeusRaffleBusy||Date.now()<ZEUS_DAY.end+5000)return;
@@ -11901,6 +11931,7 @@ async function handle(req,env){{
       if(a==="copy_info")return J({ok:true,res:await cached("copy_info",30e3,async()=>{const R=(await env.DB.prepare("SELECT h,COUNT(*) AS n FROM cards WHERE f=? GROUP BY h").bind(COPY_F).all()).results,M={};for(const r of R)M[r.h]=r.n;return Object.keys(COPY).map(Number).map(h=>({h,run:copyRun(h),left:Math.max(0,copyRun(h)-(M[h]||0))}))})});
       if(a==="queen_status")return J({ok:true,res:await queenStatus(env,me.id)});
       if(/^snow_(state|wish|gift)$/.test(a))return J({ok:true,res:await snowApi(env,me,a,p),S:await stateFor(env,me)});
+      if(a==="tp5_top")return J({ok:true,res:await tp5Top(env,me)});
       if(a==="queen_freeze")return J({ok:true,res:await queenFreeze(env,me,p.id),S:await stateFor(env,me)});
       if(a==="queen_gift")return J({ok:true,res:await queenGift(env,me,p.id),S:await stateFor(env,me)});
       if(a==="thief_status")return J({ok:true,res:await thiefStatus(env,me.id)});
