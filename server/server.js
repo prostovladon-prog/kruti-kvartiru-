@@ -6516,7 +6516,7 @@ async function return2Claim(env,me,now){
  return {code:R.code,st:R.st,sp:R.sp,cash:0};
 }
 /* 🎟 02.12 реклама «Ошибка печати»: промокод ОШИБКА — 15 прокруток + 50 ⭐ на игровой баланс, первые 300, до 05.12 23:59 Минск */
-const ADERR={code:"ОШИБКА",start:Date.UTC(2026,11,2,0,0),until:Date.UTC(2026,11,5,20,59),sp:15,st:50,mx:300};
+const ADERR={code:"ОШИБКА",start:Date.UTC(2026,11,2,0,0),until:Date.UTC(2026,11,31,20,59),sp:15,st:50,mx:1000};   /* 09.12: продлён до 31.12 и до 1000 активаций */
 async function adErrClaim(env,me,now){const R=ADERR;
  if(now<R.start)fail("Такого промокода нет. Проверь, как он написан");
  if(now>=R.until)fail("Срок промокода закончился");
@@ -6525,7 +6525,7 @@ async function adErrClaim(env,me,now){const R=ADERR;
    env.DB.prepare("UPDATE users SET star_bal=star_bal+? WHERE id=? AND changes()=1").bind(R.st,me.id)]);
  if(!claim.meta.changes){
   if(await env.DB.prepare("SELECT 1 FROM promo_uses WHERE code=? AND uid=?").bind(R.code,me.id).first())fail("Ты уже активировал этот промокод");
-  fail("Промокод закончился — все 300 уже забрали");
+  fail("Промокод закончился — все "+R.mx+" уже забрали");
  }
  await doAction(env,me,"tour_prize",{sp:R.sp,cash:0},{tour:1});
  return {code:R.code,st:R.st,sp:R.sp,cash:0};
