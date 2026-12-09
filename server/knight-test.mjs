@@ -284,7 +284,8 @@ ok(rg.ok && rg.res.locked && rg.res.knights === 4, "рейд закрыт, по�
 ok((await call(A, "kn_board_set", { min: 50, txt: "Ищем рыцарей в рейд!" })).ok, "глава даёт объявление на доску набора");
 const bd = await call(B, "kn_board_get");
 ok(bd.ok && bd.res.list[0].name === "Орден" && bd.res.list[0].kn === 4, "доска набора видна всем", bd);
-ok((await call(B, "clan_join", { id: 77 })).ok, "с доски можно вступить в клан");
+{ const jr = await call(B, "clan_join", { id: 77 }); ok(jr.ok && jr.res.req, "с доски — заявка в клан", jr);
+  const ac = await call(A, "clan_accept", { uid: B }); ok(ac.ok, "глава одобрил заявку", ac); }
 rg = await call(A, "kn_raid_get");
 ok(rg.ok && !rg.res.locked && rg.res.hp === 500 * 14, "5 рыцарей — рейд открыт, у босса здоровье по силе клана", rg.res);
 db.prepare("UPDATE kn_raid SET hp=150").run();

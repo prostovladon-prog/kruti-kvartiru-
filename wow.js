@@ -512,7 +512,7 @@ function drawClan(){const b=$("clan-body");if(!b||$("sec-clan").hidden||!clData)
     '<details><summary>Покупной «Сундук клана» · '+SHOP.clanb.stars+' ⭐</summary><p class="cln">Покупатель получает '+SHOP.clanb.cards+' случайных карточек без гарантированной редкости; каждый соклановец — +5 прокруток. Это отдельная покупка.</p></details>'+
     '<p class="cln">Сундук босса фиксированный: прокрутки и монеты. Карточные сундуки выдаются и открываются автоматически по своим шансам.</p></div>';
   const top='<div class="box cltop"><h3>🏆 Кланы недели</h3><p class="cln">Считается урон по боссам за неделю. В понедельник топ-3 получают награды: каждому участнику 🥇 +'+CLAN.week[0]+', 🥈 +'+CLAN.week[1]+', 🥉 +'+CLAN.week[2]+' прокруток</p>'+
-   (D.top.length?D.top.map((c,i)=>'<div class="clr'+(D.clan&&c.id===D.clan.id?" me":"")+'"><i>'+(i<3?["🥇","🥈","🥉"][i]:i+1)+'</i><span class="clnm"></span><small>'+c.n+'/'+CLAN.max+'</small><b>'+fmtN(c.total)+'</b>'+(!D.clan&&c.n<CLAN.max?'<button type="button" class="mini2" data-join="'+c.id+'">Вступить</button>':"")+'</div>').join(""):'<p class="cln">Кланов пока нет — создай первый!</p>')+'</div>';
+   (D.top.length?D.top.map((c,i)=>'<div class="clr'+(D.clan&&c.id===D.clan.id?" me":"")+'"><i>'+(i<3?["🥇","🥈","🥉"][i]:i+1)+'</i><span class="clnm"></span><small>'+c.n+'/'+CLAN.max+'</small><b>'+fmtN(c.total)+'</b>'+(!D.clan&&c.n<CLAN.max?'<button type="button" class="mini2" data-join="'+c.id+'">'+(D.myReq&&D.myReq.id===c.id?'⏳ Ждём':'📨 Заявка')+'</button>':"")+'</div>').join(""):'<p class="cln">Кланов пока нет — создай первый!</p>')+'</div>';
   if(!D.clan){b.innerHTML='<div class="box clnew"><h3>🛡 Кланы</h3><p>Собери команду до '+CLAN.max+' человек. Каждую неделю — общий босс: все бьют его своими воинами (3 удара в день). Победили босса — каждому, кто бил, сундук: <b>+'+CLAN.chest.sp+' прокруток и +'+CLAN.chest.cash+' 🪙</b>, а следующий босс сильнее и снова с сундуком.</p>'+
       '<div class="clform"><input id="cl-name" maxlength="16" placeholder="Название клана"><button type="button" class="craftbtn" id="cl-make">Создать · '+fmtN(CLAN.cost)+' 🪙</button></div><p class="cln">Или вступи в клан из таблицы ниже</p></div>'+top+loot}
    else{const C=D.clan,B=D.boss,pct=Math.max(0,Math.min(100,B.dmg/B.hp*100)),inv="https://t.me/VoinyEpohBot?startapp=g_"+C.id+"_"+S.uid;
@@ -526,7 +526,7 @@ function drawClan(){const b=$("clan-body");if(!b||$("sec-clan").hidden||!clData)
     $("cl-leave").onclick=async()=>{if(!confirmLeave())return;const r=await act("clan_leave");if(r){toast("Ты вышел из клана");clData=null;loadClan()}}}
   b.querySelectorAll(".cltop .clnm").forEach((e,i)=>e.textContent=D.top[i].name);
   b.onclick=async e=>{const t=e.target.closest("button");if(!t||t.disabled||clBusy)return;clBusy=true;try{
-    if(t.dataset.join){const r=await act("clan_join",{id:+t.dataset.join});if(r){sfx.fanfare();toast("🛡 Ты в клане!");await loadClan()}}
+    if(t.dataset.join){const r=await act("clan_join",{id:+t.dataset.join});if(r){if(r.req){sfx.coin();toast("📨 Заявка в клан «"+r.name+"» отправлена — ждём одобрения главы")}else{sfx.fanfare();toast("🛡 Ты в клане!")}await loadClan()}}
     else if(t.id==="cl-make"){const r=await act("clan_create",{name:$("cl-name").value});if(r){sfx.fanfare();burst(3);toast("🛡 Клан создан! Зови друзей");renderAll();await loadClan()}}
     else if(t.id==="cl-hit"){t.disabled=true;const r=await act("clan_hit");if(r){const bp=b.querySelector(".clbp");bp.classList.remove("hit");void bp.offsetWidth;bp.classList.add("hit");hap(r.crit?"heavy":"medium");tone(120,.12,"square",.08);
         toast((r.crit?"💥 КРИТ! ":"⚔️ ")+"−"+fmtN(r.dmg)+" боссу");if(r.kill){sfx.fanfare();burst(4);hapN("success");toast("🏆 Босс повержен! Сундук клана: +"+r.kill.sp+" прокруток и +"+r.kill.cash+" монет");renderAll()}await loadClan()}else t.disabled=false}}finally{clBusy=false}}}
@@ -534,7 +534,7 @@ let clConfirm=0;function confirmLeave(){if(NOW()-clConfirm<4000)return true;clCo
 /* приглашение в клан по ссылке ?startapp=g_<id>_<пригласивший> (понимаем старые форматы) */
 (function(){const sp=new URLSearchParams(location.search).get("startapp")||(tg&&tg.initDataUnsafe&&tg.initDataUnsafe.start_param||INITP.get("start_param"))||"";const m=/^g_(\d+)(?:_(\d+))?$/.exec(sp)||/^c_(\d+)$/.exec(sp);
    const go=new URLSearchParams(location.search).get("clan");if(!m&&!go)return;const t=setInterval(async()=>{if(!S)return;clearInterval(t);await openClan();
-     if(m&&clData&&!clData.clan){const id=+m[1],inviter=+(m[2]||0),c=(clData.top||[]).find(x=>x.id===id);const r=await act("clan_join",{id,inviter});if(r){await loadClan();toast("🛡 Ты вступил в клан «"+((clData.clan&&clData.clan.name)||(c&&c.name)||"клан")+"»!")}}},400)})();
+     if(m&&clData&&!clData.clan){const id=+m[1],inviter=+(m[2]||0),c=(clData.top||[]).find(x=>x.id===id);const r=await act("clan_join",{id,inviter});if(r){await loadClan();toast(r.req?"📨 Заявка в клан «"+r.name+"» отправлена — ждём одобрения главы или правой руки":"🛡 Ты вступил в клан «"+((clData.clan&&clData.clan.name)||(c&&c.name)||"клан")+"»!")}}},400)})();
 
 /* ---------- эпохи в альбоме ---------- */
 function drawEras(){const sec=$("sec-album");if(!sec||sec.hidden||!S)return;let box=$("era-box");if(!box){box=document.createElement("div");box.id="era-box";box.className="box erab";const sub=sec.querySelector(".subnav");if(sub)sub.after(box);else sec.prepend(box)}
@@ -797,6 +797,14 @@ function balBadge(){if(!S)return;const n=S.starBal||0;let b=$("starbal");const h
 const esc=t=>String(t==null?"":t).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"})[c]);
 {const _dcl=drawClan;drawClan=function(){_dcl();try{clanExtra()}catch(e){console.error(e)}}}
 function clanExtra(){const b=$("clan-body"),D=clData;if(!b||!D)return;
+  if(!D.clan&&D.myReq){const box=document.createElement("div");box.className="box clinv";box.innerHTML='<h3>⏳ Заявка отправлена</h3><div class="clir"><span><b></b><small>ждём одобрения главы или правой руки</small></span><button type="button" class="mini2" id="cl-rqx">Отменить</button></div>';
+    box.querySelector("b").textContent="🛡 "+D.myReq.name;b.prepend(box);$("cl-rqx").onclick=async()=>{await act("clan_req_cancel");toast("Заявка отменена");await loadClan()}}
+  if(D.clan&&D.clan.reqs&&D.clan.reqs.length&&(D.clan.owner===S.uid||D.clan.deputy===S.uid)){const R=D.clan.reqs,box=document.createElement("div");box.className="box clinv clreq";
+    box.innerHTML='<h3>📨 Заявки в клан · '+R.length+'</h3>'+R.map((q,i)=>'<div class="clir"><span><b data-rn="'+i+'"></b><small>карт: '+fmtN(q.cards)+' · прокруток: '+fmtN(q.spins)+'</small></span><button type="button" class="craftbtn" data-ra="'+q.uid+'">Принять</button><button type="button" class="mini2" data-rr="'+q.uid+'">✕</button></div>').join("");
+    box.querySelectorAll("[data-rn]").forEach(e=>e.textContent=R[+e.dataset.rn].name);
+    box.onclick=async e=>{const a=e.target.closest("[data-ra]"),d=e.target.closest("[data-rr]");if(!a&&!d)return;(a||d).disabled=true;
+      const r=await act(a?"clan_accept":"clan_reject",{uid:+(a||d).dataset[a?"ra":"rr"]});if(r){if(a){sfx.fanfare();toast("🛡 Игрок принят в клан")}else toast("Заявка отклонена")}await loadClan()};
+    const first=b.querySelector(".box");if(first)first.after(box);else b.prepend(box)}
   if(!D.clan){if(D.inv&&D.inv.length){const box=document.createElement("div");box.className="box clinv";box.innerHTML='<h3>📩 Тебя зовут в клан</h3>'+D.inv.map((v,i)=>'<div class="clir"><span><b data-n="'+i+'"></b><small data-f="'+i+'"></small></span><button type="button" class="craftbtn" data-acc="'+v.id+'">Вступить</button><button type="button" class="mini2" data-dec="'+v.id+'">✕</button></div>').join("");
       b.prepend(box);box.querySelectorAll("[data-n]").forEach(e=>e.textContent="🛡 "+D.inv[+e.dataset.n].name);box.querySelectorAll("[data-f]").forEach(e=>e.textContent="зовёт "+(D.inv[+e.dataset.f].from_name||"игрок"));
       box.onclick=async e=>{const a=e.target.closest("[data-acc]"),d=e.target.closest("[data-dec]");if(a){const r=await act("clan_join",{id:+a.dataset.acc});if(r){sfx.fanfare();toast("🛡 Ты в клане!");await loadClan()}}else if(d){await act("clan_decline",{id:+d.dataset.dec});await loadClan()}}}

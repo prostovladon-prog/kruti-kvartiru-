@@ -1603,6 +1603,13 @@ const ACTIONS={
     // соперник: карточка настоящего игрока (сервер подбирает её сам), иначе бот
     const real=G.ctx.oppCard||null;
     if(real&&(p.mode||ctx.recovery)&&G.cards.length>=capOf(st))fail("Коллекция заполнена ("+capOf(st)+"). Освободи место, чтобы драться на карточку");
+    /* 🤖 реванш против бота (09.12): тот же бот, что забрал карту; победа — карта возвращается (тот же номер, уровень, звёзды), проигрыш ничего не стоит */
+    if(ctx.botRecovery){const B=ctx.botRecovery,o=B.opp,K=B.card,bf=snap(me);if(G.cards.length>=capOf(st))fail("Коллекция заполнена ("+capOf(st)+"). Освободи место для своей карты");
+      const p2=aiPick(o,[stat]),p3=rndPick([stat,p2]),picks=[stat,p2,p3],R=fight3(me,o,picks,dgBonus(st,ctx.now),false);let gotCard=null;
+      if(R.w>R.l){if(B.fresh){gotCard=makeCard(ctx,K.h,K.f,{stats:K.stats,hue:K.hue,force:1});gotCard.xp=K.xp||0;gotCard.wins=K.wins||0;gotCard.stars=K.stars||0}
+        else gotCard={id:ctx.newId(),h:K.h,f:K.f,no:K.no,sn:K.sn,hue:K.hue,stats:K.stats,v:K.v,xp:K.xp||0,wins:K.wins||0,stars:K.stars||0,frame:K.frame||null,away:0,dest:null,listed:0,listPrice:0};
+        gotCard.how="botrv";addCard(G,gotCard)}
+      return {me:bf,opp:o,picks,rounds:R.rounds,w:R.w,l:R.l,reward:0,gotCard,lostCard:false,real:false,botRv:1}}
     const base=real?null:phantom(oh,Math.random()<.2?1:0),before=snap(me);
     /* на карточку против бота: бот подгоняется к сумме моих характеристик ±STK_D (как живой соперник), но выигранная карта — с обычными статами бота */
     let opp=real||base;if(p.mode&&!real){const ms=csum(me),os=csum(base);if(os>0){const k=(ms+Math.round((Math.random()*2-1)*STK_D))/os;opp={...base,stats:base.stats.map(x=>Math.max(1,Math.round(x*k)))}}}

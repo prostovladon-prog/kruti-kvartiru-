@@ -615,7 +615,7 @@ sec("Обновление базы версии 88");
   const applied=await (await reopened.fetch(request,env)).json();
   ok(applied.ok && db.prepare("SELECT xmul FROM promo WHERE code=?").get("МИГРАЦИЯХ3")?.xmul===3 &&
     db.prepare("SELECT xmul FROM promo_uses WHERE code=?").get("ТЕСТХ2")?.xmul===2 &&
-    Number(db.prepare("SELECT v FROM kv WHERE k='schema_v'").get()?.v)===97,
+    Number(db.prepare("SELECT v FROM kv WHERE k='schema_v'").get()?.v)===98,
     "миграция действующей базы добавляет обе колонки и сохраняет ×2",applied);
 }
 
