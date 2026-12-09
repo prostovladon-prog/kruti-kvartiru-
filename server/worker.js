@@ -7755,7 +7755,7 @@ async function modChat(env,m){const chat=m.chat.id,u=m.from;if(!u||u.is_bot&&u.u
   if(r.ok)setTimeout(()=>tgApi(env,"deleteMessage",{chat_id:chat,message_id:r.result.message_id}).catch(()=>{}),30e3)}
 async function onUpdate(env,upd){
   if(upd.pre_checkout_query)return preCheckout(env,upd.pre_checkout_query);
-  if(upd.poll_answer){try{await d1202PollAnswer(env,upd.poll_answer)}catch(e){console.error("d1202 poll",e)}return}
+  if(upd.poll_answer){try{if(await qz10PollAnswer(env,upd.poll_answer))return}catch(e){console.error("qz1210 poll",e)}try{await d1202PollAnswer(env,upd.poll_answer)}catch(e){console.error("d1202 poll",e)}return}
   if(upd.message_reaction_count){
     try{await birthdayReaction(env,upd.message_reaction_count)}catch(e){console.error("birthday reaction",e)}
     try{await fire30React(env,upd.message_reaction_count)}catch(e){console.error("f30r",e)}
@@ -10058,7 +10058,50 @@ const SNOW_POSTS=[
   dm:"❄️ Карта дня — Снегурочка! Всего 2 экземпляра. До Нового года ей пишут письма, а она каждый день дарит троим по 30 прокруток.\n\nНе выбьют до 23:59 — второй экземпляр разыграем среди всех, кто крутил Особый прокрут. Только сегодня до 23:59 по Минску 👇"},
  {id:"snow1209-23",at:Date.UTC(2026,11,9,20,0),window:50*60e3,photo:"event-assets/snow-2026-12-09.jpg",anim:"event-assets/snow-2026-12-09.mp4",btn:"❄️ Успеть",url:"https://t.me/VoinyEpohBot?startapp=dayzeus",
   chan:"⏰ ПОСЛЕДНИЙ ЧАС СНЕГУРОЧКИ!\n\nДо 23:59 по Минску ещё можно выбить её в Особом прокруте. Не выбьют — разыграем среди всех, кто крутил. Сделай хотя бы один Особый прокрут, чтобы попасть в розыгрыш!\n\n👉 @VoinyEpohBot"}];
-let snowPostBusy=false;async function snowPostTick(env){const now=Date.now();if(snowPostBusy)return;snowPostBusy=true;try{await tp5Tick(env);for(const P of SNOW_POSTS)if(now>=P.at&&now<P.at+P.window)await blastRun(env,P);for(const P of NUT_POSTS)if(now>=P.at&&now<P.at+P.window)await blastRun(env,P);await snowRaffleTick(env)}catch(e){console.error("snow",e)}finally{snowPostBusy=false}}
+/* 🎯 10.12 13:10 Минск — викторина в чате: неанонимный опрос на 15 минут, «правильный» вариант бот выбирает сам случайно
+   после закрытия (среди вариантов, за которые голосовали), и среди проголосовавших верно разыгрывает одну «Ошибку печати» (~1 млн 🪙). */
+const QZ10={at:Date.UTC(2026,11,10,10,10),dur:15*60e3,heroes:[348,349,350,347],img:"quiz-2026-12-10.jpg",
+ q:"🥜 Щелкунчик спрятал волшебный орех в одной из шести шкатулок. В какой он лежит?",
+ opts:["🔴 Красная","🟡 Золотая","🔵 Синяя","🟢 Зелёная","⚪ Серебряная","🟣 Фиолетовая"]};
+async function qz10PollAnswer(env,pa){const P=await kvGet(env,"qz1210:poll");if(!P||pa.poll_id!==P.pid||!pa.user)return false;
+ if(Date.now()>=QZ10.at+QZ10.dur)return true;const uid=pa.user.id;
+ if(!pa.option_ids||!pa.option_ids.length){await env.DB.prepare("DELETE FROM kv WHERE k=?").bind("qz1210v:"+uid).run();return true}
+ await kvSet(env,"qz1210v:"+uid,{o:pa.option_ids[0],t:Date.now(),n:[pa.user.first_name||"",pa.user.username||""]});return true}
+const qzRnd=n=>{const r=new Uint32Array(1),lim=Math.floor(2**32/n)*n;do{crypto.getRandomValues(r)}while(r[0]>=lim);return r[0]%n};
+let qz10Busy=false;async function qz10Tick(env){const now=Date.now(),Q=QZ10;if(qz10Busy||now<Q.at||now>Q.at+6*36e5||!env.BOT_TOKEN)return;qz10Busy=true;
+ try{const chat=env.CHAT||CHAT,ch=env.CHANNEL||CHANNEL,chatUser=String(CHAT).replace("@","");
+  let P=await kvGet(env,"qz1210:poll");
+  if(now<Q.at+10*60e3&&(!P||(!P.pid&&(P.n||0)<5&&now-(P.t||0)>60e3))){
+   const lock=await env.DB.prepare("INSERT OR IGNORE INTO kv(k,v) VALUES('qz1210:lock',?)").bind(String(now)).run();
+   if(lock.meta.changes||(P&&!P.pid)){P={n:((P&&P.n)||0)+1,t:now};await kvSet(env,"qz1210:poll",P);
+    await recruitSend(env,"qz1210:intro",chat,"🎯 ВИКТОРИНА! 15 минут на ответ.\n\nВыбери вариант в опросе ниже 👇 Правильный ответ бот откроет после окончания — и среди всех, кто ответил верно, сам разыграет «Ошибку печати» за 1 000 000+ 🪙.\n\n⚠️ Приз получит только тот, кто уже играет в «Воинов Эпох» (хотя бы раз открыл игру).",D1202_IMG+Q.img);
+    const r=await tgApi(env,"sendPoll",{chat_id:chat,question:Q.q,options:Q.opts.map(text=>({text})),is_anonymous:false});
+    if(r&&r.ok&&r.result&&r.result.poll){P.pid=r.result.poll.id;P.mid=r.result.message_id;P.chat=r.result.chat.id;await kvSet(env,"qz1210:poll",P)}}}
+  P=await kvGet(env,"qz1210:poll");
+  if(P&&P.mid&&now<Q.at+Q.dur)await recruitSend(env,"qz1210:ch",ch,"🎯 ЗАЙДИ В ЧАТ — У НАС ВИКТОРИНА!\n\nПрямо сейчас в чате игроков опрос: 15 минут на ответ. Среди всех, кто ответит верно, бот сам разыграет «Ошибку печати» Оды Нобунаги — больше 1 000 000 🪙!\n\n👉 Ответить: https://t.me/"+chatUser+"/"+P.mid,D1202_IMG+Q.img,{inline_keyboard:[[{text:"🗳 К опросу в чате",url:"https://t.me/"+chatUser+"/"+P.mid}]]});
+  if(!P||!P.mid||now<Q.at+Q.dur)return;
+  if(await kvGet(env,"qz1210:done"))return;
+  if(!await kvClaim(env,"qz1210:closing"))return;
+  try{await tgApi(env,"stopPoll",{chat_id:P.chat||chat,message_id:P.mid})}catch(e){}
+  const V=(await env.DB.prepare("SELECT k,v FROM kv WHERE k LIKE 'qz1210v:%'").all()).results.map(x=>{const v=JSON.parse(x.v);return {uid:+x.k.split(":")[1],o:v.o,n:v.n||[]}});
+  const voted=[...new Set(V.map(x=>x.o))];
+  if(!voted.length){await kvSet(env,"qz1210:done",{votes:0});await tgApi(env,"sendMessage",{chat_id:chat,text:"🎯 Викторина закончилась — никто не ответил. Приз остаётся у Щелкунчика 🥜",reply_to_message_id:P.mid});return}
+  const right=voted[qzRnd(voted.length)],R=V.filter(x=>x.o===right);
+  const pool=[];for(const x of R){const u=await env.DB.prepare("SELECT id,COALESCE(NULLIF(nick,''),name,'Игрок') AS name,COALESCE(banned,0) AS b FROM users WHERE id=?").bind(x.uid).first();if(u&&!u.b&&!ADMINS.includes(u.id))pool.push({...u,tg:x.n})}
+  let W=null,card=null;
+  while(pool.length&&!card){const i=qzRnd(pool.length);W=pool.splice(i,1)[0];
+   for(const h of Q.heroes){try{card=(await doAction(env,{id:W.id,name:W.name},"adm_card",{h,f:4,v:Math.max(1000000,Math.round(priceOf(h,4,1,"123456",false)))},{grant:true})).res.card;break}catch(e){if(/Коллекция|места/.test(e.message||"")){break}}}
+   if(!card)W=null}
+  await kvSet(env,"qz1210:done",{right,votes:V.length,rightN:R.length,uid:W&&W.id,h:card&&card.h});
+  const ans=Q.opts[right],cn=card?HEROES[card.h][0]:"";
+  const tag=W?(W.tg&&W.tg[1]?"@"+W.tg[1]:W.name):"";
+  const txt=W?"🎯 ИТОГИ ВИКТОРИНЫ\n\nОрех лежал в шкатулке: "+ans+"\nОтветили: "+V.length+" · угадали: "+R.length+"\n\n🏆 Бот разыграл приз среди угадавших — «Ошибка печати» «"+cn+"» уходит игроку "+tag+" ("+W.name+")!\n\nКарта уже в коллекции. Поздравляем! 🎉"
+    :"🎯 ИТОГИ ВИКТОРИНЫ\n\nОрех лежал в шкатулке: "+ans+"\nОтветили: "+V.length+" · угадали: "+R.length+"\n\nСреди угадавших нет игроков «Воинов Эпох» — приз остаётся у Щелкунчика. В следующий раз заходи в игру заранее! 🥜";
+  await tgApi(env,"sendMessage",{chat_id:chat,text:txt,reply_to_message_id:P.mid});
+  if(W){notify(env,W.id,"🏆 Ты выиграл викторину в чате! «Ошибка печати» «"+cn+"» уже в твоей коллекции 🎉","🎴 Открыть").catch(()=>{});
+   await recruitSend(env,"qz1210:res",ch,txt+"\n\n👉 @VoinyEpohBot",false)}
+ }catch(e){console.error("qz1210",e&&e.message)}finally{qz10Busy=false}}
+let snowPostBusy=false;async function snowPostTick(env){const now=Date.now();if(snowPostBusy)return;snowPostBusy=true;try{await tp5Tick(env);await qz10Tick(env);for(const P of SNOW_POSTS)if(now>=P.at&&now<P.at+P.window)await blastRun(env,P);for(const P of NUT_POSTS)if(now>=P.at&&now<P.at+P.window)await blastRun(env,P);await snowRaffleTick(env)}catch(e){console.error("snow",e)}finally{snowPostBusy=false}}
 /* 🥜 ЩЕЛКУНЧИК — «Волшебный орех»: игроки шлют орехи с желанием, хозяин каждый день до Нового года раскалывает три
    (с каждого экземпляра): игроку 30 прокруток, хозяину +10 за орех. Одному игроку — не чаще раза в 2 дня. */
 async function nutOwners(env){return (await env.DB.prepare("SELECT c.id,c.no,c.owner AS uid,COALESCE(NULLIF(u.nick,''),u.name,'Игрок') AS name FROM cards c JOIN users u ON u.id=c.owner WHERE c.h=? ORDER BY c.no").bind(NUT_H).all()).results}

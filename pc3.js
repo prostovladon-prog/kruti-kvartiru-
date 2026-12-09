@@ -5,7 +5,7 @@ const START=Date.UTC(2026,11,8,5),END=Date.UTC(2026,11,8,19);
 let D=null,last=0,busy=false,asked="";
 const esc=s=>typeof escH==="function"?escH(s):String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const left=ms=>{ms=Math.max(0,ms);const h=Math.floor(ms/36e5),m=Math.floor(ms%36e5/6e4);return h?h+" ч "+m+" мин":m+" мин"};
-const near=()=>Date.now()>=START-3*36e5&&Date.now()<END+2*864e5;
+const near=()=>Date.now()>=START-3*36e5&&Date.now()<Date.UTC(2026,11,9,22);
 const live=()=>Date.now()>=START&&Date.now()<END;
 async function load(force){if(typeof ONLINE!=="undefined"&&!ONLINE||!near())return null;if(!force&&D&&Date.now()-last<60e3)return D;
   const _t=toast;toast=()=>{};let r=null;try{r=await act("pc3_get",{},15000)}finally{toast=_t}if(r){D=r;last=Date.now()}return D}
