@@ -635,6 +635,7 @@ function lvlNext(c){const l=lvl(c);return l>=LMAX?null:25*l*l}
 function eff(c,i){return Math.round((c.stats||[])[i]*(1+.04*(lvl(c)-1))*(1+.1*(c.stars||0))*gemMul(c))}
 /* ⚔️ БОИ НА КАРТОЧКУ (08.12, правила от игроков): соперник подбирается по сумме характеристик (с уровнем, звёздами и гемами) ±STK_D;
    реванш — 24 ч, своей картой с суммой ±STK_D от проигранной, до RV_TRIES попыток; выигранная у игрока карта 24 ч заблокирована (WON_LOCK) */
+const BOT_D=[22,27];   /* 10.12: бот на карточку — сумма от −22 до +5 к твоей (было ±50) */
 const STK_D=50,RV_WIN=24*36e5,RV_TRIES=3,WON_LOCK=24*36e5;
 function csum(c){let s=0;for(let i=0;i<5;i++)s+=eff(c,i)||0;return s}
 /* ---------- закалка: звёзды ★1–★5. Карточка становится сильнее, дороже и меняется внешне ---------- */
@@ -1661,17 +1662,17 @@ const ACTIONS={
     if(real&&(p.mode||ctx.recovery)&&G.cards.length>=capOf(st))fail("Коллекция заполнена ("+capOf(st)+"). Освободи место, чтобы драться на карточку");
     /* 🤖 реванш против бота (09.12): тот же бот, что забрал карту; победа — карта возвращается (тот же номер, уровень, звёзды), проигрыш ничего не стоит */
     if(ctx.botRecovery){const B=ctx.botRecovery,o=B.opp,K=B.card,bf=snap(me);if(G.cards.length>=capOf(st))fail("Коллекция заполнена ("+capOf(st)+"). Освободи место для своей карты");
-      const p2=aiPick(o,[stat]),p3=rndPick([stat,p2]),picks=[stat,p2,p3],R=fight3(me,o,picks,dgBonus(st,ctx.now),false);let gotCard=null;
+      const p2=rndPick([stat]),p3=rndPick([stat,p2]),picks=[stat,p2,p3],R=fight3(me,o,picks,dgBonus(st,ctx.now),false);let gotCard=null;   /* 10.12: 2-й раунд — случайно, как у живых */
       if(R.w>R.l){if(B.fresh){gotCard=makeCard(ctx,K.h,K.f,{stats:K.stats,hue:K.hue,force:1});gotCard.xp=K.xp||0;gotCard.wins=K.wins||0;gotCard.stars=K.stars||0}
         else gotCard={id:ctx.newId(),h:K.h,f:K.f,no:K.no,sn:K.sn,hue:K.hue,stats:K.stats,v:K.v,xp:K.xp||0,wins:K.wins||0,stars:K.stars||0,frame:K.frame||null,away:0,dest:null,listed:0,listPrice:0};
         gotCard.how="botrv";addCard(G,gotCard)}
       return {me:bf,opp:o,picks,rounds:R.rounds,w:R.w,l:R.l,reward:0,gotCard,lostCard:false,real:false,botRv:1}}
     const base=real?null:phantom(oh,Math.random()<.2?1:0),before=snap(me);
     /* на карточку против бота: бот подгоняется к сумме моих характеристик ±STK_D (как живой соперник), но выигранная карта — с обычными статами бота */
-    let opp=real||base;if(p.mode&&!real){const ms=csum(me),os=csum(base);if(os>0){const k=(ms+Math.round((Math.random()*2-1)*STK_D))/os;opp={...base,stats:base.stats.map(x=>Math.max(1,Math.round(x*k)))}}}
+    let opp=real||base;if(p.mode&&!real){const ms=csum(me),os=csum(base);if(os>0){const k=(ms+Math.round(Math.random()*BOT_D[1]-BOT_D[0]))/os;opp={...base,stats:base.stats.map(x=>Math.max(1,Math.round(x*k)))}}}   /* 10.12: бот на карточку — от −50 до равной суммы (раньше ±50) */
     /* раунд 1 — мой выбор; раунд 2 — выбор соперника: живой игрок сейчас не в бою (не выбрал за 30 с) → случайная из оставшихся, бот выбирает сам;
        раунд 3 — случайная, без повторов */
-    const dk=dgBonus(st,ctx.now),p2=real?rndPick([stat]):aiPick(opp,[stat]),p3=rndPick([stat,p2]),picks=[stat,p2,p3],R=fight3(me,opp,picks,dk,!p.mode&&!ctx.recovery);
+    const dk=dgBonus(st,ctx.now),p2=(real||p.mode)?rndPick([stat]):aiPick(opp,[stat]),   /* 10.12: на карточку бот выбирает 2-й раунд случайно, как живой соперник */p3=rndPick([stat,p2]),picks=[stat,p2,p3],R=fight3(me,opp,picks,dk,!p.mode&&!ctx.recovery);
     let reward=0,gotCard=null,lostCard=false,dg=null;
     if(ctx.recovery){
       if(R.w>R.l){ctx.takeCard=real.id;gotCard=snap(real);gotCard.away=0;gotCard.dest=null;addCard(G,gotCard)}   // вернул свою карту — без блокировки

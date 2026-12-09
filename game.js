@@ -1955,11 +1955,16 @@ function fightNews(){((S&&S.fights)||[]).filter(f=>f.att!==S.uid&&!f.seen&&!seen
   toast("Нападение от "+f.att_name+": "+defTxt(f).replace("Твой","твой")+". Реванш во вкладке «Бой»")})}
 function startRecovery(id){
   if(duBusy)return;
-  duRecovery=id;duMode=0;setTab("duel");btView="duel";renderBattle();
+  duRecovery=id;duMode=0;
+  /* 10.12: сразу ставим подходящую карту (сумма ближе всего к проигранной), чтобы кнопка реванша была активна */
+  try{const rv=typeof id==="string"?(S.botLosses||[]).find(f=>f.k===id):(S.fights||[]).find(f=>f.id===id);const cur=S.cards.find(c=>c.id===duMine);
+    if(rv&&rv.rvSum!=null&&!(cur&&!away(cur)&&Math.abs(cSum(cur)-rv.rvSum)<=STK_D)){const ok=S.cards.filter(c=>!away(c)&&!(FIN[c.f].excl||c.part)&&Math.abs(cSum(c)-rv.rvSum)<=STK_D).sort((a,b)=>Math.abs(cSum(a)-rv.rvSum)-Math.abs(cSum(b)-rv.rvSum));if(ok[0])duMine=ok[0].id}}catch(e){}
+  setTab("duel");btView="duel";renderBattle();
   $("du-mode").scrollIntoView({block:"start"});
 }
 let duRematch=null;
-$("du-again").onclick=()=>{if(!duRematch||duBusy)return;$("du-go").click()};
+let duAgainRv=null;
+$("du-again").onclick=()=>{if(duBusy)return;if(duAgainRv){const k=duAgainRv;duAgainRv=null;$("du-again").hidden=true;startRecovery(k);return}if(!duRematch)return;$("du-go").click()};
 $("du-go").onclick=async()=>{
   const me=S.cards.find(c=>c.id===duMine);if(!me||duBusy)return;duBusy=true;ac();$("du-again").hidden=true;
   const rem=duMode?null:duRematch;duRematch=null;
@@ -1979,8 +1984,10 @@ $("du-go").onclick=async()=>{
       else if(w>l){sfx.fanfare();burst(3);hapN("success");msg=r.gotCard?"Победа "+sc+"! Карточка "+HEROES[r.gotCard.h][0]+(r.real?" игрока "+bot:"")+" теперь твоя":"Победа "+sc+"! Награда "+fmt(r.reward)}
       else{sfx.lose();msg=r.lostCard?"Поражение "+sc+". Твоя карточка ушла к "+bot+(r.botRvKey?". 🤖 Можно отыграться: реванш против этого бота 24 ч (кнопка ниже, в «Нападения и реванш»)":""):"Поражение "+sc+". Попробуй другого воина или характеристику";if(r.lostCard&&current&&current.id===me.id){current=null;$("sell").disabled=true}}
       res.textContent=(r.real?"Против "+bot+". ":"")+msg;res.className="result "+(w>l?"win":w<l?"lose":"");updCash();
-      if(r.real&&!recovery&&!duMode){duRematch=r.opp.id;const ag=$("du-again");ag.hidden=false;ag.textContent=(w>l?"Ещё раз с ":"Реванш с ")+bot}
-      setTimeout(()=>{duBusy=false;if(r.lostCard)duMine=null;$("du-st").textContent="Раунд 1: выбери характеристику";renderDuel()},2200)}});
+      duAgainRv=null;if(r.real&&!recovery&&!duMode){duRematch=r.opp.id;const ag=$("du-again");ag.hidden=false;ag.textContent=(w>l?"Ещё раз с ":"Реванш с ")+bot}
+      /* 10.12: проиграл карту боту (или проиграл реванш, а попытки есть) — кнопка реванша прямо под результатом */
+      {const k=r.botRvKey||(typeof recovery==="string"&&!r.gotCard?recovery:null),B=k&&(S.botLosses||[]).find(b=>b.k===k);if(k&&(!B||(!B.done&&B.rvLeft>0))){duAgainRv=k;const ag=$("du-again");ag.hidden=false;ag.textContent="🔁 Реванш против бота"+(B?" · попыток "+B.rvLeft:"")}}
+      setTimeout(()=>{duBusy=false;if(r.lostCard)duMine=null;$("du-st").textContent="Раунд 1: выбери характеристику";const keep=res.textContent,kc=res.className;renderDuel();if(recovery){res.textContent=keep;res.className=kc}},2200)}});   /* 10.12: итог реванша не затирается подсказкой */
   },reduce?0:Math.max(0,900));
 };
 
