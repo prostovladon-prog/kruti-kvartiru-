@@ -1122,8 +1122,9 @@ function makeAny(ctx,h,f){if(!HEROES[h]||!FIN[f]||FIN[f].excl||FIN[f].dia||FIN[f
   return makeCard(ctx,h,f)}
 SHOP.twins={n:"Сундук Близнецов",stars:1500,twins:1,cards:3,d:["♊ <b>Близнец</b> — карточка, которой всего <b>2</b> на весь мир","+ <b>3</b> обычные карточки","собери пару близнецов — их знает вся игра"]};
 /* 💎 Алмазный сундук (09.12): шанс на Алмазного близнеца (50 на весь мир), гарант на каждый 10-й, не больше 3 в сутки; остальное гарантировано */
-const DTW={p:.04,pity:10,day:3};
-SHOP.diatw={n:"Алмазный сундук",stars:2999,diatw:1,sp:150,cards:6,leg:1,luckH:24,d:["💎 шанс <b>4%</b> на <b>Алмазного близнеца</b> — их всего <b>50</b> на весь мир","🛡 гарант: <b>10-й</b> сундук подряд без алмазного — алмазный точно","🎴 <b>150</b> прокруток · 🍀 <b>24 ч</b> удачи","🃏 <b>6</b> карточек, <b>легендарная</b> гарантирована","не больше <b>3</b> в сутки"]};
+const DTW={diatw:{p:.05,pity:10,day:3,k:"dtwP"},diatw_s:{p:.04,pity:12,day:3,k:"dtwP2"}};
+SHOP.diatw_s={n:"Малый алмазный сундук",stars:999,diatw:1,sp:80,cards:4,leg:1,d:["💎 шанс <b>4%</b> на <b>Алмазного близнеца</b> — их всего <b>50</b> на весь мир","🛡 гарант: <b>12-й</b> сундук подряд без алмазного — алмазный точно","🎴 <b>80</b> прокруток","🃏 <b>4</b> карточки, <b>легендарная</b> гарантирована","не больше <b>3</b> в сутки"]};
+SHOP.diatw={n:"Алмазный сундук",stars:1499,diatw:1,sp:150,cards:6,leg:1,luckH:24,d:["💎 шанс <b>5%</b> на <b>Алмазного близнеца</b> — их всего <b>50</b> на весь мир","🛡 гарант: <b>10-й</b> сундук подряд без алмазного — алмазный точно","🎴 <b>150</b> прокруток · 🍀 <b>24 ч</b> удачи","🃏 <b>6</b> карточек, <b>легендарная</b> гарантирована","не больше <b>3</b> в сутки"]};
 function rollDia(ctx){const L=Object.keys(DIA).map(Number).filter(h=>HEROES[h]&&ctx.issuedOf(h,DIA_F)<DIA[h].run);if(!L.length)return null;
   const w=L.map(h=>DIA[h].run-ctx.issuedOf(h,DIA_F));try{return makeDia(ctx,L[pick(w)])}catch(e){return null}}   // чем больше осталось в тираже, тем чаще
 function rollCopy(ctx){const L=Object.keys(COPY).map(Number).filter(h=>HEROES[h]&&ctx.issuedOf(h,COPY_F)<copyRun(h));if(!L.length)return null;
@@ -1954,8 +1955,8 @@ const ACTIONS={
       if(x[1]==="sp"){st.spins+=x[2];note="🎰 Рулетка: +"+x[2]+" прокруток"}else if(x[1]==="c"){add(rollCard(ctx,!!x[2]));note=x[2]?"🎰 Рулетка: эпическая карточка!":"🎰 Рулетка: карточка"}
       else if(x[1]==="l"){add(rollTier(ctx,3));note="🎰 Рулетка: ЛЕГЕНДА!"}else{add(rollTier(ctx,4,DON));note="🎰 Рулетка: МИФИК!!!"}}
     if(I.twins){const d=rollDuo(ctx);if(d)add(d);else st.guar=(st.guar||0)+3}
-    if(I.diatw){st.dtwP=(st.dtwP||0)+1;if(Math.random()<DTW.p||st.dtwP>=DTW.pity){const d=rollDuo(ctx,null,DIAMOND_TWINS);if(d){d.how="diatw";add(d);st.dtwP=0;note="💎 АЛМАЗНЫЙ БЛИЗНЕЦ: «"+HEROES[d.h][0]+"»!"}}
-      if(!note)note="💎 Алмазный в этот раз не выпал · до гаранта: "+Math.max(1,DTW.pity-st.dtwP)}
+    if(I.diatw){const T=DTW[p.item]||DTW.diatw;st[T.k]=(st[T.k]||0)+1;if(Math.random()<T.p||st[T.k]>=T.pity){const d=rollDuo(ctx,null,DIAMOND_TWINS);if(d){d.how="diatw";add(d);st[T.k]=0;note="💎 АЛМАЗНЫЙ БЛИЗНЕЦ: «"+HEROES[d.h][0]+"»!"}}
+      if(!note)note="💎 Алмазный в этот раз не выпал · до гаранта: "+Math.max(1,T.pity-st[T.k])}
     if(I.cards){let n=I.cards;
       {const dp=DIA_P[p.item];if(dp&&!ctx.noRare&&Math.random()<dp){const d=rollDia(ctx);if(d){add(d);n--}}}   // 💎 шанс на Алмазную серию
       {const cp=COPY_P[p.item];if(cp&&n>0&&!ctx.noRare&&Math.random()<cp){const d=rollCopy(ctx);if(d){add(d);n--}}}   // 📠 шанс на серию «Копия»
