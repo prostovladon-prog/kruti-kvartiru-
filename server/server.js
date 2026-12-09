@@ -514,7 +514,7 @@ async function stateFor(env,me){
   // кто нападал на мои карточки за 3 дня: для уведомлений и реванша
   try{S.stakeCards=(await env.DB.prepare("SELECT id FROM cards WHERE owner=? AND stk_u=? AND stk_t>0").bind(me.id,me.id).all()).results.map(x=>({id:x.id}))}catch(e){S.stakeCards=[]}
   S.fights=(await env.DB.prepare("SELECT f.id,f.att,f.def,f.att_name,f.att_card,f.def_card,f.att_h,f.def_h,f.w,f.l,f.t,f.seen,f.stake,f.took,COALESCE(u.nick,u.name) AS def_name FROM fights f LEFT JOIN users u ON u.id=f.def WHERE (f.def=? OR (f.att=? AND f.stake=1 AND f.took=1 AND f.w<f.l)) AND f.t>? ORDER BY f.id DESC LIMIT 8").bind(me.id,me.id,Date.now()-3*864e5).all()).results;
-  /* 🏆 ТОП5: участник конкурса — показываем блок в «Топе» */
+  /* 🏆 ПРЕМИУМ: участник конкурса — показываем блок в «Топе» */
   if(Date.now()<TP5.end+3*864e5)try{if(await env.DB.prepare("SELECT 1 FROM promo_uses WHERE code=? AND uid=?").bind(TP5.code,me.id).first())S.tp5={end:TP5.end}}catch(e){}
   /* проигранные боту карты (реванш 24 ч) */
   try{S.botLosses=(await env.DB.prepare("SELECT k,v FROM kv WHERE k>=? AND k<? ORDER BY k DESC LIMIT 6").bind("botrv:"+me.id+":"+(Date.now()-3*864e5),"botrv:"+me.id+";").all()).results.map(x=>{const R=JSON.parse(x.v);
@@ -6530,16 +6530,16 @@ async function adErrClaim(env,me,now){const R=ADERR;
  await doAction(env,me,"tour_prize",{sp:R.sp,cash:0},{tour:1});
  return {code:R.code,st:R.st,sp:R.sp,cash:0};
 }
-/* 🏆 ТОП5 (09.12–16.12, реклама в TikTok): промокод для новых игроков (аккаунт с 09.12 00:00 Минск) — +30 круток и участие.
-   Через неделю 5 участников с самой дорогой коллекцией (users.worth) получают Telegram Premium на 3 месяца — дарит владелец вручную,
+/* 🏆 ПРЕМИУМ (09.12–16.12, реклама в TikTok): промокод для новых игроков (аккаунт с 09.12 00:00 Минск) — +30 круток и участие.
+   Через неделю 1 участник с самой дорогой коллекцией (users.worth) получает Telegram Premium на 3 месяца — дарит владелец вручную,
    бот присылает список админам и пишет победителям. Админы игры не участвуют. */
-const TP5={code:"ТОП5",start:Date.UTC(2026,11,8,21),end:Date.UTC(2026,11,16,21),sp:30,n:5};
+const TP5={code:"ПРЕМИУМ",start:Date.UTC(2026,11,8,21),end:Date.UTC(2026,11,16,21),sp:30,n:1};
 async function tp5Claim(env,me,now){
  if(now<TP5.start)fail("Такого промокода нет. Проверь, как он написан");
- if(now>=TP5.end)fail("Конкурс ТОП5 закончился — промокод больше не действует");
+ if(now>=TP5.end)fail("Конкурс ПРЕМИУМ закончился — промокод больше не действует");
  if(isAdmin(env,me.id))fail("Админы в конкурсе не участвуют");
  const u=await env.DB.prepare("SELECT created FROM users WHERE id=?").bind(me.id).first();
- if(!u||u.created<TP5.start)fail("Промокод ТОП5 — для новых игроков, которые пришли в игру с 9 декабря");
+ if(!u||u.created<TP5.start)fail("Промокод ПРЕМИУМ — для новых игроков, которые пришли в игру с 9 декабря");
  const r=await env.DB.prepare("INSERT OR IGNORE INTO promo_uses(code,uid,t) VALUES(?,?,?)").bind(TP5.code,me.id,now).run();
  if(!r.meta.changes)fail("Ты уже активировал этот промокод");
  await doAction(env,me,"tour_prize",{sp:TP5.sp,cash:0},{tour:1});
@@ -6553,9 +6553,9 @@ async function tp5Top(env,me){const list=await tp5List(env,10),mine=await env.DB
  return {start:TP5.start,end:TP5.end,n,list,me:mine?{rank,w:Math.round((mine.w||0)*100)/100}:null,done:Date.now()>=TP5.end?1:0}}
 let tp5Busy=false;async function tp5Tick(env){const now=Date.now();if(tp5Busy||now<TP5.end+60e3||now>TP5.end+3*864e5)return;tp5Busy=true;
  try{if(await kvGet(env,"tp5:done"))return;await kvSet(env,"tp5:done",now);const W=await tp5List(env,TP5.n);
-  const txt="🏆 Итоги конкурса ТОП5 (Telegram Premium на 3 месяца):\n\n"+(W.length?W.map((w,i)=>(i+1)+". "+w.name+" — id "+w.uid+" — коллекция "+w.w).join("\n"):"участников нет")+"\n\nПроверь победителей (мульти-аккаунты, передачи карт) и подари Premium через профиль игрока в Telegram.";
+  const txt="🏆 Итоги конкурса ПРЕМИУМ (Telegram Premium на 3 месяца):\n\n"+(W.length?"Победитель: "+W.map((w,i)=>w.name+" — id "+w.uid+" — коллекция "+w.w).join("\n"):"участников нет")+"\n\nПроверь победителя (мульти-аккаунты, передачи карт) и подари Premium через профиль игрока в Telegram.";
   for(const x of ADMINS)try{await notify(env,x,txt)}catch(e){}
-  for(let i=0;i<W.length;i++)try{await notify(env,W[i].uid,"🏆 Ты занял "+(i+1)+" место в конкурсе ТОП5!\n\nТвой приз — Telegram Premium на 3 месяца. Администратор подарит его тебе в течение 3 дней прямо в Telegram. Не закрывай личные сообщения от бота.","🏆 Конкурс",PAGE)}catch(e){}
+  for(let i=0;i<W.length;i++)try{await notify(env,W[i].uid,"🏆 Ты победил в конкурсе ПРЕМИУМ — у тебя самая дорогая коллекция!\n\nТвой приз — Telegram Premium на 3 месяца. Администратор подарит его тебе в течение 3 дней прямо в Telegram. Не закрывай личные сообщения от бота.","🏆 Конкурс",PAGE)}catch(e){}
  }catch(e){console.error("tp5",e&&e.message)}finally{tp5Busy=false}}
 /* 🎉 01.12 — развлекательный день в канале и чате (время по Минску) */
 const D1201=[
