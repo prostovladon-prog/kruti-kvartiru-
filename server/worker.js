@@ -5894,7 +5894,17 @@ async function promoApi(env,me,a,p){const now=Date.now();
   if(a==="pcode_off"){await env.DB.prepare("UPDATE promo SET off=1-off WHERE code=?").bind(promoKey(p.code)).run();return {}}
   if(a==="pcode_list"){const L=(await env.DB.prepare("SELECT * FROM promo ORDER BY created DESC LIMIT 100").all()).results;
     const S=(await env.DB.prepare("SELECT u.code,COUNT(*) AS n,SUM(CASE WHEN us.created>=u.t-864e5 THEN 1 ELSE 0 END) AS nw,SUM(CASE WHEN COALESCE(json_extract(us.state,'$.nOp'),0)>=3 THEN 1 ELSE 0 END) AS a3,SUM(CASE WHEN EXISTS(SELECT 1 FROM user_days d WHERE d.uid=u.uid AND d.d>CAST((u.t+10800000)/86400000 AS INTEGER)) THEN 1 ELSE 0 END) AS back,MAX(u.t) AS last FROM promo_uses u JOIN users us ON us.id=u.uid GROUP BY u.code").all()).results;
-    const m=new Map(S.map(r=>[r.code,r]));return {return30:await return30Stats(env),list:L.map(P=>({...P,...(m.get(P.code)||{n:0,nw:0,a3:0,back:0})}))}}
+    const m=new Map(S.map(r=>[r.code,r]));
+    /* встроенные коды (заданы в коде сервера, не в таблице promo) — тоже показываем, чтобы видеть, кто вводит */
+    const B=[{code:TP5.code,sp:TP5.sp,cash:0,st:0,mx:0,until:TP5.end,created:TP5.start,off:0,builtin:1,note:"конкурс Premium (TikTok)"},
+      {code:ADERR.code,sp:ADERR.sp,cash:0,st:ADERR.st,mx:ADERR.mx,until:ADERR.until,created:ADERR.start,off:0,builtin:1,note:"реклама «Ошибка печати»"}];
+    const bl=B.map(P=>({...P,...(m.get(P.code)||{n:0,nw:0,a3:0,back:0})}));
+    return {return30:await return30Stats(env),list:[...bl,...L.filter(P=>!B.some(b=>b.code===P.code)).map(P=>({...P,...(m.get(P.code)||{n:0,nw:0,a3:0,back:0})}))]}}
+  /* кто ввёл промокод: последние 500, с ником, датой входа в игру и коллекцией */
+  if(a==="pcode_who"){const code=promoKey(p.code);
+    const L=(await env.DB.prepare("SELECT u.uid,u.t,COALESCE(us.nick,us.name) AS name,us.created,us.worth,COALESCE(json_extract(us.state,'$.nOp'),0) AS nop,us.pm FROM promo_uses u LEFT JOIN users us ON us.id=u.uid WHERE u.code=? ORDER BY u.t DESC LIMIT 500").bind(code).all()).results;
+    const n=(await env.DB.prepare("SELECT COUNT(*) AS n FROM promo_uses WHERE code=?").bind(code).first()).n||0;
+    return {code,n,list:L.map(r=>({uid:r.uid,t:r.t||0,name:r.name||"Игрок",created:r.created||0,w:Math.round((r.worth||0)*100)/100,nop:r.nop|0,pm:r.pm?1:0}))}}
   fail("Неизвестное действие")}
 /* ---------- подписка на канал (бот должен быть администратором канала) ---------- */
 const CHANNEL="@voinyepoh";
