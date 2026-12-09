@@ -506,7 +506,7 @@ function sdayDraw(){let el=$("sdaybar");const d=S&&S.sday;if(!d||!ONLINE||!$("se
 document.addEventListener("click",e=>{const b=e.target.closest(".ttlb[data-ttl]");if(!b)return;const T=TITLES[b.dataset.ttl];if(!T||!(T.stars||T.sup))return;e.stopPropagation();hap("light");
   toast(T.ic+" «"+T.n+"» — "+(T.sup?"титул за поддержку проекта":"титул из «Донат и понт»")+". Открываю…");setTimeout(()=>openGold("flex"),700)},true);
 /* один раз рассказать, что донаты есть: тем, кто уже втянулся (30+ прокруток), не новичкам */
-setInterval(()=>{try{if(!window.CSOK||!S||!ONLINE||document.hidden||(S.nOp||0)<10||$("onb")||document.querySelector(".modal:not([hidden]),.hhpop"))return;let seen=0;try{seen=+localStorage.getItem("we-don1")||0}catch(e){}if(seen)return;
+setInterval(()=>{try{if(!window.CSOK||!S||!ONLINE||document.hidden||(S.nOp||0)<40||$("onb")||document.querySelector(".modal:not([hidden]),.hhpop"))return;let seen=0;try{seen=+localStorage.getItem("we-don1")||0}catch(e){}if(seen)return;
   try{localStorage.setItem("we-don1",1)}catch(e){}const m=$("modal"),sh=$("msheet");m.hidden=false;
   sh.innerHTML='<div class="box nickbox dnann"><h3>⭐ Новое: Донат и понт</h3><div class="dnprev big">'+ttlTag("author")+' <b>'+escH(S.nick||S.name||"")+'</b></div><ul class="dnul"><li>✍️ <b>Стань Соавтором</b> — твою идею добавим в игру (3 места в месяц)</li><li>🎖 Титулы «Бессмертный» и «Император» рядом с ником</li><li>🌟 <b>Звезда дня</b> — тебя видят все на главной</li><li>❤️ Поддержать проект на любую сумму</li></ul><p class="cln">Только для красоты — на силу и шансы не влияет.</p><button type="button" class="craftbtn" id="dn-go">Посмотреть</button><button type="button" class="ghost" id="dn-x">Позже</button></div>';
   $("dn-go").onclick=()=>{closeModal();openGold("flex")};$("dn-x").onclick=closeModal}catch(e){}},20000);
@@ -1197,7 +1197,7 @@ try{if(!MUS.on)$("snd").textContent="🔈"}catch(e){}
 
 /* ===================== 👑 ИМПЕРИЯ ===================== */
 const empNow=()=>{const p=(S&&S.emp)||0,r=empRank(p),R=EMP.R[r],N=EMP.R[r+1],L=empLvl(p),a=empLvP(L),b=empLvP(L+1);return {p,r,R,N,L,next:L<EMP.MAXL?b:0,pc:L<EMP.MAXL?Math.min(100,(p-a)/(b-a)*100):100}};
-let empLvSeen=0;setInterval(()=>{try{if(!S||!S.emp)return;const L=empLvl(S.emp);if(empLvSeen&&L>empLvSeen){const E=empNow();toast("🎉 Империя: уровень "+L+"!"+(EMP.band.includes(L)?" Новый ранг — "+E.R.ic+" "+E.R.n+"!":""));try{burst(4);sfx.fanfare();hapN("success")}catch(e){}}empLvSeen=L}catch(e){}},1500);
+let empLvSeen=0;setInterval(()=>{try{if(!S||!S.emp)return;const L=empLvl(S.emp);if(empLvSeen&&L>empLvSeen&&!(newbieQuiet()&&!EMP.band.includes(L))){const E=empNow();toast("🎉 Империя: уровень "+L+"!"+(EMP.band.includes(L)?" Новый ранг — "+E.R.ic+" "+E.R.n+"!":""));try{burst(4);sfx.fanfare();hapN("success")}catch(e){}}empLvSeen=L}catch(e){}},1500);
 function avaHTML(h,cls){return '<span class="ava '+(cls||"")+'">'+(h!=null&&HEROES[h]?portrait(h):'<i>👤</i>')+'</span>'}
 function empBar(){if(!S||!ONLINE)return;const sp=$("sec-spin");if(!sp)return;let b=$("emp-bar");if(!b){b=document.createElement("button");b.type="button";b.id="emp-bar";b.className="emp-bar";b.onclick=()=>empOpen();const h=$("hype");if(h&&h.parentNode===sp)h.after(b);else sp.insertBefore(b,sp.firstChild)}
   const E=empNow(),trib=S.empD!==new Date(NOW()).toISOString().slice(0,10),sig=E.p+"|"+E.r+"|"+trib+"|"+S.ava;if(b.dataset.sig===sig)return;b.dataset.sig=sig;

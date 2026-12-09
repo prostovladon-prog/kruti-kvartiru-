@@ -32,5 +32,5 @@ document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest
 function ready(){return typeof S!=="undefined"&&S&&!$("boot")&&$("modal").hidden&&!$("tut")&&!$("nks")&&!document.querySelector(".wrev,.onb-hl")&&!(S.prz&&S.prz.length)}
 const q=(()=>{try{return new URLSearchParams(location.search).get("startapp")||(tg&&tg.initDataUnsafe&&tg.initDataUnsafe.start_param)||""}catch(e){return ""}})();
 if(q==="diac"){const tm=setInterval(()=>{if(typeof S==="undefined"||!S||$("boot"))return;clearInterval(tm);mark();go()},500)}
-else{let n=0;const tm=setInterval(()=>{if(++n>120||seen()){clearInterval(tm);return}try{if(ready()&&(S.nOp||0)>=5){clearInterval(tm);show()}}catch(e){}},5000)}
+else{let n=0;const tm=setInterval(()=>{if(++n>120||seen()){clearInterval(tm);return}try{if(ready()&&(S.nOp||0)>=40){clearInterval(tm);show()}}catch(e){}},5000)}
 })();

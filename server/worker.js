@@ -713,11 +713,11 @@ const BOSS={name:"Змей Горыныч",hp:25000};
 const ERA_ALL={sp:100,t:"Хранитель эпох"};
 /* 🔓 разделы для новичков открываются по мере игры (за первые ~15–20 минут), каждый — с подарком. Старых игроков не касается */
 const UNLOCK_FROM=Date.UTC(2026,10,15,11,0);
-const UNLOCKS=[{k:"fight",n:"Бой и Лагерь",ic:"⚔️",at:3,tabs:["tab-fight"],menu:["duel","conq","camp","war"],gift:3,d:"Сражайся картами с другими игроками и тренируйся в Лагере"},
- {k:"dragon",n:"Дракон",ic:"🐉",at:8,tabs:["tab-dragon"],menu:[],gift:3,d:"Выведи своего дракона из яйца — он растёт и дерётся на арене"},
- {k:"clan",n:"Кланы",ic:"🛡",at:12,tabs:["tab-clan"],menu:[],gift:3,d:"Вступай в клан, бей босса вместе и выполняй задания клана"},
- {k:"map",n:"Карта мира",ic:"🗺",at:16,tabs:["tab-map"],menu:[],gift:5,d:"Захватывай регионы — они приносят монеты каждый час"},
- {k:"cas",n:"Казино",ic:"🎰",at:22,tabs:["tab-cas"],menu:["cas"],gift:5,d:"Слоты, ракетка, сапёр и кейсы — на руны из игры"}];
+const UNLOCKS=[{k:"fight",n:"Бой и Лагерь",ic:"⚔️",at:10,tabs:["tab-fight"],menu:["duel","conq","camp","war"],gift:3,d:"Сражайся картами с другими игроками и тренируйся в Лагере"},
+ {k:"dragon",n:"Дракон",ic:"🐉",at:20,tabs:["tab-dragon"],menu:[],gift:3,d:"Выведи своего дракона из яйца — он растёт и дерётся на арене"},
+ {k:"clan",n:"Кланы",ic:"🛡",at:30,tabs:["tab-clan"],menu:[],gift:3,d:"Вступай в клан, бей босса вместе и выполняй задания клана"},
+ {k:"map",n:"Карта мира",ic:"🗺",at:40,tabs:["tab-map"],menu:[],gift:5,d:"Захватывай регионы — они приносят монеты каждый час"},
+ {k:"cas",n:"Казино",ic:"🎰",at:50,tabs:["tab-cas"],menu:["cas"],gift:5,d:"Слоты, ракетка, сапёр и кейсы — на руны из игры"}];
 /* 🎯 клановое задание недели: весь клан вместе открывает карты — каждый участник забирает сундук за каждый этап */
 const CLAN_GOAL=[{n:300,sp:10,cash:50000,t:"🥉"},{n:800,sp:20,cash:100000,guar:1,t:"🥈"},{n:1500,sp:35,cash:250000,guar:2,t:"🥇"}];
 const ERAS=[{k:"mid",n:"Средневековье",ic:"⚔️",h:[0,1,2,3,6,8,12,13,24,27],sp:15,cash:1000},{k:"ant",n:"Античность",ic:"🏛",h:[4,5,7,10,15,17,19,22],sp:20,cash:2000},
@@ -3144,7 +3144,7 @@ async function stateFor(env,me){
     await env.DB.prepare("UPDATE users SET worth=?,album=?,wins=?,emp=? WHERE id=?").bind(worth,album,wins,emp,me.id).run();
     const r0=empRank(u.emp||0),r1=empRank(emp);if(r1>r0&&r1>=3&&(u.emp||0)>0)try{await hypeAdd(env,me.id,EMP.R[r1].ic+" поднял Империю до ранга «"+EMP.R[r1].n+"»!",r1>=4)}catch(e){}}
   S.quiz=null;
-  S.community={required:!(S.subGot2&&S.chatGot),channel:!!S.subGot2,chat:!!S.chatGot};
+  S.community={required:!(S.subGot2&&S.chatGot)&&(S.nOp||0)>=COMM_FREE,channel:!!S.subGot2,chat:!!S.chatGot};
   S.recruit=await recruitSummary(env,me.id);
   try{S.tower=towerView(S,Date.now())}catch(e){S.tower=null}
   return S;
@@ -5941,7 +5941,7 @@ async function adBonus(env,me){await adEnsure(env);const codes=Object.keys(AD_BO
   if(!r)return {none:1};return doAction(env,me,"ad_bonus",{},{adBon:AD_BONUS[r.code]})}
 
 /* чат игроков: бот должен быть участником (лучше админом) группы */
-const CHAT="@voinyepohchat";
+const CHAT="@voinyepohchat",COMM_FREE=15;
 async function chatCheck(env,me){
   if(me.dev)return doAction(env,me,"chat_reward",{},{chatOk:true});
   const j=await tgApi(env,"getChatMember",{chat_id:env.CHAT||CHAT,user_id:me.id}).catch(()=>({}));
@@ -12011,7 +12011,7 @@ async function handle(req,env){{
       if(a==="seal_get"||a==="seal_answer")return J({ok:true,res:await (a==="seal_get"?sealState(env,me.id):sealAnswer(env,me.id,p))});
       if(a==="recruit_get")return J({ok:true,res:await recruitView(env,me.id)});
       if(a==="community_reward")fail("Неизвестное действие");
-      if(a==="open"||a==="open_multi"){const {u}=await loadUser(env,me),st=JSON.parse(u.state||"{}");if(!(st.subGot2&&st.chatGot)){
+      if(a==="open"||a==="open_multi"){const {u}=await loadUser(env,me),st=JSON.parse(u.state||"{}");if(!(st.subGot2&&st.chatGot)&&(st.nOp||0)>=COMM_FREE){   /* 09.12: первые 15 карт — без подписок, чтобы новичок сначала втянулся */
         const proof=me.dev?{known:true,channel:true,chat:true}:await cached("open-community:"+me.id,10000,()=>communityMembership(env,me.id));
         if(!((st.subGot2||proof.channel)&&(st.chatGot||proof.chat)))fail("Сначала подтверди подписки на канал и чат кнопкой «Проверить обе подписки»");
         await doAction(env,me,"community_reward",{},{communityProof:proof});

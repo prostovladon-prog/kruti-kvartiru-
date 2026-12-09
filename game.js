@@ -1564,7 +1564,7 @@ const fx=$("fx"),fc=fx.getContext("2d");let parts=[],raf=0;
 function size(){const d=devicePixelRatio||1;fx.width=innerWidth*d;fx.height=innerHeight*d;fc.setTransform(d,0,0,d,0,0)}size();addEventListener("resize",size);
 function burst(lvl){if(reduce)return;const r=flip.getBoundingClientRect(),x0=r.left+r.width/2,y0=r.top+r.height*.4;
   const cols=["#ffd60a","#ff3b30","#ffffff","#34c759","#0a84ff","#bf5af2"];
-  for(let i=0;i<20+lvl*30;i++){const a=Math.random()*6.28,s=3+Math.random()*(5+lvl*2);parts.push({x:x0,y:y0,vx:Math.cos(a)*s,vy:Math.sin(a)*s-4,l:1,c:cols[i%cols.length],z:4+Math.random()*5,r:Math.random()*6})}
+  for(let i=0,N=document.body.classList.contains("lite")?8+lvl*8:20+lvl*30;i<N;i++){const a=Math.random()*6.28,s=3+Math.random()*(5+lvl*2);parts.push({x:x0,y:y0,vx:Math.cos(a)*s,vy:Math.sin(a)*s-4,l:1,c:cols[i%cols.length],z:4+Math.random()*5,r:Math.random()*6})}
   if(!raf)raf=requestAnimationFrame(step)}
 function step(){fc.clearRect(0,0,innerWidth,innerHeight);parts=parts.filter(p=>p.l>0);
   parts.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.vy+=.25;p.l-=.015;p.r+=.25;fc.globalAlpha=Math.max(p.l,0);fc.save();fc.translate(p.x,p.y);fc.rotate(p.r);fc.fillStyle=p.c;fc.fillRect(-p.z/2,-p.z/2,p.z,p.z*1.5);fc.strokeStyle="#0d1030";fc.lineWidth=1;fc.strokeRect(-p.z/2,-p.z/2,p.z,p.z*1.5);fc.restore()});
@@ -1821,7 +1821,7 @@ setInterval(loadChal,30000);setTimeout(loadChal,1500);
 let rareDrawn="";
 /* сколько раз воин с отделкой уже выпал в игре (сервер считает и проданные — номер всё равно был выдан) */
 const everIssued=(h,f)=>ONLINE?((S.prints||{})[h+"-"+f]||0):localCtx().issuedOf(h,f);
-function renderRare(){const g=$("rare-g");if(!g||!S)return;const own=new Set(S.cards.map(c=>c.h)),tot=HEROES.reduce((a,H)=>a+HW[H[2]],0);
+function renderRare(){const g=$("rare-g");if(!g||!S)return;/* 09.12: тяжёлый список (тысячи элементов) рисуем только когда раздел «Шансы» открыт */const sec=$("sec-odds");if(sec&&sec.hidden){renderRare.dirty=1;return}renderRare.dirty=0;const own=new Set(S.cards.map(c=>c.h)),tot=HEROES.reduce((a,H)=>a+HW[H[2]],0);
   const list=HEROES.map((H,i)=>i).filter(i=>isBase(i)&&HEROES[i][2]>=3).sort((a,b)=>HEROES[b][2]-HEROES[a][2]);
   const ever=h=>ONLINE?FIN.reduce((a,F,f)=>a+((S.prints||{})[h+"-"+f]||0),0):S.cards.filter(c=>c.h===h).length;
   const errFree=HEROES.map((H,i)=>i).filter(i=>inAlbum(i)&&everIssued(i,4)<1),goldLeft=list.map(i=>[i,FIN[3].run-everIssued(i,3)]);
@@ -2396,6 +2396,8 @@ $("sub-go").onclick=async()=>{
 let storyStep=0;
 /* ---------- напоминания от бота ----------
    Telegram разрешает боту писать только тем, кто согласился. Спрашиваем, когда кончились прокрутки: тогда это реально полезно. */
+/* 🌱 тихий режим новичка (09.12): первые 40 карт в первые 3 дня — без объявлений, рекламы и лишних всплывашек */
+const NEWBIE_Q=40;function newbieQuiet(){return !!(typeof S!=="undefined"&&S&&ONLINE&&(S.nOp||0)<NEWBIE_Q&&S.created&&NOW()-S.created<3*864e5)}
 const canPmAsk=()=>ONLINE&&!S.pm&&tg&&tg.requestWriteAccess&&(!tg.isVersionAtLeast||tg.isVersionAtLeast("6.9"));
 function renderPm(){const row=$("pm-row");if(row)row.hidden=!canPmAsk()}
 function enablePm(){if(!canPmAsk())return;try{tg.requestWriteAccess(ok=>{if(ok){act("pm_on").then(r=>{S.pm=1;renderAll();renderPm();if(r&&r.bonus){sfx.reveal(2);burst(3);hapN("success");toast("🔔 Уведомления включены! +"+r.bonus+" прокруток"+(r.stars?" и +"+r.stars+" ⭐ на баланс":"")+" 🎁")}else toast("🔔 Напоминания включены! Бот напишет, когда прокрутки будут готовы")})}else toast("Без разрешения бот не сможет напомнить о прокрутках")})}catch(e){}}
@@ -2789,7 +2791,7 @@ function drawSub(t){document.querySelectorAll(".subnav").forEach(e=>e.remove());
   d.innerHTML=SUBS[g].map(([k,n])=>'<button type="button" data-sub="'+k+'" aria-pressed="'+(k===t)+'">'+n+'</button>').join("");$("sec-"+t).prepend(d);
   d.onclick=e=>{const b=e.target.closest("[data-sub]");if(!b||b.dataset.sub===t)return;goSub(b.dataset.sub)}}
 function goSub(k){if(k==="camp")openCamp();else if(k==="prof")openShelf();else if(k==="clan")openClan();else if(k==="conq")openConq(true);else if(k==="epoch-rift")window.openEpochRift();else if(k==="pass")openPass();else setTab(k)}
-function setTab(t){if(t!=="col"&&colPick){colPick=false;colSel.clear();colBar()}if(t!=="camp"&&$("sec-camp")&&!$("sec-camp").hidden)campFlush();["spin","duel","album","castle","craft","shop","col","top","camp","gold","cas","prof","clan","conq","epoch-rift","pass","quest","odds","dragon"].forEach(k=>{const e=$("sec-"+k);if(e)e.hidden=k!==t});
+function setTab(t){if(t!=="col"&&colPick){colPick=false;colSel.clear();colBar()}if(t!=="camp"&&$("sec-camp")&&!$("sec-camp").hidden)campFlush();["spin","duel","album","castle","craft","shop","col","top","camp","gold","cas","prof","clan","conq","epoch-rift","pass","quest","odds","dragon"].forEach(k=>{const e=$("sec-"+k);if(e)e.hidden=k!==t});if(t==="odds")try{renderRare()}catch(e){}
   const grp=GRP[t]||t,nv=["cas","gold","prof","quest","odds"].includes(grp)?"more":grp;["spin","cards","fight","clan","dragon","shop","more"].forEach(n=>{const b=$("tab-"+n);if(b)b.setAttribute("aria-selected",n===nv)});if(GRP[t])lastSub[grp]=t;drawSub(t);renderAll();scrollTo(0,0)}
 $("tab-spin").onclick=()=>setTab("spin");$("tab-gold").onclick=()=>openGold("chest");$("fchest").onclick=()=>openGold("chest");$("tab-cards").onclick=()=>setTab(lastSub.cards||"col");$("tab-fight").onclick=()=>goSub(lastSub.fight||"duel");$("tab-cas").onclick=()=>{if(typeof openCas==="function"&&ONLINE)openCas("rc");else setTab("cas")};$("tab-shop").onclick=()=>setTab("shop");$("tab-clan").onclick=()=>{try{menuClose()}catch(e){}goSub("clan")};$("tab-prof").onclick=()=>goSub(lastSub.prof||"prof");
 let lastRu=-1;function updCash(){if(!S)return;const e=$("cash");e.textContent=fmtC(S.cash).replace(/ 🪙$/,"");e.title=fmt(S.cash);try{const V=campView(),r=$("cash-r");r.textContent=fmtK(V.runes);r.title=fmtN(V.runes)+" рун";if(lastRu>=0&&V.runes>lastRu){r.classList.remove("cash-pop");void r.offsetWidth;r.classList.add("cash-pop")}lastRu=V.runes;$("camp-dot").hidden=!(V.en>=V.mx*.99||V.sq>=campSqRate(V.C)*SQ_HOURS*.99&&V.C.lv.sq)}catch(x){}}
@@ -3237,7 +3239,7 @@ document.addEventListener("visibilitychange",()=>{document.body.classList.toggle
 /* 08.12: раньше ждали, чтобы за сессию не было ни одного объявления (popShown) — из-за ежедневных объявлений окно почти не показывалось, и 91% новичков бот не мог написать.
    Теперь: после 3 прокруток, раз в день, когда игрок закрыл другие окна и 20 секунд ничего не всплывало */
 let pmQuiet=0;setInterval(()=>{try{const busy=!$("modal").hidden||document.querySelector(".wsheet,.wrev,.terms,#onb,.onb-hl,.cqbt,.sdscr:not([hidden])");if(busy){pmQuiet=0;return}pmQuiet+=7;
-  if(pmQuiet>=21&&S&&ONLINE&&S.nick&&(S.nOp||0)>=3&&canPmAsk())askPm()}catch(e){}},7000);
+  if(pmQuiet>=21&&S&&ONLINE&&S.nick&&(S.nOp||0)>=8&&canPmAsk())askPm()}catch(e){}},7000);
 
 /* 📋 Заказы: «куплю такого воина» — монеты заморожены, любой у кого есть карта продаёт в один клик */
 let ordCache=null;

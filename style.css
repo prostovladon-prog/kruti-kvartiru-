@@ -4237,3 +4237,6 @@ body:has(#sec-spin:not([hidden]) #chal[data-birthday]:not([hidden]))::after{
 .tp5-l{margin:6px 0;padding-left:22px;font-size:14px}.tp5-l li{padding:3px 0;border-bottom:1px solid rgba(255,255,255,.12)}.tp5-l li span{display:inline-block;max-width:60%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:bottom}.tp5-l li b{float:right}.tp5-l li.win{color:#ffe066;font-weight:700}.tp5-l li.me{background:rgba(255,224,102,.18);border-radius:6px}
 .prwho .prr{grid-template-columns:1.8fr 1fr 1fr .6fr .8fr}.prwho{max-height:420px;overflow:auto}.prwho span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dtw-all{margin:8px 0 14px}.dtw-all>summary{cursor:pointer;font-weight:800;padding:10px 12px;border-radius:12px;background:linear-gradient(135deg,#0a4a6a,#2aa7c9);color:#e8fdff;list-style:none}.dtw-all>summary::-webkit-details-marker{display:none}
+
+/* 🐢 лёгкий режим (09.12): бесконечные украшения проигрываются один раз и замирают — карта и выпадение работают как обычно */
+body.lite>:not(#boot),body.lite>:not(#boot) *,body.lite>:not(#boot) *::before,body.lite>:not(#boot) *::after{animation-iteration-count:1!important}

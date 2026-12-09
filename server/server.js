@@ -543,7 +543,7 @@ async function stateFor(env,me){
     await env.DB.prepare("UPDATE users SET worth=?,album=?,wins=?,emp=? WHERE id=?").bind(worth,album,wins,emp,me.id).run();
     const r0=empRank(u.emp||0),r1=empRank(emp);if(r1>r0&&r1>=3&&(u.emp||0)>0)try{await hypeAdd(env,me.id,EMP.R[r1].ic+" поднял Империю до ранга «"+EMP.R[r1].n+"»!",r1>=4)}catch(e){}}
   S.quiz=null;
-  S.community={required:!(S.subGot2&&S.chatGot),channel:!!S.subGot2,chat:!!S.chatGot};
+  S.community={required:!(S.subGot2&&S.chatGot)&&(S.nOp||0)>=COMM_FREE,channel:!!S.subGot2,chat:!!S.chatGot};
   S.recruit=await recruitSummary(env,me.id);
   try{S.tower=towerView(S,Date.now())}catch(e){S.tower=null}
   return S;
@@ -3340,7 +3340,7 @@ async function adBonus(env,me){await adEnsure(env);const codes=Object.keys(AD_BO
   if(!r)return {none:1};return doAction(env,me,"ad_bonus",{},{adBon:AD_BONUS[r.code]})}
 
 /* чат игроков: бот должен быть участником (лучше админом) группы */
-const CHAT="@voinyepohchat";
+const CHAT="@voinyepohchat",COMM_FREE=15;
 async function chatCheck(env,me){
   if(me.dev)return doAction(env,me,"chat_reward",{},{chatOk:true});
   const j=await tgApi(env,"getChatMember",{chat_id:env.CHAT||CHAT,user_id:me.id}).catch(()=>({}));
@@ -9410,7 +9410,7 @@ async function handle(req,env){{
       if(a==="seal_get"||a==="seal_answer")return J({ok:true,res:await (a==="seal_get"?sealState(env,me.id):sealAnswer(env,me.id,p))});
       if(a==="recruit_get")return J({ok:true,res:await recruitView(env,me.id)});
       if(a==="community_reward")fail("Неизвестное действие");
-      if(a==="open"||a==="open_multi"){const {u}=await loadUser(env,me),st=JSON.parse(u.state||"{}");if(!(st.subGot2&&st.chatGot)){
+      if(a==="open"||a==="open_multi"){const {u}=await loadUser(env,me),st=JSON.parse(u.state||"{}");if(!(st.subGot2&&st.chatGot)&&(st.nOp||0)>=COMM_FREE){   /* 09.12: первые 15 карт — без подписок, чтобы новичок сначала втянулся */
         const proof=me.dev?{known:true,channel:true,chat:true}:await cached("open-community:"+me.id,10000,()=>communityMembership(env,me.id));
         if(!((st.subGot2||proof.channel)&&(st.chatGot||proof.chat)))fail("Сначала подтверди подписки на канал и чат кнопкой «Проверить обе подписки»");
         await doAction(env,me,"community_reward",{},{communityProof:proof});

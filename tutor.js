@@ -32,8 +32,13 @@ function tutScene(k){const H=[19,20,11,64,26,22];switch(k){
  case "fr":return '<div class="tu-fr"><span class="a">📨</span><span class="b">👥</span><span class="c">🎟 +1</span><em>500 ⭐</em></div>';
  case "ev":return '<div class="tu-ev"><div class="tu-box">🎁</div>'+[0,1,2,3,4,5].map(i=>'<span style="--i:'+i+'">'+["⭐","💎","🎴","⭐","🎁","⭐"][i]+'</span>').join("")+'</div>';
  default:return '<div class="tu-go">'+tutP(19,"tu-big")+'</div>'}}
-function tutOpen(menu){TUTM=!!menu;TUTI=0;let o=$("tut");if(!o){o=document.createElement("div");o.id="tut";document.body.appendChild(o)}tutDraw()}
-function tutDraw(){const o=$("tut"),T=TUT[TUTI],n=TUT.length;
+/* 09.12: новичку — короткое знакомство из 3 экранов; полное обучение (с видео и всеми разделами) — в меню «Ещё» */
+const TUT_NEW=[Object.assign({},TUT.find(t=>t.k==="spin"),{d:"Жми «Крутить» — выпадет случайный воин. Каждая карта коллекционная и только твоя. Первые прокрутки уже ждут!"}),
+ Object.assign({},TUT.find(t=>t.k==="rar"),{t:"Редкие — дороже",d:"Обычный → Редкий → Эпический → Легендарный → Мифический. Чем реже воин и красивее отделка — тем дороже карта."}),
+ TUT.find(t=>t.k==="go")];
+let TUTL=TUT;
+function tutOpen(menu){TUTM=!!menu;TUTI=0;TUTL=TUTM?TUT:TUT_NEW;let o=$("tut");if(!o){o=document.createElement("div");o.id="tut";document.body.appendChild(o)}tutDraw()}
+function tutDraw(){const o=$("tut"),T=TUTL[TUTI],n=TUTL.length;
  o.innerHTML='<div class="tu-top">'+(TUTI?'<button type="button" id="tu-bk">‹ Назад</button>':'<span></span>')+'<button type="button" id="tu-sk">'+(TUTM?"Закрыть":S?.community?.required?"К подпискам":"Пропустить")+'</button></div>'+
   '<div class="tu-stage" style="--c:'+T.c+'"><div class="tu-glow"></div><div class="tu-sc" data-k="'+T.k+'">'+tutScene(T.k)+'</div></div>'+
   '<div class="tu-txt"><h2>'+T.t+'</h2><p>'+T.d+'</p><div class="tu-pg"><i style="width:'+((TUTI+1)/n*100)+'%"></i></div><small>'+(TUTI+1)+' из '+n+'</small>'+

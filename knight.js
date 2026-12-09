@@ -708,7 +708,7 @@ setTab=function(t){if(t==="dragon"&&!setTab.fromTab)K.sub="dragon";setTab.fromTa
 {const b=$("tab-dragon");if(b){b.onclick=()=>{try{menuClose()}catch(e){}if(K.sub==="dragon")K.sub="knight";setTab.fromTab=1;setTab("dragon")}}}
 try{dgNav()}catch(e){}
 /* ключи за карты: короткая подсказка после прокрутки */
-const _act=act;act=async function(n,p,t){const r=await _act(n,p,t);if(r&&(n==="open"||n==="open_multi")&&r.knKey>0){if(K.d){K.d.keys+=r.knKey}setTimeout(()=>toast("+"+r.knKey+" 🔑 в кузню рыцаря за редкую карту"),1800)}if(r&&(n==="open"||n==="open_multi")&&K.d)K.d=null;return r};
+const _act=act;act=async function(n,p,t){const r=await _act(n,p,t);if(r&&(n==="open"||n==="open_multi")&&r.knKey>0){if(K.d){K.d.keys+=r.knKey}if(!newbieQuiet())setTimeout(()=>toast("+"+r.knKey+" 🔑 в кузню рыцаря за редкую карту"),1800)}if(r&&(n==="open"||n==="open_multi")&&K.d)K.d=null;return r};
 setInterval(()=>{try{if(K.sub==="forge"&&$("kn-root")&&!$("sec-dragon").hidden&&!K.busy&&K.d&&K.d.next&&Date.now()>K.d.next)load()}catch(e){}},30000);
 window.knOpen=sub=>{K.sub=sub||"knight";setTab.fromTab=1;setTab("dragon")};
 

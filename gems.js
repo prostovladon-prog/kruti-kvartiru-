@@ -1102,7 +1102,7 @@ let cwD=null,cwAt=0;async function cwLoad(){if(Date.now()-cwAt<60e3&&cwD)return 
  v.onclick=async e=>{const x=e.target.closest("[data-fu]");if(!x)return;const P=await act("profile",{uid:+x.dataset.fu});if(P)openShowcase(P)}}catch(e){}return o}}
 
 /* 👥 «тебя добавили в друзья» — уведомление в игре, а не в боте */
-let frIncT=0;async function frIncCheck(){if(Date.now()-frIncT<600000||!S||!ONLINE||document.hidden||!$("modal").hidden||$("tut")||$("nks")||$("sbg")||$("chg")||$("frinc"))return;
+let frIncT=0;async function frIncCheck(){if(Date.now()-frIncT<600000||!S||!ONLINE||newbieQuiet()||document.hidden||!$("modal").hidden||$("tut")||$("nks")||$("sbg")||$("chg")||$("frinc"))return;
   frIncT=Date.now();let r=null;const _t=toast;toast=()=>{};try{r=await act("fr_list")}catch(e){}finally{toast=_t}if(!r||!r.inc)return;
   let seen=[];try{seen=JSON.parse(localStorage.getItem("we-frinc")||"[]")}catch(e){}const nw=r.inc.filter(x=>!seen.includes(x.uid));
   try{localStorage.setItem("we-frinc",JSON.stringify(r.inc.map(x=>x.uid).concat(seen).slice(0,300)))}catch(e){}if(!nw.length)return;

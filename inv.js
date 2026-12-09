@@ -50,7 +50,7 @@ function mainBox(){const anchor=$("chal");if(!anchor||typeof S==="undefined"||!S
 /* плашка «тебя ещё нет в конкурсе» — до 2 раз в день, не чаще раза в 3 часа, только тем, кто играет, но никого не позвал */
 const T0=Date.now();
 function nudge(){const d=D;if(!d||!d.on||typeof S==="undefined"||!S)return;const my=d.my||{};if(my.n||my.pend||(S.nOp||0)<5)return;
-  if(Date.now()-T0<90e3||!$("modal").hidden||$("boot")||$("tut")||$("nks")||$("inv-nudge"))return;
+  if(Date.now()-T0<90e3||!$("modal").hidden||$("boot")||$("tut")||$("nks")||$("inv-nudge")||(typeof newbieQuiet==="function"&&newbieQuiet()))return;
   const k="inv-nudge:"+new Date(Date.now()+3*36e5).toISOString().slice(0,10);let v={n:0,t:0};try{v=JSON.parse(localStorage.getItem(k)||'{"n":0,"t":0}')}catch(e){}
   if(v.n>=2||Date.now()-v.t<3*36e5)return;v.n++;v.t=Date.now();try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}
   const el=document.createElement("div");el.id="inv-nudge";el.className="inv-nudge";
