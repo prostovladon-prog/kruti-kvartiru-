@@ -9610,13 +9610,15 @@ async function handle(req,env){{
       if(a==="invoice")return J({ok:true,res:await invoice(env,me,p)});
       if(a==="pay_bal"){if(p.item==="bal"||p.item==="support"||p.item==="game_gift"||p.item==="er_sponsor")fail("Это можно оплатить только звёздами Telegram");const I=await payItem(env,me.id,p),now=Date.now();
         if(SHOP[I.item]&&SHOP[I.item].realOnly){const rs=await realStars(env,me.id);if(rs<I.stars)fail("«"+SHOP[I.item].n+"» покупается только реальными звёздами — пополненными через Telegram. Таких на балансе: "+rs+" ⭐ из "+I.stars+". Промо-звёзды и звёзды за конкурсы, турниры и призы не подходят — пополни баланс или оплати напрямую в Telegram")}
-        if(fpProduct(I.item)){
-          if(!fpLive(now))fail("Витрина закрылась");
-          const pack=FP_PRODUCTS[I.item],receipt=JSON.stringify({...I.data,request:crypto.randomUUID()});
+        const pack=fpProduct(I.item);
+        if(pack){
+          if(!pack.firstPrint&&!fpLive(now))fail("Витрина закрылась");
+          const receipt=JSON.stringify({...I.data,request:crypto.randomUUID()});
           const rs=await env.DB.batch([
             env.DB.prepare(`UPDATE users SET star_bal=star_bal-? WHERE id=? AND star_bal>=?
-              AND (SELECT COUNT(*) FROM payments WHERE item=? AND ${FP_HOLD})<?`)
-              .bind(I.stars,me.id,I.stars,I.item,now-PAY_HOLD,pack.run),
+              AND (SELECT COUNT(*) FROM payments WHERE item=? AND ${FP_HOLD})<?
+              AND (?=0 OR NOT EXISTS(SELECT 1 FROM cards WHERE h=? AND f=4))`)
+              .bind(I.stars,me.id,I.stars,I.item,now-PAY_HOLD,pack.run,pack.firstPrint||0,pack.firstPrint||0),
             env.DB.prepare(`INSERT INTO payments(uid,item,p,stars,status,month,created,charge,paid)
               SELECT ?,?,?,?,'paid',?,?,'bal',? WHERE changes()=1`)
               .bind(me.id,I.item,receipt,I.stars,monthOf(now),now,now),

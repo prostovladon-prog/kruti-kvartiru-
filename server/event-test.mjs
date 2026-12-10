@@ -640,6 +640,17 @@ sec("Первый Оттиск: выбор карты, мировой тираж
     JSON.stringify(JSON.parse(issued[0].stats))===JSON.stringify(HEROES[h][4].printStats)&&
     db.prepare("SELECT gift_spins FROM users WHERE id=?").get(PL).gift_spins===spins+50,
     "повтор оплаты оставляет одну карту 1/1 и ровно 50 прокруток",issued);
+  const firstPrintBuyer=916601;
+  await call(firstPrintBuyer,"sync");
+  db.prepare("UPDATE users SET star_bal=5000 WHERE id=?").run(firstPrintBuyer);
+  const balanceItem="firstprint_"+(h+1);
+  const balanceBuy=await call(firstPrintBuyer,"pay_bal",{item:balanceItem});
+  const balanceRetry=await call(firstPrintBuyer,"pay_bal",{item:balanceItem});
+  ok(balanceBuy.ok&&!balanceRetry.ok&&
+    db.prepare("SELECT star_bal FROM users WHERE id=?").get(firstPrintBuyer).star_bal===1001&&
+    db.prepare("SELECT COUNT(*) AS n FROM cards WHERE h=? AND owner=?").get(h+1,firstPrintBuyer).n===1&&
+    db.prepare("SELECT gift_spins FROM users WHERE id=?").get(firstPrintBuyer).gift_spins>=50,
+    "игровой баланс вне старой акции: 3999 звёзд, одна карта и 50 прокруток",balanceBuy);
 }
 
 sec("Разовый розыгрыш Аида");
