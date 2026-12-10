@@ -7819,9 +7819,13 @@ async function onUpdate(env,upd){
     return tgApi(env,"sendMessage",{chat_id:m.chat.id,text:"Твоя ссылка для друзей:\n"+link+"\n\nЗа каждого нового игрока, который зайдёт по ней, ты получишь +10 прокруток 🎁",
       reply_markup:{inline_keyboard:[[{text:"📤 Отправить другу",url:"https://t.me/share/url?url="+encodeURIComponent(link)+"&text="+encodeURIComponent("Залетай в «Воины Эпох»: крути карточки воинов и собирай легенды!")}]]}})}
   if(cmd==="/help")return tgApi(env,"sendMessage",{chat_id:m.chat.id,text:"Как играть:\n\n🎴 Жми «Играть» и открывай карточки. 10 бесплатных прокруток каждые 4 часа\n💎 Редкость, отделка и номер решают цену. Красивые номера (777 777, 000 001) стоят дороже\n🔥 Закаляй воинов до ★5 и качай уровень в боях и походах\n🛒 Продавай и покупай карточки на рынке у других игроков\n🏆 Смотри своё место в топе мира\n\n🎁 +10 прокруток за подписку на "+CHANNEL+" и за каждого друга (/invite)\n\n🐞 Нашёл баг или есть вопрос? Пиши @voinyepohbotadmn",reply_markup:play("⚔️ Играть")});
-  return tgApi(env,"sendPhoto",{chat_id:m.chat.id,photo:PAGE+"assets/welcome.png",
-    caption:"Привет, "+name+"! Добро пожаловать в «Воины Эпох» ⚔️\n\nТебя ждут 5 бесплатных прокруток. Открой первую карточку, вдруг выпадет легенда?\n\n🎁 +10 прокруток за подписку на "+CHANNEL+" и за каждого друга",
-    reply_markup:play("⚔️ Играть")});
+  const welcome="⚔️ Привет, "+name+"! Это «Воины Эпох» — игра, где ты собираешь коллекцию героев прямо в Telegram.\n\n"
+    +"🎴 Нажми «Начать игру», а затем «Крутить», чтобы открыть первую карту. У тебя 20 прокруток на старте.\n\n"
+    +"Собери свой отряд из самураев, викингов и героев мифов. Любимые карты можно усилить и взять в бой, а лишние — обменять с другими игроками.\n\n"
+    +"Кто попадётся тебе первым?";
+  const keyboard=play("⚔️ Начать игру");
+  const photo=await tgApi(env,"sendPhoto",{chat_id:m.chat.id,photo:PAGE+"assets/welcome-v2.png",caption:welcome,reply_markup:keyboard});
+  return photo.ok?photo:tgApi(env,"sendMessage",{chat_id:m.chat.id,text:welcome,reply_markup:keyboard});
 }
 
 /* ---------- челлендж «Кто пригласит больше друзей» ----------
