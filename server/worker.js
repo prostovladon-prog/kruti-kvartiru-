@@ -7824,7 +7824,9 @@ async function onUpdate(env,upd){
     +"Собери свой отряд из самураев, викингов и героев мифов. Любимые карты можно усилить и взять в бой, а лишние — обменять с другими игроками.\n\n"
     +"Кто попадётся тебе первым?";
   const keyboard=play("⚔️ Начать игру");
-  const photo=await tgApi(env,"sendPhoto",{chat_id:m.chat.id,photo:PAGE+"assets/welcome-v2.png",caption:welcome,reply_markup:keyboard});
+  const welcomePhoto="https://raw.githubusercontent.com/prostovladon-prog/kruti-kvartiru-/417398a/assets/welcome-v2.png";
+  const photo=await tgApi(env,"sendPhoto",{chat_id:m.chat.id,photo:welcomePhoto,caption:welcome,reply_markup:keyboard});
+  if(!photo.ok)console.error("welcome photo",photo.description||"Telegram API error");
   return photo.ok?photo:tgApi(env,"sendMessage",{chat_id:m.chat.id,text:welcome,reply_markup:keyboard});
 }
 
