@@ -2904,6 +2904,7 @@ function renderGold(){const B=$("gold-body");if(!B||!S)return;document.querySele
     return;
   }
   if(goldTab==="chest"){
+    v+='<div class="epbox"><div class="ep-h">💎 СУНДУК ПЕРВОГО ОТТИСКА</div><div class="ep-s">Выбранная карта «Ошибка печати» 1/1 и '+FIRST_PRINT_SPINS+' прокруток</div><button type="button" class="buy" data-goto="firstprint">Выбрать карту · '+fmtN(FIRST_PRINT_STARS)+' ⭐</button></div>';
     if(SHOP.ep1&&SHOP.ep1.epb&&!SHOP.ep1.off){v+='<div class="epbox"><div class="ep-h">👑 СУНДУКИ ЭПОХ</div><div class="ep-s">Карты 1 из 1 на выбор · всё содержимое гарантировано, без случайностей</div>'+offer("ep1","🧪 1 ИЗ 1")+offer("ep2","💙 1 ИЗ 1")+offer("ep3","🌑 2 КАРТЫ 1 ИЗ 1")+offer("ep4","🟨 2 КАРТЫ 1 ИЗ 1")+offer("ep5","👑 3 КАРТЫ 1 ИЗ 1")+offer("ep7","🔺 НОВЫЙ · 4 КАРТЫ 1 ИЗ 1")+offer("ep8","👸 НОВЫЙ · 5 КАРТ 1 ИЗ 1")+'<p class="gnote">🔥 Карты «брака» — по одной на весь мир, они не кончаются как Золотые: героя выбираешь сам перед оплатой, занятых сразу видно.</p></div>'}
     if(SHOP.copyc&&!SHOP.copyc.off){v+='<div class="epbox"><div class="ep-h">📠 КОПИРОВАЛЬНЯ</div><div class="ep-s">8 воинов «Ледяного царства» · половинка на выбор, без случайностей · <a href="#" onclick="copyOpen();return false">✒️ ключи и копии</a></div>'+offer("copyc","🧊 НОВИНКА")+'</div>'}
     if(SHOP.nyc&&!SHOP.nyc.off){v+='<div class="epbox"><div class="ep-h">❄️ НОВОГОДНЯЯ СЕРИЯ</div><div class="ep-s">13 зимних воинов и 9 составных · всё на выбор, без случайностей</div>'+offer("nyc","🎄 НОВИНКА")+'</div>'}
@@ -2974,7 +2975,7 @@ function newsUpd(){return;if(!S||(ONLINE&&!S.shopOn)||!$("modal").hidden||onbSte
   $("nw-go").onclick=()=>{closeModal();openGold("chest")};$("nw-x").onclick=closeModal}
 $("gold-seg").onclick=e=>{const b=e.target.closest("[data-g]");if(!b)return;goldTab=b.dataset.g;renderGold();if(goldTab==="firstprint")loadFirstPrint()};
 $("gold-body").onclick=async e=>{const t=e.target.closest("button");if(!t||t.disabled)return;
-  if(t.dataset.goto){goldTab=t.dataset.goto;renderGold();scrollTo(0,0);return}
+  if(t.dataset.goto){goldTab=t.dataset.goto;renderGold();if(goldTab==="firstprint")loadFirstPrint();scrollTo(0,0);return}
   if(t.dataset.buy)return buyItem({item:t.dataset.buy});
   if(t.dataset.fx)return buyItem({item:"fx",fx:t.dataset.fx,forever:t.dataset.forever?1:0});
   if(t.dataset.asm){const r=await act("assemble",{h:+t.dataset.asm});if(!r)return;sfx.coin();hapN("success");renderGold();showGrant({cards:[r.card]},"🧩 Воин собран!");loadGold()}};
