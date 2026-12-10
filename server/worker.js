@@ -1672,7 +1672,7 @@ const ACTIONS={
     const real=G.ctx.oppCard||null;
     if(real&&(p.mode||ctx.recovery)&&G.cards.length>=capOf(st))fail("Коллекция заполнена ("+capOf(st)+"). Освободи место, чтобы драться на карточку");
     /* 🤖 реванш против бота (09.12): тот же бот, что забрал карту; победа — карта возвращается (тот же номер, уровень, звёзды), проигрыш ничего не стоит */
-    if(ctx.botRecovery){const B=ctx.botRecovery,o=B.opp,K=B.card,bf=snap(me);if(G.cards.length>=capOf(st))fail("Коллекция заполнена ("+capOf(st)+"). Освободи место для своей карты");
+    if(ctx.botRecovery){const B=ctx.botRecovery,K=B.card,bf=snap(me);let o=B.opp;{const ms=csum(me),os=csum(o);if(os>0){const k=(ms+Math.round(Math.random()*BOT_D[1]-BOT_D[0]))/os;o={...o,stats:o.stats.map(x=>Math.max(1,Math.round(x*k)))}}}   /* 10.12: реванш любой картой — бот подстраивается под её силу */if(G.cards.length>=capOf(st))fail("Коллекция заполнена ("+capOf(st)+"). Освободи место для своей карты");
       const p2=rndPick([stat]),p3=rndPick([stat,p2]),picks=[stat,p2,p3],R=fight3(me,o,picks,dgBonus(st,ctx.now),false);let gotCard=null;   /* 10.12: 2-й раунд — случайно, как у живых */
       if(R.w>R.l){if(B.fresh){gotCard=makeCard(ctx,K.h,K.f,{stats:K.stats,hue:K.hue,force:1});gotCard.xp=K.xp||0;gotCard.wins=K.wins||0;gotCard.stars=K.stars||0}
         else gotCard={id:ctx.newId(),h:K.h,f:K.f,no:K.no,sn:K.sn,hue:K.hue,stats:K.stats,v:K.v,xp:K.xp||0,wins:K.wins||0,stars:K.stars||0,frame:K.frame||null,away:0,dest:null,listed:0,listPrice:0};
@@ -12160,7 +12160,7 @@ async function handle(req,env){{
         if(p.botRv){const k=String(p.botRv);if(!k.startsWith("botrv:"+me.id+":"))fail("Реванш не найден");const R=await kvGet(env,k);if(!R)fail("Реванш не найден");
           if(R.done)fail("Эту карту ты уже вернул");if(Date.now()-R.t>RV_WIN)fail("Реванш недоступен: прошло больше 24 часов");if((R.tries||0)>=RV_TRIES)fail("Попытки реванша закончились ("+RV_TRIES+" из "+RV_TRIES+")");
           const mr=await env.DB.prepare("SELECT * FROM cards WHERE id=? AND owner=?").bind(p.id|0,me.id).first();if(!mr)fail("Выбери свою карту для реванша");
-          const ms=csum(await cardG(env,mr));if(Math.abs(ms-R.sum)>STK_D)fail("Для реванша нужна твоя карта с суммой характеристик от "+(R.sum-STK_D)+" до "+(R.sum+STK_D)+" (у выбранной "+ms+")");
+          
           const K=R.card,taken=await env.DB.prepare("SELECT 1 FROM cards WHERE (h=? AND f=? AND no=?) OR sn=? LIMIT 1").bind(K.h,K.f,K.no,K.sn).first();
           const r=await doAction(env,me,"duel",{id:p.id,stat:p.stat,mode:0},{botRecovery:{opp:R.opp,card:K,fresh:!!taken}});   /* 10.12: попытка списывается только если бой состоялся (раньше ошибка тоже съедала попытку) */
           {const R2=(await kvGet(env,k))||R;R2.tries=(R2.tries||0)+1;if(r.res&&r.res.gotCard)R2.done=1;await kvSet(env,k,R2)}await dtopAdd(env,"fight",me.id,1);

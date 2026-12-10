@@ -1670,7 +1670,7 @@ const ACTIONS={
     const real=G.ctx.oppCard||null;
     if(real&&(p.mode||ctx.recovery)&&G.cards.length>=capOf(st))fail("Коллекция заполнена ("+capOf(st)+"). Освободи место, чтобы драться на карточку");
     /* 🤖 реванш против бота (09.12): тот же бот, что забрал карту; победа — карта возвращается (тот же номер, уровень, звёзды), проигрыш ничего не стоит */
-    if(ctx.botRecovery){const B=ctx.botRecovery,o=B.opp,K=B.card,bf=snap(me);if(G.cards.length>=capOf(st))fail("Коллекция заполнена ("+capOf(st)+"). Освободи место для своей карты");
+    if(ctx.botRecovery){const B=ctx.botRecovery,K=B.card,bf=snap(me);let o=B.opp;{const ms=csum(me),os=csum(o);if(os>0){const k=(ms+Math.round(Math.random()*BOT_D[1]-BOT_D[0]))/os;o={...o,stats:o.stats.map(x=>Math.max(1,Math.round(x*k)))}}}   /* 10.12: реванш любой картой — бот подстраивается под её силу */if(G.cards.length>=capOf(st))fail("Коллекция заполнена ("+capOf(st)+"). Освободи место для своей карты");
       const p2=rndPick([stat]),p3=rndPick([stat,p2]),picks=[stat,p2,p3],R=fight3(me,o,picks,dgBonus(st,ctx.now),false);let gotCard=null;   /* 10.12: 2-й раунд — случайно, как у живых */
       if(R.w>R.l){if(B.fresh){gotCard=makeCard(ctx,K.h,K.f,{stats:K.stats,hue:K.hue,force:1});gotCard.xp=K.xp||0;gotCard.wins=K.wins||0;gotCard.stars=K.stars||0}
         else gotCard={id:ctx.newId(),h:K.h,f:K.f,no:K.no,sn:K.sn,hue:K.hue,stats:K.stats,v:K.v,xp:K.xp||0,wins:K.wins||0,stars:K.stars||0,frame:K.frame||null,away:0,dest:null,listed:0,listPrice:0};

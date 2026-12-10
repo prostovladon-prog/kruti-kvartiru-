@@ -9549,7 +9549,7 @@ async function handle(req,env){{
         if(p.botRv){const k=String(p.botRv);if(!k.startsWith("botrv:"+me.id+":"))fail("Реванш не найден");const R=await kvGet(env,k);if(!R)fail("Реванш не найден");
           if(R.done)fail("Эту карту ты уже вернул");if(Date.now()-R.t>RV_WIN)fail("Реванш недоступен: прошло больше 24 часов");if((R.tries||0)>=RV_TRIES)fail("Попытки реванша закончились ("+RV_TRIES+" из "+RV_TRIES+")");
           const mr=await env.DB.prepare("SELECT * FROM cards WHERE id=? AND owner=?").bind(p.id|0,me.id).first();if(!mr)fail("Выбери свою карту для реванша");
-          const ms=csum(await cardG(env,mr));if(Math.abs(ms-R.sum)>STK_D)fail("Для реванша нужна твоя карта с суммой характеристик от "+(R.sum-STK_D)+" до "+(R.sum+STK_D)+" (у выбранной "+ms+")");
+          
           const K=R.card,taken=await env.DB.prepare("SELECT 1 FROM cards WHERE (h=? AND f=? AND no=?) OR sn=? LIMIT 1").bind(K.h,K.f,K.no,K.sn).first();
           const r=await doAction(env,me,"duel",{id:p.id,stat:p.stat,mode:0},{botRecovery:{opp:R.opp,card:K,fresh:!!taken}});   /* 10.12: попытка списывается только если бой состоялся (раньше ошибка тоже съедала попытку) */
           {const R2=(await kvGet(env,k))||R;R2.tries=(R2.tries||0)+1;if(r.res&&r.res.gotCard)R2.done=1;await kvSet(env,k,R2)}await dtopAdd(env,"fight",me.id,1);
