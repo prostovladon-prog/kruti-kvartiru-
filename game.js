@@ -857,6 +857,11 @@ function pirateDetails(W){
   return fx;
 }
 function portrait(h,c,mini){
+  const print=HEROES[h][4];
+  if(print.firstPrint){
+    const i=print.art%10,x=42+(i%5)*307,y=i<5?146:592;
+    return '<svg class="pt fp-portrait" viewBox="'+x+' '+y+' 255 161" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><image href="event-assets/first-print-art-'+(1+Math.floor(print.art/10))+'.png" width="1573" height="1000"/></svg>';
+  }
   if(h===GATE_H)return '<img class="pt" src="assets/north-gate.webp" style="object-fit:contain" alt="">';
   if(h===SMITH_H)return '<img class="pt" src="assets/midnight-smith.webp" style="object-fit:contain" alt="">';
   if(HEROES[h][4].rift)return riftPortrait(HEROES[h][4].rift,"rift"+h+"_"+(++portrait.n));
@@ -1275,7 +1280,7 @@ function fillFace(root,c){
   const lb=q(".lvl");lb.hidden=lvl(c)<=1;lb.textContent="Ур. "+lvl(c);
   q(".finish").textContent=c.dest==="won"&&c.away>NOW()?"🔒 Ждёт реванша · ещё "+tleft(c.away-NOW()):c.dest==="frost"?"🧊 Заморожена · тает через "+tleft(c.away-NOW()):H[4].fp?"Ошибка печати "+c.no+"/"+H[4].fp:(c.h===SMITH_H||c.h===GATE_H||c.h===THIEF_H||c.h===QUEEN_H||c.h===SNOW_H)?"Ошибка печати "+c.no+"/2":(diamondTwin?"Алмазная ошибка · "+c.no+"/2":compFin(c))||(c.f===COPY_F?"📠 Копия ошибки "+c.no+"/"+copyRun(c.h):F.dia&&DIA[c.h]?"💎 "+DIA[c.h].n+" "+c.no+"/"+DIA[c.h].run:(HEROES[c.h]&&!HEROES[c.h][4].sale&&F.run!==Infinity&&c.no>F.run?F.k+" "+c.no+"/"+F.run+" · 🐞 БАГ":F.k+(HEROES[c.h]&&HEROES[c.h][4].sale?" · № "+c.no:F.run===Infinity?"":" "+c.no+"/"+F.run)));
   const sn=c.sn||"482913",cl=classify(sn),se=q(".foot .sn");
-  se.innerHTML="<small>№</small>"+(H[4].fp?escH(sn):fmtSn(sn));se.classList.toggle("nice",!!cl);
+  se.innerHTML="<small>№</small>"+(H[4].fp||H[4].firstPrint?escH(sn):fmtSn(sn));se.classList.toggle("nice",!!cl);
   const rb=q(".ribbon");rb.hidden=!cl&&!c.cust;if(c.cust)rb.textContent=c.nick==="Хранитель Башни"?"🏰 Хранитель Башни":"✍️ Именной номер";else if(cl)rb.textContent=cl.k+", ×"+cl.m;
   q(".foot b").textContent=fmt(c.v);
   const art=q(".art");
@@ -2864,7 +2869,12 @@ function chestSVG(k,s){const [c1,c2,gl]=CHEST_COL[k],id="ch"+(++chestN);return `
   <path d="M26 44 V90 M94 44 V90" stroke="#ffd23f" stroke-width="4"/>
   <g fill="#fff6a0"><circle cx="40" cy="30" r="3"/><circle cx="78" cy="22" r="2.5"/><circle cx="60" cy="14" r="3.5"/><path d="M60 26 l3 7 7 3 -7 3 -3 7 -3 -7 -7 -3 7 -3z"/></g></svg>`}
 $("fchest-svg").innerHTML=chestSVG("royal",72);
-function openGold(tab){if(tab)goldTab=tab;setTab("gold");loadGold()}
+function openGold(tab){if(tab)goldTab=tab;setTab("gold");loadGold();if(goldTab==="firstprint")loadFirstPrint()}
+let firstPrintStock=null;
+async function loadFirstPrint(){
+  const res=await act("first_print_stock");
+  if(res){firstPrintStock=res.stock;if(goldTab==="firstprint")renderGold()}
+}
 async function loadGold(){const r=await act("shop");if(r){goldData=r;renderGold()}}
 /* имя игрока с переливающимся эффектом и короной «Король Эпох» */
 function fxName(el,prefix,name,uid){el.textContent=prefix||"";const tk=S&&S.ttl&&uid!=null&&S.ttl[uid];if(tk&&TITLES[tk])el.insertAdjacentHTML("beforeend",'<span class="ttlb'+(TITLES[tk].stars?" ttls":"")+(tk==="author"?" ttla":"")+'" data-ttl="'+tk+'">'+TITLES[tk].ic+" "+TITLES[tk].n+'</span> ');const s=document.createElement("span");s.textContent=name;const fx=S&&S.nfx&&uid!=null&&S.nfx[uid];if(fx)s.className="nfx nfx-"+fx;el.appendChild(s);
@@ -2886,6 +2896,13 @@ function renderGold(){const B=$("gold-body");if(!B||!S)return;document.querySele
   if(SHOP.kolobok&&Date.now()<SHOP.kolobok.until){const K=SHOP.kolobok,ms=K.until-Date.now(),hh=Math.floor(ms/36e5),mm=Math.floor(ms%36e5/6e4);
     v+='<div class="kolo"><div class="kolo-t">🔥 ТОЛЬКО СЕГОДНЯ · осталось <b>'+hh+' ч '+mm+' мин</b></div><div class="kolo-in"><div class="kolo-c">'+miniSlot({id:"kolo-demo",h:KOLO,f:4,no:1,sn:"000001",hue:40,stats:[540,520,500,520,520],v:0,xp:0,wins:0,stars:0})+'</div><div><h4>🟡 Колобок · Ошибка печати</h4><ul>'+K.d.map(x=>"<li>"+x+"</li>").join("")+'<li>⚔️ характеристики как у легенд — без дисбаланса</li></ul><button type="button" class="buy" data-buy="kolobok">⭐ '+K.stars+'</button></div></div></div>'}
   const offer=goldOfferHTML;
+  if(goldTab==="firstprint"){
+    B.innerHTML='<div class="ghd">💎 Первый Оттиск</div><p class="gnote">Выбери карту «Ошибка печати» 1/1. Сундук за '+FIRST_PRINT_STARS+' ⭐ гарантированно выдаёт выбранного героя и '+FIRST_PRINT_SPINS+' прокруток.</p><div class="first-print-grid">'+FIRST_PRINT.map((h,i)=>{
+      const H=HEROES[h],c={...demoOne(h,4),stats:H[4].printStats,v:priceOf(h,4,1,"",false),sn:"ПО-"+String(i+1).padStart(3,"0")};
+      return '<div class="onec">'+miniSlot(c)+'<b>'+escH(H[0])+'</b><button type="button" class="buy" data-buy="'+firstPrintItem(h)+'"'+(firstPrintStock?.[i]===1?'':' disabled')+'>'+(firstPrintStock==null?'Проверяем тираж…':firstPrintStock[i]===1?'⭐ '+FIRST_PRINT_STARS:'Недоступно')+'</button></div>'
+    }).join("")+'</div>';
+    return;
+  }
   if(goldTab==="chest"){
     if(SHOP.ep1&&SHOP.ep1.epb&&!SHOP.ep1.off){v+='<div class="epbox"><div class="ep-h">👑 СУНДУКИ ЭПОХ</div><div class="ep-s">Карты 1 из 1 на выбор · всё содержимое гарантировано, без случайностей</div>'+offer("ep1","🧪 1 ИЗ 1")+offer("ep2","💙 1 ИЗ 1")+offer("ep3","🌑 2 КАРТЫ 1 ИЗ 1")+offer("ep4","🟨 2 КАРТЫ 1 ИЗ 1")+offer("ep5","👑 3 КАРТЫ 1 ИЗ 1")+offer("ep7","🔺 НОВЫЙ · 4 КАРТЫ 1 ИЗ 1")+offer("ep8","👸 НОВЫЙ · 5 КАРТ 1 ИЗ 1")+'<p class="gnote">🔥 Карты «брака» — по одной на весь мир, они не кончаются как Золотые: героя выбираешь сам перед оплатой, занятых сразу видно.</p></div>'}
     if(SHOP.copyc&&!SHOP.copyc.off){v+='<div class="epbox"><div class="ep-h">📠 КОПИРОВАЛЬНЯ</div><div class="ep-s">8 воинов «Ледяного царства» · половинка на выбор, без случайностей · <a href="#" onclick="copyOpen();return false">✒️ ключи и копии</a></div>'+offer("copyc","🧊 НОВИНКА")+'</div>'}
@@ -2955,7 +2972,7 @@ function newsUpd(){return;if(!S||(ONLINE&&!S.shopOn)||!$("modal").hidden||onbSte
    '<li>✍️ <b>Свой номер</b> на карточке, ✨ <b>переливающийся ник</b> и 👑 <b>Король Эпох</b> месяца</li>'+
    '<li>🎁 Новичкам: <b>10 прокруток + эпик</b> за полцены</li></ul><button type="button" class="craftbtn" id="nw-go">Открыть Сокровищницу</button><button type="button" class="ghost" id="nw-x">Позже</button></div>';
   $("nw-go").onclick=()=>{closeModal();openGold("chest")};$("nw-x").onclick=closeModal}
-$("gold-seg").onclick=e=>{const b=e.target.closest("[data-g]");if(!b)return;goldTab=b.dataset.g;renderGold()};
+$("gold-seg").onclick=e=>{const b=e.target.closest("[data-g]");if(!b)return;goldTab=b.dataset.g;renderGold();if(goldTab==="firstprint")loadFirstPrint()};
 $("gold-body").onclick=async e=>{const t=e.target.closest("button");if(!t||t.disabled)return;
   if(t.dataset.goto){goldTab=t.dataset.goto;renderGold();scrollTo(0,0);return}
   if(t.dataset.buy)return buyItem({item:t.dataset.buy});
@@ -2974,7 +2991,7 @@ async function buyItem(p){if(goldBusy)return;goldBusy=true;
     if(!tg?.openInvoice){if(p.item==="bal")topupBot(p.n);else toast("Оплата работает в Telegram");return}
     try{
       tg.openInvoice(inv.link,async status=>{
-        if(status==="paid"){toast("Оплата прошла! Открываю…");await payWait(inv.pid)}
+        if(status==="paid"){toast("Оплата прошла! Открываю…");await payWait(inv.pid);if(p.item.startsWith("firstprint_"))loadFirstPrint()}
         else if(status==="failed"){if(p.item==="bal")topupBot(p.n);else toast("Оплата не прошла. Звёзды не списаны")}
       });
     }catch(e){if(p.item==="bal")topupBot(p.n);else toast("Telegram не смог открыть счёт")}}

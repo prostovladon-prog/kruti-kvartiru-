@@ -321,7 +321,7 @@ const diaOf=h=>DIA[h]||DIAC[h];
 function diacCap(c){if(isDiac(c)&&!c.part&&c.v>DIAC[c.h].cap)c.v=DIAC[c.h].cap;return c}
 function cardUpgradeCap(c){
   diacCap(c);
-  const cap=c.f===DUO_F?HEROES[c.h][4].diamondTwin:0;
+  const cap=c.f===DUO_F?HEROES[c.h][4].diamondTwin:c.f===4?HEROES[c.h][4].firstPrint:0;
   if(cap&&c.v>cap)c.v=cap;
   return c
 }
@@ -472,6 +472,16 @@ const NUT_DAY={name:"Щелкунчик",start:Date.UTC(2026,11,10,15),end:Date.
  snBuy:["101201"],snSpin:["101202"],value:2222222,stats:[641,612,598,655,688],hue:350};
 const NUT_GIFT={n:3,sp:30,own:10},NUT_PERK_END=Date.UTC(2026,11,31,21);   // орехи — до Нового года (01.01 00:00 по Минску)
 const nutPerk=t=>t<NUT_PERK_END;
+const FIRST_PRINT_START=HEROES.length;
+const FIRST_PRINT_STATS=[["Маршал Вороньего знамени", [660, 639, 540, 625, 646]], ["Щитовой мастер Бастиона", [565, 688, 526, 686, 628]], ["Орлица Красной когорты", [642, 602, 613, 615, 650]], ["Привратник Медной маски", [630, 674, 547, 648, 610]], ["Маршал Нефритового моста", [653, 616, 617, 603, 620]], ["Рыцарь Последнего фонаря", [592, 662, 558, 653, 635]], ["Каменщик Цитадели", [638, 680, 522, 665, 601]], ["Царица Бронзовой дюны", [607, 652, 573, 632, 666]], ["Копейщик Индигового строя", [658, 615, 614, 612, 608]], ["Дозорный Серебряного кряжа", [635, 673, 531, 670, 604]], ["Дуэлянтка Приливной стали", [662, 551, 682, 576, 633]], ["Лучница Соснового Ястреба", [650, 548, 677, 596, 626]], ["Всадница Песчаного ветра", [635, 542, 691, 601, 631]], ["Следопытка Ивовой реки", [618, 559, 680, 617, 621]], ["Мечница Багряной рощи", [674, 562, 674, 585, 616]], ["Корсарка Коралловой бухты", [646, 566, 660, 605, 627]], ["Сабельник Золотой степи", [664, 567, 660, 623, 600]], ["Сокольница Пепельного леса", [635, 553, 679, 603, 636]], ["Шкипер Грозового мыса", [662, 592, 625, 618, 625]], ["Лесная бегунья", [612, 548, 695, 631, 613]], ["Рыцарь Зеркальной луны", [603, 660, 599, 601, 695]], ["Оракул Янтарного солнца", [646, 582, 590, 624, 700]], ["Король Разбитого нимба", [686, 610, 553, 627, 686]], ["Чародей Ледяных рек", [634, 622, 591, 614, 675]], ["Хранитель Пера Феникса", [677, 569, 615, 598, 682]], ["Кузнец Громового свода", [695, 629, 536, 640, 651]], ["Оракул Змеиного озера", [621, 590, 631, 594, 697]], ["Картограф Звёздного архива", [608, 577, 654, 601, 696]], ["Исполин Чёрного базальта", [655, 693, 510, 691, 595]], ["Жрица Алого затмения", [671, 578, 621, 600, 695]]];
+const FIRST_PRINT=FIRST_PRINT_STATS.map(([name,stats],i)=>{
+  const h=HEROES.length,cap=8000000+Math.round(4000000*i/29);
+  const era=["Древний мир","Средние века","Древний Рим","Древний Египет","Япония","Вальхалла"][[0,1,2,3,4,1,1,3,2,5,0,0,3,0,4,0,0,0,0,1,1,3,5,5,4,5,0,0,0,3][i]];
+  HEROES.push([name,era,4,"Первый Оттиск",{one:1,own:1,firstPrint:cap,art:i,hue:[215,162,274][Math.floor(i/10)],p:[8,8,8,8,8],printStats:stats}]);
+  return h;
+});
+const FIRST_PRINT_DROP=1/20000, FIRST_PRINT_STARS=3999, FIRST_PRINT_SPINS=50;
+const firstPrintItem=h=>"firstprint_"+h;
 /* ✒️ Чернильные ключи: 10 ключей = копия «Ошибки печати» на выбор, один раз на игрока */
 const INKEY={need:10,daily:1,b3:1,chest:1};
 /* способности Королевы действуют 14 дней (до 21.12 00:00 по Минску), потом пропадают */
@@ -991,6 +1001,7 @@ function cardBody(h,f,preset){
 }
 function priceOf(h,f,no,sn,top,part){
   const twin=HEROES[h][4].diamondTwin;
+  if(f===4&&HEROES[h][4].firstPrint)return Math.ceil(HEROES[h][4].firstPrint/STAR_V**STAR_MAX*100)/100;
   if(twin&&f===DUO_F)return Math.ceil(twin/STAR_V**STAR_MAX*100)/100;
  const [a,b]=HT[HEROES[h][2]].b;let v=(a+Math.random()*(b-a))*FIN[f].m;
   if(isComp(h)){if(HEROES[h][4].rift)v*=RIFT_P.price;v*=[5,.3,1.5][part|0];if(!part&&f===0&&no===1)v*=3}
@@ -1001,7 +1012,7 @@ function makeCard(ctx,h,f,preset){
   if(HEROES[h][4].relic&&f!==RELIC_F)fail("Герои Забытых Эпох бывают только мегаредкими");
   if(f===RELIC_F&&!HEROES[h][4].relic)fail("Эта отделка принадлежит Забытым Эпохам");
   if(FIN[f].run!==Infinity&&!HEROES[h][4].sale&&!(preset&&preset.force)&&ctx.issuedOf(h,f)>=FIN[f].run)fail("Тираж этой отделки закончился");
-  const no=ctx.nextNo(h,f),sn=genNumber(ctx,HEROES[h][4].sale?0:f),B=cardBody(h,f,preset);
+  const no=ctx.nextNo(h,f),sn=genNumber(ctx,HEROES[h][4].sale?0:f),B=cardBody(h,f,HEROES[h][4].firstPrint?{stats:HEROES[h][4].printStats,hue:HEROES[h][4].hue}:preset);
   return {id:ctx.newId(),h,f,no,sn,hue:B.hue,stats:B.stats,v:priceOf(h,f,no,sn,B.top),xp:0,wins:0,stars:0,frame:null,away:0,dest:null,listed:0,listPrice:0};
 }
 /* половинка составного воина. ctx.compLeft(h) — сколько правых мест тиража свободно, ctx.compSlot(h) — занять место,
@@ -1124,6 +1135,7 @@ function makeAny(ctx,h,f){if(!HEROES[h]||!FIN[f]||FIN[f].excl||FIN[f].dia||FIN[f
   if(h===THOR)fail("Тора нельзя купить — его можно только выбить в прокрутке");
   if(W.ny)fail("Новогодние карты нельзя купить — только выбить или заслужить в Зимней Битве Эпох");
   if(W.one){if(f!==4)fail("Легенды 1 из 1 бывают только «Ошибкой печати»");return rollOne(ctx,h)}
+  if(W.firstPrint)fail("Выбери карту в Сундуке Первого Оттиска");
   if(W.diamondTwin)fail("Алмазные близнецы выпадают только в обычных прокрутках");
   if(W.duo){if(f!==DUO_F)fail("Близнецы бывают только с отделкой «Близнец»");return rollDuo(ctx,h)}
   if(f===DUO_F)fail("Отделка «Близнец» есть только у воинов-Близнецов");
@@ -1625,6 +1637,7 @@ const ACTIONS={
     else if(rr<SPIN_P.one+SPIN_P.don)c=rollTier(ctx,-1,DON);   // богатырь
     else if(rr<SPIN_P.one+SPIN_P.don+SPIN_P.duo)c=rollDuo(ctx);   // Близнец: 2 на весь мир
     if(!c&&!epic&&(st.lpity||0)<LPITY-1&&(st.fpity||0)<LUCK.pity-1&&st.nOp!==14&&st.wel!==0&&!ctx.noRare&&Math.random()<DIAMOND_TWIN_DROP)c=rollDuo(ctx,null,DIAMOND_TWINS);
+    if(!c&&!epic&&!ctx.noRare&&(st.nOp||0)>=30&&(st.lpity||0)<LPITY-1&&(st.fpity||0)<LUCK.pity-1&&Math.random()<FIRST_PRINT_DROP){const pool=FIRST_PRINT.filter(h=>ctx.issuedOf(h,4)===0&&!ctx.firstPrintReserved?.has(h));if(pool.length)c=makeCard(ctx,pool[Math.floor(Math.random()*pool.length)],4)}
     if(!c&&!ctx.noRare&&Math.random()<DIA_P.spin)c=rollDia(ctx);   // 💎 Алмазная серия: 1 на 2000 прокруток
     if(!c&&!ctx.noRare&&Math.random()<COPY_P.spin)c=rollCopy(ctx);   // 📠 Серия «Копия»: 1 на 2000 прокруток
     if(!c&&!epic&&(st.lpity||0)<LPITY-1&&(st.fpity||0)<LUCK.pity-1&&!((st.nOp||0)===14&&!st.o15)&&!(st.wel===0&&(st.nOp||0)===1)&&!ctx.noRare&&Math.random()<RIFT_P.drop)try{c=rollHalf(ctx,RIFT_P.right,RIFT)}catch(e){}

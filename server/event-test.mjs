@@ -615,8 +615,31 @@ sec("Обновление базы версии 88");
   const applied=await (await reopened.fetch(request,env)).json();
   ok(applied.ok && db.prepare("SELECT xmul FROM promo WHERE code=?").get("МИГРАЦИЯХ3")?.xmul===3 &&
     db.prepare("SELECT xmul FROM promo_uses WHERE code=?").get("ТЕСТХ2")?.xmul===2 &&
-    Number(db.prepare("SELECT v FROM kv WHERE k='schema_v'").get()?.v)===99,
+    Number(db.prepare("SELECT v FROM kv WHERE k='schema_v'").get()?.v)===100,
     "миграция действующей базы добавляет обе колонки и сохраняет ×2",applied);
+}
+
+sec("Первый Оттиск: выбор карты, мировой тираж и прокрутки");
+{
+  const h=HEROES.findIndex(H=>H[4].firstPrint),item="firstprint_"+h;
+  const stock=await call(PL,"first_print_stock");
+  ok(stock.ok&&stock.res.stock.length===30&&stock.res.stock.every(x=>x===1),"в витрине 30 отдельных доступных карт");
+  const quote=await fpQuote(env,PL,item,0);
+  ok(quote.stars===3999&&quote.desc.includes(HEROES[h][0]),"счёт на выбранную карту за 3999 звёзд");
+  const reserved=await fpReserve(env,PL,quote,Date.now());
+  ok(await fpLeft(env,item)===0,"резерв скрывает выбранную карту из продажи");
+  const duplicate=await Promise.allSettled([fpReserve(env,ADMIN,quote,Date.now())]);
+  ok(duplicate[0].status==="rejected","второй резерв отклоняется");
+  const spins=db.prepare("SELECT gift_spins FROM users WHERE id=?").get(PL).gift_spins;
+  db.prepare("UPDATE payments SET status='paid',paid=? WHERE id=?").run(Date.now(),reserved.id);
+  const payment=db.prepare("SELECT * FROM payments WHERE id=?").get(reserved.id);
+  await fpApply(env,payment);
+  await fpApply(env,payment);
+  const issued=db.prepare("SELECT owner,no,f,stats FROM cards WHERE h=?").all(h);
+  ok(issued.length===1&&issued[0].owner===PL&&issued[0].no===1&&issued[0].f===4&&
+    JSON.stringify(JSON.parse(issued[0].stats))===JSON.stringify(HEROES[h][4].printStats)&&
+    db.prepare("SELECT gift_spins FROM users WHERE id=?").get(PL).gift_spins===spins+50,
+    "повтор оплаты оставляет одну карту 1/1 и ровно 50 прокруток",issued);
 }
 
 sec("Разовый розыгрыш Аида");

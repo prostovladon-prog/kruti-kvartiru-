@@ -323,7 +323,7 @@ const diaOf=h=>DIA[h]||DIAC[h];
 function diacCap(c){if(isDiac(c)&&!c.part&&c.v>DIAC[c.h].cap)c.v=DIAC[c.h].cap;return c}
 function cardUpgradeCap(c){
   diacCap(c);
-  const cap=c.f===DUO_F?HEROES[c.h][4].diamondTwin:0;
+  const cap=c.f===DUO_F?HEROES[c.h][4].diamondTwin:c.f===4?HEROES[c.h][4].firstPrint:0;
   if(cap&&c.v>cap)c.v=cap;
   return c
 }
@@ -474,6 +474,16 @@ const NUT_DAY={name:"Щелкунчик",start:Date.UTC(2026,11,10,15),end:Date.
  snBuy:["101201"],snSpin:["101202"],value:2222222,stats:[641,612,598,655,688],hue:350};
 const NUT_GIFT={n:3,sp:30,own:10},NUT_PERK_END=Date.UTC(2026,11,31,21);   // орехи — до Нового года (01.01 00:00 по Минску)
 const nutPerk=t=>t<NUT_PERK_END;
+const FIRST_PRINT_START=HEROES.length;
+const FIRST_PRINT_STATS=[["Маршал Вороньего знамени", [660, 639, 540, 625, 646]], ["Щитовой мастер Бастиона", [565, 688, 526, 686, 628]], ["Орлица Красной когорты", [642, 602, 613, 615, 650]], ["Привратник Медной маски", [630, 674, 547, 648, 610]], ["Маршал Нефритового моста", [653, 616, 617, 603, 620]], ["Рыцарь Последнего фонаря", [592, 662, 558, 653, 635]], ["Каменщик Цитадели", [638, 680, 522, 665, 601]], ["Царица Бронзовой дюны", [607, 652, 573, 632, 666]], ["Копейщик Индигового строя", [658, 615, 614, 612, 608]], ["Дозорный Серебряного кряжа", [635, 673, 531, 670, 604]], ["Дуэлянтка Приливной стали", [662, 551, 682, 576, 633]], ["Лучница Соснового Ястреба", [650, 548, 677, 596, 626]], ["Всадница Песчаного ветра", [635, 542, 691, 601, 631]], ["Следопытка Ивовой реки", [618, 559, 680, 617, 621]], ["Мечница Багряной рощи", [674, 562, 674, 585, 616]], ["Корсарка Коралловой бухты", [646, 566, 660, 605, 627]], ["Сабельник Золотой степи", [664, 567, 660, 623, 600]], ["Сокольница Пепельного леса", [635, 553, 679, 603, 636]], ["Шкипер Грозового мыса", [662, 592, 625, 618, 625]], ["Лесная бегунья", [612, 548, 695, 631, 613]], ["Рыцарь Зеркальной луны", [603, 660, 599, 601, 695]], ["Оракул Янтарного солнца", [646, 582, 590, 624, 700]], ["Король Разбитого нимба", [686, 610, 553, 627, 686]], ["Чародей Ледяных рек", [634, 622, 591, 614, 675]], ["Хранитель Пера Феникса", [677, 569, 615, 598, 682]], ["Кузнец Громового свода", [695, 629, 536, 640, 651]], ["Оракул Змеиного озера", [621, 590, 631, 594, 697]], ["Картограф Звёздного архива", [608, 577, 654, 601, 696]], ["Исполин Чёрного базальта", [655, 693, 510, 691, 595]], ["Жрица Алого затмения", [671, 578, 621, 600, 695]]];
+const FIRST_PRINT=FIRST_PRINT_STATS.map(([name,stats],i)=>{
+  const h=HEROES.length,cap=8000000+Math.round(4000000*i/29);
+  const era=["Древний мир","Средние века","Древний Рим","Древний Египет","Япония","Вальхалла"][[0,1,2,3,4,1,1,3,2,5,0,0,3,0,4,0,0,0,0,1,1,3,5,5,4,5,0,0,0,3][i]];
+  HEROES.push([name,era,4,"Первый Оттиск",{one:1,own:1,firstPrint:cap,art:i,hue:[215,162,274][Math.floor(i/10)],p:[8,8,8,8,8],printStats:stats}]);
+  return h;
+});
+const FIRST_PRINT_DROP=1/20000, FIRST_PRINT_STARS=3999, FIRST_PRINT_SPINS=50;
+const firstPrintItem=h=>"firstprint_"+h;
 /* ✒️ Чернильные ключи: 10 ключей = копия «Ошибки печати» на выбор, один раз на игрока */
 const INKEY={need:10,daily:1,b3:1,chest:1};
 /* способности Королевы действуют 14 дней (до 21.12 00:00 по Минску), потом пропадают */
@@ -993,6 +1003,7 @@ function cardBody(h,f,preset){
 }
 function priceOf(h,f,no,sn,top,part){
   const twin=HEROES[h][4].diamondTwin;
+  if(f===4&&HEROES[h][4].firstPrint)return Math.ceil(HEROES[h][4].firstPrint/STAR_V**STAR_MAX*100)/100;
   if(twin&&f===DUO_F)return Math.ceil(twin/STAR_V**STAR_MAX*100)/100;
  const [a,b]=HT[HEROES[h][2]].b;let v=(a+Math.random()*(b-a))*FIN[f].m;
   if(isComp(h)){if(HEROES[h][4].rift)v*=RIFT_P.price;v*=[5,.3,1.5][part|0];if(!part&&f===0&&no===1)v*=3}
@@ -1003,7 +1014,7 @@ function makeCard(ctx,h,f,preset){
   if(HEROES[h][4].relic&&f!==RELIC_F)fail("Герои Забытых Эпох бывают только мегаредкими");
   if(f===RELIC_F&&!HEROES[h][4].relic)fail("Эта отделка принадлежит Забытым Эпохам");
   if(FIN[f].run!==Infinity&&!HEROES[h][4].sale&&!(preset&&preset.force)&&ctx.issuedOf(h,f)>=FIN[f].run)fail("Тираж этой отделки закончился");
-  const no=ctx.nextNo(h,f),sn=genNumber(ctx,HEROES[h][4].sale?0:f),B=cardBody(h,f,preset);
+  const no=ctx.nextNo(h,f),sn=genNumber(ctx,HEROES[h][4].sale?0:f),B=cardBody(h,f,HEROES[h][4].firstPrint?{stats:HEROES[h][4].printStats,hue:HEROES[h][4].hue}:preset);
   return {id:ctx.newId(),h,f,no,sn,hue:B.hue,stats:B.stats,v:priceOf(h,f,no,sn,B.top),xp:0,wins:0,stars:0,frame:null,away:0,dest:null,listed:0,listPrice:0};
 }
 /* половинка составного воина. ctx.compLeft(h) — сколько правых мест тиража свободно, ctx.compSlot(h) — занять место,
@@ -1126,6 +1137,7 @@ function makeAny(ctx,h,f){if(!HEROES[h]||!FIN[f]||FIN[f].excl||FIN[f].dia||FIN[f
   if(h===THOR)fail("Тора нельзя купить — его можно только выбить в прокрутке");
   if(W.ny)fail("Новогодние карты нельзя купить — только выбить или заслужить в Зимней Битве Эпох");
   if(W.one){if(f!==4)fail("Легенды 1 из 1 бывают только «Ошибкой печати»");return rollOne(ctx,h)}
+  if(W.firstPrint)fail("Выбери карту в Сундуке Первого Оттиска");
   if(W.diamondTwin)fail("Алмазные близнецы выпадают только в обычных прокрутках");
   if(W.duo){if(f!==DUO_F)fail("Близнецы бывают только с отделкой «Близнец»");return rollDuo(ctx,h)}
   if(f===DUO_F)fail("Отделка «Близнец» есть только у воинов-Близнецов");
@@ -1627,6 +1639,7 @@ const ACTIONS={
     else if(rr<SPIN_P.one+SPIN_P.don)c=rollTier(ctx,-1,DON);   // богатырь
     else if(rr<SPIN_P.one+SPIN_P.don+SPIN_P.duo)c=rollDuo(ctx);   // Близнец: 2 на весь мир
     if(!c&&!epic&&(st.lpity||0)<LPITY-1&&(st.fpity||0)<LUCK.pity-1&&st.nOp!==14&&st.wel!==0&&!ctx.noRare&&Math.random()<DIAMOND_TWIN_DROP)c=rollDuo(ctx,null,DIAMOND_TWINS);
+    if(!c&&!epic&&!ctx.noRare&&(st.nOp||0)>=30&&(st.lpity||0)<LPITY-1&&(st.fpity||0)<LUCK.pity-1&&Math.random()<FIRST_PRINT_DROP){const pool=FIRST_PRINT.filter(h=>ctx.issuedOf(h,4)===0&&!ctx.firstPrintReserved?.has(h));if(pool.length)c=makeCard(ctx,pool[Math.floor(Math.random()*pool.length)],4)}
     if(!c&&!ctx.noRare&&Math.random()<DIA_P.spin)c=rollDia(ctx);   // 💎 Алмазная серия: 1 на 2000 прокруток
     if(!c&&!ctx.noRare&&Math.random()<COPY_P.spin)c=rollCopy(ctx);   // 📠 Серия «Копия»: 1 на 2000 прокруток
     if(!c&&!epic&&(st.lpity||0)<LPITY-1&&(st.fpity||0)<LUCK.pity-1&&!((st.nOp||0)===14&&!st.o15)&&!(st.wel===0&&(st.nOp||0)===1)&&!ctx.noRare&&Math.random()<RIFT_P.drop)try{c=rollHalf(ctx,RIFT_P.right,RIFT)}catch(e){}
@@ -2640,7 +2653,7 @@ async function checkInit(initData,token){
 let schemaOk=false;
 /* Миграции базы. На бесплатном тарифе Cloudflare одно обращение может сделать не больше 50 запросов к базе,
    поэтому сначала смотрим, что уже есть (2 запроса), и выполняем только недостающее. Номер версии хранится в kv. */
-const SCHEMA_V=99;const NEWB_MS=3*864e5;
+const SCHEMA_V=100;const NEWB_MS=3*864e5;
 const MIGRATIONS=[
     /* 08.12: в бою на карточку под удар идёт только та карта, с которой игрок сам дрался на карточку (24 ч) */
     "ALTER TABLE cards ADD COLUMN stk_t INTEGER NOT NULL DEFAULT 0",
@@ -2766,6 +2779,7 @@ const MIGRATIONS=[
  "CREATE TABLE IF NOT EXISTS clan_ww (clan INTEGER NOT NULL, wk TEXT NOT NULL, n INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(clan,wk))",
  "CREATE INDEX IF NOT EXISTS friends_f ON friends(fid)","CREATE TABLE IF NOT EXISTS fol_got (uid INTEGER NOT NULL, tier INTEGER NOT NULL, t INTEGER, PRIMARY KEY(uid,tier))",
  "CREATE TABLE IF NOT EXISTS kn_users (uid INTEGER PRIMARY KEY, keys INTEGER NOT NULL DEFAULT 0, kt INTEGER NOT NULL DEFAULT 0, steel INTEGER NOT NULL DEFAULT 0, pe INTEGER NOT NULL DEFAULT 0, pm INTEGER NOT NULL DEFAULT 0, sp INTEGER NOT NULL DEFAULT 0, eq TEXT NOT NULL DEFAULT '{}', look TEXT, pow INTEGER NOT NULL DEFAULT 0, forged INTEGER NOT NULL DEFAULT 0, gd TEXT, gn INTEGER NOT NULL DEFAULT 0, engr TEXT, created INTEGER)","CREATE INDEX IF NOT EXISTS kn_users_pow ON kn_users(pow)","CREATE TABLE IF NOT EXISTS kn_items (id INTEGER PRIMARY KEY AUTOINCREMENT, owner INTEGER NOT NULL, set_id TEXT NOT NULL, slot INTEGER NOT NULL, forge INTEGER NOT NULL DEFAULT 0, no INTEGER NOT NULL, q INTEGER NOT NULL, v REAL NOT NULL DEFAULT 0, sh INTEGER NOT NULL DEFAULT 0, list_price REAL, listed_at INTEGER, created INTEGER, UNIQUE(set_id,slot,forge,no))","CREATE INDEX IF NOT EXISTS kn_items_mkt ON kn_items(listed_at) WHERE list_price IS NOT NULL","CREATE TABLE IF NOT EXISTS kn_orders (id INTEGER PRIMARY KEY AUTOINCREMENT, uid INTEGER NOT NULL, set_id TEXT NOT NULL, slot INTEGER NOT NULL, forge INTEGER NOT NULL, price REAL NOT NULL, created INTEGER)","CREATE TABLE IF NOT EXISTS kn_trades (id INTEGER PRIMARY KEY AUTOINCREMENT, a INTEGER NOT NULL, b INTEGER NOT NULL, ai INTEGER, bi INTEGER, extra REAL NOT NULL DEFAULT 0, st INTEGER NOT NULL DEFAULT 0, t INTEGER)","CREATE INDEX IF NOT EXISTS kn_trades_b ON kn_trades(b,st)","CREATE TABLE IF NOT EXISTS kn_sales (id INTEGER PRIMARY KEY AUTOINCREMENT, item INTEGER, set_id TEXT, slot INTEGER, forge INTEGER, no INTEGER, seller INTEGER, buyer INTEGER, price REAL, how TEXT, t INTEGER)","ALTER TABLE kn_items ADD COLUMN list_price REAL","ALTER TABLE kn_items ADD COLUMN listed_at INTEGER","ALTER TABLE kn_users ADD COLUMN gd TEXT","ALTER TABLE kn_users ADD COLUMN gn INTEGER NOT NULL DEFAULT 0","ALTER TABLE kn_users ADD COLUMN engr TEXT","CREATE TABLE IF NOT EXISTS kn_cos (uid INTEGER NOT NULL, k TEXT NOT NULL, from_uid INTEGER, t INTEGER, PRIMARY KEY(uid,k))","CREATE TABLE IF NOT EXISTS kn_show (uid INTEGER PRIMARY KEY, cards TEXT, bg TEXT, fx TEXT, ga TEXT, gw TEXT, plate TEXT, ent INTEGER NOT NULL DEFAULT 0, resp INTEGER NOT NULL DEFAULT 0)","CREATE INDEX IF NOT EXISTS kn_show_resp ON kn_show(resp)","CREATE TABLE IF NOT EXISTS kn_resp (day TEXT NOT NULL, a INTEGER NOT NULL, b INTEGER NOT NULL, PRIMARY KEY(day,a,b))","CREATE TABLE IF NOT EXISTS kn_statues (id INTEGER PRIMARY KEY AUTOINCREMENT, uid INTEGER NOT NULL, until INTEGER NOT NULL)","ALTER TABLE kn_users ADD COLUMN hon INTEGER NOT NULL DEFAULT 0","ALTER TABLE kn_users ADD COLUMN hw INTEGER NOT NULL DEFAULT 0","ALTER TABLE kn_users ADD COLUMN hwk INTEGER NOT NULL DEFAULT 0","ALTER TABLE kn_users ADD COLUMN dd TEXT","ALTER TABLE kn_users ADD COLUMN dn INTEGER NOT NULL DEFAULT 0","ALTER TABLE kn_users ADD COLUMN dx INTEGER NOT NULL DEFAULT 0","ALTER TABLE kn_users ADD COLUMN fd TEXT","ALTER TABLE kn_users ADD COLUMN fs INTEGER NOT NULL DEFAULT 0","ALTER TABLE kn_users ADD COLUMN tac TEXT","ALTER TABLE kn_users ADD COLUMN bro INTEGER NOT NULL DEFAULT 0","ALTER TABLE kn_users ADD COLUMN brq INTEGER NOT NULL DEFAULT 0","CREATE TABLE IF NOT EXISTS kn_duels (id INTEGER PRIMARY KEY AUTOINCREMENT, a INTEGER NOT NULL, b INTEGER NOT NULL, win INTEGER NOT NULL, ha INTEGER NOT NULL, hb INTEGER NOT NULL, combo INTEGER NOT NULL DEFAULT 0, day TEXT NOT NULL, t INTEGER NOT NULL, r TEXT)","CREATE INDEX IF NOT EXISTS kn_duels_a ON kn_duels(a,day)","CREATE INDEX IF NOT EXISTS kn_duels_b ON kn_duels(b,t)","CREATE TABLE IF NOT EXISTS kn_ak (uid INTEGER NOT NULL, set_id TEXT NOT NULL, n INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(uid,set_id))","CREATE TABLE IF NOT EXISTS kn_feat (uid INTEGER NOT NULL, id TEXT NOT NULL, per TEXT NOT NULL, tier INTEGER NOT NULL, PRIMARY KEY(uid,id,per,tier))","CREATE TABLE IF NOT EXISTS kn_raid (clan INTEGER NOT NULL, wk INTEGER NOT NULL, hp INTEGER NOT NULL, dmg INTEGER NOT NULL DEFAULT 0, killed INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(clan,wk))","CREATE TABLE IF NOT EXISTS kn_raid_hit (clan INTEGER NOT NULL, wk INTEGER NOT NULL, uid INTEGER NOT NULL, day TEXT NOT NULL, dmg INTEGER NOT NULL, PRIMARY KEY(clan,wk,uid,day))","CREATE TABLE IF NOT EXISTS kn_board (clan INTEGER PRIMARY KEY, min INTEGER NOT NULL DEFAULT 0, txt TEXT, t INTEGER NOT NULL)","CREATE TABLE IF NOT EXISTS kn_food (day TEXT NOT NULL, a INTEGER NOT NULL, b INTEGER NOT NULL, PRIMARY KEY(day,a,b))","CREATE INDEX IF NOT EXISTS kn_users_hw ON kn_users(hwk,hw)","ALTER TABLE cards ADD COLUMN nick TEXT","CREATE INDEX IF NOT EXISTS kn_items_owner ON kn_items(owner)","CREATE INDEX IF NOT EXISTS kn_items_rare ON kn_items(forge,id)","CREATE TABLE IF NOT EXISTS ded_wish (uid INTEGER PRIMARY KEY,text TEXT NOT NULL,t INTEGER NOT NULL)","CREATE TABLE IF NOT EXISTS ded_gift (day TEXT NOT NULL,uid INTEGER NOT NULL,by INTEGER NOT NULL,cash INTEGER NOT NULL DEFAULT 0,t INTEGER NOT NULL,PRIMARY KEY(day,uid))","CREATE TABLE IF NOT EXISTS b3_users (uid INTEGER PRIMARY KEY, setup TEXT, day TEXT NOT NULL DEFAULT '', att INTEGER NOT NULL DEFAULT 0, cra INTEGER NOT NULL DEFAULT 0, dl INTEGER NOT NULL DEFAULT 0, sp INTEGER NOT NULL DEFAULT 0, wd INTEGER NOT NULL DEFAULT 0, sl INTEGER NOT NULL DEFAULT 0, w INTEGER NOT NULL DEFAULT 0, l INTEGER NOT NULL DEFAULT 0, dw INTEGER NOT NULL DEFAULT 0, dlt INTEGER NOT NULL DEFAULT 0, rs INTEGER NOT NULL DEFAULT 0, opp TEXT, ft INTEGER NOT NULL DEFAULT 0, cms INTEGER NOT NULL DEFAULT 0, cst INTEGER NOT NULL DEFAULT 0)","CREATE INDEX IF NOT EXISTS b3_users_sl ON b3_users(sl)","CREATE TABLE IF NOT EXISTS b3_log (id INTEGER PRIMARY KEY AUTOINCREMENT, t INTEGER NOT NULL, a INTEGER NOT NULL, d INTEGER NOT NULL, win INTEGER NOT NULL, crown INTEGER NOT NULL DEFAULT 0, rv INTEGER NOT NULL DEFAULT 0, n INTEGER NOT NULL DEFAULT 0, dr INTEGER NOT NULL DEFAULT 0, data TEXT)","CREATE INDEX IF NOT EXISTS b3_log_d ON b3_log(d,t)","CREATE INDEX IF NOT EXISTS b3_log_a ON b3_log(a,t)","CREATE TABLE IF NOT EXISTS act_u (d TEXT NOT NULL, k TEXT NOT NULL, uid INTEGER NOT NULL, n INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(d,k,uid))",
+    "CREATE UNIQUE INDEX IF NOT EXISTS cards_first_print ON cards(h) WHERE f=4 AND h BETWEEN "+FIRST_PRINT_START+" AND "+FIRST_PRINT.at(-1),
     "CREATE UNIQUE INDEX IF NOT EXISTS cards_diac ON cards(h,part) WHERE f=8 AND h BETWEEN 254 AND 283",
     "ALTER TABLE users ADD COLUMN ref_t INTEGER","CREATE INDEX IF NOT EXISTS act_u_k ON act_u(d,k)"];
 async function ensureSchema(env){if(schemaOk)return;
@@ -3954,7 +3968,10 @@ async function doAction0(env,me,name,p,extra){try{await xhLoad(env)}catch(e){}le
     st.vipUntil=u.vip_until||0;st.vipT=u.vip_t||0;st.golemUntil=u.golem_until||0;ctx.admin=isAdmin(env,me.id);ctx.noRare=env.NO_RARE==="1";ctx.luck=ctx.admin&&(st.luckUntil||0)>ctx.now;ctx.pioneer=!!u.pioneer;ctx.nick=!!u.nick;ctx.created=u.created||Date.now();
     if(name==="ach"&&ACH.some(a=>a.id===p.id&&(a.series==="pvp"||a.series==="print")))ctx.achHistory=await achHistory(env,me.id);
     const gift=u.gift_spins||0;st.spins=(st.spins??0)+gift;   // прокрутки за приглашённых друзей
-    if(name==="open"||name==="open_multi")ctx.dmCh=dmChance(ctx.now);if(name==="dg_hatch")ctx.dgFr=await dgFriends(env,me.id);if(name==="thief_farm"){await xhLoad(env,1);ctx.thiefAvailable=(await dcLeft(env,0,THIEF_H)).spin>0}
+    if(name==="open"||name==="open_multi"){
+      ctx.dmCh=dmChance(ctx.now);
+      if((st.nOp||0)>=29)ctx.firstPrintReserved=new Set((await env.DB.prepare("SELECT CAST(substr(item,12) AS INTEGER) AS h FROM payments WHERE item GLOB 'firstprint_*' AND "+FP_HOLD).bind(Date.now()-PAY_HOLD).all()).results.map(r=>r.h));
+    }if(name==="dg_hatch")ctx.dgFr=await dgFriends(env,me.id);if(name==="thief_farm"){await xhLoad(env,1);ctx.thiefAvailable=(await dcLeft(env,0,THIEF_H)).spin>0}
     if(name==="dsp_roll"){await xhLoad(env,1);const C=[];for(const X of DCS)if((p.h!==THIEF_H||X.h===THIEF_H)&&dcOn(X.h)&&!(X.lk&&Date.now()<X.lk)&&(await dcLeft(env,0,X.h)).spin>0)C.push(X);if(p.h!==THIEF_H&&C.some(X=>X.h!==THIEF_H)){const i=C.findIndex(X=>X.h===THIEF_H);if(i>=0)C.splice(i,1)}if(!C.length)fail("Карту дня уже забрали или её время закончилось — Особый прокрут сохранён");const X=C[Math.floor(Math.random()*C.length)];ctx.dayH=X.h;ctx.dayCh=dcChance(X);if(ctx.dayCh===1&&X.gAt){const g=await env.DB.prepare("INSERT OR IGNORE INTO kv(k,v) VALUES(?,?)").bind("dc:g:"+X.h+":"+X.at,JSON.stringify({uid:me.id,t:Date.now()})).run();if(!(g.meta&&g.meta.changes))ctx.dayCh=repeatDaySpin(dayEdition(X.h))?.000001:(X.ch||DSP.ch)}if(C.every(D=>repeatDaySpin(dayEdition(D.h))))ctx.dayCh*=C.length}
     const before=new Map(cards.map(c=>[c.id,JSON.stringify(c)]));
     const birthdayAction=birthdayActions.has(name),comebackAction=comebackActions.has(name);
@@ -7269,7 +7286,7 @@ async function payItem(env,uid,p,except){const item=String(p.item||""),I=SHOP[it
       if(n>=T.day)fail(I.n+" — не больше "+T.day+" в сутки. Загляни завтра")}
     if(I.twins&&((await env.DB.prepare("SELECT COUNT(*) AS n FROM cards WHERE f=? AND h IN ("+ORIGINAL_DUO.map(()=>"?").join(",")+")").bind(DUO_F,...ORIGINAL_DUO).first())||{}).n>=ORIGINAL_DUO.length*DUO_RUN)fail("Все Близнецы уже разобраны игроками");
     let data={},title=I.n;
-    if(I.any){const h=p.h|0,f=p.f|0,H=HEROES[h];if(H?.[4].diamondTwin)fail("Алмазные близнецы выпадают только в обычных прокрутках");if(!H||!FIN[f]||FIN[f].excl||FIN[f].dia||H[4].collab)fail("Такой карточки нет");if([ZEUS_DAY.name,HADES_DAY.name].includes(H[0])||H[4].day||H[4].goldComp||H[4].ny||H[4].fp)fail("Этот воин недоступен в «Понте»");if(H[4].relic)fail("Конкретного героя Забытых Эпох нельзя купить: только случайное выпадение");if(H[4].rift)fail("Стражей Разлома собирают из половинок, купить целиком нельзя");if(h===THOR)fail("Тора нельзя купить — его можно только выбить в прокрутке");
+    if(I.any){const h=p.h|0,f=p.f|0,H=HEROES[h];if(H?.[4].firstPrint)fail("Выбери карту в Сундуке Первого Оттиска");if(H?.[4].diamondTwin)fail("Алмазные близнецы выпадают только в обычных прокрутках");if(!H||!FIN[f]||FIN[f].excl||FIN[f].dia||H[4].collab)fail("Такой карточки нет");if([ZEUS_DAY.name,HADES_DAY.name].includes(H[0])||H[4].day||H[4].goldComp||H[4].ny||H[4].fp)fail("Этот воин недоступен в «Понте»");if(H[4].relic)fail("Конкретного героя Забытых Эпох нельзя купить: только случайное выпадение");if(H[4].rift)fail("Стражей Разлома собирают из половинок, купить целиком нельзя");if(h===THOR)fail("Тора нельзя купить — его можно только выбить в прокрутке");
       if(H[4].one&&f!==4)fail("Легенды 1 из 1 бывают только «Ошибкой печати»");if(H[4].comp&&f!==0)fail("Составного воина можно взять только обычной отделки");
       const f2=H[4].comp?0:f,n=((await env.DB.prepare(H[4].comp?"SELECT COUNT(*) AS n FROM cards WHERE h=? AND f=0 AND no<=?":"SELECT COUNT(*) AS n FROM cards WHERE h=? AND f=?").bind(h,H[4].comp?HALF_RUN:f2).first())||{}).n||0;
       const run=H[4].one?1:H[4].comp?HALF_RUN:FIN[f2].run;if(n>=run)fail("Тираж «"+H[0]+"» ("+FIN[f2].k.toLowerCase()+") уже закончился. Выбери другую");
@@ -7368,16 +7385,18 @@ async function sdayFree(env,now){const L=new Set((await env.DB.prepare("SELECT d
   for(let i=0;i<SDAY.ahead;i++){const d=dayOf(now+i*864e5);if(!L.has(d))return d}return null}
 async function sdayNow(env){return cached("sday",60e3,async()=>{const r=await env.DB.prepare("SELECT s.uid,COALESCE(u.nick,u.name) AS name FROM sday s JOIN users u ON u.id=s.uid WHERE s.d=?").bind(dayOf(Date.now())).first();if(!r)return null;
   const c=await env.DB.prepare("SELECT * FROM cards WHERE owner=? ORDER BY v DESC LIMIT 1").bind(r.uid).first();return {uid:r.uid,name:r.name||"Игрок",card:c?pub(rowToCard(c)):null}})}
-const fpProduct=item=>Object.hasOwn(FP_PRODUCTS,item)?FP_PRODUCTS[item]:null;
+const FIRST_PRINT_PRODUCTS=Object.fromEntries(FIRST_PRINT.map(h=>[firstPrintItem(h),{n:"Сундук Первого Оттиска",stars:FIRST_PRINT_STARS,run:1,heroes:[h],firstPrint:h}]));
+const fpProduct=item=>Object.hasOwn(FP_PRODUCTS,item)?FP_PRODUCTS[item]:Object.hasOwn(FIRST_PRINT_PRODUCTS,item)?FIRST_PRINT_PRODUCTS[item]:null;
 const FP_HOLD="(status IN ('paid','done','fp_refund') OR (status='new' AND created>?))";
 async function fpLeft(env,item,except=0,now=Date.now()){
  const P=fpProduct(item);if(!P)return 0;
+ if(P.firstPrint&&await env.DB.prepare("SELECT 1 FROM cards WHERE h=? AND f=4").bind(P.firstPrint).first())return 0;
  const row=await env.DB.prepare("SELECT COUNT(*) AS n FROM payments WHERE item=? AND id<>? AND "+FP_HOLD)
   .bind(item,except,now-PAY_HOLD).first();
  return Math.max(0,P.run-(row?.n||0));
 }
 async function fpQuote(env,uid,item,except,now=Date.now()){
- const I=fpProduct(item);if(!I||!fpLive(now))fail("Витрина «Запретный тираж» закрыта");
+ const I=fpProduct(item);if(!I||(!I.firstPrint&&!fpLive(now)))fail("Витрина «Запретный тираж» закрыта");
  if(except){
   const P=await env.DB.prepare("SELECT created FROM payments WHERE id=? AND uid=? AND item=?").bind(except,uid,item).first();
   if(!P||P.created<=now-PAY_HOLD)fail("Резерв истёк. Открой витрину и создай новый счёт");
@@ -7385,14 +7404,16 @@ async function fpQuote(env,uid,item,except,now=Date.now()){
  if(!await fpLeft(env,item,except,now))fail("Тираж разобран или зарезервирован. Проверь витрину позже");
  const buyer=I.signed?(await env.DB.prepare("SELECT nick FROM users WHERE id=?").bind(uid).first())?.nick:null;
  if(I.signed&&!buyer)fail("Выбери игровой ник перед покупкой именной карты");
+ if(I.firstPrint)return {item,stars:I.stars,title:I.n,desc:HEROES[I.firstPrint][0]+" · Ошибка печати 1/1 + 50 прокруток",data:{}};
  return {item,stars:I.stars,title:I.n,desc:"Гарантировано: "+I.heroes.map(h=>HEROES[h][0]+" — Ошибка печати").join(", ")+(I.frame?". Рамка «Сожжённая печать».":"."),data:{name:buyer||null}};
 }
 async function fpReserve(env,uid,I,now){
- if(!fpLive(now))fail("Продажа закончилась");
  const pack=fpProduct(I.item);
+ if(!pack.firstPrint&&!fpLive(now))fail("Продажа закончилась");
  const row=await env.DB.prepare(`INSERT INTO payments(uid,item,p,stars,status,month,created)
-  SELECT ?,?,?,?,'new',?,? WHERE (SELECT COUNT(*) FROM payments WHERE item=? AND ${FP_HOLD})<? RETURNING id`)
-  .bind(uid,I.item,JSON.stringify(I.data),I.stars,monthOf(now),now,I.item,now-PAY_HOLD,pack.run).first();
+  SELECT ?,?,?,?,'new',?,? WHERE (SELECT COUNT(*) FROM payments WHERE item=? AND ${FP_HOLD})<?
+    AND (?=0 OR NOT EXISTS(SELECT 1 FROM cards WHERE h=? AND f=4)) RETURNING id`)
+  .bind(uid,I.item,JSON.stringify(I.data),I.stars,monthOf(now),now,I.item,now-PAY_HOLD,pack.run,pack.firstPrint||0,pack.firstPrint||0).first();
  if(!row)fail("Другие игроки только что зарезервировали тираж");
  return row;
 }
@@ -7425,15 +7446,24 @@ async function fpApply(env,P){
   const lock="EXISTS(SELECT 1 FROM payments WHERE id=? AND status='done' AND res IS NULL)";
   const rows=[
    env.DB.prepare(`UPDATE payments SET status='done' WHERE id=? AND status='paid'
-    AND (SELECT COUNT(*) FROM payments WHERE item=? AND status='done')<?`).bind(P.id,P.item,I.run)
+    AND (SELECT COUNT(*) FROM payments WHERE item=? AND status='done')<?
+    AND (?=0 OR NOT EXISTS(SELECT 1 FROM cards WHERE h=? AND f=4))`).bind(P.id,P.item,I.run,I.firstPrint||0,I.firstPrint||0)
   ];
   for(const h of I.heroes){
-   const H=HEROES[h],serial="ЗТ-"+String(h-FP_FIRST+1).padStart(2,"0")+"-";
+   const H=HEROES[h];
+   if(I.firstPrint){
+    rows.push(env.DB.prepare(`INSERT INTO cards(owner,h,f,no,sn,nice,hue,v,stats,created,how)
+      SELECT ?,?,4,1,?,1,?,?,?,?,? WHERE ${lock}`)
+      .bind(P.uid,h,"ПО-"+String(H[4].art+1).padStart(3,"0"),H[4].hue,priceOf(h,4,1,"",false),JSON.stringify(H[4].printStats),P.paid||Date.now(),how,P.id));
+    continue;
+   }
+   const serial="ЗТ-"+String(h-FP_FIRST+1).padStart(2,"0")+"-";
    rows.push(env.DB.prepare(`INSERT INTO cards(owner,h,f,no,sn,nice,hue,v,stats,created,how,nick)
     SELECT ?,?,4,n,?||printf('%03d',n),1,?,?,?,?,?,?
     FROM (SELECT COUNT(*) AS n FROM payments WHERE item=? AND status='done') WHERE ${lock}`)
     .bind(P.uid,h,serial,H[4].hue,1800000+I.stars*400,JSON.stringify(H[4].fpStats),P.paid||Date.now(),how,I.signed?data.name:null,P.item,P.id));
   }
+  if(I.firstPrint)rows.push(env.DB.prepare(`UPDATE users SET gift_spins=COALESCE(gift_spins,0)+?,ver=ver+1 WHERE id=? AND ${lock}`).bind(FIRST_PRINT_SPINS,P.uid,P.id));
   if(I.frame)rows.push(env.DB.prepare(`UPDATE users SET state=json_insert(
    CASE WHEN json_type(state,'$.frames')='array' THEN state ELSE json_set(state,'$.frames',json('[]')) END,
    '$.frames[#]',?),ver=ver+1 WHERE id=? AND ${lock}
@@ -12137,6 +12167,7 @@ async function handle(req,env){{
         if(!((st.subGot2||proof.channel)&&(st.chatGot||proof.chat)))fail("Сначала подтверди подписки на канал и чат кнопкой «Проверить обе подписки»");
         await doAction(env,me,"community_reward",{},{communityProof:proof});
       }}
+      if(a==="first_print_stock"){const stock=await Promise.all(FIRST_PRINT.map(h=>fpLeft(env,firstPrintItem(h))));return J({ok:true,res:{stock}})}
       if(a==="market")return J({ok:true,res:await market(env,me),S:await stateFor(env,me)});
       if(a==="ord_list"||a==="ord_add"||a==="ord_cancel"||a==="ord_fill"){const res=await ({ord_list:ordList,ord_add:ordAdd,ord_cancel:ordCancel,ord_fill:ordFill})[a](env,me,p);return J({ok:true,res,S:await stateFor(env,me)})}
       if(a==="list"||a==="unlist"||a==="buy"){const res=await (a==="list"?list:a==="unlist"?unlist:buy)(env,me,p);const S=await stateFor(env,me);fixIds(res,S.cards);return J({ok:true,res,S})}
