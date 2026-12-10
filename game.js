@@ -1921,7 +1921,7 @@ function renderDuel(){
   if(!duBusy)$("du-rounds").innerHTML=pipsHTML([duStat,null,null],[],0);
   const go=$("du-go");go.disabled=!me||duBusy;go.textContent=duRecovery?"Реванш за свою карту":duMode?"В бой на карточку!":"В бой!";
   const pk=$("du-pick");pk.innerHTML="";
-  const rv=duRecovery?(typeof duRecovery==="string"?((S.botLosses||[]).find(f=>f.k===duRecovery)||{}):((S.fights||[]).find(f=>f.id===duRecovery)||{})):null,rvOk=c=>!rv||rv.rvSum==null||typeof duRecovery==="string"||Math.abs(cSum(c)-rv.rvSum)<=STK_D;
+  const rv=duRecovery?(typeof duRecovery==="string"?((S.botLosses||[]).find(f=>f.k===duRecovery)||{}):((S.fights||[]).find(f=>f.id===duRecovery)||{})):null,rvOk=c=>true;
   pickTop(S.cards.filter(rvOk),duStat,me).forEach(c=>{
     const H=HEROES[c.h],b=document.createElement("button");b.type="button";b.className="pc";b.style.setProperty("--hc",HT[H[2]].c);b.setAttribute("aria-pressed",c.id===duMine);
     b.innerHTML=`<span class="pv">${miniSlot(c)}</span><span></span><span style="color:#5a5f80">${STN[duStat]}: ${eff(c,duStat)}</span><b>Ур. ${lvl(c)}${c.wins?", побед "+c.wins:""}</b>`;b.children[1].textContent=H[0];
@@ -1930,7 +1930,7 @@ function renderDuel(){
   $("du-mode").title=duMode?"Бот подбирается по сумме характеристик ±"+STK_D+": победа даёт его карту при наличии места (иначе монеты), поражение сжигает твою. Для поиска живых игроков включи ставки.":"";
   renderAttacks();renderStake();
   if(duRecovery&&!duBusy){const n=S.cards.filter(c=>!away(c)&&!(FIN[c.f].excl||c.part)&&rvOk(c)).length;
-    $("du-res").textContent=typeof duRecovery==="string"?"🤖 Реванш против бота: выбери любую свою карту — бот подстроится под её силу. Победишь — проигранная карта вернётся. Попыток осталось: "+(rv.rvLeft??RV_TRIES)+".":rv&&rv.rvSum!=null?"Реванш: подходят твои карты с суммой характеристик "+(rv.rvSum-STK_D)+"–"+(rv.rvSum+STK_D)+(n?" (таких "+n+")":" — у тебя таких нет")+". Попыток осталось: "+(rv.rvLeft??RV_TRIES)+". Твой воин не на ставке.":"Победи, чтобы вернуть свою карту. Твой воин не на ставке.";
+    $("du-res").textContent=typeof duRecovery==="string"?"🤖 Реванш против бота: выбери любую свою карту — бот подстроится под её силу. Победишь — проигранная карта вернётся. Попыток осталось: "+(rv.rvLeft??RV_TRIES)+".":"Реванш: выбери любую свою карту. Попыток осталось: "+(rv&&rv.rvLeft!=null?rv.rvLeft:RV_TRIES)+". Твой воин не на ставке.";
     if(me&&!rvOk(me)){duMine=null}}
   if(duMode&&!duBusy&&!$("du-res").textContent)$("du-res").textContent=ONLINE&&S.stake
     ?"На карточку: ищем игрока с включёнными ставками и суммой характеристик "+(me?(cSum(me)-STK_D)+"–"+(cSum(me)+STK_D):"±"+STK_D)+"; если его нет — бота такой же силы. Воин, которым ты дерёшься, станет твоей картой в боях на карточку"
@@ -1981,7 +1981,7 @@ function startRecovery(id){
   duRecovery=id;duMode=0;
   /* 10.12: сразу ставим подходящую карту (сумма ближе всего к проигранной), чтобы кнопка реванша была активна */
   try{const rv=typeof id==="string"?(S.botLosses||[]).find(f=>f.k===id):(S.fights||[]).find(f=>f.id===id);const cur=S.cards.find(c=>c.id===duMine);
-    if(typeof id==="string"){if(!(cur&&!away(cur)&&!(FIN[cur.f].excl||cur.part))){const ok=S.cards.filter(c=>!away(c)&&!(FIN[c.f].excl||c.part)).sort((a,b)=>cSum(b)-cSum(a));if(ok[0])duMine=ok[0].id}}
+    if(true){if(!(cur&&!away(cur)&&!(FIN[cur.f].excl||cur.part))){const ok=S.cards.filter(c=>!away(c)&&!(FIN[c.f].excl||c.part)).sort((a,b)=>cSum(b)-cSum(a));if(ok[0])duMine=ok[0].id}}
     else if(rv&&rv.rvSum!=null&&!(cur&&!away(cur)&&Math.abs(cSum(cur)-rv.rvSum)<=STK_D)){const ok=S.cards.filter(c=>!away(c)&&!(FIN[c.f].excl||c.part)&&Math.abs(cSum(c)-rv.rvSum)<=STK_D).sort((a,b)=>Math.abs(cSum(a)-rv.rvSum)-Math.abs(cSum(b)-rv.rvSum));if(ok[0])duMine=ok[0].id}}catch(e){}
   setTab("duel");btView="duel";renderBattle();
   $("du-mode").scrollIntoView({block:"start"});

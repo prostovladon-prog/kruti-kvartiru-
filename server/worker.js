@@ -4385,7 +4385,7 @@ async function recoveryOpponent(env,me,id,myId){
   const c=await cardG(env,row);if(stakeProtected(c))fail("Эта карта недоступна для боя");
   const mineRow=await env.DB.prepare("SELECT * FROM cards WHERE id=? AND owner=?").bind(myId|0,me.id).first();if(!mineRow)fail("Выбери свою карту для реванша");
   const ts=csum(c),ms=csum(await cardG(env,mineRow));
-  if(Math.abs(ms-ts)>STK_D)fail("Для реванша нужна твоя карта с суммой характеристик от "+(ts-STK_D)+" до "+(ts+STK_D)+" (у выбранной "+ms+")");
+  /* 10.12: реванш — любой своей картой */
   return {card:pub(c),name:row.owner_name||"Игрок",owner:row.owner,recovery,fid:f.id};
 }
 /* карта с гемами владельца (гемы лежат в state.gsock) */

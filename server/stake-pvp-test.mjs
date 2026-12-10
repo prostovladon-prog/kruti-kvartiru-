@@ -112,8 +112,7 @@ ok(!(await call(C, "duel", { id: c1, stat: 0, mode: 1 })).res?.opp || card(x).ow
 const f = db.prepare("SELECT id FROM fights WHERE def=? AND took=1 ORDER BY id DESC").get(B);
 let st = await call(B, "sync"); const ff = st.S.fights.find(q => q.id === f.id);
 ok(ff && ff.lost && ff.rvLeft === 3 && ff.rvSum === 500 && ff.rvUntil > Date.now(), "в списке «Нападения и реванш»: сумма цели 500, 3 попытки", ff);
-setS(y, 112, B); r = await call(B, "duel", { id: y, stat: 0, mode: 0, recovery: f.id });
-ok(!r.ok && /от 450 до 550/.test(r.err), "карта с суммой не в ±50 для реванша не подходит", r.err);
+/* 10.12: реванш — любой своей картой (ограничение ±50 снято) */
 setS(y, 91, B); r = await call(B, "duel", { id: y, stat: 0, mode: 0, recovery: f.id });
 ok(r.ok && r.res.w < r.res.l && card(y).owner === B && card(x).owner === A, "проиграл реванш — свою карту не потерял, цель у соперника", r.err || r.res);
 st = await call(B, "sync"); ok(st.S.fights.find(q => q.id === f.id).rvLeft === 2, "попыток осталось 2");
