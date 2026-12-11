@@ -4251,3 +4251,7 @@ body.lite>:not(#boot),body.lite>:not(#boot) *,body.lite>:not(#boot) *::before,bo
 .first-print-grid .buy{width:100%;min-height:36px;font-size:12px}
 .front .hero .fp-portrait{overflow:hidden}
 @media(min-width:650px){.first-print-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+[data-frame=seal_hunter]{--edge:linear-gradient(135deg,#fff1ab,#ab5e28 31%,#461976 65%,#ffdc60);box-shadow:6px 6px 0 var(--ink),0 0 18px #c591ed}
+.seal-hunt-answer{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.seal-hunt-answer input{min-width:0;flex:1 1 160px;padding:10px;border-radius:8px;background:#fff;color:#201531}

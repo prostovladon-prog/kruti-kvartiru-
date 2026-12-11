@@ -1913,6 +1913,18 @@ const ACTIONS={
     st.spins=(st.spins||0)+sp;st.cash=(st.cash||0)+cash;let card=null;
     if(p.sneg){card=makeCard(ctx,SNEG,1);card.how="wb";G.cards.push(card);noteCard(st,card)}
     return {sp,cash,card}},
+  seal_hunt_reward(G){
+    if(!G.ctx.grant)fail("Неизвестное действие");
+    const {st,p}=G;
+    if(![3,4,5].includes(p.need))fail("Нет такой награды");
+    const claimed=st.sealHunt1212||(st.sealHunt1212=[]);
+    if(claimed.includes(p.need))fail("Награда уже получена");
+    if(p.need===3)st.spins=(st.spins||0)+10;
+    if(p.need===4)ACTIONS.prize_add({...G,p:{item:"small",pid:"seal-hunt:2026-12-12:4",src:"🔏 Охота за печатями"}});
+    if(p.need===5)st.frames=[...new Set([...(st.frames||[]),"seal_hunter"])];
+    claimed.push(p.need);
+    return {claimed};
+  },
   prize_add(G){if(!G.ctx.grant)fail("Неизвестное действие");const {st,p}=G;if(!SHOP[p.item])fail("Нет такого товара");st.prz=st.prz||[];st.pays=st.pays||[];
     if(st.pays.includes(p.pid)||st.prz.some(x=>x.pid===p.pid)||st.erCacheClaimed===p.pid)return {dup:1};
     if(/^er-cache:1$/.test(p.pid))st.erCacheClaimed=p.pid;
@@ -2308,6 +2320,7 @@ const TOWER={
   },
   fin:[1,1.02,1.05,1.10,1.05,1.10,1.10,1.05,1.10]
 };
+FRAMES.seal_hunter={k:"Охотник за печатями",cost:0,only:"seal_hunter",bg:"linear-gradient(135deg,#fff1ab,#ab5e28 31%,#461976 65%,#ffdc60)"};
 FRAMES.tower={k:"Башня",cost:0,only:"tower",bg:"linear-gradient(135deg,#ffd60a,#c4100a 45%,#3a1a8a)"};
 TITLES.tower={n:"Покоритель Башни",ic:"🏰",price:0,ex:1};
 FRAMES.champ={k:"Чемпион Башни",cost:0,only:"champ",bg:"conic-gradient(from 30deg,#ffd60a,#b3122f,#3a1a8a,#ffd60a)"};
@@ -10196,6 +10209,56 @@ async function recruitTick(env){
 }
 const recruitText="👥 ПРИЗЫВ ЭПОХ — КОНКУРС ДО КОНЦА ДНЯ!\n\nПриглашай новых друзей по своей ссылке из игры. Топ-3 получат 100 / 75 / 50 прокруток.\n\nДруг засчитывается после выполнения всех условий.\n• новый аккаунт пришёл по твоей ссылке после запуска конкурса;\n• открыл не менее 15 обычных карт (массовое открытие тоже считается);\n• вступил в @voinyepohchat и подписался на @voinyepoh;\n• выполнил условия до 23:59 по Минску.\n\nПодписки проверяет бот. Сохрани их до подведения итогов. В конце проверим ещё раз. Один друг засчитывается одному пригласившему. При равном числе друзей выше тот, кто раньше достиг результата.\n\nПлашка «Призыв Эпох» на главном экране — там твоя ссылка, зачтённые друзья и таблица лидеров. Итоги и призы автоматически после закрытия и проверки подписок.";
 const dec12At=(h,m=0)=>Date.UTC(2026,11,12,h-3,m);
+const SEAL_HUNT={day:"2026-12-12",from:dec12At(0),end:dec12At(24),
+  stages:[
+    {id:"fight",hour:8,need:3,icon:"⚔️",title:"Печать воина",task:"Сыграй 3 обычных боя",go:"duel"},
+    {id:"spin",hour:11,need:15,icon:"🎴",title:"Печать коллекционера",task:"Открой 15 карт",go:"spin"},
+    {id:"dragon",hour:14,need:3,icon:"🐉",title:"Печать дракона",task:"Трижды погладь дракона или поиграй с ним",go:"dragon"},
+    {id:"camp",hour:17,need:150,icon:"🏕",title:"Печать лагеря",task:"Сделай 150 тапов в лагере",go:"camp"},
+    {id:"riddle",hour:20,need:1,icon:"🧩",title:"Печать загадки",task:"Чем больше из неё берёшь, тем больше она становится. Что это?"}
+  ],
+  prizes:[{need:3,text:"10 прокруток"},{need:4,text:"Малый сундук"},{need:5,text:"Рамка «Охотник за печатями»"}]};
+async function sealHuntApi(env,me,action,p){
+  const now=Date.now(),H=SEAL_HUNT;
+  if(now<H.from||now>=H.end){
+    if(action!=="seal_hunt_get")fail("Охота закрыта");
+    return {res:{on:false}};
+  }
+  const key="seal-hunt-riddle:"+H.day+":"+me.id;
+  const [logs,spins,user,riddle]=await Promise.all([
+    env.DB.prepare(`SELECT g,COUNT(*) AS actions,SUM(n) AS amount FROM tk_events
+      WHERE cid=? AND uid=? AND t>=? AND t<? AND n>0
+      AND g IN (?,?,?,?) GROUP BY g`).bind(WBE.id,me.id,H.from,H.end,...["fight","pet","play","camp"].map(g=>g+"@"+H.day)).all(),
+    env.DB.prepare("SELECT n FROM act_u WHERE d=? AND k='spin' AND uid=?").bind(H.day,me.id).first(),
+    env.DB.prepare("SELECT state FROM users WHERE id=?").bind(me.id).first(),
+    kvGet(env,key)
+  ]);
+  const find=group=>logs.results.find(row=>row.g===group+"@"+H.day)||{};
+  const progress={fight:find("fight").actions||0,spin:spins?.n||0,
+    dragon:(find("pet").amount||0)+(find("play").actions||0),camp:find("camp").amount||0,riddle:riddle?1:0};
+  if(action==="seal_hunt_answer"){
+    if(now<dec12At(20))fail("Загадка откроется в 20:00 по Минску");
+    const answer=String(p.answer||"").trim().toLowerCase().replace(/[.!?]+$/,"").trim();
+    if(!["яма","ямка"].includes(answer))fail("Этот ответ не подходит. Попробуй ещё раз");
+    await kvClaim(env,key);
+    progress.riddle=1;
+  }
+  const stages=H.stages.map(stage=>{
+    const open=now>=dec12At(stage.hour);
+    return {...stage,open,task:stage.id==="riddle"&&!open?"Загадка появится в 20:00":stage.task,
+      n:open?Math.min(stage.need,progress[stage.id]):0};
+  });
+  const count=stages.filter(stage=>stage.n>=stage.need).length;
+  let claimed=rj(user?.state,{})?.sealHunt1212||[],S;
+  if(action==="seal_hunt_claim"){
+    const need=p.need;
+    if(!H.prizes.some(prize=>prize.need===need)||count<need)fail("Сначала собери нужное число печатей");
+    const awarded=await doAction(env,me,"seal_hunt_reward",{need},{grant:true});
+    claimed=awarded.res.claimed;
+    S=awarded.S;
+  }
+  return {res:{on:true,end:H.end,count,stages,prizes:H.prizes.map(prize=>({...prize,got:claimed.includes(prize.need)}))},S};
+}
 function dec12Plan(){return [
  {id:"arena-open",at:dec12At(8),until:dec12At(8,45),tab:"arena",photo:"dec12-arena",btn:"⚔️ Участвовать",text:"⚔️ ЗАПИСЬ НА АРЕНУ ОТКРЫТА!\n\nСобери отряд из 3 карт и подтверди участие. В сетке 30 мест. Состав можно менять до закрытия записи.\n\n⏰ Старт в 21:00 по Минску при полной сетке. Если места останутся, набор продлится до 21:15.\n\n🥇 200 ⭐, VIP на 7 дней, 3 ключа и оформление чемпиона. Прокрутки — всем участникам."},
  {id:"call",at:dec12At(9),until:dec12At(9,45),tab:"inv",photo:"dec12-call",btn:"👥 Позвать друзей",text:"👥 ВЕЛИКИЙ ПРИЗЫВ ДО 21:00!\n\nКидай друзьям свою ссылку из игры. Друг засчитывается после 15 прокруток.\n\n"+invPrizes()},
@@ -12482,6 +12545,10 @@ async function handle(req,env){{
     if(/^pc3_(get|answer|join|draw|reroll|award)$/.test(a)){try{return J({ok:true,res:await pc3Api(env,me,a,p)})}catch(e){if(e instanceof GameError)return J({ok:false,err:e.message});throw e}}
     if(["hall_get","hall_give","hall_refund","hall_equip"].includes(a)){try{return J({ok:true,res:await hallApi(env,me,a,p)})}catch(e){if(e instanceof GameError)return J({ok:false,err:e.message});throw e}}
     if(["vault_status","vault_get","vault_take"].includes(a)){try{const res=await vaultApi(env,me,a,p);return J({ok:true,res,...(res.grant?{S:await stateFor(env,me)}:{})})}catch(e){if(e instanceof GameError)return J({ok:false,err:e.message});throw e}}
+    if(["seal_hunt_get","seal_hunt_answer","seal_hunt_claim"].includes(a)){
+      try{return J({ok:true,...await sealHuntApi(env,me,a,p)})}
+      catch(e){if(e instanceof GameError)return J({ok:false,err:e.message});throw e}
+    }
     if(a==="dt7_get"||a==="dt7_claim"){try{return J({ok:true,res:await dqApi(env,me,a,p)})}catch(e){if(e instanceof GameError)return J({ok:false,err:e.message});throw e}}
     if(a==="inv_get"){try{return J({ok:true,res:await invApi(env,me,Date.now())})}catch(e){if(e instanceof GameError)return J({ok:false,err:e.message});throw e}}
     if(a==="sq_get"){try{return J({ok:true,res:await sqApi(env,me)})}catch(e){if(e instanceof GameError)return J({ok:false,err:e.message});throw e}}

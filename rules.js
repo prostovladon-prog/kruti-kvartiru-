@@ -1911,6 +1911,18 @@ const ACTIONS={
     st.spins=(st.spins||0)+sp;st.cash=(st.cash||0)+cash;let card=null;
     if(p.sneg){card=makeCard(ctx,SNEG,1);card.how="wb";G.cards.push(card);noteCard(st,card)}
     return {sp,cash,card}},
+  seal_hunt_reward(G){
+    if(!G.ctx.grant)fail("Неизвестное действие");
+    const {st,p}=G;
+    if(![3,4,5].includes(p.need))fail("Нет такой награды");
+    const claimed=st.sealHunt1212||(st.sealHunt1212=[]);
+    if(claimed.includes(p.need))fail("Награда уже получена");
+    if(p.need===3)st.spins=(st.spins||0)+10;
+    if(p.need===4)ACTIONS.prize_add({...G,p:{item:"small",pid:"seal-hunt:2026-12-12:4",src:"🔏 Охота за печатями"}});
+    if(p.need===5)st.frames=[...new Set([...(st.frames||[]),"seal_hunter"])];
+    claimed.push(p.need);
+    return {claimed};
+  },
   prize_add(G){if(!G.ctx.grant)fail("Неизвестное действие");const {st,p}=G;if(!SHOP[p.item])fail("Нет такого товара");st.prz=st.prz||[];st.pays=st.pays||[];
     if(st.pays.includes(p.pid)||st.prz.some(x=>x.pid===p.pid)||st.erCacheClaimed===p.pid)return {dup:1};
     if(/^er-cache:1$/.test(p.pid))st.erCacheClaimed=p.pid;
@@ -2306,6 +2318,7 @@ const TOWER={
   },
   fin:[1,1.02,1.05,1.10,1.05,1.10,1.10,1.05,1.10]
 };
+FRAMES.seal_hunter={k:"Охотник за печатями",cost:0,only:"seal_hunter",bg:"linear-gradient(135deg,#fff1ab,#ab5e28 31%,#461976 65%,#ffdc60)"};
 FRAMES.tower={k:"Башня",cost:0,only:"tower",bg:"linear-gradient(135deg,#ffd60a,#c4100a 45%,#3a1a8a)"};
 TITLES.tower={n:"Покоритель Башни",ic:"🏰",price:0,ex:1};
 FRAMES.champ={k:"Чемпион Башни",cost:0,only:"champ",bg:"conic-gradient(from 30deg,#ffd60a,#b3122f,#3a1a8a,#ffd60a)"};

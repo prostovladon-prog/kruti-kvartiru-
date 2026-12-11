@@ -1331,6 +1331,38 @@ sec("Кланы — описание, заявка и переписка о вс
  ok(request.res?.req===1&&(await call(owner,"clan_info")).res?.reqs.some(r=>r.uid===applicant),"после подтверждения глава видит заявку");
  ok((await call(owner,"clan_accept",{uid:applicant})).ok&&db.prepare("SELECT clan FROM users WHERE id=?").get(applicant).clan===id,"глава принимает кандидата");
 }
+sec("Охота за печатями — дневной прогресс, загадка и награды");
+{
+  const uid=4741212, at=(h,m=0)=>Date.UTC(2026,11,12,h-3,m);
+  let now=at(7,55);
+  Date.now=()=>now;
+  await call(uid,"sync");
+  const event=db.prepare("INSERT INTO tk_events(cid,uid,ev,g,t,n,token) VALUES(?,?,?,?,?,?,?)");
+  let idx=0;
+  const record=(g,n,t=now)=>{const k="sh"+(++idx);event.run("wb2026",uid,k,g+"@2026-12-12",t,n,k)};
+  record("fight",2);record("fight",2);record("fight",2);
+  record("fight",2,at(0)-1);
+  record("pet",3);record("camp",150);
+  db.prepare("INSERT INTO act_u(d,k,uid,n) VALUES('2026-12-12','spin',?,15)").run(uid);
+  const get=async()=>(await call(uid,"seal_hunt_get")).res;
+  const claim=need=>call(uid,"seal_hunt_claim",{need});
+  const answer=text=>call(uid,"seal_hunt_answer",{answer:text});
+  ok((await get()).count===0,"действия не открывают печати раньше срока");
+  now=at(8);ok((await get()).count===1,"утренние бои учитываются с 08:00");
+  now=at(11);ok((await get()).count===2,"утренние открытия карт учитываются с 11:00");
+  ok(!(await claim(3)).ok&&!(await answer("яма")).ok,"преждевременная выдача и ответ отклоняются");
+  now=at(14);
+  const startSpins=(await call(uid,"sync")).S.spins;
+  const results=await Promise.all([claim(3),claim(3)]);
+  ok(results.filter(r=>r.ok).length===1&&(await call(uid,"sync")).S.spins===startSpins+10,"ровно 10 прокруток при двух запросах");
+  now=at(17);
+  ok((await claim(4)).ok&&!(await claim(4)).ok&&JSON.parse(db.prepare("SELECT state FROM users WHERE id=?").get(uid).state).prz.some(x=>x.k==="small"&&x.pid==="seal-hunt:2026-12-12:4"),"Малый сундук появился в призах один раз");
+  now=at(20);
+  ok(!(await answer("не знаю")).ok&&(await answer("Яма!")).res?.count===5,"верный ответ открывает пятую печать");
+  ok((await claim(5)).ok&&(await call(uid,"sync")).S.frames.includes("seal_hunter"),"рамка сохраняется в профиле");
+  now=at(24);
+  ok(!(await get()).on&&!(await claim(5)).ok,"в полночь Охота закрывается");
+}
 Date.now = realNow;
 console.log(`\n${fails === 0 ? "✅ ИВЕНТ РАБОТАЕТ" : "❌ ЕСТЬ ОШИБКИ"}: провалов ${fails}`);
 process.exit(fails ? 1 : 0);
