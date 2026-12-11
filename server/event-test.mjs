@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 import path from "node:path";
 
 const dir = path.dirname(fileURLToPath(import.meta.url));
-const {default:worker, epochRiftPostTick, preCheckout, GOLD_COMP, HEROES, BASE, rollHalf, RIFT, doAction, tkAct, upd29Tick, hadesRaffleTick, fire30React, return30Tick, createUser, ref20Award, REF30, SMITH_DAY, SMITH_H, smithGift, smithTick, dayCardMake, SEAL, sealMarks, sealState, sealAnswer, sealPay, GATE_DAY, GATE_H, gateGiveChest, gateChoose, gateState, gateWinSql, FP_PRODUCTS, FP_START, FP_END, fpQuote, fpReserve, fpApply, fpLeft, ICE_HUNT, huntTick, huntMark, THIEF_H, THIEF_DAY, dcChance, FLASH_TOPUPS, flashTopupTick, payApply, DIA, DIA_F, DIA_DEC5, DIA_P, isBase, makeDia, rollDia} = await import("data:text/javascript;base64," + Buffer.from(readFileSync(path.join(dir, "worker.js"), "utf8") + "\nexport {epochRiftPostTick, preCheckout, GOLD_COMP, HEROES, BASE, rollHalf, RIFT, doAction, tkAct, upd29Tick, hadesRaffleTick, fire30React, return30Tick, createUser, ref20Award, REF30, SMITH_DAY, SMITH_H, smithGift, smithTick, dayCardMake, SEAL, sealMarks, sealState, sealAnswer, sealPay, GATE_DAY, GATE_H, gateGiveChest, gateChoose, gateState, gateWinSql, FP_PRODUCTS, FP_START, FP_END, fpQuote, fpReserve, fpApply, fpLeft, ICE_HUNT, huntTick, huntMark, THIEF_H, THIEF_DAY, dcChance, FLASH_TOPUPS, flashTopupTick, payApply, DIA, DIA_F, DIA_DEC5, DIA_P, isBase, makeDia, rollDia};").toString("base64"));
+const {default:worker, epochRiftPostTick, preCheckout, GOLD_COMP, HEROES, BASE, rollHalf, RIFT, doAction, tkAct, tk11Posts, upd29Tick, hadesRaffleTick, fire30React, return30Tick, createUser, ref20Award, REF30, SMITH_DAY, SMITH_H, smithGift, smithTick, dayCardMake, SEAL, sealMarks, sealState, sealAnswer, sealPay, GATE_DAY, GATE_H, gateGiveChest, gateChoose, gateState, gateWinSql, FP_PRODUCTS, FP_START, FP_END, fpQuote, fpReserve, fpApply, fpLeft, ICE_HUNT, huntTick, huntMark, THIEF_H, THIEF_DAY, dcChance, FLASH_TOPUPS, flashTopupTick, payApply, DIA, DIA_F, DIA_DEC5, DIA_P, isBase, makeDia, rollDia} = await import("data:text/javascript;base64," + Buffer.from(readFileSync(path.join(dir, "worker.js"), "utf8") + "\nexport {epochRiftPostTick, preCheckout, GOLD_COMP, HEROES, BASE, rollHalf, RIFT, doAction, tkAct, tk11Posts, upd29Tick, hadesRaffleTick, fire30React, return30Tick, createUser, ref20Award, REF30, SMITH_DAY, SMITH_H, smithGift, smithTick, dayCardMake, SEAL, sealMarks, sealState, sealAnswer, sealPay, GATE_DAY, GATE_H, gateGiveChest, gateChoose, gateState, gateWinSql, FP_PRODUCTS, FP_START, FP_END, fpQuote, fpReserve, fpApply, fpLeft, ICE_HUNT, huntTick, huntMark, THIEF_H, THIEF_DAY, dcChance, FLASH_TOPUPS, flashTopupTick, payApply, DIA, DIA_F, DIA_DEC5, DIA_P, isBase, makeDia, rollDia};").toString("base64"));
 
 const db = new DatabaseSync(":memory:");
 db.exec(readFileSync(path.join(dir, "schema.sql"), "utf8"));
@@ -1053,6 +1053,29 @@ sec("Бонус за первое пополнение");
   await Promise.all([payApply(env,p1),payApply(env,p2)]);
   const total=db.prepare("SELECT SUM(json_extract(res,'$.b')) AS n FROM payments WHERE uid=?").get(uid).n;
   ok(!total&&(await call(uid,"first_topup_offer")).res.until===0,"пополнение на 1 ⭐ не даёт бонуса +50, предложения нет");
+}
+
+sec("11 декабря — билеты, снежинки, 25 заданий и канал");
+{
+ const uid=914111, start=Date.UTC(2026,11,11,8);
+ let now=start;
+ Date.now=()=>now;
+ await call(uid,"sync");
+ await tkAct(env,uid,"duel",2,"dec11",now);
+ const r=(await call(uid,"tk_ping")).res, q=(await call(uid,"dt7_get")).res;
+ ok(r.id==="tk20261211"&&r.n===2&&r.winter?.n===4,"билеты и двойные снежинки отдельно",r.id);
+ ok(q.id==="dq1211"&&q.on&&q.tasks.length===25,"доступны 25 заданий");
+ const saved=globalThis.fetch,sent=[];
+ globalThis.fetch=async(url,o)=>{sent.push(JSON.parse(o.body));return Response.json({ok:true,result:{message_id:1}})};
+ try{
+  for(const t of [start,Date.UTC(2026,11,11,11,30),Date.UTC(2026,11,11,17,30),r.end]){
+   now=t;
+   for(let k=0;k<2;k++)await tk11Posts({...env,NOTIFY_TEST:true});
+  }
+  ok(sent.length===3&&new Set(sent.map(x=>x.text)).size===3,"три разных поста без дублей",sent.length);
+ }finally{globalThis.fetch=saved}
+ await tkAct(env,uid,"duel",2,"late11",now);
+ ok((await call(uid,"tk_ping")).res.n===2,"в 22:00 приём билетов закрыт");
 }
 
 Date.now = realNow;
