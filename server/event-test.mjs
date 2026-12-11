@@ -1287,6 +1287,50 @@ sec("Резиденции кланов");
  db.prepare("UPDATE users SET clan=0 WHERE id=?").run(b);
  ok(!(await call(b,"sync")).S.hall&&(await call(a,"sync")).S.hall==="ice"&&bal(a)+bal(b)===9002,"при выходе оплаченный стиль остаётся в клане");
 }
+sec("Кланы — описание, заявка и переписка о вступлении");
+{
+ const owner=918101,contact=918102,applicant=918103,id=98101;
+ for(const uid of [owner,contact,applicant])await call(uid,"sync");
+ db.prepare("INSERT INTO clans(id,name,name_key,owner,h,created) VALUES(?,?,?,?,?,?)")
+   .run(id,"Маяк","recruit_test_lighthouse",owner,1,Date.now());
+ db.prepare("UPDATE users SET clan=? WHERE id IN (?,?)").run(id,owner,contact);
+ db.prepare("UPDATE users SET nick='Кандидат' WHERE id=?").run(applicant);
+ const preview=()=>call(applicant,"clan_join_info",{id});
+ const save=(actor,uid,description)=>call(actor,"clan_recruit_set",{description,uid});
+ const empty=await preview();
+ ok(empty.res?.description===""&&empty.res?.contact.uid===owner,"пустое описание и глава как контакт");
+ ok(!db.prepare("SELECT 1 FROM clan_req WHERE uid=?").get(applicant),"просмотр не отправляет заявку");
+ ok(!(await save(contact,contact,"Описание")).ok&&!(await save(owner,applicant,"Чужой контакт")).ok&&!(await save(owner,contact,"https://t.me/other")).ok,"права, состав клана и фильтр ссылок");
+ const source=readFileSync(path.join(dir,"worker.js"),"utf8")+"\nexport {clanRecruitReminderTick,dmApi};";
+ const feature=await import("data:text/javascript;base64,"+Buffer.from(source).toString("base64"));
+ const originalFetch=globalThis.fetch,sent=[];
+ const live={...env,NOTIFY_TEST:true,BOT_TOKEN:"fake"};
+ globalThis.fetch=async(url,o)=>{sent.push(JSON.parse(o.body));return Response.json({ok:true,result:{message_id:81}})};
+ try{
+   db.prepare("UPDATE users SET pm=1 WHERE id=?").run(owner);
+   await Promise.all([feature.clanRecruitReminderTick(live),feature.clanRecruitReminderTick(live)]);
+   ok(sent.filter(m=>m.chat_id===owner&&m.text.includes("Заполните описание")).length===1,"уведомление главе отправляется один раз");
+ }finally{globalThis.fetch=originalFetch}
+ const description="Ищем активных игроков.\nНовичкам поможем.";
+ ok((await save(owner,contact,description)).ok,"глава сохраняет описание и контакт");
+ const view=await preview();
+ ok(view.res?.description===description&&view.res?.contact.uid===contact,"кандидат получает сохранённые данные");
+ sent.length=0;
+ globalThis.fetch=async(url,o)=>{sent.push(JSON.parse(o.body));return Response.json({ok:true,result:{message_id:82}})};
+ try{
+   const dm=await feature.dmApi(live,{id:applicant},"dm_send",{uid:contact,text:"Хочу к вам в клан",recruitmentClan:id});
+   const inbox=await call(contact,"dm_get",{uid:applicant});
+   db.prepare("UPDATE users SET nick='Ответственный' WHERE id=?").run(contact);
+   const reply=await feature.dmApi(live,{id:contact},"dm_send",{uid:applicant,text:"Расскажи о себе"});
+   ok(dm.id&&reply.id&&inbox.res?.items.some(r=>r.text==="Хочу к вам в клан")&&sent.length===0,"сообщение и ответ остаются в игре, бот не отправляет переписку");
+ }finally{globalThis.fetch=originalFetch}
+ db.prepare("UPDATE users SET clan=0 WHERE id=?").run(contact);
+ ok((await preview()).res?.contact.uid===owner,"контакт после выхода участника возвращается к главе");
+ ok(!(await call(applicant,"dm_send",{uid:contact,text:"Повтор",recruitmentClan:id})).ok,"устаревший контакт отклонён");
+ const request=await call(applicant,"clan_join",{id});
+ ok(request.res?.req===1&&(await call(owner,"clan_info")).res?.reqs.some(r=>r.uid===applicant),"после подтверждения глава видит заявку");
+ ok((await call(owner,"clan_accept",{uid:applicant})).ok&&db.prepare("SELECT clan FROM users WHERE id=?").get(applicant).clan===id,"глава принимает кандидата");
+}
 Date.now = realNow;
 console.log(`\n${fails === 0 ? "✅ ИВЕНТ РАБОТАЕТ" : "❌ ЕСТЬ ОШИБКИ"}: провалов ${fails}`);
 process.exit(fails ? 1 : 0);

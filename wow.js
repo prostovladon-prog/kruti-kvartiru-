@@ -492,6 +492,51 @@ const _renderCas3=renderCas;renderCas=function(){_renderCas3();try{drawEx()}catc
 let clData=null,clBusy=false;
 async function openClan(){setTab("clan");const b=$("clan-body");if(!ONLINE){b.innerHTML='<div class="box"><p>Кланы работают в игре через бота</p></div>';return}if(!clData)b.innerHTML='<div class="box"><p>Загружаю клан…</p></div>';await loadClan()}
 async function loadClan(){const r=await act("clan_info");if(r){clData=r;drawClan()}}
+async function openClanApplication(id,inviter=0,afterJoin=loadClan){
+  const info=await act("clan_join_info",{id});
+  if(!info)return;
+  const sheet=$("msheet");
+  $("modal").hidden=false;
+  sheet.innerHTML='<div class="box"><h3 id="cl-apply-name"></h3><p id="cl-apply-description" style="white-space:pre-wrap;overflow-wrap:anywhere"></p><p id="cl-apply-contact"></p><button type="button" class="mini2" id="cl-apply-dm">✉️ Написать в игре</button><button type="button" class="craftbtn" id="cl-apply-send"></button><button type="button" class="ghost" id="cl-apply-back">Назад</button></div>';
+  $("cl-apply-name").textContent=info.name;
+  $("cl-apply-description").textContent=info.description||"Глава пока не добавил описание.";
+  $("cl-apply-contact").textContent=info.contact?"По вопросам вступления — "+info.contact.name:"Контакт пока недоступен.";
+  $("cl-apply-dm").hidden=!info.contact||info.contact.uid===S.uid;
+  $("cl-apply-dm").onclick=()=>dmThread(info.contact.uid,{recruitmentClan:id,back:()=>{dmStop();openClanApplication(id,inviter,afterJoin)}});
+  $("cl-apply-back").onclick=closeModal;
+  const send=$("cl-apply-send"),pending=clData?.myReq?.id===id;
+  send.disabled=info.full||pending;
+  send.textContent=pending?"Заявка на рассмотрении":info.full?"В клане нет мест":"Отправить заявку";
+  send.onclick=async()=>{
+    send.disabled=true;
+    const r=await act("clan_join",{id,inviter});
+    if(!r){send.disabled=false;return}
+    if($("cl-apply-send")===send)closeModal();
+    toast(r.req?"📨 Заявка отправлена":"🛡 Ты в клане!");
+    await afterJoin();
+  };
+}
+function showClanRecruitSettings(b,C){
+  const box=document.createElement("div");
+  box.className="box cl-recruit";
+  box.innerHTML='<h3>📝 Настройки вступления</h3><form><label for="cl-recruit-desc">Описание для кандидатов</label><textarea id="cl-recruit-desc" maxlength="400" rows="4" required minlength="3" style="box-sizing:border-box;width:100%;font:inherit"></textarea><label for="cl-recruit-uid">Кому писать в игре</label><select id="cl-recruit-uid" style="display:block;max-width:100%;font:inherit"></select><button type="submit" class="craftbtn">Сохранить</button><p class="cln" id="cl-recruit-status" role="status"></p></form>';
+  b.querySelector(".clhead").after(box);
+  const view=C.recruitment||{},desc=box.querySelector("textarea"),select=box.querySelector("select"),status=box.querySelector("[role=status]");
+  desc.value=view.description||"";
+  for(const member of C.members)select.add(new Option(member.name+(member.uid===C.owner?" (глава)":""),member.uid));
+  select.value=String(view.contact?.uid||C.owner);
+  if(!view.description)status.textContent="Заполните описание клана — его увидят кандидаты.";
+  box.querySelector("form").onsubmit=async e=>{
+    e.preventDefault();
+    const save=box.querySelector("button");
+    save.disabled=true;
+    try{
+      if(!await act("clan_recruit_set",{description:desc.value,uid:Number(select.value)}))return;
+      status.textContent="Описание и контакт сохранены.";
+      toast(status.textContent);
+    }finally{save.disabled=false}
+  };
+}
 const clLeft=ms=>{const h=Math.max(0,Math.floor(ms/3600e3));return h>=24?Math.floor(h/24)+" д "+(h%24)+" ч":h+" ч"};
 function drawClan(){const b=$("clan-body");if(!b||$("sec-clan").hidden||!clData)return;const D=clData;
   const loot='<div class="box cloot"><div class="rowb"><h3>🎁 Клановые награды</h3><span class="cln">состав и условия</span></div>'+
@@ -523,10 +568,11 @@ function drawClan(){const b=$("clan-body");if(!b||$("sec-clan").hidden||!clData)
       '<div class="box clmem"><div class="rowb"><h3>👥 Участники</h3><button type="button" class="mini2" id="cl-inv">Позвать друга</button></div>'+C.members.map((m,i)=>'<div class="clr"><i>'+(i+1)+'</i><span class="clnm"></span><b>'+fmtN(m.dmg)+'</b></div>').join("")+'<button type="button" class="ghost" id="cl-leave" style="margin-top:10px;width:100%">Выйти из клана</button></div>'+loot+top;
     b.querySelector(".clnm0").textContent=(C.owner===S.uid?"👑 ":"")+C.name;b.querySelectorAll(".clmem .clnm").forEach((e,i)=>e.textContent=(C.members[i].vip?"👑 ":"")+C.members[i].name+(C.members[i].uid===S.uid?" (ты)":""));
     $("cl-inv").onclick=()=>{const t="Вступай в мой клан «"+C.name+"» в «Воинах Эпох» — вместе бьём босса за сундуки!";try{tg.openTelegramLink("https://t.me/share/url?url="+encodeURIComponent(inv)+"&text="+encodeURIComponent(t))}catch(e){try{navigator.clipboard.writeText(inv);toast("Ссылка скопирована")}catch(x){}}};
+    if(C.owner===S.uid)showClanRecruitSettings(b,C);
     $("cl-leave").onclick=async()=>{if(!confirmLeave())return;const r=await act("clan_leave");if(r){toast("Ты вышел из клана");clData=null;loadClan()}}}
   b.querySelectorAll(".cltop .clnm").forEach((e,i)=>e.textContent=D.top[i].name);
   b.onclick=async e=>{const t=e.target.closest("button");if(!t||t.disabled||clBusy)return;clBusy=true;try{
-    if(t.dataset.join){const r=await act("clan_join",{id:+t.dataset.join});if(r){if(r.req){sfx.coin();toast("📨 Заявка в клан «"+r.name+"» отправлена — ждём одобрения главы")}else{sfx.fanfare();toast("🛡 Ты в клане!")}await loadClan()}}
+    if(t.dataset.join)await openClanApplication(+t.dataset.join);
     else if(t.id==="cl-make"){const r=await act("clan_create",{name:$("cl-name").value});if(r){sfx.fanfare();burst(3);toast("🛡 Клан создан! Зови друзей");renderAll();await loadClan()}}
     else if(t.id==="cl-hit"){t.disabled=true;const r=await act("clan_hit");if(r){const bp=b.querySelector(".clbp");bp.classList.remove("hit");void bp.offsetWidth;bp.classList.add("hit");hap(r.crit?"heavy":"medium");tone(120,.12,"square",.08);
         toast((r.crit?"💥 КРИТ! ":"⚔️ ")+"−"+fmtN(r.dmg)+" боссу");if(r.kill){sfx.fanfare();burst(4);hapN("success");toast("🏆 Босс повержен! Сундук клана: +"+r.kill.sp+" прокруток и +"+r.kill.cash+" монет");renderAll()}await loadClan()}else t.disabled=false}}finally{clBusy=false}}}
@@ -534,7 +580,7 @@ let clConfirm=0;function confirmLeave(){if(NOW()-clConfirm<4000)return true;clCo
 /* приглашение в клан по ссылке ?startapp=g_<id>_<пригласивший> (понимаем старые форматы) */
 (function(){const sp=new URLSearchParams(location.search).get("startapp")||(tg&&tg.initDataUnsafe&&tg.initDataUnsafe.start_param||INITP.get("start_param"))||"";const m=/^g_(\d+)(?:_(\d+))?$/.exec(sp)||/^c_(\d+)$/.exec(sp);
    const go=new URLSearchParams(location.search).get("clan");if(!m&&!go)return;const t=setInterval(async()=>{if(!S)return;clearInterval(t);await openClan();
-     if(m&&clData&&!clData.clan){const id=+m[1],inviter=+(m[2]||0),c=(clData.top||[]).find(x=>x.id===id);const r=await act("clan_join",{id,inviter});if(r){await loadClan();toast(r.req?"📨 Заявка в клан «"+r.name+"» отправлена — ждём одобрения главы или правой руки":"🛡 Ты вступил в клан «"+((clData.clan&&clData.clan.name)||(c&&c.name)||"клан")+"»!")}}},400)})();
+     if(m&&clData&&!clData.clan)await openClanApplication(+m[1],+(m[2]||0))},400)})();
 
 /* ---------- эпохи в альбоме ---------- */
 function drawEras(){const sec=$("sec-album");if(!sec||sec.hidden||!S)return;let box=$("era-box");if(!box){box=document.createElement("div");box.id="era-box";box.className="box erab";const sub=sec.querySelector(".subnav");if(sub)sub.after(box);else sec.prepend(box)}
@@ -813,7 +859,7 @@ function clanExtra(){const b=$("clan-body"),D=clData;if(!b||!D)return;b.querySel
     const first=b.querySelector(".box");if(first)first.after(box);else b.prepend(box)}
   if(!D.clan){if(D.inv&&D.inv.length){const box=document.createElement("div");box.className="box clinv";box.innerHTML='<h3>📩 Тебя зовут в клан</h3>'+D.inv.map((v,i)=>'<div class="clir"><span><b data-n="'+i+'"></b><small data-f="'+i+'"></small></span><button type="button" class="craftbtn" data-acc="'+v.id+'">Вступить</button><button type="button" class="mini2" data-dec="'+v.id+'">✕</button></div>').join("");
       b.prepend(box);box.querySelectorAll("[data-n]").forEach(e=>e.textContent="🛡 "+D.inv[+e.dataset.n].name);box.querySelectorAll("[data-f]").forEach(e=>e.textContent="зовёт "+(D.inv[+e.dataset.f].from_name||"игрок"));
-      box.onclick=async e=>{const a=e.target.closest("[data-acc]"),d=e.target.closest("[data-dec]");if(a){const r=await act("clan_join",{id:+a.dataset.acc});if(r){sfx.fanfare();toast("🛡 Ты в клане!");await loadClan()}}else if(d){await act("clan_decline",{id:+d.dataset.dec});await loadClan()}}}
+      box.onclick=async e=>{const a=e.target.closest("[data-acc]"),d=e.target.closest("[data-dec]");if(a){await openClanApplication(+a.dataset.acc)}else if(d){await act("clan_decline",{id:+d.dataset.dec});await loadClan()}}}
     return}
   const C=D.clan,meBoss=C.owner===S.uid,meDep=C.deputy===S.uid,mgr=meBoss||meDep;
   const rows=b.querySelectorAll(".clmem .clr");rows.forEach((r,i)=>{const m=C.members[i];if(!m)return;r.dataset.uid=m.uid;r.classList.add("tap");const nm=r.querySelector(".clnm");

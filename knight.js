@@ -698,7 +698,7 @@ function orderBind(r,b){const root=$("kn-root");
  if($("kn-rh"))$("kn-rh").onclick=async()=>{const x=await act("kn_raid_hit");if(!x)return;hap("heavy");toast(x.kill?"🏴 Чёрный рыцарь повержен! Ключи «Знамя ордена» у всех, кто бил":"⚔ −"+nf(x.hit)+" здоровья Чёрному рыцарю");drawDuel()};
  if($("kn-bp"))$("kn-bp").onclick=async()=>{const x=await act("kn_board_set",{min:+$("kn-bmin").value||0,txt:$("kn-btxt").value});if(x){toast("📯 Объявление на доске");drawDuel()}};
  if($("kn-boff"))$("kn-boff").onclick=async()=>{if(await act("kn_board_set",{off:1}))drawDuel()};
- root.querySelectorAll("[data-jn]").forEach(e=>e.onclick=async()=>{if(b.pow<+e.dataset.min)return toast("Орден ищет рыцарей от ⚔ "+e.dataset.min+" — у тебя "+b.pow);if(!confirm("Вступить в клан?"))return;const x=await act("clan_join",{id:+e.dataset.jn});if(x){toast("🏴 Ты в ордене!");drawDuel()}})}
+ root.querySelectorAll("[data-jn]").forEach(e=>e.onclick=async()=>{if(b.pow<+e.dataset.min)return toast("Орден ищет рыцарей от ⚔ "+e.dataset.min+" — у тебя "+b.pow);await openClanApplication(+e.dataset.jn,0,drawDuel)})}
 /* по ссылке из уведомления: ?kn=duel */
 try{const q=new URLSearchParams(location.search).get("kn");if(q)setTimeout(()=>{if(q==="duel")K.dsub="duel";window.knOpen(q==="duel"?"duel":q)},3500)}catch(e){}
 /* вкладка внизу: «Рыцарь» вместо «Дракона», дракон — подвкладка */
