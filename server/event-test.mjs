@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 import path from "node:path";
 
 const dir = path.dirname(fileURLToPath(import.meta.url));
-const {default:worker, epochRiftPostTick, preCheckout, GOLD_COMP, HEROES, BASE, rollHalf, RIFT, doAction, tkAct, tk11Restore, TK11, dq11Post, tk11Posts, upd29Tick, hadesRaffleTick, fire30React, return30Tick, createUser, ref20Award, REF30, SMITH_DAY, SMITH_H, smithGift, smithTick, dayCardMake, SEAL, sealMarks, sealState, sealAnswer, sealPay, GATE_DAY, GATE_H, gateGiveChest, gateChoose, gateState, gateWinSql, FP_PRODUCTS, FP_START, FP_END, fpQuote, fpReserve, fpApply, fpLeft, ICE_HUNT, huntTick, huntMark, THIEF_H, THIEF_DAY, dcChance, FLASH_TOPUPS, flashTopupTick, payApply, DIA, DIA_F, DIA_DEC5, DIA_P, isBase, makeDia, rollDia} = await import("data:text/javascript;base64," + Buffer.from(readFileSync(path.join(dir, "worker.js"), "utf8") + "\nexport {epochRiftPostTick, preCheckout, GOLD_COMP, HEROES, BASE, rollHalf, RIFT, doAction, tkAct, tk11Restore, TK11, dq11Post, tk11Posts, upd29Tick, hadesRaffleTick, fire30React, return30Tick, createUser, ref20Award, REF30, SMITH_DAY, SMITH_H, smithGift, smithTick, dayCardMake, SEAL, sealMarks, sealState, sealAnswer, sealPay, GATE_DAY, GATE_H, gateGiveChest, gateChoose, gateState, gateWinSql, FP_PRODUCTS, FP_START, FP_END, fpQuote, fpReserve, fpApply, fpLeft, ICE_HUNT, huntTick, huntMark, THIEF_H, THIEF_DAY, dcChance, FLASH_TOPUPS, flashTopupTick, payApply, DIA, DIA_F, DIA_DEC5, DIA_P, isBase, makeDia, rollDia};").toString("base64"));
+const {default:worker, epochRiftPostTick, preCheckout, GOLD_COMP, HEROES, BASE, rollHalf, RIFT, doAction, tkAct, vaultTick, tk11Restore, TK11, dq11Post, tk11Posts, upd29Tick, hadesRaffleTick, fire30React, return30Tick, createUser, ref20Award, REF30, SMITH_DAY, SMITH_H, smithGift, smithTick, dayCardMake, SEAL, sealMarks, sealState, sealAnswer, sealPay, GATE_DAY, GATE_H, gateGiveChest, gateChoose, gateState, gateWinSql, FP_PRODUCTS, FP_START, FP_END, fpQuote, fpReserve, fpApply, fpLeft, ICE_HUNT, huntTick, huntMark, THIEF_H, THIEF_DAY, dcChance, FLASH_TOPUPS, flashTopupTick, payApply, DIA, DIA_F, DIA_DEC5, DIA_P, isBase, makeDia, rollDia} = await import("data:text/javascript;base64," + Buffer.from(readFileSync(path.join(dir, "worker.js"), "utf8") + "\nexport {epochRiftPostTick, preCheckout, GOLD_COMP, HEROES, BASE, rollHalf, RIFT, doAction, tkAct, vaultTick, tk11Restore, TK11, dq11Post, tk11Posts, upd29Tick, hadesRaffleTick, fire30React, return30Tick, createUser, ref20Award, REF30, SMITH_DAY, SMITH_H, smithGift, smithTick, dayCardMake, SEAL, sealMarks, sealState, sealAnswer, sealPay, GATE_DAY, GATE_H, gateGiveChest, gateChoose, gateState, gateWinSql, FP_PRODUCTS, FP_START, FP_END, fpQuote, fpReserve, fpApply, fpLeft, ICE_HUNT, huntTick, huntMark, THIEF_H, THIEF_DAY, dcChance, FLASH_TOPUPS, flashTopupTick, payApply, DIA, DIA_F, DIA_DEC5, DIA_P, isBase, makeDia, rollDia};").toString("base64"));
 
 const db = new DatabaseSync(":memory:");
 db.exec(readFileSync(path.join(dir, "schema.sql"), "utf8"));
@@ -1128,6 +1128,48 @@ sec("Зачёт ограниченных попыток с полуночи");
  ok((await call(uid,"tk_ping")).res.n===61,"дневной лимит походов сохранён");
 }
 
+sec("Похищение сокровищ");
+{
+ const a=912451,b=912452,at=Date.UTC(2026,11,11,15),end=Date.UTC(2026,11,11,20,59);
+ let t=at-1;Date.now=()=>t;
+ for(const id of [a,b])await call(id,"sync");
+ ok(!(await call(a,"vault_get")).ok,"закрыто до 18");
+ t=at;
+ const p={rev:0,c:[],m:["s","d","c"],t:"rush"};
+ const saved=globalThis.fetch,msg=[];
+ globalThis.fetch=async(url,o)=>{msg.push(JSON.parse(o.body));return Response.json({ok:true,result:{message_id:12}})};
+ try{
+  await vaultTick({...env,NOTIFY_TEST:true});await vaultTick({...env,NOTIFY_TEST:true});
+  ok(msg.length===1&&msg[0].photo.includes("vault1211.png")&&msg[0].caption.length<1024,"один пост с фотографией");
+ }finally{globalThis.fetch=saved}
+ const ids=[0,1,2].map(h=>Number(db.prepare("INSERT INTO cards(owner,h,f,no,sn,v,stats,created,how) VALUES(?,?,0,1,?,500,?,?,?)").run(a,h,"vf1211"+h,"[70,80,90,75,80]",at,"test").lastInsertRowid));
+ const list=await call(a,"vault_get");
+ ok(ids.every(id=>list.res.cards.some(c=>c.id===id)),"свои карты в выборе");
+ const both=await Promise.all([a,b].map(id=>call(id,"vault_take",{...p,c:id===a?ids:[]})));
+ ok(both.filter(x=>x.res?.grant===120).length===1,"ровно один первый захват",both.map(x=>x.err));
+ const first=both[0].ok?a:b,other=first===a?b:a;
+ p.rev=1;
+ ok(!(await call(other,"vault_take",p)).ok,"защита 3 минуты");
+ t+=180000;
+ ok(!(await call(other,"vault_take",{...p,c:[-1]})).ok,"чужие карты не проходят");
+ const grants={};let count=0;
+ for(let i=0;i<14;i++){
+  const s=(await call(a,"vault_status")).res;
+  const who=s.mine?b:a;
+  t=Math.max(t+3100,s.until);
+  const hit=await call(who,"vault_take",{...p,rev:s.rev});
+  if(!hit.ok){console.log(hit.err);break}
+  grants[who]=(grants[who]||0)+hit.res.grant;count++;
+ }
+ ok(count===14&&grants[other]===20&&!grants[first],"14 боёв без лимита и без повторных прокруток",grants);
+ t=end;
+ const bal=()=>db.prepare("SELECT SUM(star_bal) n FROM users WHERE id IN (?,?)").get(a,b).n;
+ const before=bal();
+ await vaultTick(env);await vaultTick(env);
+ const final=(await call(a,"vault_status")).res;
+ ok(final.gold===1000&&final.winners.length===3&&bal()-before===1500,"три награды один раз",final.winners);
+ ok(!(await call(other,"vault_take",p)).ok,"после 23:59 закрыто");
+}
 Date.now = realNow;
 console.log(`\n${fails === 0 ? "✅ ИВЕНТ РАБОТАЕТ" : "❌ ЕСТЬ ОШИБКИ"}: провалов ${fails}`);
 process.exit(fails ? 1 : 0);
