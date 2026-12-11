@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 import path from "node:path";
 
 const dir = path.dirname(fileURLToPath(import.meta.url));
-const {default:worker, epochRiftPostTick, preCheckout, GOLD_COMP, HEROES, BASE, rollHalf, RIFT, doAction, tkAct, vaultTick, tk11Restore, TK11, dq11Post, tk11Posts, upd29Tick, hadesRaffleTick, fire30React, return30Tick, createUser, ref20Award, REF30, SMITH_DAY, SMITH_H, smithGift, smithTick, dayCardMake, SEAL, sealMarks, sealState, sealAnswer, sealPay, GATE_DAY, GATE_H, gateGiveChest, gateChoose, gateState, gateWinSql, FP_PRODUCTS, FP_START, FP_END, fpQuote, fpReserve, fpApply, fpLeft, ICE_HUNT, huntTick, huntMark, THIEF_H, THIEF_DAY, dcChance, FLASH_TOPUPS, flashTopupTick, payApply, DIA, DIA_F, DIA_DEC5, DIA_P, isBase, makeDia, rollDia} = await import("data:text/javascript;base64," + Buffer.from(readFileSync(path.join(dir, "worker.js"), "utf8") + "\nexport {epochRiftPostTick, preCheckout, GOLD_COMP, HEROES, BASE, rollHalf, RIFT, doAction, tkAct, vaultTick, tk11Restore, TK11, dq11Post, tk11Posts, upd29Tick, hadesRaffleTick, fire30React, return30Tick, createUser, ref20Award, REF30, SMITH_DAY, SMITH_H, smithGift, smithTick, dayCardMake, SEAL, sealMarks, sealState, sealAnswer, sealPay, GATE_DAY, GATE_H, gateGiveChest, gateChoose, gateState, gateWinSql, FP_PRODUCTS, FP_START, FP_END, fpQuote, fpReserve, fpApply, fpLeft, ICE_HUNT, huntTick, huntMark, THIEF_H, THIEF_DAY, dcChance, FLASH_TOPUPS, flashTopupTick, payApply, DIA, DIA_F, DIA_DEC5, DIA_P, isBase, makeDia, rollDia};").toString("base64"));
+const {default:worker, epochRiftPostTick, preCheckout, GOLD_COMP, HEROES, BASE, rollHalf, RIFT, doAction, tkAct, ret11Tick, vaultTick, tk11Restore, TK11, dq11Post, tk11Posts, upd29Tick, hadesRaffleTick, fire30React, return30Tick, createUser, ref20Award, REF30, SMITH_DAY, SMITH_H, smithGift, smithTick, dayCardMake, SEAL, sealMarks, sealState, sealAnswer, sealPay, GATE_DAY, GATE_H, gateGiveChest, gateChoose, gateState, gateWinSql, FP_PRODUCTS, FP_START, FP_END, fpQuote, fpReserve, fpApply, fpLeft, ICE_HUNT, huntTick, huntMark, THIEF_H, THIEF_DAY, dcChance, FLASH_TOPUPS, flashTopupTick, payApply, DIA, DIA_F, DIA_DEC5, DIA_P, isBase, makeDia, rollDia} = await import("data:text/javascript;base64," + Buffer.from(readFileSync(path.join(dir, "worker.js"), "utf8") + "\nexport {epochRiftPostTick, preCheckout, GOLD_COMP, HEROES, BASE, rollHalf, RIFT, doAction, tkAct, ret11Tick, vaultTick, tk11Restore, TK11, dq11Post, tk11Posts, upd29Tick, hadesRaffleTick, fire30React, return30Tick, createUser, ref20Award, REF30, SMITH_DAY, SMITH_H, smithGift, smithTick, dayCardMake, SEAL, sealMarks, sealState, sealAnswer, sealPay, GATE_DAY, GATE_H, gateGiveChest, gateChoose, gateState, gateWinSql, FP_PRODUCTS, FP_START, FP_END, fpQuote, fpReserve, fpApply, fpLeft, ICE_HUNT, huntTick, huntMark, THIEF_H, THIEF_DAY, dcChance, FLASH_TOPUPS, flashTopupTick, payApply, DIA, DIA_F, DIA_DEC5, DIA_P, isBase, makeDia, rollDia};").toString("base64"));
 
 const db = new DatabaseSync(":memory:");
 db.exec(readFileSync(path.join(dir, "schema.sql"), "utf8"));
@@ -1169,6 +1169,33 @@ sec("Похищение сокровищ");
  const final=(await call(a,"vault_status")).res;
  ok(final.gold===1000&&final.winners.length===3&&bal()-before===1500,"три награды один раз",final.winners);
  ok(!(await call(other,"vault_take",p)).ok,"после 23:59 закрыто");
+}
+sec("ВЕРНИСЬ50");
+{
+ const day=Date.UTC(2026,11,10,21),code="ВЕРНИСЬ50";
+ let t=day+10*3600000;Date.now=()=>t;
+ const [old,late,active,off]=[812311,812312,812313,812314];
+ db.exec("UPDATE users SET pm=0");
+ t=day-10000;
+ for(const uid of [old,late,active,off])await call(uid,"sync");
+ t=day+10*3600000;
+ db.prepare("UPDATE users SET pm=1 WHERE id IN (?,?,?)").run(old,late,active);
+ await call(active,"sync");
+ const saved=globalThis.fetch, sent=[];
+ globalThis.fetch=async(url,o)=>{sent.push(JSON.parse(o.body));return Response.json({ok:true,result:{message_id:7}})};
+ try{
+  await ret11Tick({...env,NOTIFY_TEST:true});t+=2000;await ret11Tick({...env,NOTIFY_TEST:true});
+ }finally{globalThis.fetch=saved}
+ ok(sent.length===2&&sent[0].chat_id===old&&sent[1].chat_id===late,"только отсутствующие и доступные боту, без дублей",sent.length);
+ ok(!(await call(active,"promo_use",{code})).ok,"чужой код отклонён");
+ const s=(await call(old,"sync")).S;
+ const a=await call(old,"promo_use",{code});
+ ok(a.ok&&a.S.spins===s.spins+40&&a.S.starBal===s.starBal+50&&!(await call(old,"promo_use",{code})).ok,"ровно 50 звёзд и 40 прокруток один раз",a.err);
+ const report=(await call(ADMIN,"pcode_list")).res;
+ ok(report.ret11.delivered===2&&report.ret11.returned===1&&report.ret11.activated===1&&report.list.find(x=>x.code===code)?.n===1,"список и статистика",report.ret11);
+ t+=3598000;
+ await call(late,"sync");
+ ok(!(await call(late,"promo_use",{code})).ok,"через 60 минут код недоступен");
 }
 Date.now = realNow;
 console.log(`\n${fails === 0 ? "✅ ИВЕНТ РАБОТАЕТ" : "❌ ЕСТЬ ОШИБКИ"}: провалов ${fails}`);
