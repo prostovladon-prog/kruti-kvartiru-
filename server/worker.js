@@ -10158,17 +10158,19 @@ const recruitText="👥 ПРИЗЫВ ЭПОХ — КОНКУРС ДО КОНЦА
 let hallPosted=false;
 async function hallLaunch(env){
  if(hallPosted||!env.BOT_TOKEN||(env.DEV&&!env.NOTIFY_TEST))return;
- hallPosted=await recruitSend(env,"hall-v1",env.CHANNEL||CHANNEL,`🏰 ВЕЛИЧИЕ КЛАНА УЖЕ В ИГРЕ!
+ hallPosted=await recruitSend(env,"hall-v2",env.CHANNEL||CHANNEL,`🏰 КАКОЙ ДОМ БУДЕТ У ВАШЕГО КЛАНА?
 
-🔥 Огненная цитадель или ❄️ Ледяная империя? Теперь у вашего клана может быть своя резиденция с драконом. На фото все 6 вариантов!
+🔥 Огненная цитадель, ❄️ Ледяная империя или ⚡ Олимп? В «Воинах Эпох» появились 6 резиденций с драконами. Все шесть — на фото!
 
-👑 Добавили живой герб, сияние ников, рамки карт, плащ рыцаря и золотой облик дракона. Всё это меняет внешний вид и не даёт преимуществ в бою.
+👑 Выбирайте оформление для всего клана. Живой герб, сияние ников, рамки карт, плащ рыцаря и золотой облик дракона доступны отдельно. На силу в бою они не влияют.
 
-🤝 Резиденции от 2 999 ⭐. Можно открыть в одиночку или скинуться всем кланом с игрового баланса. Взносы невозвратные с момента списания, даже при выходе или исключении из клана.
+🤝 Резиденции стоят от 2 999 ⭐. Можно оплатить всю сумму самому или сложиться с соклановцами. Как только сумма собрана, резиденция открывается для всего клана.
+
+⚠️ Взносы с игрового баланса невозвратные с момента списания. Даже если сбор не завершится, вы выйдете из клана или вас исключат.
 
 👉 Клан → Оформление клана → Посмотреть
 
-Какую резиденцию выберете? Покажите в комментариях 👇`,"https://raw.githubusercontent.com/prostovladon-prog/kruti-kvartiru-/main/assets/hall-launch.jpg",{inline_keyboard:[[{text:"🏰 Открыть игру",url:"https://t.me/VoinyEpohBot?startapp=clan"}]]},"post:hall-launch-v1");
+Пишите в комментариях название клана и какую резиденцию выбираете 👇`,"https://raw.githubusercontent.com/prostovladon-prog/kruti-kvartiru-/main/assets/hall-launch.jpg",{inline_keyboard:[[{text:"🏰 Открыть игру",url:"https://t.me/VoinyEpohBot?startapp=clan"}]]},"post:hall-launch-v2");
 }
 async function recruitSend(env,id,chat,text,photo=false,button=birthdayButton,postKey=null){
  const key=postKey||birthdayKey("recruit:"+id),now=Date.now(),raw=await env.DB.prepare("SELECT v FROM kv WHERE k=?").bind(key).first();let old={};try{old=JSON.parse(raw?.v||"{}")}catch(e){}

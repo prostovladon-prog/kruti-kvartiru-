@@ -615,9 +615,10 @@ sec("Величие клана — публикация после обновл�
    const mod=await import("data:text/javascript;base64,"+Buffer.from(source).toString("base64"));
    await mod.hallLaunch({...env,NOTIFY_TEST:true,BOT_TOKEN:"fake",CHANNEL:"@demo"});
   };
+  db.prepare("INSERT OR REPLACE INTO kv(k,v) VALUES(?,?)").run("post:hall-launch-v1",JSON.stringify({mid:42}));
   await Promise.all([run(1),run(2)]);await run(3);
   const [url,b]=sent[0]||[];
-  ok(sent.length===1&&url.endsWith("/sendPhoto")&&b.chat_id==="@demo"&&b.photo.endsWith("/hall-launch.jpg")&&b.caption.length<1024&&b.reply_markup.inline_keyboard.length===1,"одно фото с подписью и кнопкой после трёх запусков");
+  ok(sent.length===1&&url.endsWith("/sendPhoto")&&b.chat_id==="@demo"&&b.photo.endsWith("/hall-launch.jpg")&&b.caption.length<1024&&b.caption.includes("невозвратные")&&b.reply_markup.inline_keyboard.length===1,"одно фото с подписью и кнопкой после трёх запусков");
  }finally{globalThis.fetch=original}
 }
 
