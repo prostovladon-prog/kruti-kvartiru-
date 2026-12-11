@@ -341,9 +341,10 @@ function knDrawR(eq,opt){const u=opt.u||"k",gA=opt.gA||{t:"none"},gW=opt.gW||{t:
  if(opt.bg)o+=knArtBackground(opt.bg);
  o+=(opt.back||"")+`<defs><filter id="gt${u}"><feFlood flood-color="${gA.c||"#fff"}"/><feComposite in2="SourceAlpha" operator="in"/></filter><filter id="gw${u}"><feFlood flood-color="${gW.c||"#fff"}"/><feComposite in2="SourceAlpha" operator="in"/></filter><clipPath id="cb${u}"><rect x="196" y="380" width="28" height="210"/></clipPath><clipPath id="ct${u}"><ellipse cx="210" cy="255" rx="58" ry="62"/></clipPath></defs>`;
  o+=`<g${opt.kt?` transform="${opt.kt}"`:""}><ellipse cx="210" cy="600" rx="150" ry="22" fill="#000" opacity=".45"/>`;
- if(SLK.every(k=>eq[k]===eq.chest))o+=`<image href="${artUrl(eq.chest)}" ${KN_ART_FRAME}/>`;
+ const houseCape=u==="main"&&window.hallHas?.(S.hall,"cape");
+ if(!houseCape&&SLK.every(k=>eq[k]===eq.chest))o+=`<image href="${artUrl(eq.chest)}" ${KN_ART_FRAME}/>`;
  else for(const slot of KN_LAYER_ORDER){
-  const file=slot==="base_body"?slot:`${eq[slot==="cape"?"chest":slot]}_${slot}`;
+  const file=houseCape&&slot==="cape"?"imper_cape":slot==="base_body"?slot:`${eq[slot==="cape"?"chest":slot]}_${slot}`;
   o+=`<image href="${KN_ART}layers/${file}.png?v=${slot==="helm"?4:3}" ${KN_ART_FRAME}/>`;
  }
  if(gA.t&&gA.t!=="none")o+=`<g clip-path="url(#ct${u})" opacity=".85"><image href="${artUrl("gr_"+gA.t)}" x="158" y="200" width="104" height="104" filter="url(#gt${u})"/></g>`;

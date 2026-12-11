@@ -605,6 +605,22 @@ sec("Промокод ×3 к пополнению");
   } finally { delete env.PAY_SIM; }
 }
 
+sec("Величие клана — публикация после обновления");
+{
+ const original=globalThis.fetch,sent=[];
+ globalThis.fetch=async(url,opt)=>{sent.push([url,JSON.parse(opt.body)]);return Response.json({ok:true,result:{message_id:77}})};
+ try{
+  const run=async n=>{
+   const source=readFileSync(path.join(dir,"worker.js"),"utf8")+"\nexport {hallLaunch}; // "+n;
+   const mod=await import("data:text/javascript;base64,"+Buffer.from(source).toString("base64"));
+   await mod.hallLaunch({...env,NOTIFY_TEST:true,BOT_TOKEN:"fake",CHANNEL:"@demo"});
+  };
+  await Promise.all([run(1),run(2)]);await run(3);
+  const [url,b]=sent[0]||[];
+  ok(sent.length===1&&url.endsWith("/sendPhoto")&&b.chat_id==="@demo"&&b.photo.endsWith("/hall-launch.jpg")&&b.caption.length<1024&&b.reply_markup.inline_keyboard.length===1,"одно фото с подписью и кнопкой после трёх запусков");
+ }finally{globalThis.fetch=original}
+}
+
 sec("Обновление базы версии 88");
 {
   db.exec("ALTER TABLE promo DROP COLUMN xmul; ALTER TABLE promo_uses DROP COLUMN xmul; UPDATE kv SET v='88' WHERE k='schema_v'");
@@ -615,7 +631,7 @@ sec("Обновление базы версии 88");
   const applied=await (await reopened.fetch(request,env)).json();
   ok(applied.ok && db.prepare("SELECT xmul FROM promo WHERE code=?").get("МИГРАЦИЯХ3")?.xmul===3 &&
     db.prepare("SELECT xmul FROM promo_uses WHERE code=?").get("ТЕСТХ2")?.xmul===2 &&
-    Number(db.prepare("SELECT v FROM kv WHERE k='schema_v'").get()?.v)===100,
+    Number(db.prepare("SELECT v FROM kv WHERE k='schema_v'").get()?.v)===101,
     "миграция действующей базы добавляет обе колонки и сохраняет ×2",applied);
 }
 
@@ -1196,6 +1212,37 @@ sec("ВЕРНИСЬ50");
  t+=3598000;
  await call(late,"sync");
  ok(!(await call(late,"promo_use",{code})).ok,"через 60 минут код недоступен");
+}
+sec("Резиденции кланов");
+{
+ const a=811211,b=811212,d=811213,clan=91211;
+ await Promise.all([a,b,d].map(uid=>call(uid,"sync")));
+ db.prepare("INSERT INTO clans(id,name,name_key,owner,h,created) VALUES(?,?,?,?,?,?)").run(clan,"Север","north1211",a,1,Date.now());
+ db.prepare("UPDATE users SET clan=?,star_bal=8000 WHERE id IN (?,?)").run(clan,a,b);
+ const bal=id=>db.prepare("SELECT star_bal n FROM users WHERE id=?").get(id).n;
+ const give=(uid,n,req=crypto.randomUUID(),item="lava")=>call(uid,"hall_give",{clan,item,n,req});
+ const undo=(uid,n)=>call(uid,"hall_refund",{clan,item:"lava",n});
+ const req=crypto.randomUUID();
+ ok(!(await give(d,100)).ok&&!(await give(a,-1)).ok&&!(await give(a,50000)).ok&&!(await give(a,9000,crypto.randomUUID(),"gold")).ok&&bal(a)===8000,"неверная сумма, чужой клан и недостаток звёзд");
+ const r=await give(a,100,req);
+ ok(r.ok&&!(await give(a,100,req)).ok&&bal(a)===7900,"взнос один раз",r.err);
+ ok((await undo(a,100)).ok&&!(await undo(a,100)).ok&&bal(a)===8000,"возврат один раз");
+ await give(b,500);await give(b,200,crypto.randomUUID(),"ice");
+ db.prepare("UPDATE users SET clan=0 WHERE id=?").run(b);
+ ok(bal(b)===8000,"возврат двух сборов при смене клана");
+ db.prepare("UPDATE users SET clan=? WHERE id=?").run(clan,b);
+ await give(a,1999);
+ const close=await Promise.all([give(a,1000),give(b,1000)]);
+ ok(close.filter(x=>x.ok).length===1&&bal(a)+bal(b)===13001,"конкурирующие последние взносы",close.map(x=>x.err));
+ const h=await call(a,"hall_get",{clan});
+ ok(h.res?.owned.length===1&&h.res.owned[0].active&&!(await undo(a,1999)).ok&&!(await give(b,1)).ok,"открытие навсегда, повторная покупка запрещена",h.err);
+ ok(db.prepare("SELECT SUM(stars) n FROM payments WHERE item='hall_lava' AND status='done' AND charge='bal'").get().n===2999,"покупки с баланса записаны ровно на цену оформления");
+ const info=await call(a,"clan_info");
+ ok(info.res?.clan?.hall==="lava"&&(await call(a,"sync")).S.hall==="lava","оформление в клане и профиле",info.err);
+ ok(!(await call(b,"hall_equip",{clan,item:"lava",on:false})).ok&&(await call(a,"hall_equip",{clan,item:"lava",on:false})).ok,"только глава меняет оформление");
+ ok((await give(b,3999,crypto.randomUUID(),"ice")).ok,"полная покупка одним игроком");
+ db.prepare("UPDATE users SET clan=0 WHERE id=?").run(b);
+ ok(!(await call(b,"sync")).S.hall&&(await call(a,"sync")).S.hall==="ice"&&bal(a)+bal(b)===9002,"при выходе оплаченный стиль остаётся в клане");
 }
 Date.now = realNow;
 console.log(`\n${fails === 0 ? "✅ ИВЕНТ РАБОТАЕТ" : "❌ ЕСТЬ ОШИБКИ"}: провалов ${fails}`);
