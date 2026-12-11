@@ -1064,6 +1064,7 @@ sec("11 декабря — билеты, снежинки, 25 заданий и 
  await tkAct(env,uid,"duel",2,"dec11",now);
  const r=(await call(uid,"tk_ping")).res, q=(await call(uid,"dt7_get")).res;
  ok(r.id==="tk20261211"&&r.n===2&&r.winter?.n===4,"билеты и двойные снежинки отдельно",r.id);
+ ok(r.prizes.every((v,i)=>v.endsWith([600,300,100][i]+" ⭐")),"призы 600/300/100");
  ok(q.id==="dq1211"&&q.on&&q.tasks.length===25,"доступны 25 заданий");
  const saved=globalThis.fetch,sent=[];
  globalThis.fetch=async(url,o)=>{sent.push(JSON.parse(o.body));return Response.json({ok:true,result:{message_id:1}})};
@@ -1072,7 +1073,7 @@ sec("11 декабря — билеты, снежинки, 25 заданий и 
    now=t;
    for(let k=0;k<2;k++)await tk11Posts({...env,NOTIFY_TEST:true});
   }
-  ok(sent.length===3&&new Set(sent.map(x=>x.text)).size===3,"три разных поста без дублей",sent.length);
+  ok(sent.length===3&&new Set(sent.map(x=>x.caption)).size===3&&new Set(sent.map(x=>x.photo)).size===3&&sent.every(x=>x.photo&&x.caption.length<1024&&r.prizes.every(v=>x.caption.includes(v))),"три разных поста без дублей",sent.length);
  }finally{globalThis.fetch=saved}
  await tkAct(env,uid,"duel",2,"late11",now);
  ok((await call(uid,"tk_ping")).res.n===2,"в 22:00 приём билетов закрыт");

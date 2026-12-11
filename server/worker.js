@@ -6191,7 +6191,10 @@ const WBE={id:"wb2026",wb:1,start:WB_START,end:Date.UTC(2026,11,31,21),min:0,
  prizes:[{stars:500,chest:"mythic",n:"Мифический сундук + 500 ⭐"},{stars:300,chest:"empire",n:"Сундук Империи + 300 ⭐"},{stars:200,chest:"legend",n:"Легендарный сундук + 200 ⭐"}],
  mul:(g,t)=>{const w=wbWeek(t);return w&&w.g.includes(g)?2:1}};
 
-const TK11={...TK_OLD,id:"tk20261211",start:Infinity,end:Date.UTC(2026,11,11,19)};
+const TK11={...TK_OLD,prizes:TK_OLD.prizes.map((p,i)=>{
+ const stars=[600,300,100][i];
+ return {...p,stars,n:p.n.replace(String(p.stars)+" ⭐",stars+" ⭐")};
+}),id:"tk20261211",start:Infinity,end:Date.UTC(2026,11,11,19)};
 async function tk11Init(env){
  const now=Date.now();
  if(now<DQ11.from||now>=TK11.end+864e5||Number.isFinite(TK11.start))return;
@@ -6212,7 +6215,9 @@ async function tk11Posts(env){
   const [at,title,body]=posts[i],key="post:"+TK11.id+":"+i;
   if(t-at>=(i?3600000:TK11.end-TK11.start)||!await kvClaim(env,key))return;
   try{
-   const r=await tgApi(env,"sendMessage",{chat_id:env.CHANNEL||CHANNEL,text:[title,body,TK_PR,"Финиш 11 декабря в 22:00 по Минску. Звёзды начисляются на игровой баланс."].join("\n\n"),reply_markup:{inline_keyboard:[[{text:"🎟 Открыть гонку",url:"https://t.me/VoinyEpohBot?startapp=tk1211"}]]}});
+   const prizes=TK11.prizes.map((p,j)=>["🥇","🥈","🥉"][j]+" "+p.n).join("\n");
+   const photo="https://raw.githubusercontent.com/prostovladon-prog/kruti-kvartiru-/main/event-assets/tickets-1211-"+i+".png";
+   const r=await tgApi(env,"sendPhoto",{chat_id:env.CHANNEL||CHANNEL,photo,caption:[title,body,prizes,"Финиш 11 декабря в 22:00 по Минску. Звёзды начисляются на игровой баланс."].join("\n\n"),reply_markup:{inline_keyboard:[[{text:"🎟 Открыть гонку",url:"https://t.me/VoinyEpohBot?startapp=tk1211"}]]}});
    if(!r.ok)throw Error(r.description);
   }catch(e){await env.DB.prepare("DELETE FROM kv WHERE k=?").bind(key).run();throw e}
  }finally{tk11Busy=false}
