@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 import path from "node:path";
 
 const dir = path.dirname(fileURLToPath(import.meta.url));
-const {default:worker, epochRiftPostTick, preCheckout, GOLD_COMP, HEROES, BASE, rollHalf, RIFT, doAction, tkAct, dq11Post, tk11Posts, upd29Tick, hadesRaffleTick, fire30React, return30Tick, createUser, ref20Award, REF30, SMITH_DAY, SMITH_H, smithGift, smithTick, dayCardMake, SEAL, sealMarks, sealState, sealAnswer, sealPay, GATE_DAY, GATE_H, gateGiveChest, gateChoose, gateState, gateWinSql, FP_PRODUCTS, FP_START, FP_END, fpQuote, fpReserve, fpApply, fpLeft, ICE_HUNT, huntTick, huntMark, THIEF_H, THIEF_DAY, dcChance, FLASH_TOPUPS, flashTopupTick, payApply, DIA, DIA_F, DIA_DEC5, DIA_P, isBase, makeDia, rollDia} = await import("data:text/javascript;base64," + Buffer.from(readFileSync(path.join(dir, "worker.js"), "utf8") + "\nexport {epochRiftPostTick, preCheckout, GOLD_COMP, HEROES, BASE, rollHalf, RIFT, doAction, tkAct, dq11Post, tk11Posts, upd29Tick, hadesRaffleTick, fire30React, return30Tick, createUser, ref20Award, REF30, SMITH_DAY, SMITH_H, smithGift, smithTick, dayCardMake, SEAL, sealMarks, sealState, sealAnswer, sealPay, GATE_DAY, GATE_H, gateGiveChest, gateChoose, gateState, gateWinSql, FP_PRODUCTS, FP_START, FP_END, fpQuote, fpReserve, fpApply, fpLeft, ICE_HUNT, huntTick, huntMark, THIEF_H, THIEF_DAY, dcChance, FLASH_TOPUPS, flashTopupTick, payApply, DIA, DIA_F, DIA_DEC5, DIA_P, isBase, makeDia, rollDia};").toString("base64"));
+const {default:worker, epochRiftPostTick, preCheckout, GOLD_COMP, HEROES, BASE, rollHalf, RIFT, doAction, tkAct, tk11Restore, TK11, dq11Post, tk11Posts, upd29Tick, hadesRaffleTick, fire30React, return30Tick, createUser, ref20Award, REF30, SMITH_DAY, SMITH_H, smithGift, smithTick, dayCardMake, SEAL, sealMarks, sealState, sealAnswer, sealPay, GATE_DAY, GATE_H, gateGiveChest, gateChoose, gateState, gateWinSql, FP_PRODUCTS, FP_START, FP_END, fpQuote, fpReserve, fpApply, fpLeft, ICE_HUNT, huntTick, huntMark, THIEF_H, THIEF_DAY, dcChance, FLASH_TOPUPS, flashTopupTick, payApply, DIA, DIA_F, DIA_DEC5, DIA_P, isBase, makeDia, rollDia} = await import("data:text/javascript;base64," + Buffer.from(readFileSync(path.join(dir, "worker.js"), "utf8") + "\nexport {epochRiftPostTick, preCheckout, GOLD_COMP, HEROES, BASE, rollHalf, RIFT, doAction, tkAct, tk11Restore, TK11, dq11Post, tk11Posts, upd29Tick, hadesRaffleTick, fire30React, return30Tick, createUser, ref20Award, REF30, SMITH_DAY, SMITH_H, smithGift, smithTick, dayCardMake, SEAL, sealMarks, sealState, sealAnswer, sealPay, GATE_DAY, GATE_H, gateGiveChest, gateChoose, gateState, gateWinSql, FP_PRODUCTS, FP_START, FP_END, fpQuote, fpReserve, fpApply, fpLeft, ICE_HUNT, huntTick, huntMark, THIEF_H, THIEF_DAY, dcChance, FLASH_TOPUPS, flashTopupTick, payApply, DIA, DIA_F, DIA_DEC5, DIA_P, isBase, makeDia, rollDia};").toString("base64"));
 
 const db = new DatabaseSync(":memory:");
 db.exec(readFileSync(path.join(dir, "schema.sql"), "utf8"));
@@ -1084,6 +1084,30 @@ sec("11 декабря — билеты, снежинки, 25 заданий и 
  }finally{globalThis.fetch=saved}
  await tkAct(env,uid,"duel",2,"late11",now);
  ok((await call(uid,"tk_ping")).res.n===2,"в 22:00 приём билетов закрыт");
+}
+
+sec("Зачёт ограниченных попыток с полуночи");
+{
+ const uid=914112,other=914113,midnight=Date.UTC(2026,11,10,21);
+ let now=TK11.start+60000;
+ Date.now=()=>now;
+ await call(uid,"sync");await call(other,"sync");
+ await tkAct(env,uid,"exp_claim",3,"yesterday",midnight-1);
+ for(let j=0;j<3;j++)await tkAct(env,uid,"exp_claim",3,"exp"+j,midnight+j);
+ await tkAct(env,uid,"duel",2,"earlyfight",midnight+10);
+ await tkAct(env,uid,"tower_fight",2,"earlytower",midnight+11);
+ await tkAct(env,uid,"kn_duel",3,"earlykn",midnight+12);
+ await tkAct(env,uid,"dga_fight",2,"earlydga",midnight+13);
+ await tkAct(env,other,"streak",5,"login11",midnight);
+ await tkAct(env,uid,"tower_fight",2,"aftertower",TK11.start);
+ const prev=(await call(uid,"tk_ping")).res;
+ await tk11Restore(env);await tk11Restore(env);
+ const after=(await call(uid,"tk_ping")).res,q=(await call(uid,"dt7_get")).res;
+ ok(prev.n===2&&after.n===18&&after.winter.n===prev.winter.n,"утро без вчерашних, обычных боёв и дублей, зимний счёт прежний",after.n);
+ ok((await call(other,"tk_ping")).res.n===5,"зачёт второму игроку без входа после старта зачёта");
+ ok(["tower","kn","dga","exp"].every((k,i)=>q.tasks.find(x=>x.k===k).n===[2,1,1,2][i]),"счётчики заданий за весь день");
+ await tkAct(env,uid,"exp_claim",3,"extra",now);
+ ok((await call(uid,"tk_ping")).res.n===18,"дневной лимит походов сохранён");
 }
 
 Date.now = realNow;
