@@ -57,7 +57,7 @@ async function openHouse(clan){
 }
 window.openHouse=openHouse;
 function draw(note=""){
- const d=data,b=el("houseView"),I=d.items.find(x=>x.id===selected),own=d.owned.find(x=>x.item===selected),fund=d.funds.filter(x=>x.item===selected),sum=fund.reduce((n,x)=>n+x.n,0),left=I.price-sum,my=fund.find(x=>x.uid===S.uid)?.n||0;
+ const d=data,b=el("houseView"),I=d.items.find(x=>x.id===selected),own=d.owned.find(x=>x.item===selected),fund=d.funds.filter(x=>x.item===selected),sum=fund.reduce((n,x)=>n+x.n,0),left=I.price-sum,my=fund.find(x=>x.uid===S.uid)?.refundable||0;
  const row=x=>'<div class="hrow"><span>'+esc(x.name)+'</span><strong>'+x.n+' ⭐</strong></div>';
  const patrons=d.funds.filter(x=>x.status===1),tot=new Map();
  for(const x of patrons)tot.set(x.uid,{name:x.name,n:(tot.get(x.uid)?.n||0)+x.n});
@@ -71,7 +71,7 @@ function draw(note=""){
  if(h==="dynasty"&&!I.hall&&!own)out+="<p>Уже включено в активную династию. Отдельная покупка сохранит эффект при смене резиденции.</p>";
  if(own)out+='<p>'+(own.active?'✓ Используется':'✓ Куплено навсегда')+'</p>'+(d.leader?'<button class="wide hot" data-equip>'+(own.active?'Снять':'Применить')+'</button>':'Выбирает глава клана');
  else{
- out+='<div class="hrow"><span>Собрано '+sum+' ⭐</span><b>Осталось '+left+' ⭐</b></div><progress max="'+I.price+'" value="'+sum+'"></progress><p>Постоянно для всего клана. Только оформление, без прибавки к силе.</p><div class="hrow">'+[100,500,1000].filter(n=>n<left).map(n=>'<button data-fill="'+n+'">'+n+' ⭐</button>').join("")+'<button data-fill="'+left+'">Остаток</button></div><input id="hallAmount" type="number" inputmode="numeric" min="1" max="'+left+'" placeholder="Сумма в звёздах"><button class="wide hot" data-pay>Внести с игрового баланса</button>'+(my?'<button class="wide" data-refund>Вернуть мой взнос · '+my+' ⭐</button>':'')+'<small>До завершения сбора взнос можно вернуть. При выходе он вернётся автоматически. Последний взнос сразу открывает оформление. После этого возврата нет, покупка остаётся у клана даже после ухода покупателя. При роспуске клана оформление исчезнет.</small>';
+ out+='<div class="hrow"><span>Собрано '+sum+' ⭐</span><b>Осталось '+left+' ⭐</b></div><progress max="'+I.price+'" value="'+sum+'"></progress><p>Постоянно для всего клана. Только оформление, без прибавки к силе.</p><div class="hrow">'+[100,500,1000].filter(n=>n<left).map(n=>'<button data-fill="'+n+'">'+n+' ⭐</button>').join("")+'<button data-fill="'+left+'">Остаток</button></div><input id="hallAmount" type="number" inputmode="numeric" min="1" max="'+left+'" placeholder="Сумма в звёздах"><button class="wide hot" data-pay>Внести с игрового баланса</button>'+(my?'<button class="wide" data-refund>Вернуть прежний взнос · '+my+' ⭐</button>':'')+'<small>Новые взносы нельзя вернуть с момента списания, даже если сбор не завершится, ты выйдешь или тебя исключат. При роспуске клана взносы и оформление пропадут.</small>';
  }
  out+=fund.map(row).join("")+'</section>';
  for(const mode of [true,false]){
@@ -93,9 +93,9 @@ async function handle(e){
  if("pay" in a){
  p.n=Number(el("hallAmount").value);
  if(!Number.isSafeInteger(p.n)||p.n<1||p.n>left||p.n>d.bal){alert("Проверь сумму, остаток сбора и баланс звёзд.");return}
- if(!confirm("Внести "+p.n+" ⭐ из игрового баланса в «"+I.name+"» для клана «"+d.name+"»? После завершения сбора вернуть взнос нельзя."))return;
- p.req=crypto.randomUUID?.()||Array.from(crypto.getRandomValues(new Uint8Array(16)),x=>x.toString(16).padStart(2,"0")).join("");action="hall_give";
- }else if("refund" in a){p.n=fund.find(x=>x.uid===S.uid)?.n;if(!confirm("Вернуть "+p.n+" ⭐ на игровой баланс?"))return;action="hall_refund"}
+ if(!confirm("Внести "+p.n+" ⭐ из игрового баланса в «"+I.name+"» для клана «"+d.name+"»? Взнос невозвратный, даже если сбор не завершится, ты выйдешь или тебя исключат из клана."))return;
+ p.final=true;p.req=crypto.randomUUID?.()||Array.from(crypto.getRandomValues(new Uint8Array(16)),x=>x.toString(16).padStart(2,"0")).join("");action="hall_give";
+ }else if("refund" in a){p.n=fund.find(x=>x.uid===S.uid)?.refundable;if(!confirm("Вернуть "+p.n+" ⭐ на игровой баланс?"))return;action="hall_refund"}
  else if("equip" in a){p.on=!own.active;action="hall_equip"}
  locked=true;btn.disabled=true;
  try{

@@ -8528,6 +8528,7 @@ async function trStats(env,now){const all=async(q,...x)=>(await env.DB.prepare(q
 async function clanMembers(env,cid){return (await env.DB.prepare("SELECT id,COALESCE(nick,name) AS name,vip_until FROM users WHERE clan=? ORDER BY id").bind(cid).all()).results}
 async function clanBoss(env,cid,week,n){let B=await env.DB.prepare("SELECT * FROM clan_boss WHERE clan=? AND week=?").bind(cid,week).first();
   if(!B){await env.DB.prepare("INSERT OR IGNORE INTO clan_boss(clan,week,lvl,hp) VALUES(?,?,1,?)").bind(cid,week,clanHp(n,1)).run();B=await env.DB.prepare("SELECT * FROM clan_boss WHERE clan=? AND week=?").bind(cid,week).first()}return B}
+// hall_fund.status: 0 legacy refundable, 1 completed, 2 returned, 3 final contribution pending completion.
 const HALL_ITEMS=[
  ["lava","Огненная цитадель",2999],["ice","Ледяная империя",3999],["sky","Олимп",4999],["drake","Драконья крепость",6999],["shade","Царство Аида",7999],["gold","Империя богов",9999],
  ["color","Цвет названия",1499],["crest","Живой герб",2499],["frame","Рамки участников",2999],["glow","Сияние ников",3499],["cards","Рамки карт",3999],["win","Триумф в бою",4999],["cape","Плащ клана",5999],["dragon","Золотой дракон",6999],
@@ -8550,23 +8551,24 @@ async function hallApi(env,me,a,p){
   const id=I.id;
   if(a==="hall_give"){
    if(!(await db.prepare("SELECT 1 FROM sqlite_master WHERE type='trigger' AND name='hall_leave'").first()))fail("Сборы временно недоступны");
+   if(p.final!==true)fail("Обнови игру и подтверди невозвратный взнос");
    const n=p.n,req=p.req;
    if(!Number.isSafeInteger(n)||n<1||n>I.price||typeof req!=="string"||!/^[a-zA-Z0-9-]{16,64}$/.test(req))fail("Проверь сумму и повтори");
    const token=crypto.randomUUID(),gate="EXISTS(SELECT 1 FROM hall_fund WHERE token=?)",won="EXISTS(SELECT 1 FROM hall_owned WHERE token=?)";
    const rs=await db.batch([
-    db.prepare(`INSERT OR IGNORE INTO hall_fund(clan,item,uid,amt,req,token,stamp)
-     SELECT ?,?,?,?,?,?,? FROM users u JOIN clans c ON c.id=u.clan WHERE u.id=? AND c.id=? AND u.banned=0 AND u.star_bal>=?
+    db.prepare(`INSERT OR IGNORE INTO hall_fund(clan,item,uid,amt,req,token,stamp,status)
+     SELECT ?,?,?,?,?,?,?,3 FROM users u JOIN clans c ON c.id=u.clan WHERE u.id=? AND c.id=? AND u.banned=0 AND u.star_bal>=?
      AND NOT EXISTS(SELECT 1 FROM hall_owned WHERE clan=? AND item=?)
-     AND COALESCE((SELECT SUM(amt) FROM hall_fund WHERE clan=? AND item=? AND status=0),0)+?<=?`)
+     AND COALESCE((SELECT SUM(amt) FROM hall_fund WHERE clan=? AND item=? AND status IN (0,3)),0)+?<=?`)
      .bind(cid,id,uid,n,req,token,now,uid,cid,n,cid,id,cid,id,n,I.price),
     db.prepare("UPDATE users SET star_bal=star_bal-? WHERE id=? AND "+gate).bind(n,uid,token),
     db.prepare(`INSERT INTO hall_owned(clan,item,active,theme,token,stamp) SELECT ?,?,1,?,?,? WHERE ${gate}
-     AND (SELECT SUM(amt) FROM hall_fund WHERE clan=? AND item=? AND status=0)=?`).bind(cid,id,+I.hall,token,now,token,cid,id,I.price),
+     AND (SELECT SUM(amt) FROM hall_fund WHERE clan=? AND item=? AND status IN (0,3))=?`).bind(cid,id,+I.hall,token,now,token,cid,id,I.price),
     db.prepare("UPDATE hall_owned SET active=0 WHERE clan=? AND theme=1 AND item<>? AND ?=1 AND "+won).bind(cid,id,+I.hall,token),
     db.prepare(`INSERT INTO payments(uid,item,p,stars,status,month,created,charge,paid,res)
-      SELECT uid,?,?,SUM(amt),'done',?,?,'bal',?,? FROM hall_fund WHERE clan=? AND item=? AND status=0 AND ${won} GROUP BY uid`)
+      SELECT uid,?,?,SUM(amt),'done',?,?,'bal',?,? FROM hall_fund WHERE clan=? AND item=? AND status IN (0,3) AND ${won} GROUP BY uid`)
       .bind("hall_"+id,JSON.stringify({clan:cid,token}),monthOf(now),now,now,JSON.stringify({hall:id}),cid,id,token),
-    db.prepare("UPDATE hall_fund SET status=1 WHERE clan=? AND item=? AND status=0 AND "+won).bind(cid,id,token),
+    db.prepare("UPDATE hall_fund SET status=1 WHERE clan=? AND item=? AND status IN (0,3) AND "+won).bind(cid,id,token),
     db.prepare("INSERT INTO clan_msg(clan,uid,name,text,t) SELECT ?,0,'👑 Клан',?,? WHERE "+won).bind(cid,"Открыто оформление «"+I.name+"»! Спасибо покровителям клана.",now,token)
    ]);
    if(!rs[0].meta.changes)fail("Взнос не списан. Проверь баланс и остаток сбора или обнови окно");
@@ -8585,7 +8587,7 @@ async function hallApi(env,me,a,p){
   delete topCache["clantop"+mskWeek(now)];
  }
  const owned=(await db.prepare("SELECT item,active FROM hall_owned WHERE clan=? ORDER BY stamp").bind(cid).all()).results;
- const funds=(await db.prepare(`SELECT f.item,f.uid,COALESCE(u.nick,u.name,'Воин') name,SUM(f.amt) n,f.status FROM hall_fund f LEFT JOIN users u ON u.id=f.uid WHERE f.clan=? AND (f.status=1 OR (f.status=0 AND ?=1)) GROUP BY f.item,f.uid,f.status ORDER BY n DESC,f.uid`).bind(cid,+mine).all()).results;
+ const funds=(await db.prepare(`SELECT f.item,f.uid,COALESCE(u.nick,u.name,'Воин') name,SUM(f.amt) n,SUM(CASE WHEN f.status=0 THEN f.amt ELSE 0 END) refundable,CASE WHEN f.status=1 THEN 1 ELSE 0 END status FROM hall_fund f LEFT JOIN users u ON u.id=f.uid WHERE f.clan=? AND (f.status=1 OR (f.status IN (0,3) AND ?=1)) GROUP BY f.item,f.uid,(f.status=1) ORDER BY n DESC,f.uid`).bind(cid,+mine).all()).results;
  return {clan:cid,name:c.name,h:c.h,leader:c.owner===uid&&mine,mine,owned,funds,items:HALL_ITEMS,bal:(await db.prepare("SELECT star_bal FROM users WHERE id=?").bind(uid).first()).star_bal,members:(await clanMembers(env,cid)).map(m=>m.name)};
 }
 async function clanTop(env,week){return cached("clantop"+week,10e3,async()=>(await env.DB.prepare("SELECT c.id,c.name,c.h,(SELECT group_concat(item) FROM hall_owned WHERE clan=c.id AND active=1) hall,COALESCE(b.total,0) AS total,COALESCE(b.kills,0) AS kills,(SELECT COUNT(*) FROM users u WHERE u.clan=c.id) AS n FROM clans c LEFT JOIN clan_boss b ON b.clan=c.id AND b.week=? ORDER BY total DESC,c.id LIMIT 30").bind(week).all()).results)}
@@ -10162,7 +10164,7 @@ async function hallLaunch(env){
 
 👑 Добавили живой герб, сияние ников, рамки карт, плащ рыцаря и золотой облик дракона. Всё это меняет внешний вид и не даёт преимуществ в бою.
 
-🤝 Резиденции от 2 999 ⭐. Можно открыть в одиночку или скинуться всем кланом с игрового баланса. До завершения сбора взнос можно вернуть. После открытия оформление остаётся у клана.
+🤝 Резиденции от 2 999 ⭐. Можно открыть в одиночку или скинуться всем кланом с игрового баланса. Взносы невозвратные с момента списания, даже при выходе или исключении из клана.
 
 👉 Клан → Оформление клана → Посмотреть
 
