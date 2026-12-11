@@ -89,7 +89,7 @@ const reactionPoster = readFileSync(path.join(root, "event-assets/reactions-2026
 assert.equal(reactionPoster.toString("hex", 0, 8), "89504e470d0a1a0a");
 assert.equal(reactionPoster.readUInt32BE(16), 1080);
 assert.equal(reactionPoster.readUInt32BE(20), 1350);
-assert.ok(server.includes('id:"arena-20261210"') &&
+assert.ok(server.includes('id:"arena-20261212"') &&
   server.includes("max:30,min:1") &&
   server.includes("A.players.length===1") &&
   server.includes("const ARN_PUZZLES") &&
@@ -98,10 +98,10 @@ assert.ok(server.includes('id:"arena-20261210"') &&
   server.includes("tower_arena_pick") &&
   server.includes("try{await arnTick(env)}catch(e){console.error('arena',e)}"),
   "28.11 arena must support 30 seats, no minimum, bracket battles, puzzles and scheduled ticks");
-assert.ok(["0800","1400","2030","2050"].every(time=>server.includes('id:"arena-20261210-'+time+'"')) &&
-  server.includes("?startapp=arena") &&
-  server.includes("event-assets/arena-2026-12-10-reminder.jpg"),
-  "four channel posts must link directly to the arena, including the photo reminder");
+assert.ok(server.includes('id:"arena-open",at:dec12At(8)') &&
+  server.includes('id:"arena-soon",at:dec12At(20,30)') &&
+  server.includes('tab:"arena",photo:"dec12-arena-soon"'),
+  "two channel photo posts with direct links to the arena");
 assert.ok(rules.includes("ACTIONS.tower_arena_prize") &&
   rules.includes("TITLES.arena={n:\"Чемпион Арены\""),
   "arena rewards must grant keys, spins, shards and the champion cosmetics");

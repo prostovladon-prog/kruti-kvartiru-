@@ -6,7 +6,7 @@ const left=ms=>{ms=Math.max(0,ms);const h=Math.floor(ms/36e5),m=Math.floor(ms%36
 async function load(force){if(typeof ONLINE!=="undefined"&&!ONLINE)return null;if(!force&&D&&Date.now()-last<45e3)return D;
   const _t=toast;toast=()=>{};let r=null;try{r=await act("dt7_get")}finally{toast=_t}if(r){D=r;last=Date.now()}return D}
 const done=()=>D&&D.tasks?D.tasks.filter(t=>t.got).length:0;
-const ready=()=>D&&D.tasks?D.tasks.filter(t=>!t.got&&t.n>=t.need).length+(!D.finGot&&done()>=D.fin?1:0):0;
+const ready=()=>D&&D.tasks?D.tasks.filter(t=>!t.got&&t.n>=t.need).length+(D.milestones||[]).filter(m=>!m.got&&done()>=m.need).length+(!D.finGot&&done()>=D.fin?1:0):0;
 function go(k){closeModal();try{
   if(k==="invite")return sendLink("Залетай в «Воины Эпох» — крути карточки воинов, собирай легенды и сражайся! По моей ссылке тебе бонус 🎁",linkFor("r_"+S.uid));if(k==="b3")return window.b3Open&&b3Open();if(k==="inv")return window.invOpen&&invOpen();if(k==="chat")return openChat();
   if(k==="knight"){const b=$("tab-dragon");if(b)b.click();return}
@@ -17,7 +17,8 @@ function view(){const d=D;if(!d||!d.tasks)return;const sh=$("msheet"),n=done();
       (t.got?'':ok?'<button type="button" class="buy sm" data-dqc="'+t.k+'">Забрать</button>':(d.on&&t.go?'<button type="button" class="buy sm alt" data-dqg="'+t.go+'">Вперёд</button>':''))+'</div>'}).join("");
   const fin=d.finGot?'<div class="dq-fin got">👑 '+esc(d.finCh)+' забран — он в «Призах»!</div>':
     n>=d.fin?'<button type="button" class="craftbtn" data-dqc="fin">👑 Забрать '+esc(d.finCh)+'</button>':'<div class="dq-fin">👑 Все '+d.fin+' заданий → '+esc(d.finCh)+'<br><small>забрано '+n+' из '+d.fin+'</small><u><s style="width:'+Math.round(100*n/d.fin)+'%"></s></u></div>';
-  sh.innerHTML='<div class="box dq-box"><h3>🎯 Испытания дня</h3><p class="cln">'+(d.on?"⏳ До полуночи: <b>"+left(d.end-Date.now())+"</b>":"Испытания закончились")+'</p>'+fin+rows+
+  const route=d.milestones?.length?'<div class="dq-fin"><b>🧭 Маршрут дня</b><br><small>Забрано наград за задания: '+n+'</small>'+d.milestones.map(m=>'<div style="margin-top:8px">'+(m.got?'✅ ':n>=m.need?'<button type="button" class="buy sm" data-dqc="'+m.k+'">Забрать</button> ':'🔒 ')+m.need+' заданий · +'+m.sp+' прокруток</div>').join('')+'</div>':'';
+  sh.innerHTML='<div class="box dq-box"><h3>🎯 Испытания дня</h3><p class="cln">'+(d.on?"⏳ До полуночи: <b>"+left(d.end-Date.now())+"</b>":"Испытания закончились")+'</p>'+route+fin+rows+
     '<p class="cln">Прогресс обновляется сам. Бои и поединки считаются те же, что и в Зимней битве — без ставок и не чаще раза в 20 секунд.</p><button type="button" class="ghost" id="dq-x">Закрыть</button></div>';
   $("dq-x").onclick=closeModal;
   sh.querySelectorAll("[data-dqg]").forEach(b=>b.onclick=()=>go(b.dataset.dqg));

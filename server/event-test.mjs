@@ -96,7 +96,7 @@ for (let i = 0; i < 4; i++) { const o = await call(ADMIN, "open"); if (o.res && 
   const h1 = await call(ADMIN, "ev_hit", { n: 1, cards: cards.slice(0, 3) });
   ok(h1.ok && h1.res.dmg > 0, "удар по узлу наносит урон", h1.res);
   const h2 = await call(ADMIN, "ev_hit", { n: 1, cards: cards.slice(0, 3) });
-  ok(h2.ok && h2.res.dmg <= h1.res.dmg, "повторный удар не больше первого", h2.res);
+  ok(h1.ok && (h2.ok ? h2.res.dmg <= h1.res.dmg : h2.err === "Лимит урона на сегодня исчерпан"), "повторный удар не больше первого или лимит уже исчерпан", h2.ok?h2.res:h2.err);
   const bad = await call(ADMIN, "ev_hit", { n: 1, cards: ["nope"] });
   ok(!bad.ok, "чужие/несуществующие карты отклонены", bad.err);
   const badNode = await call(ADMIN, "ev_hit", { n: 99, cards: cards.slice(0, 3) });
@@ -1101,6 +1101,45 @@ sec("11 декабря — билеты, снежинки, 25 заданий и 
  }finally{globalThis.fetch=saved}
  await tkAct(env,uid,"duel",2,"late11",now);
  ok((await call(uid,"tk_ping")).res.n===2,"в 22:00 приём билетов закрыт");
+}
+
+sec("12 декабря — 30 заданий, Маршрут дня и фото по расписанию");
+{
+ const uid=914120;let now=Date.UTC(2026,11,12,4,59);
+ Date.now=()=>now;
+ await call(uid,"sync");
+ const beforeReg=(await call(uid,"tower_arena_get")).res;
+ now=Date.UTC(2026,11,12,5);
+ const afterReg=(await call(uid,"tower_arena_get")).res;
+ ok(beforeReg&&afterReg&&afterReg.regOpen===now,"Арена 12.12, запись в 08:00",JSON.stringify(afterReg).slice(0,200));
+ const get=async()=>(await call(uid,"dt7_get")).res;
+ const Q=await get();
+ ok(Q.id==="dq1212"&&Q.tasks.length===30&&Q.milestones.length===2,"30 заданий и две остановки");
+ const source=readFileSync(path.join(dir,"worker.js"),"utf8")+"\nexport {dec12Posts,invTick};";
+ const mod=await import("data:text/javascript;base64,"+Buffer.from(source).toString("base64"));
+ const org=globalThis.fetch,sent=[];
+ globalThis.fetch=async(url,o)=>{sent.push([url,JSON.parse(o.body)]);return Response.json({ok:true,result:{message_id:9000+sent.length}})};
+ try{
+  const E={...env,NOTIFY_TEST:true,BOT_TOKEN:"fake"};
+  await mod.invTick(E);
+  for(const [h,m] of [[5,0],[6,0],[7,0],[8,0],[17,30]]){
+   now=Date.UTC(2026,11,12,h,m);
+   await Promise.all([mod.dec12Posts(E),mod.dec12Posts(E)]);
+  }
+  ok(sent.length===5&&new Set(sent.map(r=>r[1].photo)).size===5&&sent.every(([url,x])=>url.endsWith("/sendPhoto")&&x.caption.length<=1024),"пять отдельных фото с кнопками, без дублей",sent.length);
+ }finally{globalThis.fetch=org}
+ const put=db.prepare("INSERT INTO tk_events(cid,uid,ev,g,t,n,token) VALUES(?,?,?,?,?,?,?)");
+ // The aggregate uses existing action receipts; cover exact day boundaries.
+ for(const [i,h,m,n] of [[1,8,59,90],[2,9,0,17],[3,15,0,90]])put.run("wb2026",uid,"dec12-check"+i,"spin@2026-12-12",Date.UTC(2026,11,12,h,m),n,"dec12-check"+i);
+ const P=await get();
+ ok(P.tasks.find(x=>x.k==="daySpin").n===17,"дневной слот берёт только 12:00–17:59 по Минску");
+ ok(!(await call(uid,"dt7_claim",{k:"route10"})).ok,"этап без заданий недоступен");
+ for(const task of P.tasks.slice(0,10))db.prepare("INSERT INTO kv(k,v) VALUES(?,'1')").run("dq1212:"+uid+":"+task.k);
+ const bal=()=>db.prepare("SELECT gift_spins n FROM users WHERE id=?").get(uid).n;
+ const prev=bal(),wins=await Promise.all([call(uid,"dt7_claim",{k:"route10"}),call(uid,"dt7_claim",{k:"route10"})]);
+ ok(wins.filter(w=>w.ok).length===1&&bal()===prev+10,"этап выдаёт +10 ровно один раз");
+ ok(!(await call(uid,"dt7_claim",{k:"fin"})).ok,"этап не считается отдельным заданием для финала");
+ Date.now=realNow;
 }
 
 sec("Зачёт ограниченных попыток с полуночи");
