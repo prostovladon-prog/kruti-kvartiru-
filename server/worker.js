@@ -5019,7 +5019,7 @@ async function dq7Prog(env,uid){const D=DQ7.day,t0=DQ7.from,t1=DQ7.end,P={};
   P.conq=g("conq");P.dga=g("dga");P.tower=g("tower");P.exp=g("exp");P.login=g("login");
   P.camp=((await env.DB.prepare("SELECT COALESCE(SUM(n),0) AS n FROM tk_events WHERE cid=? AND uid=? AND g=?").bind(WBE.id,uid,"camp@"+D).first())||{}).n||0;
   P.time=3*(((await env.DB.prepare("SELECT COUNT(*) AS n FROM tk_events WHERE cid=? AND uid=? AND g=? AND n>0").bind(WBE.id,uid,"time@"+D).first())||{}).n||0);
-  P.fight=g("fight");P.rk=g("rk");P.kn=g("kn");P.dg=g("pet")+g("play");
+  P.fight=g("fight");P.rk=g("rk");P.kn=g("kn");P.dg=g("pet",Q===DQ11?"s":"n")+g("play");
   P.b3=((await env.DB.prepare("SELECT COUNT(*) AS n FROM b3_log WHERE a=? AND t>=? AND t<?").bind(uid,t0,t1).first())||{}).n||0;
   P.chat=((await env.DB.prepare("SELECT COUNT(*) AS n FROM chat WHERE uid=? AND t>=? AND t<? AND length(text)>=4").bind(uid,t0,t1).first())||{}).n||0;
   const it0=(await invStart(env))||t0;P.friend=((await env.DB.prepare("SELECT COUNT(*) AS n FROM users WHERE ref=? AND id<>? AND COALESCE(ref_t,created)>=? AND COALESCE(ref_t,created)<? AND COALESCE(banned,0)=0 AND COALESCE(json_extract(state,'$.nOp'),0)>=?").bind(uid,uid,it0,Math.min(INV.end,t1),INV.need).first())||{}).n||0;
@@ -5058,7 +5058,7 @@ async function dq8Prog(env,uid,Q=DQ8){const D=Q.day,t0=Q.from,t1=Q.end,P={},one=
   const g=(k,f="n")=>+((G.find(x=>x.g===k+"@"+D)||{})[f]||0);
   P.spin=Math.max(await one("SELECT n FROM act_u WHERE d=? AND k='spin' AND uid=?",D,uid),g("spin","s"));P.spinAm=g("spin","sam");P.spinEve=g("spin","sev");
   P.am=3*g("time","am");P.pm=3*g("time","pm");P.eve=3*g("time","ev");P.time=3*g("time");P.camp=g("camp","s");
-  P.fight=g("fight");P.fightEve=g("fight","ev");for(const k of ["rk","kn","conq","dga","tower","exp","login","morning","nest","dgexp"])P[k]=g(k);P.dg=g("pet")+g("play");
+  P.fight=g("fight");P.fightEve=g("fight","ev");for(const k of ["rk","kn","conq","dga","tower","exp","login","morning","nest","dgexp"])P[k]=g(k);P.dg=g("pet",Q===DQ11?"s":"n")+g("play");
   P.b3=await one("SELECT COUNT(*) AS n FROM b3_log WHERE a=? AND t>=? AND t<?",uid,t0,t1);
   P.chat=await one("SELECT COUNT(*) AS n FROM chat WHERE uid=? AND t>=? AND t<? AND length(text)>=4",uid,t0,t1);
   P.market=await one("SELECT COUNT(*) AS n FROM sales WHERE buyer=? AND seller<>? AND t>=? AND t<?",uid,uid,t0,t1);
@@ -6198,33 +6198,39 @@ async function tk11Init(env){
  if(now<TK11.end)await env.DB.prepare("INSERT OR IGNORE INTO kv(k,v) VALUES(?,?)").bind("start:"+TK11.id,String(now)).run();
  TK11.start=await kvGet(env,"start:"+TK11.id)||Infinity;
 }
-// Only capped sources with a 1:1 raw ticket rate. Winter records already exclude paid attempts.
-const tk11Limited=["login","morning","nest","tower","kn","conq","dga","dgexp","exp"];
+// Compare raw daily activity, including the previous limited backfill. Apply ticket tiers only once.
 let tk11Restored=false,tk11Restoring=false;
 async function tk11Restore(env){
  const now=Date.now(),start=TK11.start;
  if(tk11Restored||tk11Restoring||!Number.isFinite(start)||now<start||now>=TK11.end)return;
  tk11Restoring=true;
  try{
-  const cid=TK11.id,key="restored:"+cid+":limited",token=crypto.randomUUID();
+  const cid=TK11.id,key="restored:"+cid+":all-v2",token=crypto.randomUUID();
   if(await kvGet(env,key)){tk11Restored=true;return}
-  const args=tk11Limited.flatMap(g=>[tkKey(g,start,TK11),TK11.cap[g],WBE.mul(g,start)]);
+  const groups=Object.keys(TK11.cap).filter(g=>g!=="ref");
+  const args=groups.flatMap(g=>[tkKey(g,start,TK11),TK11.cap[g],WBE.mul(g,start)]);
+  const delta=groups.map(g=>`WHEN '${tkKey(g,start,TK11)}' THEN CAST(${tkF("COALESCE(k.n,0)+e.n",g,TK11)} AS INTEGER)-CAST(${tkF("COALESCE(k.n,0)",g,TK11)} AS INTEGER)`).join(" ");
   await env.DB.batch([
    env.DB.prepare(`INSERT OR IGNORE INTO tk_events(cid,uid,ev,g,n,t,token)
-    WITH limits(g,cap,mul) AS (VALUES ${tk11Limited.map(()=>"(?,?,?)").join(",")}),
-    prior AS (SELECT w.uid,w.g,MIN(l.cap-COALESCE(k.n,0),SUM(w.n)/l.mul) AS credit,MAX(w.t) AS last_at
+    WITH limits(g,cap,mul) AS (VALUES ${groups.map(()=>"(?,?,?)").join(",")}),
+    totals AS (SELECT w.uid,w.g,MIN(l.cap,SUM(w.n)/l.mul) AS raw,MAX(w.t) AS last_at
      FROM tk_events w JOIN limits l ON l.g=w.g JOIN users u ON u.id=w.uid AND u.banned=0
-     LEFT JOIN tk_k k ON k.cid=? AND k.uid=w.uid AND k.k=w.g
-     WHERE w.cid=? AND w.t>=? AND w.t<? AND w.n>0
-     AND NOT EXISTS(SELECT 1 FROM tk_events a WHERE a.cid=? AND a.uid=w.uid AND a.ev=w.ev)
-     GROUP BY w.uid,w.g)
-    SELECT ?,uid,'prior:'||g,g,credit,last_at,? FROM prior WHERE credit>0
+     WHERE w.cid=? AND w.t>=? AND w.t<=? AND w.n>0 GROUP BY w.uid,w.g)
+    SELECT ?,a.uid,'daily2:'||a.g,a.g,a.raw-COALESCE(k.n,0),a.last_at,? FROM totals a
+    LEFT JOIN tk_k k ON k.cid=? AND k.uid=a.uid AND k.k=a.g
+    WHERE a.raw>COALESCE(k.n,0) AND NOT EXISTS(SELECT 1 FROM kv WHERE k IN (?,?))`)
+    .bind(...args,WBE.id,DQ11.from,now,cid,token,cid,key,"tkfreeze:"+cid),
+   env.DB.prepare(`INSERT OR IGNORE INTO tk_events(cid,uid,ev,g,n,t,token,opponent)
+    SELECT ?,w.uid,w.ev,'ref',?,w.t,?,w.opponent FROM tk_events w
+    JOIN users f ON f.id=w.opponent AND f.ref=w.uid AND f.banned=0 JOIN users u ON u.id=w.uid AND u.banned=0
+    WHERE w.cid=? AND w.g='ref' AND w.ev='ref:'||f.id AND f.created>=? AND f.created<? AND w.t>=? AND w.t<=?
     AND NOT EXISTS(SELECT 1 FROM kv WHERE k IN (?,?))`)
-    .bind(...args,cid,WBE.id,DQ11.from,start,cid,cid,token,key,"tkfreeze:"+cid),
-   env.DB.prepare(`INSERT INTO tk(cid,uid,n,t) SELECT cid,uid,SUM(n),MAX(t) FROM tk_events
-    WHERE cid=? AND token=? GROUP BY cid,uid
+    .bind(cid,TK11.act.ref,token,WBE.id,DQ11.from,start,DQ11.from,now,key,"tkfreeze:"+cid),
+   env.DB.prepare(`INSERT INTO tk(cid,uid,n,t) SELECT e.cid,e.uid,SUM(CASE e.g ${delta} ELSE e.n END) AS earned,MAX(e.t)
+    FROM tk_events e LEFT JOIN tk_k k ON k.cid=e.cid AND k.uid=e.uid AND k.k=e.g
+    WHERE e.cid=? AND e.token=? GROUP BY e.cid,e.uid HAVING earned>0
     ON CONFLICT(cid,uid) DO UPDATE SET n=tk.n+excluded.n,t=MAX(tk.t,excluded.t)`).bind(cid,token),
-   env.DB.prepare(`INSERT INTO tk_k(cid,uid,k,n) SELECT cid,uid,g,n FROM tk_events WHERE cid=? AND token=?
+   env.DB.prepare(`INSERT INTO tk_k(cid,uid,k,n) SELECT cid,uid,g,SUM(n) FROM tk_events WHERE cid=? AND token=? GROUP BY cid,uid,g
     ON CONFLICT(cid,uid,k) DO UPDATE SET n=tk_k.n+excluded.n`).bind(cid,token),
    env.DB.prepare("INSERT OR IGNORE INTO kv(k,v) VALUES(?,?)").bind(key,JSON.stringify({start,now}))
   ]);
@@ -6365,7 +6371,7 @@ async function tkFriend(env,uid,known=null){
  const u=await env.DB.prepare("SELECT id,ref,created,state,banned FROM users WHERE id=?").bind(uid).first();
  if(!u||u.banned||!u.ref||u.ref===uid||(rj(u.state,{}).nOp||0)<15)return;
  for(const TK of events){
- if(u.created<TK.start||u.created>=TK.end)continue;
+ if(u.created<(TK===TK11?DQ11.from:TK.start)||u.created>=TK.end)continue;
  if(await env.DB.prepare("SELECT 1 FROM tk_events WHERE cid=? AND ev=?").bind(TK.id,"ref:"+uid).first())continue;
  const count=await env.DB.prepare("SELECT n FROM tk_k WHERE cid=? AND uid=? AND k='ref'").bind(TK.id,u.ref).first();if((count?.n||0)>=TK.cap.ref)continue;
  const proof=known||await communityMembership(env,uid);if(!proof.known||!proof.channel||!proof.chat)return;
@@ -6390,10 +6396,10 @@ async function tkState(env,me,TK){
  const rank=n?1+((await env.DB.prepare("SELECT COUNT(*) AS c FROM tk t JOIN users u ON u.id=t.uid WHERE t.cid=? AND u.banned=0 AND (t.n>? OR (t.n=? AND (t.t<? OR (t.t=? AND t.uid<?))))").bind(TK.id,n,n,my.t,my.t,me.id).first())?.c||0):0;
  const cnt=(await env.DB.prepare("SELECT COUNT(*) AS c FROM tk t JOIN users u ON u.id=t.uid WHERE t.cid=? AND t.n>0 AND u.banned=0").bind(TK.id).first())?.c||0;
  const rows=(await env.DB.prepare("SELECT k,n FROM tk_k WHERE cid=? AND uid=?").bind(TK.id,me.id).all()).results,M=Object.fromEntries(rows.map(x=>[x.k,x.n]));
- return {id:TK.id,start:TK.start,end:TK.end,now,n,rank,cnt,got:0,top:(await tkTop(env,TK)).map(x=>({...x,name:x.name||"Игрок",me:x.uid===me.id?1:0})),prizes:TK.prizes.map(x=>x.n),act:TK.act,how:TK.how,
+ return {id:TK.id,start:TK.start,end:TK.end,now,n,rank,cnt,got:0,top:(await tkTop(env,TK)).map(x=>({...x,name:x.name||"Игрок",me:x.uid===me.id?1:0})),prizes:TK.prizes.map(x=>x.n),act:TK.act,how:TK===TK11?TK.how.map(row=>row.map(x=>x.replace("за время гонки","с полуночи 11 декабря"))):TK.how,
   wb:TK.wb?await wbState(env,me):null,
   fin:await kvGet(env,"tkfin:"+TK.id)||null,caps:Object.keys(TK.capN).map(k=>{const raw=M[tkKey(k,now,TK)]||0,[a,b]=TK.tier[k]||[1e9,1e9],u=TK.unit[k]||1,cap=TK.cap[k]<1e8?TK.cap[k]/u:0,F=x=>Math.min(x,a)+Math.max(0,Math.min(x,b)-a)*.5+Math.max(0,x-b)*.25;
-   return {k,n:TK.capN[k],have:Math.floor(F(raw)/u),cap,rate:cap&&raw>=TK.cap[k]?0:raw<a?1:raw<b?.5:.25,next:a<1e8&&raw<a?Math.ceil((a-raw)/u):a<1e8&&raw<b?Math.ceil((b-raw)/u):0}})};}
+   return {k,raw,unit:u,n:TK.capN[k],have:Math.floor(F(raw)/u),cap,rate:cap&&raw>=TK.cap[k]?0:raw<a?1:raw<b?.5:.25,next:a<1e8&&raw<a?Math.ceil((a-raw)/u):a<1e8&&raw<b?Math.ceil((b-raw)/u):0}})};}
 const SEAL={
  id:"seal-20261204",start:Date.UTC(2026,11,4,5),final:Date.UTC(2026,11,4,17,30),end:Date.UTC(2026,11,4,21),
  url:"https://t.me/VoinyEpohBot?startapp=seal",
