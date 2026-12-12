@@ -7654,13 +7654,14 @@ const recruitText="👥 ПРИЗЫВ ЭПОХ — КОНКУРС ДО КОНЦА
 const dec12At=(h,m=0)=>Date.UTC(2026,11,12,h-3,m);
 const NEWCOMER_WALL_FROM=Date.UTC(2026,11,11,21);
 const NEWCOMER_WALL_CUTOFF=(17*60+30)*60e3;
-async function newcomerWall(env,now=Date.now()){
+async function newcomerWall(env,now=Date.now(),immediate=false){
   const dayStart=dayNum(now)*864e5-TZ;
-  const cutoff=dayStart+NEWCOMER_WALL_CUTOFF;
+  const scheduled=dayStart+NEWCOMER_WALL_CUTOFF;
+  const cutoff=immediate?now:scheduled;
   if(dayStart<NEWCOMER_WALL_FROM)return null;
-  if(now<cutoff)return kvGet(env,"newcomer-wall:"+mskDay(dayStart-1));
   const day=mskDay(dayStart);
   const key="newcomer-wall:"+day;
+  if(now<cutoff)return await kvGet(env,key)||await kvGet(env,"newcomer-wall:"+mskDay(dayStart-1));
   return cached(key,60000,async()=>{
     const existing=await kvGet(env,key);
     if(existing)return existing;
@@ -7679,13 +7680,15 @@ let newcomerChannelDay=null,newcomerChannelBusy=false;
 async function newcomerChannelTick(env){
   if(newcomerChannelBusy||!env.BOT_TOKEN||(env.DEV==="1"&&!env.NOTIFY_TEST))return;
   const now=Date.now(),day=mskDay(now),start=dayNum(now)*864e5-TZ;
-  if(start<NEWCOMER_WALL_FROM||now<start+NEWCOMER_WALL_CUTOFF||newcomerChannelDay===day)return;
+  const immediate=start===NEWCOMER_WALL_FROM;
+  if(start<NEWCOMER_WALL_FROM||(!immediate&&now<start+NEWCOMER_WALL_CUTOFF)||newcomerChannelDay===day)return;
   newcomerChannelBusy=true;
   try{
-    const post=await newcomerWall(env,now);
+    const post=await newcomerWall(env,now,immediate);
     if(!post||post.day!==day)return;
     const missing=post.count-post.names.length;
-    const title="⚔️ СЕГОДНЯ В «ВОИНАХ ЭПОХ»\n\nДо 17:30 по Минску к нам присоединились новые игроки: "+post.count+".";
+    const clock=new Date(post.cutoff+TZ).toISOString().slice(11,16);
+    const title="⚔️ СЕГОДНЯ В «ВОИНАХ ЭПОХ»\n\nДо "+clock+" по Минску к нам присоединились новые игроки: "+post.count+".";
     const thanks=post.count?"\n\nСпасибо, что вы с нами! Увидимся в игре.":"";
     const footer=missing?"\nБез игрового ника: "+missing+".":"";
     const names=post.names.map(n=>"• "+n);

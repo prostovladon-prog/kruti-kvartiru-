@@ -239,10 +239,11 @@ async function openWelcomePost(){
   await loadWelcomePost(true);
   if(!welcomePost){toast("Первый пост появится в 17:30 по Минску");return}
   const post=welcomePost,sheet=$("msheet"),day=post.day.split("-").reverse().slice(0,2).join(".");
+  const cutoff=new Date(post.cutoff).toLocaleTimeString("ru-RU",{timeZone:"Europe/Minsk",hour:"2-digit",minute:"2-digit"});
   const list=post.names.map(name=>'<li>'+esc(name)+'</li>').join("");
   const missing=post.count-post.names.length;
-  sheet.innerHTML='<article class="box newcomer-wall"><img src="event-assets/newcomer-wall.png" alt="Воины Эпох. Спасибо, что вы с нами!"><h3>Добро пожаловать в «Воины Эпох»!</h3><p><small>'+day+' · до 17:30 по Минску</small></p><p><b>'+post.count+' новичков</b></p>'+
-    (post.count?'<p>Спасибо, что присоединились! Увидимся в игре.</p>':'<p>Сегодня до 17:30 новых игроков не было.</p>')+
+  sheet.innerHTML='<article class="box newcomer-wall"><img src="event-assets/newcomer-wall.png" alt="Воины Эпох. Спасибо, что вы с нами!"><h3>Добро пожаловать в «Воины Эпох»!</h3><p><small>'+day+' · до '+cutoff+' по Минску</small></p><p><b>'+post.count+' новичков</b></p>'+
+    (post.count?'<p>Спасибо, что присоединились! Увидимся в игре.</p>':'<p>До времени публикации новых игроков не было.</p>')+
     (list?'<ul class="newcomer-names">'+list+'</ul>':"")+
     (missing?'<p class="cln">Без игрового ника · '+missing+'</p>':"")+
     '<button type="button" class="ghost" id="newcomer-close">Назад</button></article>';
@@ -253,7 +254,7 @@ if(typeof nowItems==="function"){
   const previous=nowItems;
   nowItems=function(){
     const items=previous.apply(this,arguments);
-    if(welcomePost)items.unshift({k:"newcomer-wall",ic:"⭐",t:"Новые воины",s:welcomePost.count+" новичков · до 17:30",c:"#62358a,#ad6424"});
+    if(welcomePost)items.unshift({k:"newcomer-wall",ic:"⭐",t:"Новые воины",s:welcomePost.count+" новичков · итоги",c:"#62358a,#ad6424"});
     return items;
   };
 }

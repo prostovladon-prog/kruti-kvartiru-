@@ -1558,6 +1558,12 @@ sec("Новые воины — снимок в 17:30 и пост с фото");
    await Promise.all([a(postEnv),b(postEnv)]);
    ok(sent.length===1&&sent[0][0].endsWith("/sendPhoto")&&sent[0][1].caption.includes(names[0])&&!sent[0][1].caption.includes(names[2]),
      "один пост с фото и правильными никами при двух запусках");
+   when=Date.UTC(2026,11,12,11,20);
+   const immediate=await load("// first edition");
+   await immediate(postEnv);
+   const early=(await call(71001301,"newcomer_wall")).res?.post;
+   ok(sent.length===2&&sent[1][1].caption.includes("До 14:20")&&early?.cutoff===when,
+     "на 12 декабря первый пост выходит сразу с фактической отсечкой");
  }finally{globalThis.fetch=saved}
 }
 Date.now = realNow;
