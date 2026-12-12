@@ -250,6 +250,7 @@ async function openWelcomePost(){
   $("modal").hidden=false;
   $("newcomer-close").onclick=closeModal;
 }
+window.openWelcomePost=openWelcomePost;
 if(typeof nowItems==="function"){
   const previous=nowItems;
   nowItems=function(){

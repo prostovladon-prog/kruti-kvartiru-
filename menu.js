@@ -17,7 +17,8 @@ const MENU_GROUPS=[
   {k:"top",ic:"🏆",n:"Топ",c:["#fff1a8","#c08a0a"]},
   {k:"war",ic:"⚔️",n:"Война армий",c:["#ff9a8a","#b0201a"]},
   {k:"emp",ic:"👑",n:"Империя",c:["#ffe066","#c47a00"]},
-  {k:"hof",ic:"🏛",n:"Зал славы",c:["#ffe9a8","#b07a10"]}]],
+  {k:"hof",ic:"🏛",n:"Зал славы",c:["#ffe9a8","#b07a10"]},
+  {k:"newcomers",ic:"⚔️",n:"Новые воины",c:["#f0bdff","#8041ac"]}]],
  ["🗂 Коллекция",[
   {k:"album",ic:"📖",n:"Альбом",c:["#a8e0ff","#2a6ab0"]},
   {k:"ach",ic:"🏅",n:"Достижения",c:["#ffe066","#b0700a"]},
@@ -51,6 +52,7 @@ const MENU_GROUPS=[
   {k:"home",ic:"📲",n:"Иконка на экран",c:["#d8ffc8","#2a9a3a"]},
   {k:"live",ic:"🎥",n:"Режим эфира",c:["#ff5a7a","#8a0a3a"]}]]];
 function menuGo(k){const fromMenu=$("drw")?.classList.contains("on");menuClose();hap&&hap("light");
+  if(k==="newcomers")return window.openWelcomePost?.();
   if(k==="icehunt")return window.huntOpen?.(fromMenu?"menu":"");
   if(k==="ach")return achOpen();
   if(k==="dws")return openGold("dws");
