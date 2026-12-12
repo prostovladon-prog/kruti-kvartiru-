@@ -228,8 +228,42 @@ if(typeof nowItems==="function"){
 document.addEventListener("click",e=>{
   if(e.target.closest?.('[data-nk="seal-hunt"]')){e.preventDefault();e.stopPropagation();openHunt()}
 },true);
-setInterval(async()=>{try{if(typeof S==="undefined"||!S||$("boot"))return;await load();bar();await huntRefresh();await loadImprints()}catch(e){}},30000);
-setTimeout(async()=>{try{await load();bar();await huntRefresh();await loadImprints()}catch(e){}},5000);
+let welcomePost=null,welcomeLast=0;
+async function loadWelcomePost(force=false){
+  if(!ONLINE||!force&&Date.now()-welcomeLast<60000)return;
+  welcomeLast=Date.now();
+  const result=await act("newcomer_wall");
+  if(result)welcomePost=result.post;
+}
+async function openWelcomePost(){
+  await loadWelcomePost(true);
+  if(!welcomePost){toast("Первый пост появится в 17:30 по Минску");return}
+  const post=welcomePost,sheet=$("msheet"),day=post.day.split("-").reverse().slice(0,2).join(".");
+  const list=post.names.map(name=>'<li>'+esc(name)+'</li>').join("");
+  const missing=post.count-post.names.length;
+  sheet.innerHTML='<article class="box newcomer-wall"><img src="event-assets/newcomer-wall.png" alt="Воины Эпох. Спасибо, что вы с нами!"><h3>Добро пожаловать в «Воины Эпох»!</h3><p><small>'+day+' · до 17:30 по Минску</small></p><p><b>'+post.count+' новичков</b></p>'+
+    (post.count?'<p>Спасибо, что присоединились! Увидимся в игре.</p>':'<p>Сегодня до 17:30 новых игроков не было.</p>')+
+    (list?'<ul class="newcomer-names">'+list+'</ul>':"")+
+    (missing?'<p class="cln">Без игрового ника · '+missing+'</p>':"")+
+    '<button type="button" class="ghost" id="newcomer-close">Назад</button></article>';
+  $("modal").hidden=false;
+  $("newcomer-close").onclick=closeModal;
+}
+if(typeof nowItems==="function"){
+  const previous=nowItems;
+  nowItems=function(){
+    const items=previous.apply(this,arguments);
+    if(welcomePost)items.unshift({k:"newcomer-wall",ic:"⭐",t:"Новые воины",s:welcomePost.count+" новичков · до 17:30",c:"#62358a,#ad6424"});
+    return items;
+  };
+}
+document.addEventListener("click",event=>{
+  if(event.target.closest?.('[data-nk="newcomer-wall"]')){
+    event.preventDefault();event.stopPropagation();openWelcomePost();
+  }
+},true);
+setInterval(async()=>{try{if(typeof S==="undefined"||!S||$("boot"))return;await load();bar();await huntRefresh();await loadImprints();await loadWelcomePost()}catch(e){}},30000);
+setTimeout(async()=>{try{await load();bar();await huntRefresh();await loadImprints();await loadWelcomePost()}catch(e){}},5000);
 {const q=(()=>{try{return new URLSearchParams(location.search).get("startapp")||(tg&&tg.initDataUnsafe&&tg.initDataUnsafe.start_param)||""}catch(e){return ""}})();
- if(q==="dq"||q==="imprints"){const tm=setInterval(()=>{if(typeof S==="undefined"||!S||$("boot"))return;clearInterval(tm);if(q==="imprints")openImprints();else dqOpen()},500)}}
+ if(q==="dq"||q==="imprints"||q==="newcomers"){const tm=setInterval(()=>{if(typeof S==="undefined"||!S||$("boot"))return;clearInterval(tm);if(q==="imprints")openImprints();else if(q==="newcomers")openWelcomePost();else dqOpen()},500)}}
 })();

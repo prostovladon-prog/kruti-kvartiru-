@@ -4270,3 +4270,8 @@ body.lite>:not(#boot),body.lite>:not(#boot) *,body.lite>:not(#boot) *::before,bo
 .imprint-portrait .pt { inset:0;width:100%;height:100%;position:absolute;transform:none }
 .imprint-final { padding:12px;border-radius:9px;background:#362044;border:1px solid #d49558;margin:12px 0 }
 .imprint-card { margin:12px auto }
+
+.newcomer-wall { background:#18112b;color:#ffeecb;border:1px solid #c28d47 }
+.newcomer-wall img { display:block;width:100%;height:auto;border-radius:12px;margin-bottom:12px }
+.newcomer-names { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;list-style:none;padding:0 }
+.newcomer-names li { padding:8px;background:#2b1d48;border:1px solid #654187;border-radius:8px;overflow-wrap:anywhere }

@@ -1531,6 +1531,35 @@ sec("Фотопост об обновлении оттисков");
    ok(sent.length===1&&sent[0][0].endsWith("/sendPhoto")&&sent[0][1].photo.endsWith("/ten-imprints-update.png")&&sent[0][1].caption.length<1024,"один фотопост после запуска, без дублей из двух процессов");
  }finally{globalThis.fetch=saved}
 }
+sec("Новые воины — снимок в 17:30 и пост с фото");
+{
+ const base=Date.UTC(2026,11,17,14,30);
+ let when=base-60000;
+ Date.now=()=>when;
+ const names=["ТестовыйВоин","ТестовыйДозор","ПозднийИгрок"];
+ for(let i=0;i<3;i++){
+   if(i===2)when=base;
+   const uid=71001301+i;
+   await call(uid,"sync");
+   db.prepare("UPDATE users SET nick=? WHERE id=?").run(names[i],uid);
+ }
+ when=base-1;
+ ok(!(await call(71001301,"newcomer_wall")).res?.post,"до 17:30 итог дня не опубликован");
+ when=base;
+ const post=(await call(71001301,"newcomer_wall")).res?.post;
+ ok(post.count===2&&post.names.join(",")===names.slice(0,2).join(","),"учтены только первые заходы до дедлайна",post);
+ const source=readFileSync(path.join(dir,"worker.js"),"utf8")+"\nexport {newcomerChannelTick};";
+ const load=async suffix=>(await import("data:text/javascript;base64,"+Buffer.from(source+suffix).toString("base64"))).newcomerChannelTick;
+ const saved=globalThis.fetch,sent=[];
+ globalThis.fetch=async(url,o)=>{sent.push([url,JSON.parse(o.body)]);return Response.json({ok:true,result:{message_id:54}})};
+ try{
+   const postEnv={...env,BOT_TOKEN:"fake",NOTIFY_TEST:true,CHANNEL:"@test"};
+   const [a,b]=await Promise.all([load("// 1"),load("// 2")]);
+   await Promise.all([a(postEnv),b(postEnv)]);
+   ok(sent.length===1&&sent[0][0].endsWith("/sendPhoto")&&sent[0][1].caption.includes(names[0])&&!sent[0][1].caption.includes(names[2]),
+     "один пост с фото и правильными никами при двух запусках");
+ }finally{globalThis.fetch=saved}
+}
 Date.now = realNow;
 console.log(`\n${fails === 0 ? "✅ ИВЕНТ РАБОТАЕТ" : "❌ ЕСТЬ ОШИБКИ"}: провалов ${fails}`);
 process.exit(fails ? 1 : 0);
