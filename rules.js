@@ -499,7 +499,7 @@ const TEN_IMPRINTS=[
 const FIRST_PRINT_DROP=1/20000, FIRST_PRINT_STARS=3999, FIRST_PRINT_SPINS=50;
 const firstPrintItem=h=>"firstprint_"+h;
 /* ✒️ Чернильные ключи: 10 ключей = копия «Ошибки печати» на выбор, один раз на игрока */
-const INKEY={need:10,daily:1,b3:1,chest:1};
+const INKEY={need:10,daily:1,b3:1,chest:1,exchange:5,exchangeSpins:15};
 /* способности Королевы действуют 14 дней (до 21.12 00:00 по Минску), потом пропадают */
 const QUEEN_PERK_END=Date.UTC(2026,11,20,21),QUEEN_FROST_MS=48*36e5;
 const queenPerk=t=>t<QUEEN_PERK_END;
@@ -2045,6 +2045,16 @@ const ACTIONS={
   /* ✒️ ключ дня: раз в сутки по Минску */
   ink_daily(G){const {st,ctx}=G;const d=today(ctx.now);if(st.inkD===d)fail("Ключ на сегодня уже забран — приходи завтра");st.inkD=d;st.ink=(st.ink||0)+INKEY.daily;return {ink:st.ink}},
   /* ✒️ 10 ключей → копия «Ошибки печати» на выбор (один раз на игрока) */
+  ink_exchange(G){
+    const {st,ctx}=G,day=mskDay(ctx.now);
+    if(!st.inkUsed)fail("Сначала забери свою копию «Ошибки печати»");
+    if(st.inkExchangeDay===day)fail("Сегодня ключи уже обменены");
+    if((st.ink||0)<INKEY.exchange)fail("Нужно "+INKEY.exchange+" чернильных ключей");
+    st.ink-=INKEY.exchange;
+    st.spins=(st.spins||0)+INKEY.exchangeSpins;
+    st.inkExchangeDay=day;
+    return {sp:INKEY.exchangeSpins};
+  },
   ink_copy(G){const {st,ctx,p}=G;if(st.inkUsed)fail("Обмен уже использован — он один на игрока");if((st.ink||0)<INKEY.need)fail("Нужно "+INKEY.need+" Чернильных ключей");
     const h=p.h|0;if(!COPY[h])fail("Выбери воина из серии «Копия»");const c=makeCopy(ctx,h);c.how="ink";G.cards.push(c);noteCard(st,c);st.ink-=INKEY.need;st.inkUsed=1;return {card:c}},
   auc_win(G){const A=G.ctx.auc;if(!A)fail("Неизвестное действие");const card=makeCard(G.ctx,A.h,A.f,{stats:A.stats,hue:A.hue,force:1});   /* лот аукциона зарезервирован: тираж не проверяем */card.v=A.v;card.how="auction";G.cards.push(card);noteCard(G.st,card);return {card}},

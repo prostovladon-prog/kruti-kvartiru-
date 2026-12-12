@@ -1361,6 +1361,8 @@ sec("Охота за печатями — дневной прогресс, за�
   ok(!(await answer("не знаю")).ok&&(await answer("Яма!")).res?.count===5,"верный ответ открывает пятую печать");
   ok((await claim(5)).ok&&(await call(uid,"sync")).S.frames.includes("seal_hunter"),"рамка сохраняется в профиле");
   now=at(24);
+  ok((await get()).on&&(await get()).count===5,"пятая печать и награды остаются на второй день");
+  now=at(48);
   ok(!(await get()).on&&!(await claim(5)).ok,"в полночь Охота закрывается");
 }
 sec("ЗИМА30 — рассылка, подарок и срок пополнения");
@@ -1428,7 +1430,7 @@ sec("Десять оттисков — пороги, честный финиш, 
  }finally{globalThis.fetch=postFetch}
  const candidate=uids[0];
  const first=await call(candidate,"imprint_get");
- ok(first.ok&&first.res.left===10&&first.res.tasks.length===14&&!first.res.question,"все задания и 10 карт видны, загадка закрыта",first.err||first.res?.on);
+ ok(first.ok&&first.res.left===10&&first.res.tasks.length===15&&!first.res.question,"все задания и 10 карт видны, загадка закрыта",first.err||first.res?.on);
  ok(!(await call(candidate,"imprint_answer",{answer:"имя"})).ok,"ответ не обходит условия");
  const P={};
  const n=(a,r,p={},ctx={})=>H.imprintRecord(a,r,p,{now:time,oppUid:2,...ctx},P,time);
@@ -1440,10 +1442,19 @@ sec("Десять оттисков — пороги, честный финиш, 
  ok(P.tenImprints.fight===4&&P.tenImprints.fightWins===2&&P.tenImprints.stake===1&&P.tenImprints.spin===2&&P.tenImprints.assemble.length===1,
    "обычные бои, повторный соперник, ставки, реванши, массовое открытие и дубли сборки");
  db.prepare("UPDATE users SET state=json_set(state,'$.tenImprints',json(?)) WHERE id=?").run(JSON.stringify({
-   fight:200,ordinaryOpponents:{1:2,2:2,3:2,4:2,5:2,6:2},stake:15,spin:600,camp:10000,assemble:[1,2],exp:8,dragon:15,dragonExp:4,tower:25,conq:[1,2,3,4,5,6,7,8,9,10]}),candidate);
- for(let j=0;j<25;j++)db.prepare("INSERT INTO kn_duels(a,b,win,ha,hb,combo,day,t,r) VALUES(?,?,1,0,0,0,'2026-12-12',?,'[]')").run(candidate,uids[1],time);
- for(let j=0;j<12;j++)db.prepare("INSERT INTO b3_log(t,a,d,win,crown,n,dr,data) VALUES(?,?,?,1,0,1,0,'{}')").run(time,candidate,uids[1]);
- for(let j=0;j<6;j++)db.prepare("INSERT INTO rm(a,b,ghost,st,phase,applied,created) VALUES(?,?,0,?,'done',1,?)").run(candidate,uids[1+(j%3)],JSON.stringify({win:"a"}),time);
+   fight:300,ordinaryOpponents:Object.fromEntries(Array.from({length:10},(_,i)=>[i+1,2])),stake:25,stakeWins:10,spin:800,camp:12500,assemble:[1,2],exp:8,dragonBattles:35,dragonExp:4,tower:33,conqBattles:21}),candidate);
+ for(let j=0;j<35;j++)db.prepare("INSERT INTO kn_duels(a,b,win,ha,hb,combo,day,t,r) VALUES(?,?,1,0,0,0,'2026-12-12',?,'[]')").run(candidate,uids[1],time);
+ for(let j=0;j<16;j++)db.prepare("INSERT INTO b3_log(t,a,d,win,crown,n,dr,data) VALUES(?,?,?,1,0,1,0,'{}')").run(time,candidate,uids[1]);
+ for(let j=0;j<10;j++)db.prepare("INSERT INTO rm(a,b,ghost,st,phase,applied,created) VALUES(?,?,0,?,'done',1,?)").run(candidate,uids[1+(j%5)],JSON.stringify({win:"a"}),time);
+ const morning=Date.UTC(2026,11,12,5);
+ const receipt=db.prepare("INSERT INTO tk_events(cid,uid,ev,g,t,n,token) VALUES('wb2026',?,?,?,?,?,?)");
+ for(const [name,size] of [["tower",2],["tower",2],["conq",2],["dga",2]]){
+   const key="imprint-morning-"+crypto.randomUUID();
+   receipt.run(candidate,key,name+"@2026-12-12",morning,size,key);
+ }
+ const morningState=await call(candidate,"imprint_get");
+ ok(morningState.res?.tasks.find(t=>t.key==="tower")?.n===35&&morningState.res.tasks.find(t=>t.key==="conq")?.n===22,
+   "утренние этажи и бои дополняют старые счётчики без двойного зачёта");
  const ready=await call(candidate,"imprint_get");
  ok(ready.res?.ready&&ready.res?.question,"загадка открывается в день старта при выполнении условий",ready.err);
  ok(!(await call(candidate,"imprint_answer",{answer:"время"})).ok,"неверная загадка не тратит карту");
@@ -1470,6 +1481,16 @@ sec("Десять оттисков — пороги, честный финиш, 
      "обе подписи помещаются в Telegram и ведут во вкладку события");
  }finally{globalThis.fetch=postFetch}
  Date.now=realNow;
+}
+sec("Копировальня — обмен лишних ключей");
+{
+ const uid=4712912;
+ await call(uid,"sync");
+ db.prepare("UPDATE users SET state=json_set(state,'$.ink',11,'$.inkUsed',1) WHERE id=?").run(uid);
+ const start=(await call(uid,"sync")).S.spins;
+ const attempts=await Promise.all([call(uid,"ink_exchange"),call(uid,"ink_exchange")]);
+ const end=await call(uid,"sync");
+ ok(attempts.filter(r=>r.ok).length===1&&end.S.spins===start+15&&end.S.ink===6,"5 ключей за 15 прокруток один раз за день");
 }
 Date.now = realNow;
 console.log(`\n${fails === 0 ? "✅ ИВЕНТ РАБОТАЕТ" : "❌ ЕСТЬ ОШИБКИ"}: провалов ${fails}`);

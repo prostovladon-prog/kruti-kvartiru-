@@ -10,12 +10,22 @@ async function copyOpen(){if(typeof ONLINE!=="undefined"&&!ONLINE){toast("Отк
    '<div class="cpy-ways"><div>🎁 Ключ дня<small>раз в сутки</small><button type="button" class="mini2" id="cpy-day"'+(dayDone?' disabled':'')+'>'+(dayDone?'✅ Забран':'Забрать')+'</button></div>'+
    '<div>⚔️ Первая победа дня<small>в «Битве Трёх»</small><button type="button" class="mini2" id="cpy-b3">Играть</button></div>'+
    '<div>🧊 Сундук Копииста<small>'+SHOP.copyc.stars+' ⭐ · +1 ключ</small><button type="button" class="mini2" id="cpy-buy">Открыть</button></div></div>';
+  if(used){
+    const exchanged=S.inkExchangeDay===mskDay(Date.now());
+    h+='<p class="cln">После получения копии можно обменять '+INKEY.exchange+' ключей на '+INKEY.exchangeSpins+' прокруток раз в день.</p><button type="button" id="cpy-exchange" class="mini2"'+(ink<INKEY.exchange||exchanged?" disabled":"")+'>'+(exchanged?"Обмен на сегодня использован":"Обменять ключи")+'</button>';
+  }
   h+='<div class="cpy-h">'+(used?'✅ Обмен уже использован':'📠 Выбери копию')+'</div><div class="whg">'+L.map(x=>'<button type="button" class="whp cpy-pick'+(x.left?'':' out')+'" data-h="'+x.h+'"'+(used||ink<need||!x.left?' disabled':'')+'>'+'<span class="cpy-pt">'+portrait(x.h,null,1)+'</span>'+'<small>'+esc(HEROES[x.h][0])+'<br>осталось '+x.left+' из '+x.run+'</small></button>').join("")+'</div>';
   h+='<button type="button" class="ghost" id="cpy-x">Закрыть</button></div>';
   sh.innerHTML=h;m.hidden=false;if(typeof hydrate==="function")hydrate(sh);$("cpy-x").onclick=closeModal;
   $("cpy-day").onclick=async()=>{const r=await act("ink_daily",{});if(r){toast("✒️ +1 Чернильный ключ");copyOpen()}};
   $("cpy-b3").onclick=()=>{closeModal();if(typeof b3Open==="function")b3Open()};
   $("cpy-buy").onclick=()=>copyPick();
+  const exchange=$("cpy-exchange");
+  if(exchange)exchange.onclick=async()=>{
+    exchange.disabled=true;
+    try{const r=await act("ink_exchange",{});if(r){toast("🎴 +"+r.sp+" прокруток");await copyOpen()}}
+    finally{exchange.disabled=false}
+  };
   sh.querySelectorAll(".cpy-pick").forEach(b=>b.onclick=async()=>{const x=+b.dataset.h;if(!confirm("Обменять "+need+" ключей на копию «Ошибки печати» — "+HEROES[x][0]+"?\n\nОбмен можно сделать только один раз."))return;
     const r=await act("ink_copy",{h:x});if(r&&r.card){closeModal();try{openCardView(r.card,{mine:1})}catch(e){toast("📠 Копия у тебя в коллекции!")}}})}
 function copyPick(){const m=$("modal"),sh=$("msheet");m.hidden=false;

@@ -501,7 +501,7 @@ const TEN_IMPRINTS=[
 const FIRST_PRINT_DROP=1/20000, FIRST_PRINT_STARS=3999, FIRST_PRINT_SPINS=50;
 const firstPrintItem=h=>"firstprint_"+h;
 /* ✒️ Чернильные ключи: 10 ключей = копия «Ошибки печати» на выбор, один раз на игрока */
-const INKEY={need:10,daily:1,b3:1,chest:1};
+const INKEY={need:10,daily:1,b3:1,chest:1,exchange:5,exchangeSpins:15};
 /* способности Королевы действуют 14 дней (до 21.12 00:00 по Минску), потом пропадают */
 const QUEEN_PERK_END=Date.UTC(2026,11,20,21),QUEEN_FROST_MS=48*36e5;
 const queenPerk=t=>t<QUEEN_PERK_END;
@@ -2047,6 +2047,16 @@ const ACTIONS={
   /* ✒️ ключ дня: раз в сутки по Минску */
   ink_daily(G){const {st,ctx}=G;const d=today(ctx.now);if(st.inkD===d)fail("Ключ на сегодня уже забран — приходи завтра");st.inkD=d;st.ink=(st.ink||0)+INKEY.daily;return {ink:st.ink}},
   /* ✒️ 10 ключей → копия «Ошибки печати» на выбор (один раз на игрока) */
+  ink_exchange(G){
+    const {st,ctx}=G,day=mskDay(ctx.now);
+    if(!st.inkUsed)fail("Сначала забери свою копию «Ошибки печати»");
+    if(st.inkExchangeDay===day)fail("Сегодня ключи уже обменены");
+    if((st.ink||0)<INKEY.exchange)fail("Нужно "+INKEY.exchange+" чернильных ключей");
+    st.ink-=INKEY.exchange;
+    st.spins=(st.spins||0)+INKEY.exchangeSpins;
+    st.inkExchangeDay=day;
+    return {sp:INKEY.exchangeSpins};
+  },
   ink_copy(G){const {st,ctx,p}=G;if(st.inkUsed)fail("Обмен уже использован — он один на игрока");if((st.ink||0)<INKEY.need)fail("Нужно "+INKEY.need+" Чернильных ключей");
     const h=p.h|0;if(!COPY[h])fail("Выбери воина из серии «Копия»");const c=makeCopy(ctx,h);c.how="ink";G.cards.push(c);noteCard(st,c);st.ink-=INKEY.need;st.inkUsed=1;return {card:c}},
   auc_win(G){const A=G.ctx.auc;if(!A)fail("Неизвестное действие");const card=makeCard(G.ctx,A.h,A.f,{stats:A.stats,hue:A.hue,force:1});   /* лот аукциона зарезервирован: тираж не проверяем */card.v=A.v;card.how="auction";G.cards.push(card);noteCard(G.st,card);return {card}},
@@ -4016,7 +4026,7 @@ async function doAction0(env,me,name,p,extra){try{await xhLoad(env)}catch(e){}le
       .bind(me.id,ctx.takeCard,ctx.oppUid,...(ctx.recovery?[ctx.recovery]:[]),me.id,u.ver):null;
     const own=take?" AND changes()=1 AND (SELECT owner FROM cards WHERE id="+Math.floor(+ctx.takeCard)+")="+Math.floor(+me.id):"";   // id в Telegram больше 32 бит: без |0
     if(["duel","fduel","open","open_multi","assemble","camp_tap","exp_claim","dga_apply","dg_exp_end","tower_fight","conq_fight"].includes(name))
-      imprintRecord(name,out.res,p,ctx,st,await imprintStart(env));
+      imprintRecord(name,out.res,p,ctx,st,await imprintStart(env),await imprintRevision(env));
     const stm=[env.DB.prepare("UPDATE users SET state=?,cash=cash+?,gift_spins=gift_spins-?,ver=?,name=?,updated=?,refill_at=?,camp_at=?,camp_dk=?,camp_dr=?,camp_wk=?,camp_wr=?,dg_pow=?,dg_exp=? WHERE id=? AND ver=?"+own+stakeGuard).bind(JSON.stringify(st),delta,gift,nv,me.name,ctx.now,st.refillAt||0,(st.camp&&st.camp.fullAt)||0,(st.camp&&st.camp.dK)||null,(st.camp&&st.camp.dR)||0,(st.camp&&st.camp.wK)||null,(st.camp&&st.camp.wR)||0,st.dg?dgPower(st.dg):0,st.dg&&st.dg.exp?st.dg.exp.end:0,me.id,u.ver)];
     if((name==="duel"||name==="fduel")&&!ctx.recovery&&!p.mode&&out.res.w>out.res.l)
       stm.push(...gateWinSql(env,me.id,ctx.now,"duel",ctx.oppUid,nv));
@@ -10302,32 +10312,41 @@ async function recruitTick(env){
 const recruitText="👥 ПРИЗЫВ ЭПОХ — КОНКУРС ДО КОНЦА ДНЯ!\n\nПриглашай новых друзей по своей ссылке из игры. Топ-3 получат 100 / 75 / 50 прокруток.\n\nДруг засчитывается после выполнения всех условий.\n• новый аккаунт пришёл по твоей ссылке после запуска конкурса;\n• открыл не менее 15 обычных карт (массовое открытие тоже считается);\n• вступил в @voinyepohchat и подписался на @voinyepoh;\n• выполнил условия до 23:59 по Минску.\n\nПодписки проверяет бот. Сохрани их до подведения итогов. В конце проверим ещё раз. Один друг засчитывается одному пригласившему. При равном числе друзей выше тот, кто раньше достиг результата.\n\nПлашка «Призыв Эпох» на главном экране — там твоя ссылка, зачтённые друзья и таблица лидеров. Итоги и призы автоматически после закрытия и проверки подписок.";
 const dec12At=(h,m=0)=>Date.UTC(2026,11,12,h-3,m);
 const IMPRINT_START_KEY="ten-imprints:start";
+const IMPRINT_REVISION_KEY="ten-imprints:fair-start";
+const IMPRINT_BACKFILL_FROM=dec12At(0);
+const imprintRevision=env=>cached(IMPRINT_REVISION_KEY,5000,()=>kvGet(env,IMPRINT_REVISION_KEY));
 const IMPRINT_WIN_PREFIX="ten-imprints:winner:";
 const IMPRINT_TASKS=[
-  ["fight","Обычные бои без ставки",200,"duel"],["fightWins","Победы в обычных боях над игроками",12,"duel"],
-  ["rank","Победы в рейтинговых боях над игроками",6,"duel"],["stake","Завершённые бои на карту",15,"duel"],
-  ["spin","Открытия в обычной прокрутке",600,"spin"],["assemble","Разные воины из половинок",2,"gold"],
-  ["camp","Тапы в лагере",10000,"camp"],["exp","Награды из походов воинов",8,"duel"],
-  ["knight","Победы рыцарем",25,"dragon"],["dragon","Победы на Арене драконов",15,"dragon"],
-  ["dragonExp","Завершённые походы дракона",4,"dragon"],["tower","Победы на этажах в бесплатных забегах Башни",25,"tower"],
-  ["conq","Разные точки Покорения с победой",10,"conq"],["b3","Победы в «Битве Трёх»",12,"b3"]
+  ["fight","Обычные бои без ставки",300,"duel"],["fightWins","Победы в обычных боях над игроками",20,"duel"],
+  ["rank","Победы в рейтинговых боях над игроками",10,"duel"],["stake","Завершённые бои на карту",25,"duel"],["stakeWins","Победы в боях на карту",10,"duel"],
+  ["spin","Открытия в обычной прокрутке",800,"spin"],["assemble","Разные воины из половинок",2,"gold"],
+  ["camp","Тапы в лагере",12500,"camp"],["exp","Награды из походов воинов",8,"duel"],
+  ["knight","Победы рыцарем",35,"dragon"],["dragon","Завершённые бои на Арене драконов",35,"dragon"],
+  ["dragonExp","Завершённые походы дракона",4,"dragon"],["tower","Победы на этажах в бесплатных забегах Башни",35,"tower"],
+  ["conq","Завершённые бои в Покорении",22,"conq"],["b3","Победы в «Битве Трёх»",16,"b3"]
 ].map(([key,title,need,go])=>({key,title,need,go}));
 const imprintStart=env=>cached(IMPRINT_START_KEY,5000,()=>kvGet(env,IMPRINT_START_KEY));
 async function imprintTick(env){
-  if(await imprintStart(env))return;
-  await env.DB.prepare("INSERT OR IGNORE INTO kv(k,v) VALUES(?,?)").bind(IMPRINT_START_KEY,String(Date.now())).run();
-  delete topCache[IMPRINT_START_KEY];
+  const now=Date.now();
+  if(!await imprintStart(env)){
+    await env.DB.prepare("INSERT OR IGNORE INTO kv(k,v) VALUES(?,?)").bind(IMPRINT_START_KEY,String(now)).run();
+    delete topCache[IMPRINT_START_KEY];
+  }
+  if(!await imprintRevision(env)){
+    await env.DB.prepare("INSERT OR IGNORE INTO kv(k,v) VALUES(?,?)").bind(IMPRINT_REVISION_KEY,String(now)).run();
+    delete topCache[IMPRINT_REVISION_KEY];
+  }
 }
-function imprintRecord(a,r,p,ctx,st,start){
+function imprintRecord(a,r,p,ctx,st,start,revision=start){
   if(!start||ctx.now<start||ctx.test||!r||r.dup)return;
   const T=st.tenImprints||(st.tenImprints={});
   const add=(key,n=1)=>{if(n>0)T[key]=Math.min(IMPRINT_TASKS.find(t=>t.key===key).need,(T[key]||0)+n)};
   const distinct=(key,id)=>{if(id==null||T[key]?.includes(id))return;T[key]=(T[key]||[]).concat(id).slice(0,IMPRINT_TASKS.find(t=>t.key===key).need)};
   if(a==="duel"||a==="fduel"){
     if(ctx.recovery||ctx.botRecovery)return;
-    if(p.mode){add("stake");return}
+    if(p.mode){add("stake");if(revision&&ctx.now>=revision&&r.w>r.l)add("stakeWins");return}
     add("fight");
-    if(r.w>r.l&&ctx.oppUid>0&&(T.fightWins||0)<12){
+    if(r.w>r.l&&ctx.oppUid>0&&(T.fightWins||0)<20){
       const opponents=T.ordinaryOpponents||(T.ordinaryOpponents={}),n=opponents[ctx.oppUid]||0;
       if(n<2){opponents[ctx.oppUid]=n+1;add("fightWins")}
     }
@@ -10336,10 +10355,10 @@ function imprintRecord(a,r,p,ctx,st,start){
   if(a==="assemble"&&r.card)distinct("assemble",r.card.h);
   if(a==="camp_tap")add("camp",r.n);
   if(a==="exp_claim")add("exp");
-  if(a==="dga_apply"&&!ctx.dga?.check&&ctx.dga?.win)add("dragon");
+  if(a==="dga_apply"&&ctx.dga&&!ctx.dga.check&&revision&&ctx.now>=revision)T.dragonBattles=(T.dragonBattles||0)+1;
   if(a==="dg_exp_end")add("dragonExp");
   if(a==="tower_fight"&&r.win&&r.tkFree)add("tower");
-  if(a==="conq_fight"&&r.win)distinct("conq",r.n);
+  if(a==="conq_fight"&&revision&&ctx.now>=revision)T.conqBattles=(T.conqBattles||0)+1;
 }
 const IMPRINT_POST_DELAY=15*60e3;
 const IMPRINT_POST_INTERVAL=24*36e5;
@@ -10364,7 +10383,7 @@ function imprintPostContent(stage,winners){
 
 В пуле осталось карт · ${left} из 10.
 
-На финише ждут 200 обычных боёв, 15 боёв на карту, 600 открытий в обычной прокрутке и 10 000 тапов в лагере. Ещё нужны победы рыцарем, драконом и в «Битве Трёх». Полный список и счётчики — во вкладке события.
+На финише ждут 300 обычных боёв, 25 боёв на карту, из них 10 побед, 800 открытий в обычной прокрутке и 12 500 тапов в лагере. Ещё нужны победы рыцарем, драконом и в «Битве Трёх». Полный список и счётчики — во вкладке события.
 
 🔏 Загадка открывается сразу после выполнения всех заданий. Верный ответ закрепляет за тобой одну из оставшихся «Ошибок печати», если в пуле ещё есть карты.
 
@@ -10399,31 +10418,60 @@ async function imprintPosts(env){
   }finally{imprintPosting=false}
 }
 async function imprintProgress(env,uid,start){
-  const db=env.DB;
-  const [u,kn,b3,rooms,ranked,regular]=await Promise.all([
+  const db=env.DB,from=Math.min(IMPRINT_BACKFILL_FROM,start),revision=await kvGet(env,IMPRINT_REVISION_KEY)||start;
+  const [u,kn,b3,rooms,ranked,regular,logs,oldFights,roomStake]=await Promise.all([
     db.prepare("SELECT state FROM users WHERE id=?").bind(uid).first(),
-    db.prepare("SELECT COUNT(*) AS n FROM kn_duels WHERE a=? AND t>=? AND win=1").bind(uid,start).first(),
-    db.prepare("SELECT COUNT(*) AS n FROM b3_log WHERE a=? AND t>=? AND win=1").bind(uid,start).first(),
+    db.prepare("SELECT COUNT(*) AS n FROM kn_duels WHERE a=? AND t>=? AND win=1").bind(uid,from).first(),
+    db.prepare("SELECT COUNT(*) AS n FROM b3_log WHERE a=? AND t>=? AND win=1").bind(uid,from).first(),
     db.prepare(`SELECT SUM(mode<>0) AS stake,SUM(mode=0) AS ordinary FROM rooms
-      WHERE (host=? OR guest=?) AND created>=? AND phase='done' AND applied=1`).bind(uid,uid,start).first(),
+      WHERE (host=? OR guest=?) AND created>=? AND phase='done' AND applied=1`).bind(uid,uid,from).first(),
     db.prepare(`SELECT CASE WHEN a=? THEN b ELSE a END AS peer, COUNT(*) AS n FROM rm
       WHERE (a=? OR b=?) AND ghost=0 AND created>=? AND phase='done' AND applied=1
       AND ((a=? AND json_extract(st,'$.win')='a') OR (b=? AND json_extract(st,'$.win')='b'))
-      GROUP BY peer`).bind(uid,uid,uid,start,uid,uid).all(),
+      GROUP BY peer`).bind(uid,uid,uid,from,uid,uid).all(),
     db.prepare(`SELECT CASE WHEN host=? THEN guest ELSE host END AS peer,COUNT(*) AS n FROM rooms
       WHERE (host=? OR guest=?) AND mode=0 AND created>=? AND phase='done' AND applied=1
       AND (SELECT COUNT(*) FROM json_each(rooms.rounds) WHERE
         CASE WHEN rooms.host=? THEN json_extract(value,'$.h')>json_extract(value,'$.g')
-        ELSE json_extract(value,'$.g')>json_extract(value,'$.h') END)>=2 GROUP BY peer`).bind(uid,uid,uid,start,uid).all()
+        ELSE json_extract(value,'$.g')>json_extract(value,'$.h') END)>=2 GROUP BY peer`).bind(uid,uid,uid,from,uid).all(),
+    db.prepare(`SELECT substr(g,1,instr(g,'@')-1) AS groupName,n,t FROM tk_events
+      WHERE cid=? AND uid=? AND t>=? AND t<? AND n>0`).bind(WBE.id,uid,from,revision).all(),
+    db.prepare(`SELECT def,stake,COUNT(*) AS n,SUM(w>l) AS wins,SUM(t<? AND w>l) AS morningWins,SUM(t<?) AS morning FROM fights
+      WHERE att=? AND t>=? AND t<? GROUP BY def,stake`).bind(start,start,uid,from,revision).all(),
+    db.prepare(`SELECT COUNT(*) AS n FROM rooms WHERE (host=? OR guest=?) AND mode<>0 AND created>=?
+      AND phase='done' AND applied=1 AND (SELECT COUNT(*) FROM json_each(rooms.rounds) WHERE CASE WHEN rooms.host=?
+        THEN json_extract(value,'$.h')>json_extract(value,'$.g') ELSE json_extract(value,'$.g')>json_extract(value,'$.h') END)>=2`)
+      .bind(uid,uid,from,uid).first()
   ]);
-  const T=rj(u?.state,{})?.tenImprints||{};
+  const state=rj(u?.state,{})||{},T=state.tenImprints||{};
   const fightWins={...(T.ordinaryOpponents||{})};
   for(const row of regular.results)fightWins[row.peer]=(fightWins[row.peer]||0)+row.n;
+  const early={},beforeRevision={};
+  for(const row of logs.results){
+    const k=row.groupName;
+    const amount=k==="spin"||k==="camp"?Math.floor(row.n/WBE.mul(k,row.t)):1;
+    beforeRevision[k]=(beforeRevision[k]||0)+amount;
+    if(row.t<start)early[k]=(early[k]||0)+amount;
+  }
+  let earlyFight=0,earlyStake=0,oldStakeWins=0;
+  for(const row of oldFights.results){
+    if(row.stake){earlyStake+=row.morning||0;oldStakeWins+=row.wins||0}
+    else{
+      earlyFight+=row.morning||0;
+      if(row.def>0)fightWins[row.def]=(fightWins[row.def]||0)+(row.morningWins||0);
+    }
+  }
   const capTwo=values=>values.reduce((sum,n)=>sum+Math.min(2,n),0);
-  return {...T,assemble:T.assemble?.length||0,conq:T.conq?.length||0,
-    fight:(T.fight||0)+(rooms.ordinary||0),fightWins:capTwo(Object.values(fightWins)),
-    stake:(T.stake||0)+(rooms.stake||0),rank:capTwo(ranked.results.map(row=>row.n)),
-    knight:kn.n,b3:b3.n};
+  return {...T,
+    assemble:T.assemble?.length||0,
+    conq:Math.max(Math.max(T.conq?.length||0,beforeRevision.conq||0)+(T.conqBattles||0),state.conq?.d==="2026-12-12"?state.conq.t||0:0),
+    dragon:Math.max(Math.max(T.dragon||0,beforeRevision.dga||0)+(T.dragonBattles||0),state.dgA?.d===today(IMPRINT_BACKFILL_FROM+12*36e5)?state.dgA.n||0:0),
+    fight:(T.fight||0)+Math.max(early.fight||0,earlyFight)+(rooms.ordinary||0),
+    fightWins:capTwo(Object.values(fightWins)),stake:(T.stake||0)+earlyStake+(rooms.stake||0),
+    stakeWins:(T.stakeWins||0)+oldStakeWins+(roomStake.n||0),
+    spin:(T.spin||0)+(early.spin||0),camp:(T.camp||0)+(early.camp||0),
+    exp:(T.exp||0)+(early.exp||0),dragonExp:(T.dragonExp||0)+(early.dgexp||0),tower:(T.tower||0)+(early.tower||0),
+    rank:capTwo(ranked.results.map(row=>row.n)),knight:kn.n,b3:b3.n};
 }
 async function imprintWinners(env){
   const prefix=IMPRINT_WIN_PREFIX;
@@ -10476,7 +10524,7 @@ async function imprintApi(env,me,action,p){
     question:ready&&!mine&&winners.length<TEN_IMPRINTS.length?"Оно принадлежит тебе, но другие произносят его чаще, чем ты. Что это?":null,
     winners,mine,stock:TEN_IMPRINTS.map(h=>{const art=HEROES[h][4];return {h,serial:art.imprintSerial,cap:art.imprintCap,stats:art.printStats,taken:winners.some(w=>w.h===h)}})};
 }
-const SEAL_HUNT={day:"2026-12-12",from:dec12At(0),end:dec12At(24),
+const SEAL_HUNT={day:"2026-12-12",from:dec12At(0),end:dec12At(48),
   stages:[
     {id:"fight",hour:8,need:3,icon:"⚔️",title:"Печать воина",task:"Сыграй 3 обычных боя",go:"duel"},
     {id:"spin",hour:11,need:15,icon:"🎴",title:"Печать коллекционера",task:"Открой 15 карт",go:"spin"},
@@ -10493,14 +10541,14 @@ async function sealHuntApi(env,me,action,p){
   }
   const key="seal-hunt-riddle:"+H.day+":"+me.id;
   const [logs,spins,user,riddle]=await Promise.all([
-    env.DB.prepare(`SELECT g,COUNT(*) AS actions,SUM(n) AS amount FROM tk_events
+    env.DB.prepare(`SELECT substr(g,1,instr(g,'@')-1) AS g,COUNT(*) AS actions,SUM(n) AS amount FROM tk_events
       WHERE cid=? AND uid=? AND t>=? AND t<? AND n>0
-      AND g IN (?,?,?,?) GROUP BY g`).bind(WBE.id,me.id,H.from,H.end,...["fight","pet","play","camp"].map(g=>g+"@"+H.day)).all(),
-    env.DB.prepare("SELECT n FROM act_u WHERE d=? AND k='spin' AND uid=?").bind(H.day,me.id).first(),
+      AND substr(g,1,instr(g,'@')-1) IN ('fight','pet','play','camp') GROUP BY 1`).bind(WBE.id,me.id,H.from,H.end).all(),
+    env.DB.prepare("SELECT SUM(n) AS n FROM act_u WHERE d IN (?,?) AND k='spin' AND uid=?").bind(H.day,"2026-12-13",me.id).first(),
     env.DB.prepare("SELECT state FROM users WHERE id=?").bind(me.id).first(),
     kvGet(env,key)
   ]);
-  const find=group=>logs.results.find(row=>row.g===group+"@"+H.day)||{};
+  const find=group=>logs.results.find(row=>row.g===group)||{};
   const progress={fight:find("fight").actions||0,spin:spins?.n||0,
     dragon:(find("pet").amount||0)+(find("play").actions||0),camp:find("camp").amount||0,riddle:riddle?1:0};
   if(action==="seal_hunt_answer"){
