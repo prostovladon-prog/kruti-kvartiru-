@@ -71,7 +71,8 @@ async function open(){
 let deep=new URLSearchParams(location.search).get("startapp")==="vault1211"||window.Telegram?.WebApp?.initDataUnsafe?.start_param==="vault1211";
 setInterval(()=>{if(document.hidden||typeof S==="undefined"||!S||!ONLINE||$("boot"))return;
  const sec=$("sec-spin");if(!live()){$("vaultEntry")?.remove();return}
- if(sec&&!$("vaultEntry")){const b=document.createElement("button");b.id="vaultEntry";b.textContent=now()<end?"👑 Похищение сокровищ · 1 000 ⭐":"👑 Сокровища · итоги";b.onclick=open;sec.prepend(b)}
+ if(now()>=end)$("vaultEntry")?.remove();
+ else if(sec&&!$("vaultEntry")){const b=document.createElement("button");b.id="vaultEntry";b.textContent="👑 Похищение сокровищ · 1 000 ⭐";b.onclick=open;sec.prepend(b)}
  if(deep){deep=false;open()}clock()},1000);
 setInterval(()=>{if(!document.hidden&&$("vault11")&&!R.winners.length)refresh()},10000);
 })();
