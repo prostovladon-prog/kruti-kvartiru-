@@ -1518,6 +1518,19 @@ sec("Копировальня — обмен лишних ключей");
  const end=await call(uid,"sync");
  ok(attempts.filter(r=>r.ok).length===1&&end.S.spins===start+15&&end.S.ink===6,"5 ключей за 15 прокруток один раз за день");
 }
+sec("Фотопост об обновлении оттисков");
+{
+ const source=readFileSync(path.join(dir,"worker.js"),"utf8")+"\nexport {imprintUpdatePost};";
+ const load=async label=>(await import("data:text/javascript;base64,"+Buffer.from(source+"\n// "+label).toString("base64"))).imprintUpdatePost;
+ const sent=[],saved=globalThis.fetch;
+ globalThis.fetch=async(url,options)=>{sent.push([url,JSON.parse(options.body)]);return Response.json({ok:true,result:{message_id:313}})};
+ try{
+   const postEnv={...env,BOT_TOKEN:"fake",NOTIFY_TEST:true,CHANNEL:"@test"};
+   const [first,restarted]=await Promise.all([load("first"),load("restart")]);
+   await Promise.all([first(postEnv),restarted(postEnv)]);
+   ok(sent.length===1&&sent[0][0].endsWith("/sendPhoto")&&sent[0][1].photo.endsWith("/ten-imprints-update.png")&&sent[0][1].caption.length<1024,"один фотопост после запуска, без дублей из двух процессов");
+ }finally{globalThis.fetch=saved}
+}
 Date.now = realNow;
 console.log(`\n${fails === 0 ? "✅ ИВЕНТ РАБОТАЕТ" : "❌ ЕСТЬ ОШИБКИ"}: провалов ${fails}`);
 process.exit(fails ? 1 : 0);
