@@ -1379,7 +1379,13 @@ sec("ЗИМА30 — рассылка, подарок и срок пополне�
     await feature.winterRushTick({...env,BOT_TOKEN:"fake",NOTIFY_TEST:true});
     now=start+100;
     await feature.winterRushTick({...env,BOT_TOKEN:"fake",NOTIFY_TEST:true});
-    ok(dm.length===1&&dm[0].chat_id===early&&dm[0].text.includes("16:00:00"),"сообщение один раз, только с включёнными уведомлениями и точным дедлайном");
+    const reboot=await import("data:text/javascript;base64,"+Buffer.from(workerSource+"\n// restart").toString("base64"));
+    await reboot.winterRushTick({...env,BOT_TOKEN:"fake",NOTIFY_TEST:true});
+    ok(dm.filter(m=>m.chat_id===early&&m.text.includes("16:00:00")).length===1,
+      "сообщение один раз, только с включёнными уведомлениями и точным дедлайном");
+    const reports=dm.filter(m=>m.chat_id===ADMIN&&m.text.includes("Рассылка «ЗИМА30» завершена"));
+    ok(reports.length===1&&reports[0].text.includes("1 игрокам")&&dm.length===2,
+      "отчёт главному админу считает доставку без дубля после перезапуска");
   }finally{globalThis.fetch=saved}
   const code="ЗИМА30",balance=()=>db.prepare("SELECT star_bal,gift_spins FROM users WHERE id=?").get(early);
   const before=balance();

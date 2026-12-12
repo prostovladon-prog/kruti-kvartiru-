@@ -9458,19 +9458,46 @@ async function winterRushClaim(env,me,now){
   if(!claim.meta.changes)fail("Промокод уже использован или недоступен");
   return {code,sp:promo.sp,st:promo.st,bon:promo.bon,bmin:promo.bmin,until:promo.until};
 }
-let winterRushBusy=false;
+async function winterRushReport(env,expired){
+  const prefix=WINTER_RUSH.delivery;
+  const summary=await env.DB.prepare(`SELECT COUNT(*) AS delivered FROM kv
+    WHERE k>=? AND k<? AND json_extract(v,'$.mid')>0`)
+    .bind(prefix+"sent:",prefix+"sent;").first();
+  const text=(expired?"⏱ Рассылка «ЗИМА30» завершена по истечении срока.":"✅ Рассылка «ЗИМА30» завершена.")
+    +"\n\nTelegram подтвердил доставку: "+summary.delivered+" игрокам.";
+  let complete=true;
+  for(const admin of ADMINS){
+    const key=prefix+"report:"+admin;
+    const delivered=await recruitSend(env,key,admin,text,false,{inline_keyboard:[[{text:"Открыть игру",url:"https://t.me/VoinyEpohBot"}]]},key);
+    complete=complete&&delivered;
+  }
+  return complete;
+}
+let winterRushBusy=false,winterRushReported=false;
 async function winterRushTick(env){
   const event=WINTER_RUSH,now=Date.now();
-  if(winterRushBusy||!env.BOT_TOKEN||(env.DEV==="1"&&!env.NOTIFY_TEST)||now<event.from||now>=event.latest+event.duration)return;
+  if(winterRushReported||winterRushBusy||!env.BOT_TOKEN||(env.DEV==="1"&&!env.NOTIFY_TEST)||now<event.from)return;
   winterRushBusy=true;
   try{
+    const finished=await kvGet(env,event.delivery+"finished");
+    if(finished){winterRushReported=await winterRushReport(env,finished.expired);return}
     if(now<event.latest)await env.DB.prepare(`INSERT OR IGNORE INTO promo(code,sp,st,cash,mx,until,created,off,bon,bmin)
       VALUES(?,?,?,0,0,?,?,0,?,?)`).bind(event.code,event.spins,event.stars,now+event.duration,now,event.bonus,event.minimum).run();
     const promo=await env.DB.prepare("SELECT until,off FROM promo WHERE code=?").bind(event.code).first();
-    if(!promo||promo.off||now>=promo.until)return;
+    if(!promo)return;
+    if(promo.off||now>=promo.until){
+      await kvSet(env,event.delivery+"finished",{expired:true});
+      winterRushReported=await winterRushReport(env,true);
+      return;
+    }
     const cursorKey=event.delivery+"cursor";
     const cursor=await kvGet(env,cursorKey)||0;
     const {results}=await env.DB.prepare("SELECT id FROM users WHERE id>? AND pm=1 AND banned=0 ORDER BY id LIMIT 20").bind(cursor).all();
+    if(!results.length){
+      await kvSet(env,event.delivery+"finished",{expired:false});
+      winterRushReported=await winterRushReport(env,false);
+      return;
+    }
     const deadline=new Date(promo.until+3*36e5).toISOString().slice(0,19);
     const local=deadline.slice(8,10)+"."+deadline.slice(5,7)+" в "+deadline.slice(11);
     const message="🎁 ЗИМНИЙ ПОДАРОК НА ТРИ ЧАСА!\n\nВведи ЗИМА30 в «Ещё → Промокод» и забери 30 прокруток и 50 ⭐ на игровой баланс.\n\n⭐ После активации пополни игровой баланс одним платежом от 500 ⭐ до "+local+" по Минску — получишь ещё 1 000 ⭐ на игровой баланс. Бонус сработает один раз.\n\nКод и бонус истекут в "+local+" по Минску, даже если код уже введён.\n\n🔏 Заодно загляни в «Охоту за печатями» на главном экране.";
