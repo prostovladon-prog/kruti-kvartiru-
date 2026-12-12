@@ -1403,6 +1403,74 @@ sec("ЗИМА30 — рассылка, подарок и срок пополне�
   ok(b(good)===1000&&b(repeated)===0&&b(expired)===0&&b(small)===0,"тысяча только за один платёж от 500 до дедлайна");
   ok((await call(early,"tk_ping")).res.id==="wb2026","старая гонка скрыта, Зимняя битва доступна");
 }
+sec("Десять оттисков — пороги, честный финиш, тираж и цена");
+{
+ const text=readFileSync(path.join(dir,"worker.js"),"utf8")+"\nexport {imprintTick,imprintPosts,imprintAward,imprintRecord,TEN_IMPRINTS,priceOf,cardUpgradeCap,STAR_V};";
+ const H=await import("data:text/javascript;base64,"+Buffer.from(text).toString("base64"));
+ let time=Date.UTC(2026,11,13,10);
+ Date.now=()=>time;
+ const uids=Array.from({length:12},(_,i)=>9012120+i);
+ for(const uid of uids)await call(uid,"sync");
+ await H.imprintTick(env);
+ const postEnv={...env,BOT_TOKEN:"fake",NOTIFY_TEST:true,CHANNEL:"@test"};
+ const postFetch=globalThis.fetch,posts=[];
+ const catchPost=async(url,o)=>{
+   posts.push([url,JSON.parse(o.body)]);
+   return Response.json({ok:true,result:{message_id:100+posts.length}});
+ };
+ globalThis.fetch=catchPost;
+ try{
+   await H.imprintPosts(postEnv);
+   ok(posts.length===0,"анонс не выходит сразу при старте");
+   time+=15*60e3;
+   await Promise.all([H.imprintPosts(postEnv),H.imprintPosts(postEnv)]);
+   ok(posts.length===1&&posts[0][0].endsWith("/sendPhoto")&&posts[0][1].photo.endsWith("ten-imprints-launch.jpg"),"первый анонс с фото, один раз");
+ }finally{globalThis.fetch=postFetch}
+ const candidate=uids[0];
+ const first=await call(candidate,"imprint_get");
+ ok(first.ok&&first.res.left===10&&first.res.tasks.length===14&&!first.res.question,"все задания и 10 карт видны, загадка закрыта",first.err||first.res?.on);
+ ok(!(await call(candidate,"imprint_answer",{answer:"имя"})).ok,"ответ не обходит условия");
+ const P={};
+ const n=(a,r,p={},ctx={})=>H.imprintRecord(a,r,p,{now:time,oppUid:2,...ctx},P,time);
+ for(let j=0;j<4;j++)n("duel",{w:2,l:1});
+ n("duel",{w:2,l:1},{mode:1});
+ n("duel",{w:2,l:1},{mode:1},{recovery:true});
+ n("open_multi",{cards:[{},{}]});
+ n("assemble",{card:{h:1}});n("assemble",{card:{h:1}});
+ ok(P.tenImprints.fight===4&&P.tenImprints.fightWins===2&&P.tenImprints.stake===1&&P.tenImprints.spin===2&&P.tenImprints.assemble.length===1,
+   "обычные бои, повторный соперник, ставки, реванши, массовое открытие и дубли сборки");
+ db.prepare("UPDATE users SET state=json_set(state,'$.tenImprints',json(?)) WHERE id=?").run(JSON.stringify({
+   fight:200,ordinaryOpponents:{1:2,2:2,3:2,4:2,5:2,6:2},stake:15,spin:600,camp:10000,assemble:[1,2],exp:8,dragon:15,dragonExp:4,tower:25,conq:[1,2,3,4,5,6,7,8,9,10]}),candidate);
+ for(let j=0;j<25;j++)db.prepare("INSERT INTO kn_duels(a,b,win,ha,hb,combo,day,t,r) VALUES(?,?,1,0,0,0,'2026-12-12',?,'[]')").run(candidate,uids[1],time);
+ for(let j=0;j<12;j++)db.prepare("INSERT INTO b3_log(t,a,d,win,crown,n,dr,data) VALUES(?,?,?,1,0,1,0,'{}')").run(time,candidate,uids[1]);
+ for(let j=0;j<6;j++)db.prepare("INSERT INTO rm(a,b,ghost,st,phase,applied,created) VALUES(?,?,0,?,'done',1,?)").run(candidate,uids[1+(j%3)],JSON.stringify({win:"a"}),time);
+ const ready=await call(candidate,"imprint_get");
+ ok(ready.res?.ready&&ready.res?.question,"загадка открывается в день старта при выполнении условий",ready.err);
+ ok(!(await call(candidate,"imprint_answer",{answer:"время"})).ok,"неверная загадка не тратит карту");
+ const win=await Promise.all([call(candidate,"imprint_answer",{answer:"Имя"}),call(candidate,"imprint_answer",{answer:"Имя"})]);
+ ok(win.filter(r=>r.ok).length===1&&win.find(r=>r.ok)?.res.mine.place===1,"два одновременных ответа. одна карта и первое место");
+ const receipts=await Promise.allSettled(uids.slice(1).map(uid=>H.imprintAward(env,uid,time)));
+ const stock=db.prepare("SELECT owner,h,sn,v FROM cards WHERE how='ten-imprints'").all();
+ ok(receipts.filter(r=>r.status==="fulfilled").length===9&&stock.length===10&&new Set(stock.map(x=>x.owner)).size===10&&new Set(stock.map(x=>x.h)).size===10,
+   "десять отдельных владельцев и десять уникальных карт при конкуренции",{size:stock.length,errors:receipts.filter(r=>r.reason).slice(0,2).map(r=>String(r.reason))});
+ ok((await call(candidate,"imprint_get")).res?.closed,"после десятой выдачи открыты итоги");
+ ok(stock.every(x=>{const cap=HEROES[x.h][4].imprintCap;const c={h:x.h,f:4,v:1e9};H.cardUpgradeCap(c);
+   return cap>=3e6&&cap<=7e6&&c.v===cap&&Math.abs(x.v*H.STAR_V**5-cap)<1}),"оценка при 5★ в диапазоне 3–7 млн, кап ограничивает и слияния");
+ globalThis.fetch=catchPost;
+ try{
+   time+=24*36e5-1;
+   await H.imprintPosts(postEnv);
+   ok(posts.length===1,"второй пост ожидает 24 часа");
+   time++;
+   const restarted=await import("data:text/javascript;base64,"+Buffer.from(text+"\n// another process").toString("base64"));
+   await Promise.all([H.imprintPosts(postEnv),restarted.imprintPosts(postEnv)]);
+   ok(posts.length===2&&posts[1][0].endsWith("/sendPhoto")&&posts[1][1].photo.endsWith("ten-imprints-route.jpg")&&posts[1][1].caption.includes("ВСЕ ДЕСЯТЬ"),
+     "на второй день своё фото, итоги при закрытом пуле, без дубля после перезапуска");
+   ok(posts.every(([,m])=>m.caption.length<=1024&&m.reply_markup.inline_keyboard[0][0].url.endsWith("startapp=imprints")),
+     "обе подписи помещаются в Telegram и ведут во вкладку события");
+ }finally{globalThis.fetch=postFetch}
+ Date.now=realNow;
+}
 Date.now = realNow;
 console.log(`\n${fails === 0 ? "✅ ИВЕНТ РАБОТАЕТ" : "❌ ЕСТЬ ОШИБКИ"}: провалов ${fails}`);
 process.exit(fails ? 1 : 0);

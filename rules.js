@@ -321,7 +321,7 @@ const diaOf=h=>DIA[h]||DIAC[h];
 function diacCap(c){if(isDiac(c)&&!c.part&&c.v>DIAC[c.h].cap)c.v=DIAC[c.h].cap;return c}
 function cardUpgradeCap(c){
   diacCap(c);
-  const cap=c.f===DUO_F?HEROES[c.h][4].diamondTwin:c.f===4?HEROES[c.h][4].firstPrint:0;
+  const cap=c.f===DUO_F?HEROES[c.h][4].diamondTwin:c.f===4?(HEROES[c.h][4].firstPrint||HEROES[c.h][4].imprintCap):0;
   if(cap&&c.v>cap)c.v=cap;
   return c
 }
@@ -478,6 +478,22 @@ const FIRST_PRINT=FIRST_PRINT_STATS.map(([name,stats],i)=>{
   const h=HEROES.length,cap=8000000+Math.round(4000000*i/29);
   const era=["Древний мир","Средние века","Древний Рим","Древний Египет","Япония","Вальхалла"][[0,1,2,3,4,1,1,3,2,5,0,0,3,0,4,0,0,0,0,1,1,3,5,5,4,5,0,0,0,3][i]];
   HEROES.push([name,era,4,"Первый Оттиск",{one:1,own:1,firstPrint:cap,art:i,hue:[215,162,274][Math.floor(i/10)],p:[8,8,8,8,8],printStats:stats}]);
+  return h;
+});
+const TEN_IMPRINTS=[
+ ["Дозорный Белой башни","Русь",3200000,[548,590,505,568,567],{helm:"shishak",armor:"mail",weapon:"spear",shield:"round",beard:"#4e322a",cape:"#4168b1",hue:219}],
+ ["Страж Медного огня","Древний Рим",3600000,[579,608,491,557,554],{helm:"galea",armor:"lorica",weapon:"sword",shield:"tower",bronze:1,crest:"#bb3124",fierce:1,cape:"#b9472c",hue:26}],
+ ["Хранительница Астролябии","Древний мир",4000000,[541,535,600,550,615],{female:1,hair:"curls",skin:2,helm:"diadem",armor:"cloth",weapon:"staff",hue:174}],
+ ["Гонец Грозовых ворот","Япония",4400000,[562,502,633,555,590],{helm:"jingasa",hair:"pony",armor:"cloth",weapon:"katana",cape:"#356a4d",hue:131}],
+ ["Летописица Обсидиана","Древний Египет",4800000,[551,566,566,567,626],{female:1,hair:"bob",skin:2,helm:"khepresh",gold:1,armor:"cloth",weapon:"staff",hue:269}],
+ ["Сокольница Северных скал","Вальхалла",5200000,[576,529,607,563,611],{female:1,hair:"braids",hairc:"#e1d8f5",helm:"moondiadem",armor:"mail",weapon:"bow",hue:252}],
+ ["Страж Багряной переправы","Средние века",5600000,[601,606,499,601,576],{helm:"kettle",armor:"plate",weapon:"sword",beard:"#5e3822",shield:"kite",cape:"#aa2343",hue:344}],
+ ["Капитан Бирюзовой бухты","Мифы Греции",6000000,[594,573,565,582,599],{helm:"crownsea",armor:"scale",weapon:"trident",hair:"curls",beard:"#1a2543",skin:1,hue:177}],
+ ["Знаменосец Сумеречной степи","Древний мир",6400000,[588,549,619,587,589],{helm:"mongol",armor:"leather",weapon:"spear",skin:2,stache:"#241927",fierce:1,cape:"#791e46",hue:319}],
+ ["Мерщик Лунного пути","Средние века",6900000,[569,591,552,587,633],{helm:"hood",armor:"cloth",weapon:"staff",hairc:"#c2b9b4",beardL:"#c2b9b4",cape:"#a17830",hue:46}]
+].map(([name,era,cap,stats,art],i)=>{
+  const h=HEROES.length;
+  HEROES.push([name,era,4,"Десять оттисков",{...art,one:1,own:1,hid:1,imprintCap:cap,imprintSerial:"ОТ-"+String(i+1).padStart(3,"0"),printStats:stats,p:[8,8,8,8,8]}]);
   return h;
 });
 const FIRST_PRINT_DROP=1/20000, FIRST_PRINT_STARS=3999, FIRST_PRINT_SPINS=50;
@@ -1001,7 +1017,7 @@ function cardBody(h,f,preset){
 }
 function priceOf(h,f,no,sn,top,part){
   const twin=HEROES[h][4].diamondTwin;
-  if(f===4&&HEROES[h][4].firstPrint)return Math.ceil(HEROES[h][4].firstPrint/STAR_V**STAR_MAX*100)/100;
+  if(f===4&&(HEROES[h][4].firstPrint||HEROES[h][4].imprintCap))return Math.ceil((HEROES[h][4].firstPrint||HEROES[h][4].imprintCap)/STAR_V**STAR_MAX*100)/100;
   if(twin&&f===DUO_F)return Math.ceil(twin/STAR_V**STAR_MAX*100)/100;
  const [a,b]=HT[HEROES[h][2]].b;let v=(a+Math.random()*(b-a))*FIN[f].m;
   if(isComp(h)){if(HEROES[h][4].rift)v*=RIFT_P.price;v*=[5,.3,1.5][part|0];if(!part&&f===0&&no===1)v*=3}
@@ -1135,6 +1151,7 @@ function makeAny(ctx,h,f){if(!HEROES[h]||!FIN[f]||FIN[f].excl||FIN[f].dia||FIN[f
   if(h===THOR)fail("Тора нельзя купить — его можно только выбить в прокрутке");
   if(W.ny)fail("Новогодние карты нельзя купить — только выбить или заслужить в Зимней Битве Эпох");
   if(W.one){if(f!==4)fail("Легенды 1 из 1 бывают только «Ошибкой печати»");return rollOne(ctx,h)}
+  if(W.imprintCap)fail("Карта доступна только в «Десяти оттисках»");
   if(W.firstPrint)fail("Выбери карту в Сундуке Первого Оттиска");
   if(W.diamondTwin)fail("Алмазные близнецы выпадают только в обычных прокрутках");
   if(W.duo){if(f!==DUO_F)fail("Близнецы бывают только с отделкой «Близнец»");return rollDuo(ctx,h)}

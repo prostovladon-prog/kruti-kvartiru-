@@ -1361,6 +1361,8 @@ async function doAction0(env,me,name,p,extra){try{await xhLoad(env)}catch(e){}le
     const take=ctx.takeCard?env.DB.prepare("UPDATE cards SET owner=?,stk_t=0,stk_u=0 WHERE id=? AND owner=? AND list_price IS NULL AND "+(ctx.recovery?"(away=0 OR dest='won')":"away=0")+" AND room_id IS NULL"+stakeGuard+recoveryGuard+" AND (SELECT ver FROM users WHERE id=?)=?")
       .bind(me.id,ctx.takeCard,ctx.oppUid,...(ctx.recovery?[ctx.recovery]:[]),me.id,u.ver):null;
     const own=take?" AND changes()=1 AND (SELECT owner FROM cards WHERE id="+Math.floor(+ctx.takeCard)+")="+Math.floor(+me.id):"";   // id в Telegram больше 32 бит: без |0
+    if(["duel","fduel","open","open_multi","assemble","camp_tap","exp_claim","dga_apply","dg_exp_end","tower_fight","conq_fight"].includes(name))
+      imprintRecord(name,out.res,p,ctx,st,await imprintStart(env));
     const stm=[env.DB.prepare("UPDATE users SET state=?,cash=cash+?,gift_spins=gift_spins-?,ver=?,name=?,updated=?,refill_at=?,camp_at=?,camp_dk=?,camp_dr=?,camp_wk=?,camp_wr=?,dg_pow=?,dg_exp=? WHERE id=? AND ver=?"+own+stakeGuard).bind(JSON.stringify(st),delta,gift,nv,me.name,ctx.now,st.refillAt||0,(st.camp&&st.camp.fullAt)||0,(st.camp&&st.camp.dK)||null,(st.camp&&st.camp.dR)||0,(st.camp&&st.camp.wK)||null,(st.camp&&st.camp.wR)||0,st.dg?dgPower(st.dg):0,st.dg&&st.dg.exp?st.dg.exp.end:0,me.id,u.ver)];
     if((name==="duel"||name==="fduel")&&!ctx.recovery&&!p.mode&&out.res.w>out.res.l)
       stm.push(...gateWinSql(env,me.id,ctx.now,"duel",ctx.oppUid,nv));
@@ -7645,6 +7647,181 @@ async function recruitTick(env){
 }
 const recruitText="👥 ПРИЗЫВ ЭПОХ — КОНКУРС ДО КОНЦА ДНЯ!\n\nПриглашай новых друзей по своей ссылке из игры. Топ-3 получат 100 / 75 / 50 прокруток.\n\nДруг засчитывается после выполнения всех условий.\n• новый аккаунт пришёл по твоей ссылке после запуска конкурса;\n• открыл не менее 15 обычных карт (массовое открытие тоже считается);\n• вступил в @voinyepohchat и подписался на @voinyepoh;\n• выполнил условия до 23:59 по Минску.\n\nПодписки проверяет бот. Сохрани их до подведения итогов. В конце проверим ещё раз. Один друг засчитывается одному пригласившему. При равном числе друзей выше тот, кто раньше достиг результата.\n\nПлашка «Призыв Эпох» на главном экране — там твоя ссылка, зачтённые друзья и таблица лидеров. Итоги и призы автоматически после закрытия и проверки подписок.";
 const dec12At=(h,m=0)=>Date.UTC(2026,11,12,h-3,m);
+const IMPRINT_START_KEY="ten-imprints:start";
+const IMPRINT_WIN_PREFIX="ten-imprints:winner:";
+const IMPRINT_TASKS=[
+  ["fight","Обычные бои без ставки",200,"duel"],["fightWins","Победы в обычных боях над игроками",12,"duel"],
+  ["rank","Победы в рейтинговых боях над игроками",6,"duel"],["stake","Завершённые бои на карту",15,"duel"],
+  ["spin","Открытия в обычной прокрутке",600,"spin"],["assemble","Разные воины из половинок",2,"gold"],
+  ["camp","Тапы в лагере",10000,"camp"],["exp","Награды из походов воинов",8,"duel"],
+  ["knight","Победы рыцарем",25,"dragon"],["dragon","Победы на Арене драконов",15,"dragon"],
+  ["dragonExp","Завершённые походы дракона",4,"dragon"],["tower","Победы на этажах в бесплатных забегах Башни",25,"tower"],
+  ["conq","Разные точки Покорения с победой",10,"conq"],["b3","Победы в «Битве Трёх»",12,"b3"]
+].map(([key,title,need,go])=>({key,title,need,go}));
+const imprintStart=env=>cached(IMPRINT_START_KEY,5000,()=>kvGet(env,IMPRINT_START_KEY));
+async function imprintTick(env){
+  if(await imprintStart(env))return;
+  await env.DB.prepare("INSERT OR IGNORE INTO kv(k,v) VALUES(?,?)").bind(IMPRINT_START_KEY,String(Date.now())).run();
+  delete topCache[IMPRINT_START_KEY];
+}
+function imprintRecord(a,r,p,ctx,st,start){
+  if(!start||ctx.now<start||ctx.test||!r||r.dup)return;
+  const T=st.tenImprints||(st.tenImprints={});
+  const add=(key,n=1)=>{if(n>0)T[key]=Math.min(IMPRINT_TASKS.find(t=>t.key===key).need,(T[key]||0)+n)};
+  const distinct=(key,id)=>{if(id==null||T[key]?.includes(id))return;T[key]=(T[key]||[]).concat(id).slice(0,IMPRINT_TASKS.find(t=>t.key===key).need)};
+  if(a==="duel"||a==="fduel"){
+    if(ctx.recovery||ctx.botRecovery)return;
+    if(p.mode){add("stake");return}
+    add("fight");
+    if(r.w>r.l&&ctx.oppUid>0&&(T.fightWins||0)<12){
+      const opponents=T.ordinaryOpponents||(T.ordinaryOpponents={}),n=opponents[ctx.oppUid]||0;
+      if(n<2){opponents[ctx.oppUid]=n+1;add("fightWins")}
+    }
+  }
+  if(a==="open"||a==="open_multi")add("spin",r.cards?.length||(r.card?1:0));
+  if(a==="assemble"&&r.card)distinct("assemble",r.card.h);
+  if(a==="camp_tap")add("camp",r.n);
+  if(a==="exp_claim")add("exp");
+  if(a==="dga_apply"&&!ctx.dga?.check&&ctx.dga?.win)add("dragon");
+  if(a==="dg_exp_end")add("dragonExp");
+  if(a==="tower_fight"&&r.win&&r.tkFree)add("tower");
+  if(a==="conq_fight"&&r.win)distinct("conq",r.n);
+}
+const IMPRINT_POST_DELAY=15*60e3;
+const IMPRINT_POST_INTERVAL=24*36e5;
+const imprintPostKey=stage=>"post:ten-imprints:"+stage;
+function imprintPostContent(stage,winners){
+  if(stage==="launch")return {
+    photo:"ten-imprints-launch.jpg",button:"🔏 Открыть «Десять оттисков»",
+    text:`🔏 ДЕСЯТЬ ОТТИСКОВ УЖЕ В ИГРЕ!
+
+На фото 10 новых героев. Каждый вышел в отделке «Ошибка печати» 1/1. Оценка при полной прокачке от 3,2 до 6,9 млн монет.
+
+⚔️ Играй в разных режимах и собирай оттиск. Выполнил всё? Откроется финальная загадка. Первые 10 игроков, которые решат её после выполнения заданий, получат по одной случайной карте из оставшихся.
+
+Единого дедлайна нет. Когда выдадим десятую карту, гонка завершится.
+
+👉 Крути → Десять оттисков → Правила`
+  };
+  const left=TEN_IMPRINTS.length-winners.length;
+  return left>0?{
+    photo:"ten-imprints-route.jpg",button:"⚔️ Проверить прогресс",
+    text:`⚔️ ОХОТА ЗА ОТТИСКАМИ ПРОДОЛЖАЕТСЯ
+
+В пуле осталось карт · ${left} из 10.
+
+На финише ждут 200 обычных боёв, 15 боёв на карту, 600 открытий в обычной прокрутке и 10 000 тапов в лагере. Ещё нужны победы рыцарем, драконом и в «Битве Трёх». Полный список и счётчики — во вкладке события.
+
+🔏 Загадка открывается сразу после выполнения всех заданий. Верный ответ закрепляет за тобой одну из оставшихся «Ошибок печати», если в пуле ещё есть карты.
+
+👉 Крути → Десять оттисков`
+  }:{
+    photo:"ten-imprints-route.jpg",button:"🏆 Смотреть победителей",
+    text:`🏆 ВСЕ ДЕСЯТЬ ОТТИСКОВ НАЙДЕНЫ!
+
+Игроки разобрали все десять карт «Ошибка печати» 1/1. Список победителей, их места и номера полученных карт уже в игре.
+
+👉 Крути → Десять оттисков → Победители`
+  };
+}
+let imprintPosting=false,imprintPostsDone=false;
+async function imprintPosts(env){
+  if(imprintPosting||imprintPostsDone||!env.BOT_TOKEN||(env.DEV==="1"&&!env.NOTIFY_TEST))return;
+  imprintPosting=true;
+  try{
+    const start=await imprintStart(env);
+    const now=Date.now();
+    if(!start||now<start+IMPRINT_POST_DELAY)return;
+    const protectedSlots=[...dec12Plan(),{at:dec12At(21,30),until:dec12At(21,50)}];
+    if(protectedSlots.some(slot=>now>=slot.at-15*60e3&&now<slot.until+15*60e3))return;
+    const launch=await kvGet(env,imprintPostKey("launch"));
+    const stage=launch?.mid?"followup":"launch";
+    if(stage==="followup"&&now-(launch.at||start)<IMPRINT_POST_INTERVAL)return;
+    const P=imprintPostContent(stage,await imprintWinners(env));
+    const photo="https://raw.githubusercontent.com/prostovladon-prog/kruti-kvartiru-/main/event-assets/"+P.photo;
+    const button={inline_keyboard:[[{text:P.button,url:"https://t.me/VoinyEpohBot?startapp=imprints"}]]};
+    const sent=await recruitSend(env,"ten-imprints:"+stage,env.CHANNEL||CHANNEL,P.text,photo,button,imprintPostKey(stage));
+    if(sent&&stage==="followup")imprintPostsDone=true;
+  }finally{imprintPosting=false}
+}
+async function imprintProgress(env,uid,start){
+  const db=env.DB;
+  const [u,kn,b3,rooms,ranked,regular]=await Promise.all([
+    db.prepare("SELECT state FROM users WHERE id=?").bind(uid).first(),
+    db.prepare("SELECT COUNT(*) AS n FROM kn_duels WHERE a=? AND t>=? AND win=1").bind(uid,start).first(),
+    db.prepare("SELECT COUNT(*) AS n FROM b3_log WHERE a=? AND t>=? AND win=1").bind(uid,start).first(),
+    db.prepare(`SELECT SUM(mode<>0) AS stake,SUM(mode=0) AS ordinary FROM rooms
+      WHERE (host=? OR guest=?) AND created>=? AND phase='done' AND applied=1`).bind(uid,uid,start).first(),
+    db.prepare(`SELECT CASE WHEN a=? THEN b ELSE a END AS peer, COUNT(*) AS n FROM rm
+      WHERE (a=? OR b=?) AND ghost=0 AND created>=? AND phase='done' AND applied=1
+      AND ((a=? AND json_extract(st,'$.win')='a') OR (b=? AND json_extract(st,'$.win')='b'))
+      GROUP BY peer`).bind(uid,uid,uid,start,uid,uid).all(),
+    db.prepare(`SELECT CASE WHEN host=? THEN guest ELSE host END AS peer,COUNT(*) AS n FROM rooms
+      WHERE (host=? OR guest=?) AND mode=0 AND created>=? AND phase='done' AND applied=1
+      AND (SELECT COUNT(*) FROM json_each(rooms.rounds) WHERE
+        CASE WHEN rooms.host=? THEN json_extract(value,'$.h')>json_extract(value,'$.g')
+        ELSE json_extract(value,'$.g')>json_extract(value,'$.h') END)>=2 GROUP BY peer`).bind(uid,uid,uid,start,uid).all()
+  ]);
+  const T=rj(u?.state,{})?.tenImprints||{};
+  const fightWins={...(T.ordinaryOpponents||{})};
+  for(const row of regular.results)fightWins[row.peer]=(fightWins[row.peer]||0)+row.n;
+  const capTwo=values=>values.reduce((sum,n)=>sum+Math.min(2,n),0);
+  return {...T,assemble:T.assemble?.length||0,conq:T.conq?.length||0,
+    fight:(T.fight||0)+(rooms.ordinary||0),fightWins:capTwo(Object.values(fightWins)),
+    stake:(T.stake||0)+(rooms.stake||0),rank:capTwo(ranked.results.map(row=>row.n)),
+    knight:kn.n,b3:b3.n};
+}
+async function imprintWinners(env){
+  const prefix=IMPRINT_WIN_PREFIX;
+  return (await env.DB.prepare(`SELECT CAST(substr(k,?) AS INTEGER) AS uid,json_extract(v,'$.h') AS h,
+      json_extract(v,'$.place') AS place,COALESCE(NULLIF(u.nick,''),u.name,'Игрок') AS name
+    FROM kv LEFT JOIN users u ON u.id=CAST(substr(k,?) AS INTEGER)
+    WHERE k>=? AND k<? ORDER BY place`).bind(prefix.length+1,prefix.length+1,prefix,prefix.slice(0,-1)+";").all()).results;
+}
+async function imprintAward(env,uid,now){
+  const prefix=IMPRINT_WIN_PREFIX,key=prefix+uid,to=prefix.slice(0,-1)+";",token=crypto.randomUUID();
+  const heroes=JSON.stringify(TEN_IMPRINTS.map(h=>{
+    const art=HEROES[h][4];
+    return {h,sn:art.imprintSerial,hue:art.hue,v:priceOf(h,4,1,art.imprintSerial,false),stats:art.printStats};
+  }));
+  const db=env.DB;
+  const rows=await db.batch([
+    db.prepare(`INSERT OR IGNORE INTO kv(k,v)
+      SELECT ?,json_set(candidate.value,'$.token',?,'$.place',1+(SELECT COUNT(*) FROM kv WHERE k>=? AND k<?))
+      FROM json_each(?) AS candidate
+      WHERE EXISTS(SELECT 1 FROM users WHERE id=? AND COALESCE(banned,0)=0)
+      AND NOT EXISTS(SELECT 1 FROM kv WHERE k>=? AND k<? AND json_extract(v,'$.h')=json_extract(candidate.value,'$.h'))
+      AND NOT EXISTS(SELECT 1 FROM cards WHERE cards.h=json_extract(candidate.value,'$.h') AND f=4)
+      ORDER BY random() LIMIT 1`).bind(key,token,prefix,to,heroes,uid,prefix,to),
+    db.prepare(`INSERT INTO cards(owner,h,f,no,sn,nice,hue,v,stats,created,how)
+      SELECT ?,json_extract(v,'$.h'),4,1,json_extract(v,'$.sn'),0,json_extract(v,'$.hue'),json_extract(v,'$.v'),
+        json_extract(v,'$.stats'),?,'ten-imprints' FROM kv WHERE k=? AND json_extract(v,'$.token')=?`).bind(uid,now,key,token),
+    db.prepare(`UPDATE users SET ver=ver+1 WHERE id=? AND EXISTS(SELECT 1 FROM kv WHERE k=? AND json_extract(v,'$.token')=?)`).bind(uid,key,token)
+  ]);
+  if(!rows[0].meta.changes)fail("Все карты разобрали или ты уже получил свой оттиск");
+}
+async function imprintApi(env,me,action,p){
+  const start=await kvGet(env,IMPRINT_START_KEY);
+  if(!start)return {on:false};
+  let winners=await imprintWinners(env);
+  const progress=await imprintProgress(env,me.id,start);
+  const tasks=IMPRINT_TASKS.map(t=>({...t,n:Math.min(t.need,progress[t.key]||0)}));
+  const ready=tasks.every(t=>t.n===t.need);
+  let mine=winners.find(w=>w.uid===me.id)||null;
+  if(action==="imprint_answer"){
+    if(mine)fail("Ты уже получил свой оттиск");
+    if(winners.length>=TEN_IMPRINTS.length)fail("Все десять карт разобрали");
+    if(!ready)fail("Сначала собери весь оттиск");
+    const answer=String(p.answer||"").trim().toLowerCase().replace(/[.!?]+$/,"");
+    if(!["имя","мое имя","моё имя","свое имя","своё имя"].includes(answer))fail("Ответ не подошёл. Попробуй ещё раз");
+    await imprintAward(env,me.id,Date.now());
+    winners=await imprintWinners(env);
+    mine=winners.find(w=>w.uid===me.id)||null;
+  }
+  return {on:true,closed:winners.length>=TEN_IMPRINTS.length,left:TEN_IMPRINTS.length-winners.length,ready,tasks,
+    question:ready&&!mine&&winners.length<TEN_IMPRINTS.length?"Оно принадлежит тебе, но другие произносят его чаще, чем ты. Что это?":null,
+    winners,mine,stock:TEN_IMPRINTS.map(h=>{const art=HEROES[h][4];return {h,serial:art.imprintSerial,cap:art.imprintCap,stats:art.printStats,taken:winners.some(w=>w.h===h)}})};
+}
 const SEAL_HUNT={day:"2026-12-12",from:dec12At(0),end:dec12At(24),
   stages:[
     {id:"fight",hour:8,need:3,icon:"⚔️",title:"Печать воина",task:"Сыграй 3 обычных боя",go:"duel"},
@@ -8086,7 +8263,7 @@ async function sonReleaseTick(env){const now=Date.now(),at=Date.UTC(2026,10,22,1
 
 export default {
   accSummary,   // для server/acc-cli.mjs: сводка по игроку из командной строки VPS
-  async tick(env){await ensureSchema(env);if(await maintenance(env))return;hallLaunch(env).catch(e=>console.error("hall post",e));clanRecruitReminderTick(env).catch(e=>console.error("clan recruit reminder",e));try{await tk11Restore(env)}catch(e){console.error("tk11 restore",e)}ret11Tick(env).catch(e=>console.error("ret11",e));vaultTick(env).catch(e=>console.error("vault",e));dq11Post(env).catch(e=>console.error("dq11",e));winterRushTick(env).catch(e=>console.error("winter rush",e));fpBlast(env).catch(e=>console.error("forbidden print blast",e));gateTick(env).catch(e=>console.error("gate tick",e));thiefPosts(env).catch(e=>console.error("thief posts",e));flashTopupTick(env).catch(e=>console.error("flash topup",e));liveTopup150Tick(env).catch(e=>console.error("live topup 150",e));diamondDec5Post(env).catch(e=>console.error("diamond release",e));sealPay(env).catch(e=>console.error("seal prizes",e));sealPosts(env).catch(e=>console.error("seal posts",e));huntTick(env).catch(e=>console.error("ice hunt",e));smithTick(env).catch(e=>console.error("smith tick",e));ref20CheckTick(env).catch(e=>console.error("ref20 check",e));ref20SendTick(env).catch(e=>console.error("ref20 send",e));hadesRaffleTick(env).catch(e=>console.error("hades raffle",e));epochRiftPostTick(env).catch(e=>console.error("epoch rift post",e));epochRiftRaceTick(env).catch(e=>console.error("epoch rift race",e));try{await evAnnounce(env)}catch(e){console.error('evpost',e)}try{await towerLaunchTick(env)}catch(e){console.error('tower launch',e)}try{await friendContestPostsTick(env)}catch(e){console.error('friend contest posts',e)}try{await arnTick(env)}catch(e){console.error('arena',e)}try{await dec12Posts(env)}catch(e){console.error('dec12 posts',e)}try{await towerReactTick(env)}catch(e){console.error('tower reactions',e)}try{await evRewardTick(env)}catch(e){console.error('evreward',e)}try{await evSettle(env)}catch(e){console.error('evsettle',e)}try{await comebackTick(env)}catch(e){console.error("comeback",e)}try{await riftReleaseTick(env)}catch(e){console.error("rift release",e)}try{await relicReleaseTick(env)}catch(e){console.error("relic release",e)}try{await sonReleaseTick(env)}catch(e){console.error("son release",e)}try{await recruitComms(env)}catch(e){console.error("recruit media",e)}try{await recruitTick(env)}catch(e){console.error("recruit",e)}try{await birthdayQuizTick(env)}catch(e){console.error("birthday quiz",e)}try{await birthdayPrintTick(env)}catch(e){console.error("birthday prints",e)}try{await birthdayMediaTick(env)}catch(e){console.error("birthday media",e)}try{await admGrants(env)}catch(e){console.error("grants",e)}try{await catSnFix(env)}catch(e){console.error("catsn",e)}try{await blast2Tick(env)}catch(e){console.error("blast2",e)}/* fire30Tick was removed; reaction updates are handled by fire30React. */try{await dcAnnTick(env)}catch(e){console.error("dca",e)}try{await dcLiveTick(env)}catch(e){console.error("dcl",e)}try{await fun18Tick(env)}catch(e){console.error("f18",e)}try{await react4Tick(env)}catch(e){console.error("react4",e)}try{await upd18Tick(env)}catch(e){console.error("u18",e)}try{await p200nTick(env)}catch(e){console.error("p2n",e)}try{await abnTick(env)}catch(e){console.error("abn",e)}try{if(!(await kvGet(env,"drfix1811"))){await kvSet(env,"drfix1811",1);const L=(await env.DB.prepare("SELECT id,stats FROM cards WHERE h=104").all()).results;const M=[1,.86,.86,.72,.79];for(const c of L){const st=JSON.parse(c.stats).map((v,i)=>Math.round(v*M[i]));await env.DB.prepare("UPDATE cards SET stats=? WHERE id=?").bind(JSON.stringify(st),c.id).run()}console.log("drfix: Дракула ослаблен",L.length)}}catch(e){console.error("drfix",e)}try{const k=Math.floor(Date.now()/6e5);if(k!==mapFixK){mapFixK=k;const r=await env.DB.prepare("UPDATE cards SET away=0,dest=NULL WHERE dest LIKE 'map:%' AND NOT EXISTS(SELECT 1 FROM map_reg r WHERE r.card=cards.id)").run();if(r.meta&&r.meta.changes)console.log("mapfix: освобождено карточек",r.meta.changes)}}catch(e){console.error("mapfix",e)}try{await st3xTick(env)}catch(e){console.error("st3x",e)}try{await pmFixTick(env)}catch(e){console.error("pmfix",e)}try{await vcBlastTick(env)}catch(e){console.error("vcb",e)}try{await vcCancel(env)}catch(e){console.error("vcc",e)}try{await casBlastTick(env)}catch(e){console.error("casb",e)}try{await k2000Tick(env)}catch(e){console.error("k2000",e)}try{await p250Tick(env)}catch(e){console.error("p250",e)}try{await p150Tick(env)}catch(e){console.error("p150",e)}try{await trackSeed(env)}catch(e){console.error("trk",e)}try{await nochSeed(env)}catch(e){console.error("noch",e)}try{await banOnce(env)}catch(e){console.error("ban",e)}try{await d2Tick(env)}catch(e){console.error("d2",e)}try{await f3Tick(env)}catch(e){console.error("f3",e)}try{await koloTick(env)}catch(e){console.error("kolo",e)}try{await pollSeed(env)}catch(e){console.error("pollseed",e)}try{await upTick(env)}catch(e){console.error("upv",e)}try{await up2Tick(env)}catch(e){console.error("upv2",e)}try{await n2Tick(env)}catch(e){console.error("n2",e)}try{await kotNerf(env)}catch(e){console.error("kot",e)}try{await cwTick(env)}catch(e){console.error("cw",e)}try{await p300Tick(env)}catch(e){console.error("p300",e)}try{await ftAuto(env)}catch(e){console.error("ftauto",e)}try{await profileContestTick(env)}catch(e){console.error("profile contest",e)}try{await tkFinish(env,TK_OLD);await tkFinish(env,TK11);await tkFinish(env,WBE)}catch(e){console.error("tkfin",e)}try{await lotTick(env)}catch(e){console.error("lot",e)}try{await blastLotTick(env)}catch(e){console.error("blot",e)}try{await chPostOnce(env)}catch(e){console.error("chpost",e)}try{await p200Tick(env)}catch(e){console.error("p200",e)}try{await dgaWeekTick(env)}catch(e){console.error("dgaw",e)}try{await kingTick(env)}catch(e){console.error("king",e)}try{await ref3Tick(env)}catch(e){console.error("ref3",e)}try{await dmBlast(env)}catch(e){console.error("dmb",e)}await tourTick(env);try{await chalTick(env)}catch(e){console.error("chal",e)}try{await fixTsar(env)}catch(e){console.error("fix",e)}try{await resendWinners(env)}catch(e){console.error("rsw",e)}try{await payTick(env)}catch(e){console.error("pay",e)}try{await lotBlast(env)}catch(e){console.error("blast",e)}try{await updBlast(env)}catch(e){console.error("upd",e)}try{await cbTick(env)}catch(e){console.error("cb",e)}try{await clanWeekTick(env)}catch(e){console.error("clanw",e)}try{await dtopTick(env)}catch(e){console.error("dtop",e)}try{await rkFix202612(env).then(()=>rkSeasonTick(env)).catch(e=>console.error("rkseason",e));rkTick(env);await rkSeasonTick(env)}catch(e){console.error("rk",e)}try{await aucTick(env)}catch(e){console.error("auc",e)}try{await ttkTick(env)}catch(e){console.error("ttk",e)}try{await kn26Tick(env)}catch(e){console.error("kn26",e)}try{await knHonorWeekTick(env)}catch(e){console.error("knhon",e)}try{await keeperFixTick(env)}catch(e){console.error("keeperfix",e)}},
+  async tick(env){await ensureSchema(env);if(await maintenance(env))return;imprintTick(env).then(()=>imprintPosts(env)).catch(e=>console.error("imprints",e));hallLaunch(env).catch(e=>console.error("hall post",e));clanRecruitReminderTick(env).catch(e=>console.error("clan recruit reminder",e));try{await tk11Restore(env)}catch(e){console.error("tk11 restore",e)}ret11Tick(env).catch(e=>console.error("ret11",e));vaultTick(env).catch(e=>console.error("vault",e));dq11Post(env).catch(e=>console.error("dq11",e));winterRushTick(env).catch(e=>console.error("winter rush",e));fpBlast(env).catch(e=>console.error("forbidden print blast",e));gateTick(env).catch(e=>console.error("gate tick",e));thiefPosts(env).catch(e=>console.error("thief posts",e));flashTopupTick(env).catch(e=>console.error("flash topup",e));liveTopup150Tick(env).catch(e=>console.error("live topup 150",e));diamondDec5Post(env).catch(e=>console.error("diamond release",e));sealPay(env).catch(e=>console.error("seal prizes",e));sealPosts(env).catch(e=>console.error("seal posts",e));huntTick(env).catch(e=>console.error("ice hunt",e));smithTick(env).catch(e=>console.error("smith tick",e));ref20CheckTick(env).catch(e=>console.error("ref20 check",e));ref20SendTick(env).catch(e=>console.error("ref20 send",e));hadesRaffleTick(env).catch(e=>console.error("hades raffle",e));epochRiftPostTick(env).catch(e=>console.error("epoch rift post",e));epochRiftRaceTick(env).catch(e=>console.error("epoch rift race",e));try{await evAnnounce(env)}catch(e){console.error('evpost',e)}try{await towerLaunchTick(env)}catch(e){console.error('tower launch',e)}try{await friendContestPostsTick(env)}catch(e){console.error('friend contest posts',e)}try{await arnTick(env)}catch(e){console.error('arena',e)}try{await dec12Posts(env)}catch(e){console.error('dec12 posts',e)}try{await towerReactTick(env)}catch(e){console.error('tower reactions',e)}try{await evRewardTick(env)}catch(e){console.error('evreward',e)}try{await evSettle(env)}catch(e){console.error('evsettle',e)}try{await comebackTick(env)}catch(e){console.error("comeback",e)}try{await riftReleaseTick(env)}catch(e){console.error("rift release",e)}try{await relicReleaseTick(env)}catch(e){console.error("relic release",e)}try{await sonReleaseTick(env)}catch(e){console.error("son release",e)}try{await recruitComms(env)}catch(e){console.error("recruit media",e)}try{await recruitTick(env)}catch(e){console.error("recruit",e)}try{await birthdayQuizTick(env)}catch(e){console.error("birthday quiz",e)}try{await birthdayPrintTick(env)}catch(e){console.error("birthday prints",e)}try{await birthdayMediaTick(env)}catch(e){console.error("birthday media",e)}try{await admGrants(env)}catch(e){console.error("grants",e)}try{await catSnFix(env)}catch(e){console.error("catsn",e)}try{await blast2Tick(env)}catch(e){console.error("blast2",e)}/* fire30Tick was removed; reaction updates are handled by fire30React. */try{await dcAnnTick(env)}catch(e){console.error("dca",e)}try{await dcLiveTick(env)}catch(e){console.error("dcl",e)}try{await fun18Tick(env)}catch(e){console.error("f18",e)}try{await react4Tick(env)}catch(e){console.error("react4",e)}try{await upd18Tick(env)}catch(e){console.error("u18",e)}try{await p200nTick(env)}catch(e){console.error("p2n",e)}try{await abnTick(env)}catch(e){console.error("abn",e)}try{if(!(await kvGet(env,"drfix1811"))){await kvSet(env,"drfix1811",1);const L=(await env.DB.prepare("SELECT id,stats FROM cards WHERE h=104").all()).results;const M=[1,.86,.86,.72,.79];for(const c of L){const st=JSON.parse(c.stats).map((v,i)=>Math.round(v*M[i]));await env.DB.prepare("UPDATE cards SET stats=? WHERE id=?").bind(JSON.stringify(st),c.id).run()}console.log("drfix: Дракула ослаблен",L.length)}}catch(e){console.error("drfix",e)}try{const k=Math.floor(Date.now()/6e5);if(k!==mapFixK){mapFixK=k;const r=await env.DB.prepare("UPDATE cards SET away=0,dest=NULL WHERE dest LIKE 'map:%' AND NOT EXISTS(SELECT 1 FROM map_reg r WHERE r.card=cards.id)").run();if(r.meta&&r.meta.changes)console.log("mapfix: освобождено карточек",r.meta.changes)}}catch(e){console.error("mapfix",e)}try{await st3xTick(env)}catch(e){console.error("st3x",e)}try{await pmFixTick(env)}catch(e){console.error("pmfix",e)}try{await vcBlastTick(env)}catch(e){console.error("vcb",e)}try{await vcCancel(env)}catch(e){console.error("vcc",e)}try{await casBlastTick(env)}catch(e){console.error("casb",e)}try{await k2000Tick(env)}catch(e){console.error("k2000",e)}try{await p250Tick(env)}catch(e){console.error("p250",e)}try{await p150Tick(env)}catch(e){console.error("p150",e)}try{await trackSeed(env)}catch(e){console.error("trk",e)}try{await nochSeed(env)}catch(e){console.error("noch",e)}try{await banOnce(env)}catch(e){console.error("ban",e)}try{await d2Tick(env)}catch(e){console.error("d2",e)}try{await f3Tick(env)}catch(e){console.error("f3",e)}try{await koloTick(env)}catch(e){console.error("kolo",e)}try{await pollSeed(env)}catch(e){console.error("pollseed",e)}try{await upTick(env)}catch(e){console.error("upv",e)}try{await up2Tick(env)}catch(e){console.error("upv2",e)}try{await n2Tick(env)}catch(e){console.error("n2",e)}try{await kotNerf(env)}catch(e){console.error("kot",e)}try{await cwTick(env)}catch(e){console.error("cw",e)}try{await p300Tick(env)}catch(e){console.error("p300",e)}try{await ftAuto(env)}catch(e){console.error("ftauto",e)}try{await profileContestTick(env)}catch(e){console.error("profile contest",e)}try{await tkFinish(env,TK_OLD);await tkFinish(env,TK11);await tkFinish(env,WBE)}catch(e){console.error("tkfin",e)}try{await lotTick(env)}catch(e){console.error("lot",e)}try{await blastLotTick(env)}catch(e){console.error("blot",e)}try{await chPostOnce(env)}catch(e){console.error("chpost",e)}try{await p200Tick(env)}catch(e){console.error("p200",e)}try{await dgaWeekTick(env)}catch(e){console.error("dgaw",e)}try{await kingTick(env)}catch(e){console.error("king",e)}try{await ref3Tick(env)}catch(e){console.error("ref3",e)}try{await dmBlast(env)}catch(e){console.error("dmb",e)}await tourTick(env);try{await chalTick(env)}catch(e){console.error("chal",e)}try{await fixTsar(env)}catch(e){console.error("fix",e)}try{await resendWinners(env)}catch(e){console.error("rsw",e)}try{await payTick(env)}catch(e){console.error("pay",e)}try{await lotBlast(env)}catch(e){console.error("blast",e)}try{await updBlast(env)}catch(e){console.error("upd",e)}try{await cbTick(env)}catch(e){console.error("cb",e)}try{await clanWeekTick(env)}catch(e){console.error("clanw",e)}try{await dtopTick(env)}catch(e){console.error("dtop",e)}try{await rkFix202612(env).then(()=>rkSeasonTick(env)).catch(e=>console.error("rkseason",e));rkTick(env);await rkSeasonTick(env)}catch(e){console.error("rk",e)}try{await aucTick(env)}catch(e){console.error("auc",e)}try{await ttkTick(env)}catch(e){console.error("ttk",e)}try{await kn26Tick(env)}catch(e){console.error("kn26",e)}try{await knHonorWeekTick(env)}catch(e){console.error("knhon",e)}try{await keeperFixTick(env)}catch(e){console.error("keeperfix",e)}},
   async scheduled(event,env,ctx){ctx.waitUntil(reminders(env).catch(e=>console.error("reminders",e)))},
   async fetch(req,env){try{const resp=await handle(req,env);try{await tkAfter(req,env,resp)}catch(e){console.error("tk",e)}return resp}catch(e){console.error("fatal "+String(e&&e.stack||e).replace(/data:text\/javascript;base64,[A-Za-z0-9+\/=]+/g,"worker.js").slice(0,700));return J({ok:false,err:"Сервер перегружен, попробуй через минуту"},503)}}
 };
@@ -9981,6 +10158,10 @@ async function handle(req,env){{
     if(/^pc3_(get|answer|join|draw|reroll|award)$/.test(a)){try{return J({ok:true,res:await pc3Api(env,me,a,p)})}catch(e){if(e instanceof GameError)return J({ok:false,err:e.message});throw e}}
     if(["hall_get","hall_give","hall_refund","hall_equip"].includes(a)){try{return J({ok:true,res:await hallApi(env,me,a,p)})}catch(e){if(e instanceof GameError)return J({ok:false,err:e.message});throw e}}
     if(["vault_status","vault_get","vault_take"].includes(a)){try{const res=await vaultApi(env,me,a,p);return J({ok:true,res,...(res.grant?{S:await stateFor(env,me)}:{})})}catch(e){if(e instanceof GameError)return J({ok:false,err:e.message});throw e}}
+    if(a==="imprint_get"||a==="imprint_answer"){
+      try{const res=await imprintApi(env,me,a,p);return J({ok:true,res,S:a==="imprint_answer"?await stateFor(env,me):undefined})}
+      catch(e){if(e instanceof GameError)return J({ok:false,err:e.message});throw e}
+    }
     if(["seal_hunt_get","seal_hunt_answer","seal_hunt_claim"].includes(a)){
       try{return J({ok:true,...await sealHuntApi(env,me,a,p)})}
       catch(e){if(e instanceof GameError)return J({ok:false,err:e.message});throw e}

@@ -36,6 +36,100 @@ function bar(){const sp=$("sec-spin");if(!sp||typeof S==="undefined"||!S)return;
 if(typeof nowItems==="function"){const _ni=nowItems;nowItems=function(){const L=_ni.apply(this,arguments);try{if(D&&D.tasks&&D.on&&!D.finGot){const r=ready();
   L.unshift({k:"dq",ic:"🎯",t:"Испытания дня",s:r?"можно забрать: "+r:"сделано "+done()+" из "+D.fin,c:"#c4400a,#7a1a8a",hot:!!r,em:r?r:""})}}catch(e){}return L}}
 document.addEventListener("click",e=>{const el=e.target.closest&&e.target.closest('[data-nk="dq"]');if(el){e.preventDefault();e.stopPropagation();dqOpen()}},true);
+let impressions=null,imprintLoading=false,imprintFetched=0,imprintTab="tasks";
+const imprintNumber=n=>Number(n).toLocaleString("ru-RU");
+function previewImprint(card){
+  const c={h:card.h,f:4,no:1,sn:card.serial,v:card.cap,stats:card.stats,
+    hue:HEROES[card.h][4].hue,stars:STAR_MAX,xp:25*LMAX**2,wins:0};
+  const sheet=$("msheet");
+  sheet.innerHTML='<div class="box imprint-box"><p class="cln">Вид карты при полной прокачке</p><div id="imprint-card-preview"></div><button type="button" class="ghost" id="imprint-preview-back">Назад</button></div>';
+  const preview=document.createElement("div");
+  preview.className="cardview imprint-card";
+  const face=document.createElement("div");
+  face.innerHTML=FACE_TPL;
+  preview.append(face);
+  $("imprint-card-preview").append(preview);
+  fillFace(face,c);
+  $("imprint-preview-back").onclick=renderImprints;
+}
+function imprintBar(){
+  const spin=$("sec-spin");
+  if(!spin)return;
+  let btn=$("imprint-slide");
+  if(!impressions?.on){btn?.remove();return}
+  if(!btn){
+    btn=document.createElement("button");btn.id="imprint-slide";btn.type="button";btn.className="lot-bar dq-bar";
+    btn.onclick=openImprints;
+    if(typeof EVENT_BARS!=="undefined"&&!EVENT_BARS.includes(btn.id))EVENT_BARS.push(btn.id);
+    spin.prepend(btn);
+    if(typeof evCar==="function")evCar();
+  }
+  const label=impressions.closed?"Итоги · 10 победителей":"Осталось карт: "+impressions.left+" из 10";
+  const html='<i aria-hidden="true">🔏</i><span><b>Десять оттисков</b><small>'+label+'</small></span><em aria-hidden="true">›</em>';
+  if(btn.innerHTML!==html)btn.innerHTML=html;
+}
+async function loadImprints(force){
+  if(!ONLINE||imprintLoading||(!force&&Date.now()-imprintFetched<60000))return;
+  imprintLoading=true;
+  try{
+    const r=await act("imprint_get");
+    if(r){impressions=r;imprintFetched=Date.now();imprintBar()}
+  }finally{imprintLoading=false}
+}
+async function openImprints(){
+  await loadImprints(true);
+  if(!impressions?.on){toast("Серия ещё не открылась");return}
+  imprintTab=impressions.closed?"winners":"tasks";
+  $("modal").hidden=false;
+  renderImprints();
+}
+function renderImprints(){
+  const d=impressions,sheet=$("msheet"),complete=d.tasks.filter(t=>t.n>=t.need).length;
+  const taskRows=d.tasks.map(t=>{
+    const done=t.n>=t.need;
+    const step=!d.closed&&!done&&t.go?'<button type="button" class="mini2" data-imprint-go="'+t.go+'">Перейти</button>':"";
+    return '<div class="dq-t'+(done?" got":"")+'"><span><b>'+esc(t.title)+'</b><small>'+imprintNumber(t.n)+' / '+imprintNumber(t.need)+'</small><progress value="'+t.n+'" max="'+t.need+'"></progress></span>'+step+'</div>';
+  }).join("");
+  const answer=d.question?'<section class="imprint-final"><h4>🔏 Финальная загадка</h4><p>'+esc(d.question)+'</p><form id="imprint-answer" class="seal-hunt-answer"><input name="answer" maxlength="60" required aria-label="Ответ на загадку"><button type="submit" class="mini2">Ответить и забрать карту</button></form></section>':"";
+  const cards=d.stock.map((c,i)=>'<button type="button" data-imprint-card="'+i+'"><span class="imprint-portrait">'+portrait(c.h,null,true)+'</span><b>'+esc(HEROES[c.h][0])+'</b><small>Ошибка печати 1/1 · '+(c.taken?"Получена":"В пуле")+'</small><small>До '+imprintNumber(c.cap)+' 🪙</small></button>').join("");
+  const winners=d.winners.map(w=>'<div class="dq-t"><span><b>'+w.place+'. '+esc(w.name)+'</b><small>'+esc(HEROES[w.h][0])+' · № '+esc(HEROES[w.h][4].imprintSerial)+'</small></span></div>').join("");
+  const rules='<section class="imprint-rules"><h4>Правила</h4><p>Выполни все задания после старта серии. Действия в обычных режимах засчитываются автоматически, даже если ты ещё не открыл вкладку события. Общего таймера и минимального числа дней нет.</p><p>В обычных боях и рейтинге каждый живой соперник даёт до двух зачётных побед на игрока в каждом режиме. 200 обычных боёв считаются по факту завершения, без ставки. В боях на карту достаточно закончить 15 боёв. Реванши не идут в зачёт.</p><p>Карты засчитываются из обычной прокрутки, включая массовое открытие. Сундуки, покупки карт и особые прокруты не считаются. Двух разных воинов нужно собрать во время события. Для сборки подойдут половинки, полученные раньше.</p><p>В Башне считаются победы на этажах бесплатных забегов. В Покорении каждая точка считается один раз. Из походов воинов нужно забрать награду. В «Битве Трёх» засчитываются победы в собственных атаках.</p><p>После выполнения всех условий откроется загадка. После правильного ответа сервер сразу выдаст одну случайную карту из оставшихся. Первые десять игроков получают по одной «Ошибке печати» 1/1. Повторно получить карту нельзя. Когда разберут десятую карту, останутся итоги и витрина.</p></section>';
+  const tabs=[["tasks","Задания"],["cards","10 карт"],["winners","Победители"],["rules","Правила"]];
+  const current=d.mine?'<p class="imprint-final">Твоё место · '+d.mine.place+'<br>'+esc(HEROES[d.mine.h][0])+' уже в коллекции</p>':"";
+  const body=imprintTab==="cards"?'<div class="imprint-grid">'+cards+'</div>':imprintTab==="rules"?rules:imprintTab==="winners"?(winners||'<p class="cln">Пока никто не собрал оттиск.</p>'):answer+taskRows;
+  sheet.innerHTML='<div class="box imprint-box"><div class="imprint-hero"><h3>🔏 Десять оттисков</h3><p>'+(d.closed?"Все карты найдены":"Осталось "+d.left+" из 10 карт")+'</p><small>Выполнено '+complete+' из '+d.tasks.length+' условий</small></div>'+current+
+    '<nav class="imprint-tabs">'+tabs.map(([id,name])=>'<button type="button" class="mini2" data-imprint-tab="'+id+'" aria-pressed="'+(imprintTab===id)+'">'+name+'</button>').join("")+'</nav>'+body+'<button type="button" class="ghost" id="imprint-back">Назад</button></div>';
+  $("imprint-back").onclick=closeModal;
+  sheet.querySelectorAll("[data-imprint-tab]").forEach(b=>b.onclick=()=>{imprintTab=b.dataset.imprintTab;renderImprints()});
+  sheet.querySelectorAll("[data-imprint-card]").forEach(b=>b.onclick=()=>previewImprint(d.stock[Number(b.dataset.imprintCard)]));
+  sheet.querySelectorAll("[data-imprint-go]").forEach(b=>b.onclick=()=>{
+    const tab=b.dataset.imprintGo;
+    if(tab==="tower"){closeModal();if(typeof openTower==="function")openTower();else menuGo(tab);return}
+    go(tab);
+  });
+  const form=$("imprint-answer");
+  if(form)form.onsubmit=async e=>{
+    e.preventDefault();
+    const button=form.querySelector("button");button.disabled=true;
+    try{
+      const r=await act("imprint_answer",{answer:form.elements.answer.value});
+      if(!r){await loadImprints(true);if(impressions.closed&&$("imprint-answer")===form)renderImprints();return}
+      impressions=r;imprintBar();renderAll();
+      if($("imprint-answer")===form){imprintTab="winners";renderImprints()}
+    }finally{button.disabled=false}
+  };
+}
+if(typeof nowItems==="function"){
+  const previous=nowItems;
+  nowItems=function(){
+    const items=previous.apply(this,arguments);
+    if(impressions?.on)items.unshift({k:"imprints",ic:"🔏",t:"Десять оттисков",s:impressions.closed?"Итоги":"Карт осталось "+impressions.left,c:"#622b83,#aa6528"});
+    return items;
+  };
+}
+document.addEventListener("click",e=>{
+  if(e.target.closest?.('[data-nk="imprints"]')){e.preventDefault();e.stopPropagation();openImprints()}
+},true);
 let hunt=null,huntBusy=false;
 const huntWindow=()=>Date.now()>=Date.UTC(2026,11,11,21)&&Date.now()<Date.UTC(2026,11,12,21);
 function huntLabel(){
@@ -123,8 +217,8 @@ if(typeof nowItems==="function"){
 document.addEventListener("click",e=>{
   if(e.target.closest?.('[data-nk="seal-hunt"]')){e.preventDefault();e.stopPropagation();openHunt()}
 },true);
-setInterval(async()=>{try{if(typeof S==="undefined"||!S||$("boot"))return;await load();bar();await huntRefresh()}catch(e){}},30000);
-setTimeout(async()=>{try{await load();bar();await huntRefresh()}catch(e){}},5000);
+setInterval(async()=>{try{if(typeof S==="undefined"||!S||$("boot"))return;await load();bar();await huntRefresh();await loadImprints()}catch(e){}},30000);
+setTimeout(async()=>{try{await load();bar();await huntRefresh();await loadImprints()}catch(e){}},5000);
 {const q=(()=>{try{return new URLSearchParams(location.search).get("startapp")||(tg&&tg.initDataUnsafe&&tg.initDataUnsafe.start_param)||""}catch(e){return ""}})();
- if(q==="dq"){const tm=setInterval(()=>{if(typeof S==="undefined"||!S||$("boot"))return;clearInterval(tm);dqOpen()},500)}}
+ if(q==="dq"||q==="imprints"){const tm=setInterval(()=>{if(typeof S==="undefined"||!S||$("boot"))return;clearInterval(tm);if(q==="imprints")openImprints();else dqOpen()},500)}}
 })();

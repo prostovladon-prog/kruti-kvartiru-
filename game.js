@@ -856,6 +856,29 @@ function pirateDetails(W){
   }
   return fx;
 }
+const IMPRINT_FACES=[
+  {head:"M69 88 Q69 62 98 61 Q129 59 132 88 L128 108 Q121 122 104 127 L88 125 Q71 117 69 88Z",eyes:[87,111,96,4,3],brows:"M80 86 L94 90 M106 88 L120 83",nose:"M98 94 L94 104 Q100 107 105 104",mouth:"M92 113 Q101 110 109 112",detail:"M71 103 l9 -4"},
+  {head:"M67 88 Q70 64 99 61 Q129 63 133 87 L130 112 L119 124 Q100 129 82 123 L70 112Z",eyes:[85,114,95,4,2.7],brows:"M78 85 L94 89 M106 89 L121 84",nose:"M102 93 L98 105 L107 104",mouth:"M89 114 L109 111",detail:"M118 102 l8 7"},
+  {head:"M74 86 Q73 61 100 61 Q128 62 126 89 Q125 110 112 121 L101 127 L87 120 Q76 110 74 86Z",eyes:[88,112,94,4.2,4.1],brows:"M82 84 Q88 78 95 83 M106 83 Q113 79 119 85",nose:"M99 96 L97 102 L102 104",mouth:"M94 111 Q101 113 107 108",detail:"M116 106 l1 0"},
+  {head:"M70 87 Q72 62 98 62 Q126 61 130 88 L126 107 L114 121 L101 125 L87 120 L73 105Z",eyes:[88,114,95,4.6,2.8],brows:"M80 87 L96 86 M105 87 Q112 81 122 83",nose:"M99 99 L96 104 L102 105",mouth:"M93 110 Q101 117 110 107",detail:"M81 107 l3 0"},
+  {head:"M71 85 Q73 59 99 60 Q128 60 130 88 L124 109 Q117 121 100 125 Q79 119 73 106Z",eyes:[86,114,94,5,3.5],brows:"M78 85 Q86 80 94 85 M106 85 Q115 79 122 83",nose:"M101 94 Q98 102 96 104 L104 104",mouth:"M91 111 Q101 115 110 110",detail:"M80 99 l-5 -1 M120 99 l5 -1"},
+  {head:"M68 88 Q70 62 102 60 Q131 62 132 91 L129 103 Q123 117 107 124 L94 125 Q76 121 70 109Z",eyes:[86,114,97,4.8,3.4],brows:"M78 89 L94 92 M106 89 L121 86",nose:"M98 99 L94 106 L102 107",mouth:"M94 115 Q101 114 111 111",detail:"M77 105 l7 -1 M82 111 l8 -2"},
+  {head:"M70 87 Q74 60 100 60 Q129 60 133 88 L130 112 Q123 129 104 130 L89 127 Q74 122 71 110Z",eyes:[87,114,95,3.8,3.3],brows:"M80 85 Q88 80 97 86 M106 85 L122 85",nose:"M100 94 L103 99 L97 105 L105 106",mouth:"M92 114 Q104 111 112 116",detail:"M119 88 L111 103"},
+  {head:"M68 88 Q67 61 97 60 Q130 59 133 89 L131 110 Q126 128 104 131 Q78 130 70 108Z",eyes:[85,115,95,4.4,3.6],brows:"M78 86 Q85 81 94 87 M108 86 Q115 78 122 85",nose:"M100 93 L93 105 Q100 110 108 105",mouth:"M90 112 Q98 118 110 109",detail:"M74 103 l6 1 M121 104 l6 -2"},
+  {head:"M68 85 Q69 62 99 60 Q129 60 132 88 L130 105 Q124 118 114 124 L91 125 Q73 120 69 108Z",eyes:[86,114,96,5,2.5],brows:"M79 88 L95 92 M105 91 L122 85",nose:"M99 96 L97 104 L108 103",mouth:"M91 113 L111 114",detail:"M79 106 l7 3"},
+  {head:"M73 84 Q73 57 100 56 Q126 58 128 88 L124 106 L114 124 L101 128 L87 123 L76 106Z",eyes:[87,111,97,3.9,2.7],brows:"M79 88 Q87 84 96 88 M105 88 Q113 82 120 87",nose:"M101 94 Q98 104 94 106 Q100 109 107 107",mouth:"M94 115 Q103 112 109 114",detail:"M83 101 q3 3 8 2 M108 102 q5 2 8 -1 M92 77 h14"}
+];
+function imprintFace(index,skin,skinBase,ink,stroke){
+  const face=IMPRINT_FACES[index];
+  const [left,right,y,rx,ry]=face.eyes;
+  const eyes=[left,right].map(x=>`<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="${ink}"/><circle cx="${x+1}" cy="${y-1}" r="1.1" fill="#fff"/>`).join("");
+  return `<path d="${face.head}" fill="${skin}" ${stroke}/>
+    <path d="${face.brows}" fill="none" ${stroke} stroke-width="3.3"/>
+    <g class="eyes">${eyes}</g>
+    <path d="${face.nose}" fill="none" stroke="${shade(skinBase,-.35)}" stroke-width="2.5" stroke-linecap="round"/>
+    <path d="${face.mouth}" fill="none" ${stroke} stroke-width="2.7"/>
+    <path d="${face.detail}" fill="none" stroke="${shade(skinBase,-.4)}" stroke-width="2.2" stroke-linecap="round"/>`;
+}
 function portrait(h,c,mini){
   const print=HEROES[h][4];
   if(print.firstPrint){
@@ -983,6 +1006,8 @@ function portrait(h,c,mini){
   const creature=W.head;
   if(!creature){
     o+=`<path d="M87 110 L87 138 L113 138 L113 110 Z" fill="${SKF}" ${st}/>`+shadow("M87 128 L113 128 L113 138 L87 138 Z");
+    if(W.imprintCap)o+=imprintFace(TEN_IMPRINTS.indexOf(h),SKF,skinBase,INK,st);
+    else{
     o+=`<circle cx="100" cy="92" r="30" fill="${SKF}" ${st}/>`;
     // face
     const fem=W.female,fierce=W.fierce;
@@ -992,6 +1017,7 @@ function portrait(h,c,mini){
     if(fem)o+=`<path d="M82 89 L80 86 M85 88 L84 85 M118 89 L120 86 M115 88 L116 85" ${st} stroke-width="2"/><path d="M83 84 Q88 81 94 83 M106 83 Q112 81 117 84" ${st} stroke-width="2.4" fill="none"/><path d="M94 109 Q100 113 106 109 Q100 106 94 109 Z" fill="#c0475a" stroke="${INK}" stroke-width="2"/><circle cx="80" cy="104" r="4" fill="#ff8a8a" opacity=".35"/><circle cx="120" cy="104" r="4" fill="#ff8a8a" opacity=".35"/>`;
     else o+=(fierce?`<path d="M81 84 L96 90 M119 84 L104 90" ${st} stroke-width="4" stroke="${W.brows||INK}"/>`:`<path d="M82 86 Q89 82 96 86 M104 86 Q111 82 118 86" fill="none" ${st} stroke-width="3.4" stroke="${W.brows||INK}"/>`)+`<path d="${h===THIEF_H?"M93 110 Q104 114 110 105":"M93 109 Q100 "+(fierce?105:113)+" 107 109"}" fill="none" ${st} stroke-width="3"/><path d="M98 98 Q100 103 103 101" fill="none" stroke="${shade(skinBase,-.35)}" stroke-width="2.4"/>`;
     o+=shadow("M70 92 A30 30 0 0 0 100 122 A34 34 0 0 1 80 92 A34 34 0 0 1 100 62 A30 30 0 0 0 70 92 Z");
+    }
     if(W.beard)o+=`<path d="M70 98 Q72 138 100 148 Q128 138 130 98 Q120 112 100 112 Q80 112 70 98 Z" fill="${W.beard}" ${st}/><path d="M86 118 Q90 132 100 138 Q110 132 114 118" fill="none" stroke="${shade(W.beard,-.3)}" stroke-width="2.5"/>`;
     /* 🥜 лицо Щелкунчика: румянец, белые закрученные усы, белая бородка */
     if(X.includes("nutface"))o+=`<circle cx="79" cy="104" r="6.5" fill="#ff6a7a" opacity=".55"/><circle cx="121" cy="104" r="6.5" fill="#ff6a7a" opacity=".55"/>`+
@@ -1280,7 +1306,7 @@ function fillFace(root,c){
   const lb=q(".lvl");lb.hidden=lvl(c)<=1;lb.textContent="Ур. "+lvl(c);
   q(".finish").textContent=c.dest==="won"&&c.away>NOW()?"🔒 Ждёт реванша · ещё "+tleft(c.away-NOW()):c.dest==="frost"?"🧊 Заморожена · тает через "+tleft(c.away-NOW()):H[4].fp?"Ошибка печати "+c.no+"/"+H[4].fp:(c.h===SMITH_H||c.h===GATE_H||c.h===THIEF_H||c.h===QUEEN_H||c.h===SNOW_H)?"Ошибка печати "+c.no+"/2":(diamondTwin?"Алмазная ошибка · "+c.no+"/2":compFin(c))||(c.f===COPY_F?"📠 Копия ошибки "+c.no+"/"+copyRun(c.h):F.dia&&DIA[c.h]?"💎 "+DIA[c.h].n+" "+c.no+"/"+DIA[c.h].run:(HEROES[c.h]&&!HEROES[c.h][4].sale&&F.run!==Infinity&&c.no>F.run?F.k+" "+c.no+"/"+F.run+" · 🐞 БАГ":F.k+(HEROES[c.h]&&HEROES[c.h][4].sale?" · № "+c.no:F.run===Infinity?"":" "+c.no+"/"+F.run)));
   const sn=c.sn||"482913",cl=classify(sn),se=q(".foot .sn");
-  se.innerHTML="<small>№</small>"+(H[4].fp||H[4].firstPrint?escH(sn):fmtSn(sn));se.classList.toggle("nice",!!cl);
+  se.innerHTML="<small>№</small>"+(H[4].fp||H[4].firstPrint||H[4].imprintCap?escH(sn):fmtSn(sn));se.classList.toggle("nice",!!cl);
   const rb=q(".ribbon");rb.hidden=!cl&&!c.cust;if(c.cust)rb.textContent=c.nick==="Хранитель Башни"?"🏰 Хранитель Башни":"✍️ Именной номер";else if(cl)rb.textContent=cl.k+", ×"+cl.m;
   q(".foot b").textContent=fmt(c.v);
   const art=q(".art");
