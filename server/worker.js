@@ -10323,7 +10323,9 @@ const IMPRINT_TASKS=[
   ["camp","Тапы в лагере",12500,"camp"],["exp","Награды из походов воинов",8,"duel"],
   ["knight","Победы рыцарем",35,"dragon"],["dragon","Завершённые бои на Арене драконов",35,"dragon"],
   ["dragonExp","Завершённые походы дракона",4,"dragon"],["tower","Победы на этажах в бесплатных забегах Башни",35,"tower"],
-  ["conq","Завершённые бои в Покорении",22,"conq"],["b3","Победы в «Битве Трёх»",16,"b3"]
+  ["conq","Завершённые бои в Покорении",22,"conq"],["b3","Победы в «Битве Трёх»",16,"b3"],
+  ["knightDays","Два дня по 5 побед рыцарем",2,"dragon"],
+  ["rankedDays","Два дня по 2 победы в рейтинге над разными игроками",2,"duel"]
 ].map(([key,title,need,go])=>({key,title,need,go}));
 const imprintStart=env=>cached(IMPRINT_START_KEY,5000,()=>kvGet(env,IMPRINT_START_KEY));
 async function imprintTick(env){
@@ -10383,7 +10385,7 @@ function imprintPostContent(stage,winners){
 
 В пуле осталось карт · ${left} из 10.
 
-На финише ждут 300 обычных боёв, 25 боёв на карту, из них 10 побед, 800 открытий в обычной прокрутке и 12 500 тапов в лагере. Ещё нужны победы рыцарем, драконом и в «Битве Трёх». Полный список и счётчики — во вкладке события.
+На финише ждут 300 обычных боёв, 25 боёв на карту, из них 10 побед, 800 открытий в обычной прокрутке и 12 500 тапов в лагере. Ещё нужны победы рыцарем, драконом и в «Битве Трёх». Также нужны два дня с 5 победами рыцарем и два дня с 2 рейтинговыми победами над разными игроками. Полный список — во вкладке события.
 
 🔏 Загадка открывается сразу после выполнения всех заданий. Верный ответ закрепляет за тобой одну из оставшихся «Ошибок печати», если в пуле ещё есть карты.
 
@@ -10419,7 +10421,7 @@ async function imprintPosts(env){
 }
 async function imprintProgress(env,uid,start){
   const db=env.DB,from=Math.min(IMPRINT_BACKFILL_FROM,start),revision=await kvGet(env,IMPRINT_REVISION_KEY)||start;
-  const [u,kn,b3,rooms,ranked,regular,logs,oldFights,roomStake]=await Promise.all([
+  const [u,kn,b3,rooms,ranked,regular,logs,oldFights,roomStake,knightDays,rankedDays]=await Promise.all([
     db.prepare("SELECT state FROM users WHERE id=?").bind(uid).first(),
     db.prepare("SELECT COUNT(*) AS n FROM kn_duels WHERE a=? AND t>=? AND win=1").bind(uid,from).first(),
     db.prepare("SELECT COUNT(*) AS n FROM b3_log WHERE a=? AND t>=? AND win=1").bind(uid,from).first(),
@@ -10441,7 +10443,17 @@ async function imprintProgress(env,uid,start){
     db.prepare(`SELECT COUNT(*) AS n FROM rooms WHERE (host=? OR guest=?) AND mode<>0 AND created>=?
       AND phase='done' AND applied=1 AND (SELECT COUNT(*) FROM json_each(rooms.rounds) WHERE CASE WHEN rooms.host=?
         THEN json_extract(value,'$.h')>json_extract(value,'$.g') ELSE json_extract(value,'$.g')>json_extract(value,'$.h') END)>=2`)
-      .bind(uid,uid,from,uid).first()
+      .bind(uid,uid,from,uid).first(),
+    db.prepare(`SELECT COUNT(*) AS n FROM (
+      SELECT date(t/1000,'unixepoch','+3 hours') AS local_day FROM kn_duels
+      WHERE a=? AND win=1 AND t>=? GROUP BY local_day HAVING COUNT(*)>=5
+    )`).bind(uid,from).first(),
+    db.prepare(`SELECT COUNT(*) AS n FROM (
+      SELECT date(created/1000,'unixepoch','+3 hours') AS local_day FROM rm
+      WHERE (a=? OR b=?) AND ghost=0 AND created>=? AND phase='done' AND applied=1
+      AND ((a=? AND json_extract(st,'$.win')='a') OR (b=? AND json_extract(st,'$.win')='b'))
+      GROUP BY local_day HAVING COUNT(DISTINCT CASE WHEN a=? THEN b ELSE a END)>=2
+    )`).bind(uid,uid,from,uid,uid,uid).first()
   ]);
   const state=rj(u?.state,{})||{},T=state.tenImprints||{};
   const fightWins={...(T.ordinaryOpponents||{})};
@@ -10471,7 +10483,7 @@ async function imprintProgress(env,uid,start){
     stakeWins:(T.stakeWins||0)+oldStakeWins+(roomStake.n||0),
     spin:(T.spin||0)+(early.spin||0),camp:(T.camp||0)+(early.camp||0),
     exp:(T.exp||0)+(early.exp||0),dragonExp:(T.dragonExp||0)+(early.dgexp||0),tower:(T.tower||0)+(early.tower||0),
-    rank:capTwo(ranked.results.map(row=>row.n)),knight:kn.n,b3:b3.n};
+    rank:capTwo(ranked.results.map(row=>row.n)),knight:kn.n,b3:b3.n,knightDays:knightDays.n,rankedDays:rankedDays.n};
 }
 async function imprintWinners(env){
   const prefix=IMPRINT_WIN_PREFIX;

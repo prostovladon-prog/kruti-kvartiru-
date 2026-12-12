@@ -1430,7 +1430,7 @@ sec("Десять оттисков — пороги, честный финиш, 
  }finally{globalThis.fetch=postFetch}
  const candidate=uids[0];
  const first=await call(candidate,"imprint_get");
- ok(first.ok&&first.res.left===10&&first.res.tasks.length===15&&!first.res.question,"все задания и 10 карт видны, загадка закрыта",first.err||first.res?.on);
+ ok(first.ok&&first.res.left===10&&first.res.tasks.length===17&&!first.res.question,"все задания и 10 карт видны, загадка закрыта",first.err||first.res?.on);
  ok(!(await call(candidate,"imprint_answer",{answer:"имя"})).ok,"ответ не обходит условия");
  const P={};
  const n=(a,r,p={},ctx={})=>H.imprintRecord(a,r,p,{now:time,oppUid:2,...ctx},P,time);
@@ -1455,8 +1455,15 @@ sec("Десять оттисков — пороги, честный финиш, 
  const morningState=await call(candidate,"imprint_get");
  ok(morningState.res?.tasks.find(t=>t.key==="tower")?.n===35&&morningState.res.tasks.find(t=>t.key==="conq")?.n===22,
    "утренние этажи и бои дополняют старые счётчики без двойного зачёта");
+ const oneDay=await call(candidate,"imprint_get");
+ ok(oneDay.res?.tasks.find(t=>t.key==="knightDays")?.n===1&&oneDay.res?.tasks.find(t=>t.key==="rankedDays")?.n===1&&!oneDay.res.question,
+   "даже при полном общем прогрессе один боевой день не открывает загадку");
+ // Use verified records from the previous Minsk day to complete the new tasks.
+ const yesterday=time-864e5;
+ for(let i=0;i<5;i++)db.prepare("INSERT INTO kn_duels(a,b,win,ha,hb,combo,day,t,r) VALUES(?,?,1,0,0,0,'2026-12-12',?,'[]')").run(candidate,uids[1],yesterday);
+ for(const peer of uids.slice(1,3))db.prepare("INSERT INTO rm(a,b,ghost,st,phase,applied,created) VALUES(?,?,0,?,'done',1,?)").run(candidate,peer,JSON.stringify({win:"a"}),yesterday);
  const ready=await call(candidate,"imprint_get");
- ok(ready.res?.ready&&ready.res?.question,"загадка открывается в день старта при выполнении условий",ready.err);
+ ok(ready.res?.ready&&ready.res?.question,"два подтверждённых дня открывают загадку",ready.err);
  ok(!(await call(candidate,"imprint_answer",{answer:"время"})).ok,"неверная загадка не тратит карту");
  const win=await Promise.all([call(candidate,"imprint_answer",{answer:"Имя"}),call(candidate,"imprint_answer",{answer:"Имя"})]);
  ok(win.filter(r=>r.ok).length===1&&win.find(r=>r.ok)?.res.mine.place===1,"два одновременных ответа. одна карта и первое место");
