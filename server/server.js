@@ -7661,7 +7661,10 @@ const IMPRINT_TASKS=[
   ["dragonExp","Завершённые походы дракона",4,"dragon"],["tower","Победы на этажах в бесплатных забегах Башни",35,"tower"],
   ["conq","Завершённые бои в Покорении",22,"conq"],["b3","Победы в «Битве Трёх»",16,"b3"],
   ["knightDays","Два дня по 5 побед рыцарем",2,"dragon"],
-  ["rankedDays","Два дня по 2 победы в рейтинге над разными игроками",2,"duel"]
+  ["rankedDays","Два дня по 2 победы в рейтинге над разными игроками",2,"duel"],
+  ["gifts","Подари карты трём разным друзьям",3,"col"],
+  ["invite","Пригласи нового игрока, который откроет 15 карт",1,"invite"],
+  ["mention","Оставь @VoinyEpohBot в имени или «О себе» Telegram на 24 часа",1,null]
 ].map(([key,title,need,go])=>({key,title,need,go}));
 const imprintStart=env=>cached(IMPRINT_START_KEY,5000,()=>kvGet(env,IMPRINT_START_KEY));
 async function imprintTick(env){
@@ -7755,9 +7758,10 @@ async function imprintPosts(env){
     if(sent&&stage==="followup")imprintPostsDone=true;
   }finally{imprintPosting=false}
 }
+const imprintProfileKey=uid=>"ten-imprints:profile:"+uid;
 async function imprintProgress(env,uid,start){
   const db=env.DB,from=Math.min(IMPRINT_BACKFILL_FROM,start),revision=await kvGet(env,IMPRINT_REVISION_KEY)||start;
-  const [u,kn,b3,rooms,ranked,regular,logs,oldFights,roomStake,knightDays,rankedDays]=await Promise.all([
+  const [u,kn,b3,rooms,ranked,regular,logs,oldFights,roomStake,knightDays,rankedDays,gifts,invited,profile]=await Promise.all([
     db.prepare("SELECT state FROM users WHERE id=?").bind(uid).first(),
     db.prepare("SELECT COUNT(*) AS n FROM kn_duels WHERE a=? AND t>=? AND win=1").bind(uid,from).first(),
     db.prepare("SELECT COUNT(*) AS n FROM b3_log WHERE a=? AND t>=? AND win=1").bind(uid,from).first(),
@@ -7789,7 +7793,13 @@ async function imprintProgress(env,uid,start){
       WHERE (a=? OR b=?) AND ghost=0 AND created>=? AND phase='done' AND applied=1
       AND ((a=? AND json_extract(st,'$.win')='a') OR (b=? AND json_extract(st,'$.win')='b'))
       GROUP BY local_day HAVING COUNT(DISTINCT CASE WHEN a=? THEN b ELSE a END)>=2
-    )`).bind(uid,uid,from,uid,uid,uid).first()
+    )`).bind(uid,uid,from,uid,uid,uid).first(),
+    db.prepare(`SELECT COUNT(DISTINCT t.b) AS n FROM trades t JOIN users u ON u.id=t.b AND u.banned=0
+      WHERE t.a=? AND t.b<>? AND t.kind='gift' AND t.status='done' AND t.done>=?
+      AND EXISTS(SELECT 1 FROM friends f WHERE f.uid=t.a AND f.fid=t.b AND f.t<=t.done)`).bind(uid,uid,from).first(),
+    db.prepare(`SELECT 1 AS n FROM users WHERE ref=? AND id<>? AND banned=0 AND created>=?
+      AND COALESCE(json_extract(state,'$.nOp'),0)>=15 LIMIT 1`).bind(uid,uid,from).first(),
+    kvGet(env,imprintProfileKey(uid))
   ]);
   const state=rj(u?.state,{})||{},T=state.tenImprints||{};
   const fightWins={...(T.ordinaryOpponents||{})};
@@ -7819,7 +7829,7 @@ async function imprintProgress(env,uid,start){
     stakeWins:(T.stakeWins||0)+oldStakeWins+(roomStake.n||0),
     spin:(T.spin||0)+(early.spin||0),camp:(T.camp||0)+(early.camp||0),
     exp:(T.exp||0)+(early.exp||0),dragonExp:(T.dragonExp||0)+(early.dgexp||0),tower:(T.tower||0)+(early.tower||0),
-    rank:capTwo(ranked.results.map(row=>row.n)),knight:kn.n,b3:b3.n,knightDays:knightDays.n,rankedDays:rankedDays.n};
+    rank:capTwo(ranked.results.map(row=>row.n)),knight:kn.n,b3:b3.n,knightDays:knightDays.n,rankedDays:rankedDays.n,gifts:gifts.n,invite:invited?.n||0,mention:profile?.done?1:0,profileSince:profile?.since||0};
 }
 async function imprintWinners(env){
   const prefix=IMPRINT_WIN_PREFIX;
@@ -7850,10 +7860,29 @@ async function imprintAward(env,uid,now){
   ]);
   if(!rows[0].meta.changes)fail("Все карты разобрали или ты уже получил свой оттиск");
 }
+async function imprintCheckProfile(env,uid){
+  const key=imprintProfileKey(uid),now=Date.now();
+  const existing=await kvGet(env,key);
+  if(existing?.done)return;
+  const profile=await pcProfile(env,uid);
+  if(profile.err==="start")fail("Открой чат с ботом, нажми «Старт» и проверь снова");
+  if(profile.err)fail("Telegram пока не отдал профиль. Попробуй позже");
+  if(!profile.ok){
+    await env.DB.prepare("DELETE FROM kv WHERE k=? AND COALESCE(json_extract(v,'$.done'),0)=0").bind(key).run();
+    fail("Добавь @VoinyEpohBot в имя или «О себе» Telegram. Отсчёт начнётся после проверки");
+  }
+  await env.DB.prepare(`INSERT INTO kv(k,v) VALUES(?,json_object('since',?,'done',0))
+    ON CONFLICT(k) DO UPDATE SET v=json_set(v,'$.done',1)
+    WHERE json_extract(v,'$.since')<=? AND COALESCE(json_extract(v,'$.done'),0)=0`).bind(key,now,now-864e5).run();
+}
 async function imprintApi(env,me,action,p){
   const start=await kvGet(env,IMPRINT_START_KEY);
   if(!start)return {on:false};
   let winners=await imprintWinners(env);
+  if(action==="imprint_profile"){
+    if(winners.length>=TEN_IMPRINTS.length||winners.some(w=>w.uid===me.id))fail("Твой оттиск уже не принимает новые задания");
+    await imprintCheckProfile(env,me.id);
+  }
   const progress=await imprintProgress(env,me.id,start);
   const tasks=IMPRINT_TASKS.map(t=>({...t,n:Math.min(t.need,progress[t.key]||0)}));
   const ready=tasks.every(t=>t.n===t.need);
@@ -7870,7 +7899,7 @@ async function imprintApi(env,me,action,p){
   }
   return {on:true,closed:winners.length>=TEN_IMPRINTS.length,left:TEN_IMPRINTS.length-winners.length,ready,tasks,
     question:ready&&!mine&&winners.length<TEN_IMPRINTS.length?"Оно принадлежит тебе, но другие произносят его чаще, чем ты. Что это?":null,
-    winners,mine,stock:TEN_IMPRINTS.map(h=>{const art=HEROES[h][4];return {h,serial:art.imprintSerial,cap:art.imprintCap,stats:art.printStats,taken:winners.some(w=>w.h===h)}})};
+    winners,mine,profileCheckAt:progress.profileSince?progress.profileSince+864e5:0,stock:TEN_IMPRINTS.map(h=>{const art=HEROES[h][4];return {h,serial:art.imprintSerial,cap:art.imprintCap,stats:art.printStats,taken:winners.some(w=>w.h===h)}})};
 }
 const SEAL_HUNT={day:"2026-12-12",from:dec12At(0),end:dec12At(48),
   stages:[
@@ -10208,7 +10237,7 @@ async function handle(req,env){{
     if(/^pc3_(get|answer|join|draw|reroll|award)$/.test(a)){try{return J({ok:true,res:await pc3Api(env,me,a,p)})}catch(e){if(e instanceof GameError)return J({ok:false,err:e.message});throw e}}
     if(["hall_get","hall_give","hall_refund","hall_equip"].includes(a)){try{return J({ok:true,res:await hallApi(env,me,a,p)})}catch(e){if(e instanceof GameError)return J({ok:false,err:e.message});throw e}}
     if(["vault_status","vault_get","vault_take"].includes(a)){try{const res=await vaultApi(env,me,a,p);return J({ok:true,res,...(res.grant?{S:await stateFor(env,me)}:{})})}catch(e){if(e instanceof GameError)return J({ok:false,err:e.message});throw e}}
-    if(a==="imprint_get"||a==="imprint_answer"){
+    if(a==="imprint_get"||a==="imprint_answer"||a==="imprint_profile"){
       try{const res=await imprintApi(env,me,a,p);return J({ok:true,res,S:a==="imprint_answer"?await stateFor(env,me):undefined})}
       catch(e){if(e instanceof GameError)return J({ok:false,err:e.message});throw e}
     }

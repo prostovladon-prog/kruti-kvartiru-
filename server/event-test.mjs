@@ -1407,7 +1407,7 @@ sec("ЗИМА30 — рассылка, подарок и срок пополне�
 }
 sec("Десять оттисков — пороги, честный финиш, тираж и цена");
 {
- const text=readFileSync(path.join(dir,"worker.js"),"utf8")+"\nexport {imprintTick,imprintPosts,imprintAward,imprintRecord,TEN_IMPRINTS,priceOf,cardUpgradeCap,STAR_V};";
+ const text=readFileSync(path.join(dir,"worker.js"),"utf8")+"\nexport {imprintTick,imprintPosts,imprintCheckProfile,imprintAward,imprintRecord,TEN_IMPRINTS,priceOf,cardUpgradeCap,STAR_V};";
  const H=await import("data:text/javascript;base64,"+Buffer.from(text).toString("base64"));
  let time=Date.UTC(2026,11,13,10);
  Date.now=()=>time;
@@ -1430,7 +1430,7 @@ sec("Десять оттисков — пороги, честный финиш, 
  }finally{globalThis.fetch=postFetch}
  const candidate=uids[0];
  const first=await call(candidate,"imprint_get");
- ok(first.ok&&first.res.left===10&&first.res.tasks.length===17&&!first.res.question,"все задания и 10 карт видны, загадка закрыта",first.err||first.res?.on);
+ ok(first.ok&&first.res.left===10&&first.res.tasks.length===20&&!first.res.question,"все задания и 10 карт видны, загадка закрыта",first.err||first.res?.on);
  ok(!(await call(candidate,"imprint_answer",{answer:"имя"})).ok,"ответ не обходит условия");
  const P={};
  const n=(a,r,p={},ctx={})=>H.imprintRecord(a,r,p,{now:time,oppUid:2,...ctx},P,time);
@@ -1462,6 +1462,25 @@ sec("Десять оттисков — пороги, честный финиш, 
  const yesterday=time-864e5;
  for(let i=0;i<5;i++)db.prepare("INSERT INTO kn_duels(a,b,win,ha,hb,combo,day,t,r) VALUES(?,?,1,0,0,0,'2026-12-12',?,'[]')").run(candidate,uids[1],yesterday);
  for(const peer of uids.slice(1,3))db.prepare("INSERT INTO rm(a,b,ghost,st,phase,applied,created) VALUES(?,?,0,?,'done',1,?)").run(candidate,peer,JSON.stringify({win:"a"}),yesterday);
+ const socialStart=time;
+ for(const friend of uids.slice(1,4)){
+   db.prepare("INSERT INTO friends(uid,fid,t) VALUES(?,?,?)").run(candidate,friend,time-1);
+   db.prepare("INSERT INTO trades(kind,a,b,ac,status,t,done,av) VALUES('gift',?,?,?,'done',?,?,0)").run(candidate,friend,friend,time,time);
+ }
+ db.prepare("INSERT INTO trades(kind,a,b,ac,status,t,done,av) VALUES('gift',?,?,?,'done',?,?,0)").run(candidate,uids[1],42,time,time);
+ db.prepare("UPDATE users SET ref=?,created=?,state=json_set(state,'$.nOp',15) WHERE id=?").run(candidate,time,uids[4]);
+ const social=(await call(candidate,"imprint_get")).res;
+ ok(social.tasks.find(t=>t.key==="gifts").n===3&&social.tasks.find(t=>t.key==="invite").n===1&&!social.question,"три разных друга, живой реферал и обязательная отметка");
+ globalThis.fetch=async()=>Response.json({ok:true,result:{id:candidate,type:"private",bio:"Играю в @VoinyEpohBot"}});
+ try{
+   await H.imprintCheckProfile(postEnv,candidate);
+   time=socialStart+864e5-1;
+   await H.imprintCheckProfile(postEnv,candidate);
+   ok(!(await call(candidate,"imprint_get")).res.tasks.find(t=>t.key==="mention").n,"отметка не засчитывается раньше 24 часов");
+   time++;
+   await H.imprintCheckProfile(postEnv,candidate);
+   ok((await call(candidate,"imprint_get")).res.tasks.find(t=>t.key==="mention").n===1,"повторная проверка через сутки засчитывает отметку");
+ }finally{time=socialStart;globalThis.fetch=postFetch}
  const ready=await call(candidate,"imprint_get");
  ok(ready.res?.ready&&ready.res?.question,"два подтверждённых дня открывают загадку",ready.err);
  ok(!(await call(candidate,"imprint_answer",{answer:"время"})).ok,"неверная загадка не тратит карту");

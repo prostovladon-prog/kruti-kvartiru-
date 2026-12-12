@@ -87,13 +87,15 @@ function renderImprints(){
   const d=impressions,sheet=$("msheet"),complete=d.tasks.filter(t=>t.n>=t.need).length;
   const taskRows=d.tasks.map(t=>{
     const done=t.n>=t.need;
+    const check=t.key==="mention"&&!d.closed&&!done?'<button type="button" class="mini2" id="imprint-profile-check">Проверить</button>':"";
+    const profileTimer=check&&d.profileCheckAt?'<small>Повторная проверка после '+esc(new Date(d.profileCheckAt).toLocaleString("ru-RU",{timeZone:"Europe/Minsk",day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}))+' по Минску</small>':"";
     const step=!d.closed&&!done&&t.go?'<button type="button" class="mini2" data-imprint-go="'+t.go+'">Перейти</button>':"";
-    return '<div class="dq-t'+(done?" got":"")+'"><span><b>'+esc(t.title)+'</b><small>'+imprintNumber(t.n)+' / '+imprintNumber(t.need)+'</small><progress value="'+t.n+'" max="'+t.need+'"></progress></span>'+step+'</div>';
+    return '<div class="dq-t'+(done?" got":"")+'"><span><b>'+esc(t.title)+'</b><small>'+imprintNumber(t.n)+' / '+imprintNumber(t.need)+'</small><progress value="'+t.n+'" max="'+t.need+'"></progress>'+profileTimer+'</span>'+step+check+'</div>';
   }).join("");
   const answer=d.question?'<section class="imprint-final"><h4>🔏 Финальная загадка</h4><p>'+esc(d.question)+'</p><form id="imprint-answer" class="seal-hunt-answer"><input name="answer" maxlength="60" required aria-label="Ответ на загадку"><button type="submit" class="mini2">Ответить и забрать карту</button></form></section>':"";
   const cards=d.stock.map((c,i)=>'<button type="button" data-imprint-card="'+i+'"><span class="imprint-portrait">'+portrait(c.h,null,true)+'</span><b>'+esc(HEROES[c.h][0])+'</b><small>Ошибка печати 1/1 · '+(c.taken?"Получена":"В пуле")+'</small><small>До '+imprintNumber(c.cap)+' 🪙</small></button>').join("");
   const winners=d.winners.map(w=>'<div class="dq-t"><span><b>'+w.place+'. '+esc(w.name)+'</b><small>'+esc(HEROES[w.h][0])+' · № '+esc(HEROES[w.h][4].imprintSerial)+'</small></span></div>').join("");
-  const rules='<section class="imprint-rules"><h4>Правила</h4><p>Подтверждённые действия с 00:00 12 декабря по Минску засчитываются автоматически. Действия в обычных режимах засчитываются автоматически, даже если ты ещё не открыл вкладку события. Боевой зачёт требует двух разных дней по Минску. Для рыцаря нужно по 5 побед за день, для рейтинга — по 2 победы над разными игроками. Дни можно совмещать, пропуск дня не сбрасывает прогресс.</p><p>В обычных боях и рейтинге каждый живой соперник даёт до двух зачётных побед на игрока в каждом режиме. 300 обычных боёв считаются по факту завершения, без ставки. В боях на карту нужно закончить 25 боёв и выиграть 10 из них. Реванши не идут в зачёт.</p><p>Карты засчитываются из обычной прокрутки, включая массовое открытие. Сундуки, покупки карт и особые прокруты не считаются. Двух разных воинов нужно собрать во время события. Для сборки подойдут половинки, полученные раньше.</p><p>В Башне считаются победы на этажах бесплатных забегов. На Арене драконов и в Покорении считаются завершённые бои. Из походов воинов нужно забрать награду. В «Битве Трёх» засчитываются победы в собственных атаках.</p><p>После выполнения всех условий откроется загадка. После правильного ответа сервер сразу выдаст одну случайную карту из оставшихся. Первые десять игроков получают по одной «Ошибке печати» 1/1. Повторно получить карту нельзя. Когда разберут десятую карту, останутся итоги и витрина.</p></section>';
+  const rules='<section class="imprint-rules"><h4>Правила</h4><p>Подтверждённые действия с 00:00 12 декабря по Минску засчитываются автоматически. Действия в обычных режимах засчитываются автоматически, даже если ты ещё не открыл вкладку события. Боевой зачёт требует двух разных дней по Минску. Для рыцаря нужно по 5 побед за день, для рейтинга — по 2 победы над разными игроками. Дни можно совмещать, пропуск дня не сбрасывает прогресс.</p><p>В обычных боях и рейтинге каждый живой соперник даёт до двух зачётных побед на игрока в каждом режиме. 300 обычных боёв считаются по факту завершения, без ставки. В боях на карту нужно закончить 25 боёв и выиграть 10 из них. Реванши не идут в зачёт.</p><p>Карты засчитываются из обычной прокрутки, включая массовое открытие. Сундуки, покупки карт и особые прокруты не считаются. Двух разных воинов нужно собрать во время события. Для сборки подойдут половинки, полученные раньше.</p><p>В Башне считаются победы на этажах бесплатных забегов. На Арене драконов и в Покорении считаются завершённые бои. Из походов воинов нужно забрать награду. В «Битве Трёх» засчитываются победы в собственных атаках.</p><p>Подарки считаются трём разным игрокам, которых ты добавил в друзья до подарка. Приглашённый должен быть новым игроком по твоей ссылке и открыть 15 карт. Для профиля Telegram нажми «Проверить» после добавления @VoinyEpohBot и повтори проверку не раньше чем через 24 часа. Если бот при проверке не увидит отметку, отсчёт сбросится.</p><p>После выполнения всех условий откроется загадка. После правильного ответа сервер сразу выдаст одну случайную карту из оставшихся. Первые десять игроков получают по одной «Ошибке печати» 1/1. Повторно получить карту нельзя. Когда разберут десятую карту, останутся итоги и витрина.</p></section>';
   const tabs=[["tasks","Задания"],["cards","10 карт"],["winners","Победители"],["rules","Правила"]];
   const current=d.mine?'<p class="imprint-final">Твоё место · '+d.mine.place+'<br>'+esc(HEROES[d.mine.h][0])+' уже в коллекции</p>':"";
   const body=imprintTab==="cards"?'<div class="imprint-grid">'+cards+'</div>':imprintTab==="rules"?rules:imprintTab==="winners"?(winners||'<p class="cln">Пока никто не собрал оттиск.</p>'):answer+taskRows;
@@ -107,6 +109,15 @@ function renderImprints(){
     if(tab==="tower"){closeModal();if(typeof openTower==="function")openTower();else menuGo(tab);return}
     go(tab);
   });
+  const profileButton=$("imprint-profile-check");
+  if(profileButton)profileButton.onclick=async()=>{
+    profileButton.disabled=true;
+    try{
+      const r=await act("imprint_profile",{});
+      if(r){impressions=r;imprintBar();if($("imprint-profile-check")===profileButton)renderImprints()}
+      else{await loadImprints(true);if($("imprint-profile-check")===profileButton)renderImprints()}
+    }finally{profileButton.disabled=false}
+  };
   const form=$("imprint-answer");
   if(form)form.onsubmit=async e=>{
     e.preventDefault();
