@@ -1363,6 +1363,40 @@ sec("Охота за печатями — дневной прогресс, за�
   now=at(24);
   ok(!(await get()).on&&!(await claim(5)).ok,"в полночь Охота закрывается");
 }
+sec("ЗИМА30 — рассылка, подарок и срок пополнения");
+{
+  const start=Date.UTC(2026,11,12,10),end=start+3*36e5,early=471201,late=471202,micro=471203;
+  let now=start;
+  Date.now=()=>now;
+  for(const uid of [early,late,micro])await call(uid,"sync");
+  db.prepare("UPDATE users SET pm=0").run();
+  db.prepare("UPDATE users SET pm=1 WHERE id=?").run(early);
+  const workerSource=readFileSync(path.join(dir,"worker.js"),"utf8")+"\nexport {winterRushTick};";
+  const feature=await import("data:text/javascript;base64,"+Buffer.from(workerSource).toString("base64"));
+  const dm=[],saved=globalThis.fetch;
+  globalThis.fetch=async(url,o)=>{dm.push(JSON.parse(o.body));return Response.json({ok:true,result:{message_id:1212}})};
+  try{
+    await feature.winterRushTick({...env,BOT_TOKEN:"fake",NOTIFY_TEST:true});
+    now=start+100;
+    await feature.winterRushTick({...env,BOT_TOKEN:"fake",NOTIFY_TEST:true});
+    ok(dm.length===1&&dm[0].chat_id===early&&dm[0].text.includes("16:00:00"),"сообщение один раз, только с включёнными уведомлениями и точным дедлайном");
+  }finally{globalThis.fetch=saved}
+  const code="ЗИМА30",balance=()=>db.prepare("SELECT star_bal,gift_spins FROM users WHERE id=?").get(early);
+  const before=balance();
+  const res=await Promise.all([call(early,"promo_use",{code}),call(early,"promo_use",{code})]);
+  ok(res.filter(r=>r.ok).length===1&&balance().gift_spins===before.gift_spins+30&&balance().star_bal===before.star_bal+50,
+    "30 прокруток и 50 звёзд начисляются один раз");
+  await call(late,"promo_use",{code});await call(micro,"promo_use",{code});
+  const pay=(uid,amount,paid)=>Number(db.prepare("INSERT INTO payments(uid,item,p,stars,status,charge,created,paid) VALUES(?,'bal',?,?,'paid','sim',?,?)")
+    .run(uid,JSON.stringify({n:amount}),amount,start,paid).lastInsertRowid);
+  const good=pay(early,500,end-1),repeated=pay(early,500,end-1),expired=pay(late,500,end),small=pay(micro,499,end-1);
+  now=end;
+  ok(!(await call(141212,"promo_use",{code})).ok&&(await call(late,"promo_x2")).res.bon===0,"ровно через три часа код и ожидающий бонус исчезают");
+  for(const id of [good,good,repeated,expired,small])await payApply(env,id);
+  const b=id=>JSON.parse(db.prepare("SELECT res FROM payments WHERE id=?").get(id).res).b;
+  ok(b(good)===1000&&b(repeated)===0&&b(expired)===0&&b(small)===0,"тысяча только за один платёж от 500 до дедлайна");
+  ok((await call(early,"tk_ping")).res.id==="wb2026","старая гонка скрыта, Зимняя битва доступна");
+}
 Date.now = realNow;
 console.log(`\n${fails === 0 ? "✅ ИВЕНТ РАБОТАЕТ" : "❌ ЕСТЬ ОШИБКИ"}: провалов ${fails}`);
 process.exit(fails ? 1 : 0);
