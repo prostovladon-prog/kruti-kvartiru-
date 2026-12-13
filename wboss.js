@@ -31,9 +31,11 @@ async function hitNow(){if(busy)return;busy=true;const b=$("msheet").querySelect
   try{hap(r.hit.crit?"heavy":"medium");if(r.hit.killed){sfx.fanfare();burst(3)}else sfx.coin()}catch(e){}draw(r.hit)}
 window.wbOpen=wbOpen;
 function bar(){const sp=$("sec-spin");if(!sp||typeof S==="undefined"||!S)return;const on=isOpen(),sn=soon();let b=$("wb-slide");
-  if(!on&&!sn){if(b)b.remove();return}
+
   if(!b){b=document.createElement("button");b.type="button";b.id="wb-slide";b.className="lot-bar wb-bar";b.onclick=()=>wbOpen();sp.prepend(b)}
-  const t=on?'<b>Мировой босс проснулся!</b><small>бьют все вместе — награды каждому, кто ударил</small>':'<b>Мировой босс в 19:00</b><small>собери сильных воинов — бьют 3 лучших по атаке</small>';
+  const h=mskH(),when=h<19?"сегодня в 19:00":"завтра в 19:00";
+  const t=on?'<b>Мировой босс проснулся!</b><small>бьют все вместе — награды каждому, кто ударил</small>':sn?'<b>Мировой босс в 19:00</b><small>собери сильных воинов — бьют 3 лучших по атаке</small>':'<b>Мировой босс · '+when+'</b><small>рекорд, топ бойцов и награды — загляни</small>';
+  b.classList.toggle("wb-idle",!on&&!sn);
   const html='<i aria-hidden="true">🌋</i><span>'+t+'</span><em aria-hidden="true">›</em>';if(b.innerHTML!==html)b.innerHTML=html}
 setInterval(bar,3000);
 {const q=(()=>{try{return new URLSearchParams(location.search).get("startapp")||(tg&&tg.initDataUnsafe&&tg.initDataUnsafe.start_param)||""}catch(e){return ""}})();

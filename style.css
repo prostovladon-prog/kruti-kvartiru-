@@ -4339,3 +4339,5 @@ body.pw-open .toast{z-index:2147483002}
 
 .pat-kn{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:8px}.pat-knb{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:10px 12px;border-radius:14px;border:2px solid var(--c);background:rgba(0,0,0,.35);color:#fff;text-align:left}
 .pat-knb b{font-size:13.5px}.pat-knb small{color:var(--c);font-weight:800;font-size:11px}.pat-knb em{font-style:normal;font-weight:900;color:#ffd23a;margin-top:4px}
+
+.wb-bar.wb-idle{opacity:.85;filter:saturate(.7)}

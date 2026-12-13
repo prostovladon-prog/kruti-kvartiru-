@@ -6,6 +6,7 @@
   Storage.prototype.setItem=function(k,v){si.call(this,k,v);if(SYNC(k)&&!sent.has(k)&&typeof S!=="undefined"&&S&&ONLINE&&!(S.seen||[]).includes(k)){sent.add(k);(S.seen=S.seen||[]).push(k);try{act("seen",{k})}catch(e){}}}}
 const MENU_GROUPS=[
  ["⚔️ Сражения и задания",[
+  {k:"wboss",ic:"🌋",n:"Мировой босс",c:["#ffb07a","#a8300a"]},
   {k:"quest",ic:"🎯",n:"Задания",c:["#7ee89a","#1e8a4a"]},
   {k:"dcard",ic:"🌙",n:"Карта дня",c:["#c8a8ff","#4a1a9a"]},
   {k:"wheel",ic:"🎡",n:"Колесо",c:["#ffb84d","#d0302a"]},
@@ -52,6 +53,7 @@ const MENU_GROUPS=[
   {k:"home",ic:"📲",n:"Иконка на экран",c:["#d8ffc8","#2a9a3a"]},
   {k:"live",ic:"🎥",n:"Режим эфира",c:["#ff5a7a","#8a0a3a"]}]]];
 function menuGo(k){const fromMenu=$("drw")?.classList.contains("on");menuClose();hap&&hap("light");
+  if(k==="wboss")return window.wbOpen?.();
   if(k==="newcomers")return window.openWelcomePost?.();
   if(k==="icehunt")return window.huntOpen?.(fromMenu?"menu":"");
   if(k==="ach")return achOpen();
