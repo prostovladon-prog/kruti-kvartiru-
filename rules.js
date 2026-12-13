@@ -515,14 +515,24 @@ HEROES.push(["Покоритель Титанов","Зимние легенды"
 const TITAN_DAY={name:"Покоритель Титанов",start:Date.UTC(2026,11,14,15),end:Date.UTC(2026,11,14,20,59),stars:3999,
  snBuy:["141201"],snSpin:["141202"],value:2222222,stats:[668,640,602,651,690],hue:210};
 const TITAN_PERK={dmg:2,hits:3,end:Date.UTC(2026,11,31,21)},TITAN_CH=.0004;
+/* 🏛 13.12: серия «Хранители Пути» — 9 «Ошибок печати» 1/1 только за уровни 10…90 Пути Покровителя (нигде больше не выпадают). Индексы постоянные. */
+const PG_LIST=[["Страж Первого Шага","Первый шаг","kettle","mail","#5a8aff","spear",210],["Хранитель Медного Ключа","Медный ключ","galea","lorica","#c86a2a","sword",25],
+ ["Привратник Звёздных Врат","Звёздные врата","corinth","plate","#7a4aff","harpe",265],["Кузнец Обетов","Слово кузнеца","viking","scale","#ff7a2a","axe",18],
+ ["Летописец Эпох","Вечная летопись","wizard","linen","#3ac0a0","staff",165],["Рыцарь Янтарной Зари","Янтарная заря","knight","plate","#ffb02e","halberd",40],
+ ["Стражница Лунного Моста","Лунный мост","diadem","scale","#9ab8ff","bow",225],["Владыка Сотни Дорог","Сотня дорог","templar","plate","#d02a3a","saber",350],
+ ["Хранитель Последнего Огня","Последний огонь","suncrown","plate","#ffd23a","aquila",45]];
+const PG_H0=HEROES.length;
+PG_LIST.forEach(([n,ep,helm,armor,cape,weapon,hue],i)=>HEROES.push([n,"Хранители Пути",4,"«"+ep+"» · награда "+(i+1)*10+"-го уровня Пути Покровителя",{own:1,sale:1,hid:1,pg:i+1,ep,helm,armor,cape,weapon,hue,glow:"#ffe9a0",x:["collar"],p:[9,9,9,9,9]}]));
+const PG_H=PG_LIST.map((x,i)=>PG_H0+i);
 /* 🏛 Путь Покровителя: 50 уровней, 1 ⭐ = 1 очко (VIP Алмаз — ×1.25). Уровень L стоит 100…1900 очков, всего 50 000. Награды известны заранее. */
 /* 🌋 Мировой босс: каждый день 19:00–23:00 по Минску, уровни растут ×1,4 */
 const WBOSS={from:19,to:23,hits:5,vip:2,grow:1.4,names:["Титан Хаоса","Владыка Бездны","Каменный Колосс","Тёмный Феникс","Пожиратель Эпох","Повелитель Бурь","Змей Мирового Древа","Древний Голем","Король Пепла","Чёрное Солнце"],ic:["🗿","🌑","🪨","🐦‍🔥","👹","🌩","🐍","🗿","🔥","☀️"]};
 const wbRw=L=>({sp:5+3*L,cash:20000*L});
-const PASS_N=50,passCost=L=>Math.round(100+(L-1)*1800/49),PASS_NEED=(()=>{let a=0;return Array.from({length:PASS_N},(_,i)=>a+=passCost(i+1))})();
+const PASS_N=100,passCost=L=>L<=50?Math.round(100+(L-1)*1800/49):Math.round(2000+(L-51)*2000/49),PASS_NEED=(()=>{let a=0;return Array.from({length:PASS_N},(_,i)=>a+=passCost(i+1))})();
 const passLevel=pts=>PASS_NEED.filter(x=>pts>=x).length;
-const PASS_CARD={10:352,20:353,30:354,40:355},PASS_TITLE={5:"pat1",15:"pat2",25:"pat3",35:"pat4",45:"pat5"};
-const passRw=L=>({sp:20+L,cash:L*10000,dsp:L%3===0?1:0,title:PASS_TITLE[L]||null,card:PASS_CARD[L]!=null?PASS_CARD[L]:L===50?PATRON_H:null});
+const PASS_TITLE={5:"pat1",15:"pat2",25:"pat3",35:"pat4",45:"pat5",60:"pat6",75:"pat7",90:"pat8"};
+const passCard=L=>L===100?PATRON_H:L%10===0&&L<100?PG_H[L/10-1]:null;
+const passRw=L=>L<=50?{sp:20+L,cash:L*10000,dsp:L%3===0?1:0,title:PASS_TITLE[L]||null,card:passCard(L)}:{sp:50+L,cash:L*25000,dsp:L%2===0?2:1,title:PASS_TITLE[L]||null,card:passCard(L)};
 /* ✒️ Чернильные ключи: 10 ключей = копия «Ошибки печати» на выбор, один раз на игрока */
 const INKEY={need:10,daily:1,b3:1,chest:1,exchange:5,exchangeSpins:15};
 /* способности Королевы действуют 14 дней (до 21.12 00:00 по Минску), потом пропадают */
@@ -2275,7 +2285,9 @@ function runAction(name,st,cards,ctx,p){const A=ACTIONS[name];if(!A)fail("Неи
 const TITLES={
   pat1:{n:"Покровитель I",ic:"🏛",price:0,ex:1,how:"5 уровень Пути Покровителя"},pat2:{n:"Покровитель II",ic:"🏛",price:0,ex:1,how:"15 уровень Пути Покровителя"},
   pat3:{n:"Покровитель III",ic:"🏛",price:0,ex:1,how:"25 уровень Пути Покровителя"},pat4:{n:"Покровитель IV",ic:"🏛",price:0,ex:1,how:"35 уровень Пути Покровителя"},
-  pat5:{n:"Покровитель Эпох",ic:"👑",price:0,ex:1,how:"45 уровень Пути Покровителя"},
+  pat5:{n:"Покровитель V",ic:"👑",price:0,ex:1,how:"45 уровень Пути Покровителя"},
+  pat6:{n:"Покровитель VI",ic:"👑",price:0,ex:1,how:"60 уровень Пути Покровителя"},pat7:{n:"Покровитель VII",ic:"👑",price:0,ex:1,how:"75 уровень Пути Покровителя"},
+  pat8:{n:"Покровитель Эпох",ic:"🌟",price:0,ex:1,how:"90 уровень Пути Покровителя"},
   gen1:{n:"Щедрый",ic:"🎁",price:0,ex:1,how:"подари сундук «На двоих»"},gen5:{n:"Меценат эпох",ic:"💝",price:0,ex:1,how:"подари 5 сундуков «На двоих»"},
   ach_collector:{n:"Хранитель коллекции",ic:"🎴",price:0,ex:1,how:"открой 10 000 карт"},
   ach_print:{n:"Поймал ошибку",ic:"🖨",price:0,ex:1,how:"выбей «Ошибку печати»"},
@@ -2658,6 +2670,8 @@ const knSmithSets=()=>knSetIds().filter(k=>KN_SETS[k].src==="smith");
 const knSmithWeek=now=>{const L=knSmithSets(),i=Math.floor((now+3*3600e3+3*864e5)/6048e5);return [L[i%L.length],L[(i+1)%L.length]]};
 const knSmithPrice=(set,slot)=>Math.round(KN_SMITH.price[KN_SETS[set].r]*(slot===5?1.5:slot===0?1.3:1));
 const KN_SHARP={max:10,base:100000};
+/* 💎 13.12: полный сет рыцаря за ⭐ (6 частей, обычная ковка) — только сеты Кузни и Оружейника; наградные — только за подвиги */
+const KN_SET_STARS=[299,599,1199,2499,4999],knSetBuyable=k=>!!KN_SETS[k]&&(KN_SETS[k].src==="forge"||KN_SETS[k].src==="smith");
 const knSharpCost=sh=>KN_SHARP.base*Math.pow(2,sh);
 const KN_ENGR=1000000;
 /* 💎 косметика рыцаря и витрины за ⭐ — только внешний вид, любую можно подарить другу */

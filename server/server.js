@@ -5126,6 +5126,8 @@ async function payItem(env,uid,p,except){const item=String(p.item||""),I=SHOP[it
   if(I&&I.off)fail("Этот сундук больше не продаётся");
   if(I&&I.nyb&&Date.now()>Date.UTC(2026,11,31,20,59))fail("Новогодние наборы закончились — до следующей зимы!");
   if(item==="er_sponsor")return epochRiftSponsorItem(env,uid,p,except);
+  if(item==="knset"){const k=String(p.set||"");if(!knSetBuyable(k))fail("Этот сет за звёзды не продаётся");const S0=KN_SETS[k];
+   return {item,stars:KN_SET_STARS[S0.r],title:"Сет рыцаря «"+S0.n+"»",desc:"Все 6 частей сета «"+S0.n+"» ("+KN_RAR[S0.r].k.toLowerCase()+"), обычная ковка — сразу в арсенал рыцаря",data:{set:k}}}
   if(item==="kncos"){const k=String(p.k||""),C=KN_COS[k];if(!C)fail("Нет такого товара");let to=Math.floor(+p.to||0)||uid;
    if(!+p.to&&p.nick){const r=await env.DB.prepare("SELECT id FROM users WHERE nick_key=?").bind(nickKey(String(p.nick).trim().replace(/^@/,""))).first();if(!r)fail("Игрок с таким ником не найден");to=r.id}
    if(to!==uid&&!(await env.DB.prepare("SELECT 1 FROM users WHERE id=?").bind(to).first()))fail("Игрок не найден");
@@ -5407,6 +5409,11 @@ async function payApply(env,pid){const P=await env.DB.prepare("SELECT * FROM pay
     }
     return;
   }
+  if(P.item==="knset"){const d=JSON.parse(P.p||"{}");if(!knSetBuyable(d.set))return;
+   const done=await env.DB.prepare("UPDATE payments SET status='done',res=? WHERE id=? AND status='paid'").bind(JSON.stringify({set:d.set}),P.id).run();if(done.meta.changes!==1)return;
+   await knUser(env,P.uid);const ids=[];for(let sl=0;sl<6;sl++){try{const it=await knInsert(env,P.uid,{set:d.set,slot:sl,forge:0,q:88});ids.push(it.id)}catch(e){console.error("knset",e&&e.message)}}
+   await env.DB.prepare("UPDATE payments SET res=? WHERE id=?").bind(JSON.stringify({set:d.set,ids}),P.id).run();
+   await notify(env,P.uid,"⚔️ Сет «"+KN_SETS[d.set].n+"» в арсенале рыцаря — все "+ids.length+" части! Открой «Рыцарь» → «Арсенал» и надень.").catch(()=>{});return}
   if(P.item==="kncos"){const d=JSON.parse(P.p||"{}"),C=KN_COS[d.k];const to=d.to||P.uid,now=Date.now();
    const done=await env.DB.prepare("UPDATE payments SET status='done',res=? WHERE id=? AND status='paid'").bind(JSON.stringify({k:d.k,to}),P.id).run();if(done.meta.changes!==1)return;
    if(C.kind==="fw"){const nm=await nameOf(env,P.uid);await kvSet(env,"kn_fw",{id:P.id,name:nm,until:now+15*6e4});delete topCache.knalley}

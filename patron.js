@@ -7,7 +7,7 @@
   const lvNeed=L=>PASS_NEED[L-1],esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"})[c]);
   let open=false;
   function rwTxt(L){const R=passRw(L),a=["🎴 "+R.sp,"🪙 "+fmtN(R.cash)];if(R.dsp)a.push("🌙 "+R.dsp);if(R.title)a.push("🏷 «"+TITLES[R.title].n+"»");
-    if(R.card!=null)a.push(L===50?"👑 «Покровитель Эпох» 1/1":"🖨 «"+HEROES[R.card][0]+"» · Ошибка печати");return a.join(" · ")}
+    if(R.card!=null)a.push(L===100?"👑 «Покровитель Эпох» 1/1":"🖨 «"+HEROES[R.card][0]+"» · Ошибка печати 1/1");return a.join(" · ")}
   function patronHTML(){const P=S.patron;if(!P)return "";const lv=P.lv,got=new Set(P.got||[]),nx=Math.min(PASS_N,lv+1),prev=lv?lvNeed(lv):0,need=lvNeed(nx),
       pc=lv>=PASS_N?100:Math.max(0,Math.min(100,(P.pts-prev)/(need-prev)*100)),ready=[];for(let L=1;L<=lv;L++)if(!got.has(L))ready.push(L);
     let v='<div class="patbox"><div class="pat-h">🏛 ПУТЬ ПОКРОВИТЕЛЯ <span>ур. <b>'+lv+'</b> / '+PASS_N+'</span></div>'+
@@ -25,8 +25,11 @@
   function newHTML(){const L=NEW.filter(k=>SHOP[k]&&!SHOP[k].off);if(!L.length)return "";
     return '<div class="epbox"><div class="ep-h">✨ НОВЫЕ СУНДУКИ</div><div class="ep-s">Много прокруток + гарантированная ценная находка · эпоха недели: <b>'+ERA_WEEK(NOW())+'</b></div>'+
       L.map(k=>k==="duo"?goldOfferHTML(k,TAG[k]).replace(/data-buy="duo"/,'data-duo="1"'):goldOfferHTML(k,TAG[k])).join("")+'</div>'}
+  function knHTML(){if(typeof KN_SETS==="undefined")return "";const L=Object.keys(KN_SETS).filter(knSetBuyable).sort((a,b)=>KN_SETS[a].r-KN_SETS[b].r);
+    return '<div class="epbox"><div class="ep-h">⚔️ СЕТЫ РЫЦАРЯ</div><div class="ep-s">Все 6 частей сета сразу в арсенал · наградные сеты — только за подвиги</div><div class="pat-kn">'+
+      L.map(k=>{const S0=KN_SETS[k],Rr=KN_RAR[S0.r];return '<button type="button" class="pat-knb" data-knset="'+k+'" style="--c:'+Rr.c+'"><b>'+esc(S0.n)+'</b><small>'+Rr.k+'</small><em>⭐ '+fmtN(KN_SET_STARS[S0.r])+'</em></button>'}).join("")+'</div></div>'}
   const _rg=renderGold;renderGold=function(){_rg.apply(this,arguments);if(goldTab!=="chest"||!S)return;const B=$("gold-body");if(!B)return;
-    if(newbieQuiet&&newbieQuiet())return;B.insertAdjacentHTML("afterbegin",patronHTML()+vipHTML()+newHTML())};
+    if(newbieQuiet&&newbieQuiet())return;B.insertAdjacentHTML("afterbegin",patronHTML()+vipHTML()+newHTML()+knHTML())};
   async function claim(L){const r=await act("patron_claim",{L});if(!r)return null;return r}
   $("gold-body").addEventListener("click",async e=>{const t=e.target.closest("button");if(!t||t.disabled)return;
     if(t.dataset.patopen){open=!open;hap("light");renderGold();return}
@@ -34,5 +37,6 @@
     if(t.dataset.patall){t.disabled=true;const got=new Set(S.patron.got||[]);let sp=0,cash=0,n=0;for(let L=1;L<=S.patron.lv;L++)if(!got.has(L)){const r=await claim(L);if(!r)break;sp+=r.sp;cash+=r.cash;n++}
       if(n){sfx.fanfare();burst(3);hapN("success");toast("🏛 Забрано наград: "+n+" · +"+sp+" 🎴 · +"+fmtN(cash)+" 🪙");renderAll()}renderGold();return}
     if(t.dataset.vipd){t.disabled=true;const r=await act("vip_daily",{});if(r){sfx.coin();hapN("success");toast("🎁 VIP-сундук: +"+r.sp+" 🎴, +"+fmtN(r.cash)+" 🪙"+(r.dsp?", +"+r.dsp+" 🌙":""));renderAll()}renderGold();return}
+    if(t.dataset.knset){hap("light");return buyItem({item:"knset",set:t.dataset.knset})}
     if(t.dataset.duo){hap("light");if(typeof presW!=="undefined")presW="duo";goldTab="flex";renderGold();setTimeout(()=>{const x=$("pres-n");if(x){x.scrollIntoView({block:"center"});x.focus()}},60);toast("🎁 Напиши ник друга — он получит сундук, а ты 30 🎴 и титул");return}});
 })();
