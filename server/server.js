@@ -528,7 +528,7 @@ async function stateFor(env,me){
   })}catch(e){}
   try{const T=(await kvGet(env,"dia_tmp"))||{};if(T[me.id]>Date.now())S.diaT=T[me.id]}catch(e){}
   S.shN=S.shelfX?15:SHELF_N;   // id запоминается навсегда — смена ника не отнимет алмаз
-  try{await xhLoad(env);S.xh=dcPublicHeroes();const L=[];for(const X of DCS)if(Date.now()<X.until+36e5)L.push({...X,left:await dcLeft(env,0,X.h),ch:(dayEdition(X.h)===ZEUS_DAY||X.h===THIEF_H||X.h===NUT_H||X.h===TITAN_H||repeatDaySpin(dayEdition(X.h)))?undefined:dcChance(X)});if(L.length){S.dcs=L;S.dc=L[0]}}catch(e){}
+  try{await xhLoad(env);S.xh=dcPublicHeroes();const L=[];for(const X of DCS)if(Date.now()<X.until+36e5)L.push({...X,left:await dcLeft(env,0,X.h),ch:(dayEdition(X.h)===ZEUS_DAY||X.h===THIEF_H||X.h===NUT_H||X.h===TITAN_H||X.h===WORLD_THIEF_H||repeatDaySpin(dayEdition(X.h)))?undefined:dcChance(X)});if(L.length){S.dcs=L;S.dc=L[0]}}catch(e){}
   try{const L=await vtState(env,me);S.vts=L;S.vt=L.find(x=>!x.ch)||L[0]||null}catch(e){}
   try{S.ft=await ftState(env,me)}catch(e){}
   try{const R=await rsCount(env,me.id);S.rs={sp:R.sp,act:R.act,pend:R.pend}}catch(e){}
@@ -1351,7 +1351,7 @@ async function doAction0(env,me,name,p,extra){try{await xhLoad(env)}catch(e){}le
       ctx.dmCh=dmChance(ctx.now);
       if((st.nOp||0)>=29)ctx.firstPrintReserved=new Set((await env.DB.prepare("SELECT CAST(substr(item,12) AS INTEGER) AS h FROM payments WHERE item GLOB 'firstprint_*' AND "+FP_HOLD).bind(Date.now()-PAY_HOLD).all()).results.map(r=>r.h));
     }if(name==="dg_hatch")ctx.dgFr=await dgFriends(env,me.id);if(name==="thief_farm"){await xhLoad(env,1);ctx.thiefAvailable=(await dcLeft(env,0,THIEF_H)).spin>0}
-    if(name==="dsp_roll"){await xhLoad(env,1);const C=[];for(const X of DCS)if((p.h!==THIEF_H||X.h===THIEF_H)&&dcOn(X.h)&&!(X.lk&&Date.now()<X.lk)&&(await dcLeft(env,0,X.h)).spin>0)C.push(X);if(p.h!==THIEF_H&&C.some(X=>X.h!==THIEF_H)){const i=C.findIndex(X=>X.h===THIEF_H);if(i>=0)C.splice(i,1)}if(!C.length)fail("Карту дня уже забрали или её время закончилось — Особый прокрут сохранён");const X=C[Math.floor(Math.random()*C.length)];ctx.dayH=X.h;ctx.dayCh=dcChance(X);if(ctx.dayCh===1&&X.gAt){const g=await env.DB.prepare("INSERT OR IGNORE INTO kv(k,v) VALUES(?,?)").bind("dc:g:"+X.h+":"+X.at,JSON.stringify({uid:me.id,t:Date.now()})).run();if(!(g.meta&&g.meta.changes))ctx.dayCh=repeatDaySpin(dayEdition(X.h))?.000001:(X.ch||DSP.ch)}if(C.every(D=>repeatDaySpin(dayEdition(D.h))))ctx.dayCh*=C.length}
+    if(name==="dsp_roll"){await xhLoad(env,1);const C=[];for(const X of DCS)if((p.h!==THIEF_H||X.h===THIEF_H)&&dcOn(X.h)&&!(X.lk&&Date.now()<X.lk)&&(await dcLeft(env,0,X.h)).spin>0)C.push(X);if(p.h!==THIEF_H&&C.some(X=>X.h!==THIEF_H)){const i=C.findIndex(X=>X.h===THIEF_H);if(i>=0)C.splice(i,1)}if(!C.length)fail("Карту дня уже забрали или её время закончилось — Особый прокрут сохранён");const X=C.find(x=>x.h===WORLD_THIEF_H)||C[Math.floor(Math.random()*C.length)];ctx.dayH=X.h;ctx.dayCh=dcChance(X);if(ctx.dayCh===1&&X.gAt){const g=await env.DB.prepare("INSERT OR IGNORE INTO kv(k,v) VALUES(?,?)").bind("dc:g:"+X.h+":"+X.at,JSON.stringify({uid:me.id,t:Date.now()})).run();if(!(g.meta&&g.meta.changes))ctx.dayCh=repeatDaySpin(dayEdition(X.h))?.000001:(X.ch||DSP.ch)}if(C.every(D=>repeatDaySpin(dayEdition(D.h))))ctx.dayCh*=C.length}
     const before=new Map(cards.map(c=>[c.id,JSON.stringify(c)]));
     const birthdayAction=birthdayActions.has(name),comebackAction=comebackActions.has(name);
     const out=comebackAction?{cards,res:comebackReward(name,st,p,ctx)}:birthdayAction?{cards,res:await birthdayReward(env,name,st,p,ctx.now)}:
@@ -4714,6 +4714,10 @@ async function xhLoad(env,force){if(!force&&Date.now()-XHT<15e3)return;XHT=Date.
   /* Снегурочка: без «гарантии в последний час» — не выбили, второй экземпляр разыгрывается среди крутивших (snowRaffleTick) */
   if(Date.now()>=SNOW_DAY.start-20*36e5&&Date.now()<SNOW_DAY.end+36e5)
     DCS.unshift({h:SNOW_H,at:SNOW_DAY.start,until:SNOW_DAY.end,stars:SNOW_DAY.stars,ch:DSP.ch});
+  if(Date.now()>=WORLD_THIEF_DAY.start&&Date.now()<WORLD_THIEF_DAY.end){
+    XH[WORLD_THIEF_H]={n:WORLD_THIEF_DAY.name,e:"Карта дня",d:"«Украденный отряд»",o:{hue:WORLD_THIEF_DAY.hue},on:1};
+    DCS.unshift({h:WORLD_THIEF_H,at:WORLD_THIEF_DAY.start,until:WORLD_THIEF_DAY.end,stars:WORLD_THIEF_DAY.stars});
+  }
   XH[TITAN_H]={n:TITAN_DAY.name,e:"Зимние легенды",d:"«Сердце Титана»",o:{hue:210},on:1};
   /* Покоритель Титанов 14.12: без гарантии и без розыгрыша; шанс в Особом прокруте ниже обычного */
   if(Date.now()>=TITAN_DAY.start-20*36e5&&Date.now()<TITAN_DAY.end+36e5)
@@ -4726,6 +4730,8 @@ async function xhLoad(env,force){if(!force&&Date.now()-XHT<15e3)return;XHT=Date.
   if(Date.now()>=GATE_DAY.start-20*36e5&&Date.now()<GATE_DAY.end+36e5)
     DCS.unshift({h:GATE_H,at:GATE_DAY.start,until:GATE_DAY.end,stars:GATE_DAY.stars,ch:DSP.ch});
   try{for(const T of ((await kvGet(env,"ice-queen:thaw"))||[]))if(Date.now()<T.until+36e5&&!DCS.some(D=>D.h===T.h&&Date.now()<D.until))DCS.push({h:T.h,at:T.at,until:T.until,stars:T.stars,so:1,ch:DSP.ch,thaw:1})}catch(e){}
+  const worldThiefIndex=DCS.findIndex(x=>x.h===WORLD_THIEF_H);
+  if(worldThiefIndex>0)DCS.unshift(...DCS.splice(worldThiefIndex,1));
   if(DCS.length)DC=DCS[0];else if(DC&&!XH[DC.h]?.disabled)DCS=[DC];else DC=null;
   xhApply(XH)}
 const dcOf=h=>DCS.find(x=>x.h===h)||null,dcOn=h=>{const X=h!=null?dcOf(h):DC;return !!(X&&Date.now()>=X.at&&Date.now()<X.until)};
@@ -4756,6 +4762,7 @@ async function dcLeft(env,except,h){const X=h!=null?dcOf(h):DC;if(!X)return {buy
 /* шанс Особого прокрута: у карты «только из прокрута» он растёт к концу, чтобы до полуночи её точно кто-то выбил */
 /* шанс Особого прокрута — постоянный весь вечер (раньше рос к концу, и карту забирали те, кто просто ждал) */
 function dcChance(X){
+  if(X.h===WORLD_THIEF_H)return WORLD_THIEF_DAY.chance;
   if(X.h===THIEF_H)return .000001;
   const now=Date.now();
   if(X.gAt&&now>=X.gAt&&now<X.until)return 1;
@@ -5009,9 +5016,9 @@ async function smithTick(env){
 async function dcApi(env,me,a,p){await xhLoad(env,1);
   if(a==="dc_smith_state")return {gift:await smithCanGift(env,me.id)};
   if(a==="dc_smith_gift")return smithGift(env,me.id,p.nick);
-  if(a==="dc_state")return {dc:DC&&(repeatDaySpin(dayEdition(DC.h))||DC.h===NUT_H||DC.h===TITAN_H)?{...DC,ch:undefined}:DC,xh:dcPublicHeroes(),on:dcOn(),left:await dcLeft(env)};
+  if(a==="dc_state")return {dc:DC&&(repeatDaySpin(dayEdition(DC.h))||DC.h===NUT_H||DC.h===TITAN_H||DC.h===WORLD_THIEF_H)?{...DC,ch:undefined}:DC,xh:dcPublicHeroes(),on:dcOn(),left:await dcLeft(env)};
   if(!isAdmin(env,me.id))fail("Только для админа");
-  if(a==="dc_set"){const used=new Set(Object.keys(XH).map(Number));let h=p.h!=null&&+p.h!==SMITH_H&&+p.h!==GATE_H&&+p.h!==THIEF_H&&+p.h!==QUEEN_H&&+p.h!==SNOW_H&&+p.h!==NUT_H&&+p.h!==TITAN_H&&HEROES[p.h]&&HEROES[p.h][4].day?+p.h:DAY_SLOTS.find(i=>i!==THIEF_H&&i!==QUEEN_H&&i!==SNOW_H&&!used.has(i));if(h==null)fail("Слоты карты дня закончились — попроси добавить ещё");
+  if(a==="dc_set"){const used=new Set(Object.keys(XH).map(Number));let h=p.h!=null&&+p.h!==SMITH_H&&+p.h!==GATE_H&&+p.h!==THIEF_H&&+p.h!==QUEEN_H&&+p.h!==SNOW_H&&+p.h!==NUT_H&&+p.h!==TITAN_H&&+p.h!==WORLD_THIEF_H&&HEROES[p.h]&&HEROES[p.h][4].day?+p.h:DAY_SLOTS.find(i=>i!==THIEF_H&&i!==QUEEN_H&&i!==SNOW_H&&i!==WORLD_THIEF_H&&!used.has(i));if(h==null)fail("Слоты карты дня закончились — попроси добавить ещё");
     const o={};for(const q of ["helm","weapon","armor","shield","cape","hair","hairc","glow","hue","skin","female","gold","fierce"])if(p.o&&p.o[q]!=null&&p.o[q]!=="")o[q]=p.o[q];
     XH[h]={n:String(p.n||"").slice(0,40)||"Карта дня",e:String(p.e||"").slice(0,40),d:String(p.d||"").slice(0,200),o,on:1};await kvSet(env,"xh",XH);
     const now=Date.now(),msk=new Date(now+3*36e5);let at=Date.UTC(msk.getUTCFullYear(),msk.getUTCMonth(),msk.getUTCDate(),16,0);if(p.now)at=now;else if(now>at+4*36e5)at+=864e5;

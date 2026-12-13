@@ -1205,7 +1205,13 @@ function faceV2(root,c){const q=s=>root.querySelector(s),H=HEROES[c.h],t=H[2],ar
   if(H[4].fp)root.dataset.fpInk=String(H[4].fpInk);else delete root.dataset.fpInk;
   if(!root.querySelector(":scope>.gm"))root.insertAdjacentHTML("afterbegin",'<i class="gm g1"></i><i class="gm g2"></i><i class="gm g3"></i><i class="gm g4"></i>');
   let sc=q(".scene");if(!sc){art.insertAdjacentHTML("afterbegin",'<svg class="scene" viewBox="0 0 300 270" preserveAspectRatio="xMidYMid slice" aria-hidden="true"></svg><div class="xr"></div><div class="xa"></div>');sc=q(".scene")}
-  const k=c.h===THIEF_H?"ice-thief":(ERA_SC[H[1]]||"castle");if(sc.dataset.k!==k){sc.innerHTML=c.h===THIEF_H?THIEF_SCENE:SCENES[k];sc.dataset.k=k}
+  const k=c.h===WORLD_THIEF_H?"world-thief":c.h===THIEF_H?"ice-thief":(ERA_SC[H[1]]||"castle");
+  if(sc.dataset.k!==k){
+    sc.innerHTML=c.h===WORLD_THIEF_H?
+      THIEF_SCENE+'<g text-anchor="middle" font-family="Arial,sans-serif" font-weight="900" fill="#ffd761" stroke="#1a0a34" stroke-width="4" paint-order="stroke"><text x="150" y="83" font-size="45">ВОИНЫ</text><text x="150" y="127" font-size="44">ЭПОХ</text></g>':
+      c.h===THIEF_H?THIEF_SCENE:SCENES[k];
+    sc.dataset.k=k;
+  }
   let fx=q(".fx");if(t>=2){if(!fx){art.insertAdjacentHTML("beforeend",'<div class="fx" aria-hidden="true"></div>');fx=q(".fx")}
     if(fx.dataset.t!==String(t)){let h="";for(let i=0;i<(t>=4?14:t===3?10:6);i++)h+=`<i style="left:${8+((i*53)%84)}%;bottom:${4+(i*17)%24}%;--d:${2.2+(i%5)*.5}s;--dl:-${((i*.37)%3).toFixed(2)}s;--dx:${((i*29)%40)-20}px"></i>`;
       fx.innerHTML=(t>=3?'<svg class="slash" viewBox="0 0 300 270"><path d="M30 220 Q140 40 290 70" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" opacity=".8"/><path d="M40 214 Q140 54 285 76" fill="none" stroke="var(--hac)" stroke-width="3" stroke-linecap="round"/></svg>':"")+h;fx.dataset.t=t}}
@@ -1305,7 +1311,7 @@ function fillFace(root,c){
   const pw=q(".power");pw.textContent=H[3];if(st>=3){const eb=document.createElement("b");eb.textContent="«"+epithet(c)+"» ";pw.prepend(eb)}
   q(".stats").innerHTML=["Атака","Броня","Скорость","Выносливость","Боевой дух"].map((n,i)=>`<span>${n}</span><span class="num">${c.stats?eff(c,i):"?"}</span>`).join("");
   const lb=q(".lvl");lb.hidden=lvl(c)<=1;lb.textContent="Ур. "+lvl(c);
-  q(".finish").textContent=c.dest==="won"&&c.away>NOW()?"🔒 Ждёт реванша · ещё "+tleft(c.away-NOW()):c.dest==="frost"?"🧊 Заморожена · тает через "+tleft(c.away-NOW()):H[4].fp?"Ошибка печати "+c.no+"/"+H[4].fp:(c.h===SMITH_H||c.h===GATE_H||c.h===THIEF_H||c.h===QUEEN_H||c.h===SNOW_H)?"Ошибка печати "+c.no+"/2":(diamondTwin?"Алмазная ошибка · "+c.no+"/2":compFin(c))||(c.f===COPY_F?"📠 Копия ошибки "+c.no+"/"+copyRun(c.h):F.dia&&DIA[c.h]?"💎 "+DIA[c.h].n+" "+c.no+"/"+DIA[c.h].run:(HEROES[c.h]&&!HEROES[c.h][4].sale&&F.run!==Infinity&&c.no>F.run?F.k+" "+c.no+"/"+F.run+" · 🐞 БАГ":F.k+(HEROES[c.h]&&HEROES[c.h][4].sale?" · № "+c.no:F.run===Infinity?"":" "+c.no+"/"+F.run)));
+  q(".finish").textContent=c.dest==="won"&&c.away>NOW()?"🔒 Ждёт реванша · ещё "+tleft(c.away-NOW()):c.dest==="frost"?"🧊 Заморожена · тает через "+tleft(c.away-NOW()):H[4].fp?"Ошибка печати "+c.no+"/"+H[4].fp:(c.h===SMITH_H||c.h===GATE_H||c.h===THIEF_H||c.h===QUEEN_H||c.h===SNOW_H||c.h===WORLD_THIEF_H)?"Ошибка печати "+c.no+"/2":(diamondTwin?"Алмазная ошибка · "+c.no+"/2":compFin(c))||(c.f===COPY_F?"📠 Копия ошибки "+c.no+"/"+copyRun(c.h):F.dia&&DIA[c.h]?"💎 "+DIA[c.h].n+" "+c.no+"/"+DIA[c.h].run:(HEROES[c.h]&&!HEROES[c.h][4].sale&&F.run!==Infinity&&c.no>F.run?F.k+" "+c.no+"/"+F.run+" · 🐞 БАГ":F.k+(HEROES[c.h]&&HEROES[c.h][4].sale?" · № "+c.no:F.run===Infinity?"":" "+c.no+"/"+F.run)));
   const sn=c.sn||"482913",cl=classify(sn),se=q(".foot .sn");
   se.innerHTML="<small>№</small>"+(H[4].fp||H[4].firstPrint||H[4].imprintCap?escH(sn):fmtSn(sn));se.classList.toggle("nice",!!cl);
   const rb=q(".ribbon");rb.hidden=!cl&&!c.cust;if(c.cust)rb.textContent=c.nick==="Хранитель Башни"?"🏰 Хранитель Башни":"✍️ Именной номер";else if(cl)rb.textContent=cl.k+", ×"+cl.m;

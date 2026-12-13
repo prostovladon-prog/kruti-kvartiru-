@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 import path from "node:path";
 
 const dir = path.dirname(fileURLToPath(import.meta.url));
-const {default:worker, epochRiftPostTick, preCheckout, GOLD_COMP, HEROES, BASE, rollHalf, RIFT, doAction, tkAct, ret11Tick, vaultTick, tk11Restore, TK11, dq11Post, tk11Posts, upd29Tick, hadesRaffleTick, fire30React, return30Tick, createUser, ref20Award, REF30, SMITH_DAY, SMITH_H, smithGift, smithTick, dayCardMake, SEAL, sealMarks, sealState, sealAnswer, sealPay, GATE_DAY, GATE_H, gateGiveChest, gateChoose, gateState, gateWinSql, FP_PRODUCTS, FP_START, FP_END, fpQuote, fpReserve, fpApply, fpLeft, ICE_HUNT, huntTick, huntMark, THIEF_H, THIEF_DAY, dcChance, FLASH_TOPUPS, flashTopupTick, payApply, DIA, DIA_F, DIA_DEC5, DIA_P, isBase, makeDia, rollDia} = await import("data:text/javascript;base64," + Buffer.from(readFileSync(path.join(dir, "worker.js"), "utf8") + "\nexport {epochRiftPostTick, preCheckout, GOLD_COMP, HEROES, BASE, rollHalf, RIFT, doAction, tkAct, ret11Tick, vaultTick, tk11Restore, TK11, dq11Post, tk11Posts, upd29Tick, hadesRaffleTick, fire30React, return30Tick, createUser, ref20Award, REF30, SMITH_DAY, SMITH_H, smithGift, smithTick, dayCardMake, SEAL, sealMarks, sealState, sealAnswer, sealPay, GATE_DAY, GATE_H, gateGiveChest, gateChoose, gateState, gateWinSql, FP_PRODUCTS, FP_START, FP_END, fpQuote, fpReserve, fpApply, fpLeft, ICE_HUNT, huntTick, huntMark, THIEF_H, THIEF_DAY, dcChance, FLASH_TOPUPS, flashTopupTick, payApply, DIA, DIA_F, DIA_DEC5, DIA_P, isBase, makeDia, rollDia};").toString("base64"));
+const {default:worker, epochRiftPostTick, preCheckout, GOLD_COMP, HEROES, BASE, rollHalf, RIFT, doAction, tkAct, ret11Tick, vaultTick, tk11Restore, TK11, dq11Post, tk11Posts, upd29Tick, hadesRaffleTick, fire30React, return30Tick, createUser, ref20Award, REF30, SMITH_DAY, SMITH_H, smithGift, smithTick, dayCardMake, SEAL, sealMarks, sealState, sealAnswer, sealPay, GATE_DAY, GATE_H, gateGiveChest, gateChoose, gateState, gateWinSql, FP_PRODUCTS, FP_START, FP_END, fpQuote, fpReserve, fpApply, fpLeft, ICE_HUNT, huntTick, huntMark, THIEF_H, THIEF_DAY, dcChance, FLASH_TOPUPS, flashTopupTick, payApply, WORLD_THIEF_H, WORLD_THIEF_DAY, cardUpgradeCap, DIA, DIA_F, DIA_DEC5, DIA_P, isBase, makeDia, rollDia} = await import("data:text/javascript;base64," + Buffer.from(readFileSync(path.join(dir, "worker.js"), "utf8") + "\nexport {epochRiftPostTick, preCheckout, GOLD_COMP, HEROES, BASE, rollHalf, RIFT, doAction, tkAct, ret11Tick, vaultTick, tk11Restore, TK11, dq11Post, tk11Posts, upd29Tick, hadesRaffleTick, fire30React, return30Tick, createUser, ref20Award, REF30, SMITH_DAY, SMITH_H, smithGift, smithTick, dayCardMake, SEAL, sealMarks, sealState, sealAnswer, sealPay, GATE_DAY, GATE_H, gateGiveChest, gateChoose, gateState, gateWinSql, FP_PRODUCTS, FP_START, FP_END, fpQuote, fpReserve, fpApply, fpLeft, ICE_HUNT, huntTick, huntMark, THIEF_H, THIEF_DAY, dcChance, FLASH_TOPUPS, flashTopupTick, payApply, WORLD_THIEF_H, WORLD_THIEF_DAY, cardUpgradeCap, DIA, DIA_F, DIA_DEC5, DIA_P, isBase, makeDia, rollDia};").toString("base64"));
 
 const db = new DatabaseSync(":memory:");
 db.exec(readFileSync(path.join(dir, "schema.sql"), "utf8"));
@@ -1749,6 +1749,31 @@ sec("Гарантированные сеты дракона");
   const receipt=db.prepare("SELECT status FROM payments WHERE id=?").get(pid);
   ok(receipt.status==="refund"&&user.get(uid).star_bal===balance+1499&&dragon().inv.length===58,
     "если места стало мало после оплаты, возврат проходит ровно один раз");
+}
+sec("Вор Воинов Эпох — цена и Особый прокрут");
+{
+  const X=WORLD_THIEF_DAY,h=WORLD_THIEF_H;
+  Date.now=()=>X.end-100;
+  ok(X.stars===4499&&X.start===Date.UTC(2026,11,13,14,45),"цена 4499 и открытие в 17:45 по Минску");
+  ok(dcChance({h,until:X.end,ch:1,guarantee:1,gAt:X.start})===1/100000,
+    "гарант и внешний параметр шанса не влияют на Вора даже перед закрытием");
+  const c={h,f:4,v:9e6};cardUpgradeCap(c);
+  ok(c.v===7000000,"стоимость после улучшений ограничена 7 миллионами");
+  const u=71509500;
+  await call(u,"sync");
+  const live=await call(u,"dc_state");
+  ok(live.res?.dc?.h===h&&live.res.on&&live.res.left.buy===1&&live.res.left.spin===1
+    &&live.res.dc.ch===undefined,"доступны два отдельных экземпляра, шанс в витрине скрыт",live.res);
+  db.prepare("UPDATE users SET star_bal=4499 WHERE id=?").run(u);
+  const bought=await call(u,"pay_bal",{item:"daycard",h});
+  const card=db.prepare("SELECT h,f,no,sn,v FROM cards WHERE owner=? AND h=?").get(u,h);
+  ok(bought.res?.status==="done"&&card?.f===4&&card.no===1&&card.sn===X.snBuy[0]&&card.v===X.value,
+    "за 4499 звёзд выдан первый экземпляр Вора",bought.err);
+  const after=await call(u,"dc_state");
+  ok(after.res?.left.buy===0&&after.res?.left.spin===1,"покупка не расходует экземпляр Особого прокрута");
+  Date.now=()=>X.end;
+  const closed=await call(u,"dc_state");
+  ok(!closed.res?.on,"в полночь по Минску выпуск закрывается");
 }
 Date.now = realNow;
 console.log(`\n${fails === 0 ? "✅ ИВЕНТ РАБОТАЕТ" : "❌ ЕСТЬ ОШИБКИ"}: провалов ${fails}`);

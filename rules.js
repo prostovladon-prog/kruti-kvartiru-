@@ -321,7 +321,7 @@ const diaOf=h=>DIA[h]||DIAC[h];
 function diacCap(c){if(isDiac(c)&&!c.part&&c.v>DIAC[c.h].cap)c.v=DIAC[c.h].cap;return c}
 function cardUpgradeCap(c){
   diacCap(c);
-  const cap=c.f===DUO_F?HEROES[c.h][4].diamondTwin:c.f===4?(HEROES[c.h][4].firstPrint||HEROES[c.h][4].imprintCap):0;
+  const cap=c.f===DUO_F?HEROES[c.h][4].diamondTwin:c.f===4?(HEROES[c.h][4].firstPrint||HEROES[c.h][4].imprintCap||HEROES[c.h][4].worldThiefCap):0;
   if(cap&&c.v>cap)c.v=cap;
   return c
 }
@@ -545,6 +545,18 @@ const isBase=h=>h<NBASE||!!(HEROES[h]&&HEROES[h][4].base), BASE=HEROES.map((H,i)
 /* альбом = все воины, которые выпадают в прокрутах: обычные + карты драконов */
 const inAlbum=h=>isBase(h)||!!(HEROES[h]&&(HEROES[h][4].dgc||HEROES[h][4].relic)), ALBUM=HEROES.map((H,i)=>i).filter(inAlbum), NHEROES=ALBUM.length;
 const SERIES_WEIGHT=HT.map((_,tier)=>{const all=HEROES.filter((H,i)=>(isBase(i)||H[4].dgc)&&H[2]===tier),w=H=>H[4].dgc?.5:1;const sum=all.reduce((n,H)=>n+w(H),0);return sum?all.filter(H=>!H[4].exp30).reduce((n,H)=>n+w(H),0)/sum:1});
+const WORLD_THIEF_H=HEROES.length;
+HEROES.push(["Вор Воинов Эпох","Карта дня",4,"«Украденный отряд»",
+  {day:31,don:1,own:1,sale:1,hid:1,helm:"phood",armor:"cloth",cape:"#54318b",hue:266,
+   worldThiefCap:7000000,p:[9,8,10,8,9]}]);
+const WORLD_THIEF_DAY={
+  name:"Вор Воинов Эпох",
+  start:Date.UTC(2026,11,13,14,45),
+  end:Date.UTC(2026,11,13,21),
+  stars:4499, chance:1/100000,
+  snBuy:["ВЭ001"],snSpin:["ВЭ002"],value:1885303.52,
+  stats:[615,572,648,590,624],hue:266
+};
 const MYTH_WEIGHT=(()=>{const all=HEROES.filter((H,i)=>(isBase(i)||H[4].dgc)&&H[2]===4),w=H=>H[4].dgc?.5:1;return all.filter(H=>!H[4].myth26).reduce((n,H)=>n+w(H),0)/all.reduce((n,H)=>n+w(H),0)})();
 const DUO=HEROES.map((H,i)=>i).filter(i=>HEROES[i][4].duo), isDuo=h=>!!(HEROES[h]&&HEROES[h][4].duo), DUO_F=7, DUO_RUN=2;
 const ORIGINAL_DUO=DUO.filter(h=>!HEROES[h][4].diamondTwin), DIAMOND_TWINS=DUO.filter(h=>HEROES[h][4].diamondTwin);
@@ -1041,7 +1053,7 @@ function touch(st,now){refill(st,now);checkStreak(st,now);day(st,now);boss(st,no
    ctx даёт доступ к общему миру: сколько экземпляров уже выпущено и какие номера заняты.
    ctx = {now, issuedOf(h,f), nextNo(h,f), snFree(sn), takeSn(sn), newId(), events:[], test} */
 function genNumber(ctx,f,plain=false){
-  const free=n=>ctx.snFree(n)&&!SMITH_DAY.snBuy.includes(n)&&!SMITH_DAY.snSpin.includes(n)&&!GATE_DAY.snBuy.includes(n)&&!GATE_DAY.snSpin.includes(n)&&!THIEF_DAY.snBuy.includes(n)&&!THIEF_DAY.snSpin.includes(n)&&!QUEEN_DAY.snBuy.includes(n)&&!QUEEN_DAY.snSpin.includes(n)&&!SNOW_DAY.snBuy.includes(n)&&!SNOW_DAY.snSpin.includes(n)&&!NUT_DAY.snBuy.includes(n)&&!NUT_DAY.snSpin.includes(n)&&!TITAN_DAY.snBuy.includes(n)&&!TITAN_DAY.snSpin.includes(n);
+  const free=n=>ctx.snFree(n)&&!SMITH_DAY.snBuy.includes(n)&&!SMITH_DAY.snSpin.includes(n)&&!GATE_DAY.snBuy.includes(n)&&!GATE_DAY.snSpin.includes(n)&&!THIEF_DAY.snBuy.includes(n)&&!THIEF_DAY.snSpin.includes(n)&&!QUEEN_DAY.snBuy.includes(n)&&!QUEEN_DAY.snSpin.includes(n)&&!SNOW_DAY.snBuy.includes(n)&&!SNOW_DAY.snSpin.includes(n)&&!NUT_DAY.snBuy.includes(n)&&!NUT_DAY.snSpin.includes(n)&&!TITAN_DAY.snBuy.includes(n)&&!TITAN_DAY.snSpin.includes(n)&&!WORLD_THIEF_DAY.snBuy.includes(n)&&!WORLD_THIEF_DAY.snSpin.includes(n);
   if(!plain&&(ctx.luck||Math.random()<NICE_P[f])){
     const w=ctx.luck?NICE.map((x,i)=>i<3?8:i<6?5:1):NICE.map((x,i)=>i<3?(f>=3?6:f===2?1.5:.3):i<6?(f>=2?4:1.2):3);
     for(let t=0;t<6;t++){const c=NICE[pick(w)],opts=c.gen().filter(free);if(opts.length){const n=opts[Math.floor(Math.random()*opts.length)];ctx.takeSn(n);return n}}
@@ -1270,7 +1282,7 @@ const GATE_DAY={name:"Хранитель Северных Врат",start:Date.U
 const repeatDaySpin=edition=>edition===HADES_DAY;
 function dayEdition(h){
   const H=HEROES[h];if(!H?.[4].day)return null;
-  return h===TITAN_H?TITAN_DAY:h===NUT_H?NUT_DAY:h===SNOW_H?SNOW_DAY:h===QUEEN_H?QUEEN_DAY:h===THIEF_H?THIEF_DAY:h===GATE_H?GATE_DAY:h===SMITH_H?SMITH_DAY:H[0]===SON_SHOGUN.name?SON_SHOGUN:H[0]===DOMOVOY_DAY.name?DOMOVOY_DAY:H[0]===ZEUS_DAY.name?ZEUS_DAY:H[0]===HADES_DAY.name?HADES_DAY:null;
+  return h===WORLD_THIEF_H?WORLD_THIEF_DAY:h===TITAN_H?TITAN_DAY:h===NUT_H?NUT_DAY:h===SNOW_H?SNOW_DAY:h===QUEEN_H?QUEEN_DAY:h===THIEF_H?THIEF_DAY:h===GATE_H?GATE_DAY:h===SMITH_H?SMITH_DAY:H[0]===SON_SHOGUN.name?SON_SHOGUN:H[0]===DOMOVOY_DAY.name?DOMOVOY_DAY:H[0]===ZEUS_DAY.name?ZEUS_DAY:H[0]===HADES_DAY.name?HADES_DAY:null;
 }
 function dayCardMake(ctx,h,how){
   const edition=dayEdition(h),opts=HEROES[h][4];
@@ -1278,7 +1290,7 @@ function dayCardMake(ctx,h,how){
   const sn=list?list.find(n=>ctx.snFree(n)):opts[how==="dspin"?"sn2":"sn"];
   if(edition&&(!sn||!ctx.snFree(sn)))fail("Уникальный номер карты дня уже занят");
   const c=makeCard(ctx,h,4,edition?{stats:edition.stats,hue:edition.hue}:null);c.how=how;dcSn(ctx,c,sn);
-  if(edition){if(c.sn!==sn)fail("Уникальный номер карты дня уже занят");c.v=edition.value;if(edition===SMITH_DAY||edition===GATE_DAY||edition===THIEF_DAY||edition===QUEEN_DAY||edition===SNOW_DAY||edition===NUT_DAY||edition===TITAN_DAY)c.no=how==="dspin"?2:1}
+  if(edition){if(c.sn!==sn)fail("Уникальный номер карты дня уже занят");c.v=edition.value;if(edition===SMITH_DAY||edition===GATE_DAY||edition===THIEF_DAY||edition===QUEEN_DAY||edition===SNOW_DAY||edition===NUT_DAY||edition===TITAN_DAY||edition===WORLD_THIEF_DAY)c.no=how==="dspin"?2:1}
   return c;
 }
 function xhApply(X){for(const k in X||{}){const H=HEROES[+k],x=X[k];if(!H||!H[4].day||!x)continue;H[0]=String(x.n||"Карта дня").slice(0,40);H[1]=String(x.e||"Карта дня").slice(0,40);H[3]=String(x.d||"").slice(0,200);
@@ -1627,7 +1639,7 @@ const ACTIONS={
   dsp_roll(G){const {st,ctx}=G;if(ctx.dcLive===false)fail("Особые прокруты работают только пока идёт карта дня. Накопить заранее нельзя — заходи, когда она выйдет");const Q=dqDay(st,ctx.now);
     if(ctx.dayH===THIEF_H&&Q.thiefSpins>0)Q.thiefSpins--;
     else{if(!(st.dsp>0))fail("Нет Особых прокрутов. Выполни задание для нового прокрута");st.dsp--}
-    const h=ctx.dayH;if(h!=null&&h>=0&&Math.random()<(ctx.dayCh===1?1:(ctx.luck&&h!==THIEF_H&&h!==DEDM&&dayEdition(h)!==ZEUS_DAY&&!repeatDaySpin(dayEdition(h)))?0.2:(ctx.dayCh!=null?ctx.dayCh:DSP.ch))){const c=h===DEDM?rollOne(ctx,DEDM):dayCardMake(ctx,h,"dspin");if(c){if(h===DEDM)c.how="dspin";G.cards.push(c);noteCard(st,c);if(c.f===4)st.achPrint=1;return {card:c,win:1}}}
+    const h=ctx.dayH;if(h!=null&&h>=0&&Math.random()<(h===WORLD_THIEF_H?WORLD_THIEF_DAY.chance:ctx.dayCh===1?1:(ctx.luck&&h!==THIEF_H&&h!==DEDM&&dayEdition(h)!==ZEUS_DAY&&!repeatDaySpin(dayEdition(h)))?0.2:(ctx.dayCh!=null?ctx.dayCh:DSP.ch))){const c=h===DEDM?rollOne(ctx,DEDM):dayCardMake(ctx,h,"dspin");if(c){if(h===DEDM)c.how="dspin";G.cards.push(c);noteCard(st,c);if(c.f===4)st.achPrint=1;return {card:c,win:1}}}
     return {empty:1,h:h!=null&&h>=0?h:null}},
   thief_farm(G){
     const {st,ctx}=G;if(!thiefLive(ctx.now)||!ctx.thiefAvailable)fail("Экземпляр для Особых прокрутов уже недоступен");
