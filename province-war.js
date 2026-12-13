@@ -162,6 +162,6 @@
   };
   mapSheet = function () {
     drawRegion();
-    if (mapView === "w" && [0, 1, 2].includes(mapSel)) link($("msheet"), mapSel, true);
+    if (mapView === "w" && [0, 1, 2, 3, 4, 5, 6, 7].includes(mapSel)) link($("msheet"), mapSel, true);
   };
 })();

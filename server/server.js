@@ -4276,15 +4276,22 @@ const PROVINCE_BOARD="province-war:v1:board";
 const PROVINCE_NODES=[
   {id:0,name:"Рим",icon:"⚒️",role:"Кузница",material:"сталь"},
   {id:1,name:"Спарта",icon:"🐉",role:"Гнездо",material:"чешуя"},
-  {id:2,name:"Троя",icon:"🏰",role:"Крепость",material:"монеты"}
+  {id:2,name:"Троя",icon:"🏰",role:"Крепость",material:"монеты"},
+  {id:3,name:"Вавилон",icon:"🦁",role:"Сокровищница",material:"монеты"},
+  {id:4,name:"Мемфис",icon:"🐫",role:"Караван-сарай",material:"чешуя"},
+  {id:5,name:"Карфаген",icon:"⛵",role:"Гавань",material:"сталь"},
+  {id:6,name:"Персеполь",icon:"🔥",role:"Цитадель",material:"монеты"},
+  {id:7,name:"Олимп",icon:"⚡",role:"Вершина",material:"всё"}
 ];
-const PROVINCE_LINKS=[[0,1],[1,2]];
+/* 13.12: 8 провинций, 8 маршрутов; доход ×3 и +5 прокруток каждому бойцу за маршрут */
+const PROVINCE_LINKS=[[0,1],[1,2],[2,3],[3,4],[4,5],[5,0],[3,6],[6,7]];
+const PROVINCE_CASH=[7200,10800,9000,9000,9000,9000,12000,18000],PROVINCE_SPINS=5;
 const PROVINCE_HOUR=3600000;
 const PROVINCE_SHIELD=4*PROVINCE_HOUR;
 const PROVINCE_SUPPORT=3*PROVINCE_HOUR;
 const PROVINCE_SCOUT_WAIT=10*60000;
 const PROVINCE_LIMIT={scout:3,raid:3,escort:3,attack:3,fortify:1,claim:2,target:2};
-const PROVINCE_GUARD=[[460,540,485],[530,470,525],[585,550,570]];
+const PROVINCE_GUARD=[[460,540,485],[530,470,525],[585,550,570],[520,520,520],[500,560,510],[540,500,545],[600,580,590],[650,640,660]];
 const provinceDayStart=now=>dayNum(now)*864e5-TZ;
 const provinceSide=(uid,clan,scope)=>scope==="clan"&&clan?"clan:"+clan:"user:"+uid;
 const provinceEmpty=()=>({nodes:PROVINCE_NODES.map(()=>({owner:null,held:0,shield:0,garrison:null,fort:0,escort:0})),marks:{},claims:{},targets:{},history:[]});
@@ -4298,7 +4305,7 @@ function provinceRoutes(board,side,now){
     const hazard=now>=since+12*PROVINCE_HOUR&&now<since+15*PROVINCE_HOUR;
     const blocked=hazard&&Math.max(left.escort,right.escort,left.clearUntil||0,right.clearUntil||0)<=now;
     const claimed=board.claims[side+":"+id]===today;
-    return {id,a,b,owned,blocked,claimed,at,claimable:owned&&!blocked&&!claimed&&now>=at,cash:id===0?2400:3600};
+    return {id,a,b,owned,blocked,claimed,at,claimable:owned&&!blocked&&!claimed&&now>=at,cash:PROVINCE_CASH[id]||9000};
   });
 }
 function provinceCardScore(card,stat){
@@ -4332,7 +4339,7 @@ async function provinceApi(env,me,action,p){
   ]);
   if(scope==="clan"&&!clan)fail("Клан недоступен");
   const canTarget=clan?.owner===me.id,canClaim=scope==="solo"||canTarget||clan?.deputy===me.id;
-  const board=world.data,player=personal.data;
+  const board=world.data,player=personal.data;while(board.nodes.length<PROVINCE_NODES.length)board.nodes.push({owner:null,held:0,shield:0,garrison:null,fort:0,escort:0});
   const routes=()=>provinceRoutes(board,side,now);
   const render=result=>({
     now,scope,clan:user.clan||0,canTarget,canClaim,phase:{opens:dayStart+8*PROVINCE_HOUR,closes:dayStart+23*PROVINCE_HOUR},
@@ -4411,7 +4418,7 @@ async function provinceApi(env,me,action,p){
     const scout=mark.scout&&now>=mark.scout.ready&&now<mark.scout.end;
     const boost=(scout ? 0.07 : 0)+(mark.raid>now ? 0.12 : 0);
     const guard=(node.garrison||PROVINCE_GUARD[id]).map(n=>Math.round(n*(1+node.fort*.04)));
-    Object.assign(result,provinceBattle(attack,guard,boost));result.prevOwner=node.owner||null;
+    Object.assign(result,provinceBattle(attack,guard,boost));result.prevOwner=node.owner||null;var prevLabel=node.label||null;
     delete board.marks[key];
     if(result.win){
       for(const k of Object.keys(board.marks))if(k.endsWith(":"+id))delete board.marks[k];
@@ -4445,7 +4452,7 @@ async function provinceApi(env,me,action,p){
       if(!recipients.length)fail("Для сбора дохода нужен хотя бы один боец с вкладом сегодня");
     }
     const sum=route.cash,amount=Math.floor(sum/recipients.length);
-    for(const uid of recipients)payouts.push({uid,amount,steel:id===0?1:0,scales:1,clanId});
+    for(const uid of recipients)payouts.push({uid,amount,steel:[0,5,7].includes(id)?1:0,scales:1,clanId});
     board.claims[claimKey]=today;
     result.cash=amount*recipients.length;result.players=recipients.length;
   }
@@ -4481,7 +4488,7 @@ async function provinceApi(env,me,action,p){
   if(coinCost)statements.push(db.prepare(`UPDATE users SET cash=cash-?,ver=ver+1 WHERE id=? AND ${guard}`).bind(coinCost,me.id,lock));
   for(const grant of payouts){
     statements.push(db.prepare(`UPDATE users SET cash=cash+?,ver=ver+1,
-      state=CASE WHEN json_type(state,'$.dg')='object' THEN json_set(state,'$.dg.sh',COALESCE(json_extract(state,'$.dg.sh'),0)+?) ELSE state END
+      state=json_set(CASE WHEN json_type(state,'$.dg')='object' THEN json_set(state,'$.dg.sh',COALESCE(json_extract(state,'$.dg.sh'),0)+?) ELSE state END,'$.spins',COALESCE(json_extract(state,'$.spins'),0)+${PROVINCE_SPINS})
       WHERE id=? AND banned=0 AND (?=0 OR clan=?) AND ${guard}`).bind(grant.amount,grant.scales,grant.uid,grant.clanId,grant.clanId,lock));
     if(grant.steel)statements.push(db.prepare(`UPDATE kn_users SET steel=steel+? WHERE uid=? AND ${guard}
       AND EXISTS(SELECT 1 FROM users WHERE id=? AND banned=0 AND (?=0 OR clan=?))`).bind(grant.steel,grant.uid,lock,grant.uid,grant.clanId,grant.clanId));
@@ -4497,10 +4504,38 @@ async function provinceApi(env,me,action,p){
   if(move==="attack"&&result.win&&result.prevOwner)try{const [kind,oid]=result.prevOwner.split(":"),loc=PROVINCE_NODES[id];
     const to=kind==="user"?[+oid]:(await db.prepare("SELECT owner,deputy FROM clans WHERE id=?").bind(+oid).first()||{});
     const ids=kind==="user"?to:[to.owner,to.deputy].filter(Boolean);
-    for(const uid of new Set(ids))notify(env,uid,"⚔️ "+loc.icon+" "+loc.name+" захвачен!\n\n"+user.gname+(scope==="clan"&&clan?" (клан «"+clan.name+"»)":"")+" взял провинцию"+(kind==="clan"?" твоего клана":"")+". Через 4 часа щит спадёт — успей подготовить разведку и отбить её.","🗺 Отбить").catch(()=>{})}catch(e){}
+    provinceChat(env,"⚔️ "+loc.icon+" "+loc.name+" ЗАХВАЧЕН!\n\n"+user.gname+(scope==="clan"&&clan?" (клан «"+clan.name+"»)":"")+" отбил провинцию у «"+(prevLabel||"прежнего хозяина")+"». Щит — 4 часа, потом её можно брать снова 🗺").catch(()=>{})}catch(e){}
   return render(result);
 }
 class ProvinceRace extends Error{}
+/* 13.12: все напоминания «Войны за провинции» — только в чат игроков; в канал — один пост в день (21:00 Минск), по воскресеньям — «Король провинций» */
+async function provinceChat(env,text){if(!env.BOT_TOKEN||env.DEV==="1"&&!env.NOTIFY_TEST)return;return tgApi(env,"sendMessage",{chat_id:env.CHAT||CHAT,text,reply_markup:{inline_keyboard:[[{text:"🗺 Война за провинции",url:"https://t.me/VoinyEpohBot"}]]}})}
+let provinceBusy=false;
+async function provinceTick(env){const now=Date.now();if(provinceBusy||!env.BOT_TOKEN)return;provinceBusy=true;try{
+  const B=(await provinceRead(env,PROVINCE_BOARD,provinceEmpty())).data,ds=provinceDayStart(now),day=mskDay(now);
+  /* щит спадает через 15 минут */
+  for(let i=0;i<B.nodes.length;i++){const n=B.nodes[i],L=PROVINCE_NODES[i];if(!n||!n.owner||!L)continue;
+    if(n.shield>now&&n.shield-now<=15*60e3&&now>=ds+7*PROVINCE_HOUR+45*60e3&&now<ds+23*PROVINCE_HOUR&&await kvClaim(env,"pw:shield:"+i+":"+n.shield))
+      await provinceChat(env,"🛡 Через 15 минут у "+L.icon+" "+L.name+" спадёт щит!\n\nСейчас провинцией владеет «"+(n.label||"?")+"». Готовь разведку дракона и рыцаря — штурм откроется сразу 🗺")}
+  /* 11:50 — караваны под угрозой */
+  if(now>=ds+11*PROVINCE_HOUR+50*60e3&&now<ds+12*PROVINCE_HOUR+30*60e3&&await kvClaim(env,"pw:threat:"+day))
+    await provinceChat(env,"⚠️ С 12:00 до 15:00 на торговых маршрутах угроза!\n\nДоход с маршрута закрыт, пока рыцарь не отобьёт охрану или маршрут не захватят заново. Хозяева провинций — ставьте охрану каравана 🛡");
+  /* 08:00 — штурмы открыты */
+  if(now>=ds+8*PROVINCE_HOUR&&now<ds+9*PROVINCE_HOUR&&await kvClaim(env,"pw:open:"+day)){const free=B.nodes.map((n,i)=>(!n||!n.owner)?PROVINCE_NODES[i]:null).filter(Boolean);
+    await provinceChat(env,"⚔️ Штурмы провинций открыты до 23:00!"+(free.length?"\n\nНичьи провинции: "+free.map(x=>x.icon+" "+x.name).join(", ")+" — забирай первым!":""))}
+  /* 21:00 — один пост в канал + учёт недели */
+  if(now>=ds+21*PROVINCE_HOUR&&now<ds+23*PROVINCE_HOUR&&await kvClaim(env,"pw:chan:"+day)){
+    const own={};B.nodes.forEach((n,i)=>{if(n&&n.owner&&PROVINCE_NODES[i]){(own[n.owner]=own[n.owner]||{label:n.label,n:0,list:[]}).n++;own[n.owner].list.push(PROVINCE_NODES[i].icon+" "+PROVINCE_NODES[i].name)}});
+    const wk="pw:week:"+Math.floor((dayNum(now)+3)/7),W=(await kvGet(env,wk))||{};for(const [k,v] of Object.entries(own)){W[k]=W[k]||{label:v.label,pts:0};W[k].pts+=v.n;W[k].label=v.label}await kvSet(env,wk,W);
+    const top=Object.entries(own).sort((a,b)=>b[1].n-a[1].n);
+    const sunday=new Date(now+3*36e5).getUTCDay()===0;let t;
+    if(sunday){const K=Object.entries(W).sort((a,b)=>b[1].pts-a[1].pts)[0];
+      if(K){const [side,v]=K,[kind,id]=side.split(":");const ids=kind==="clan"?(await env.DB.prepare("SELECT id,COALESCE(NULLIF(nick,''),name,'Игрок') AS name FROM users WHERE clan=? AND COALESCE(banned,0)=0").bind(+id).all()).results:[{id:+id,name:v.label}];
+        for(const u of ids)try{await doAction(env,{id:u.id,name:u.name},"tour_prize",{sp:30,cash:0},{tour:1})}catch(e){}
+        t="👑 КОРОЛЬ ПРОВИНЦИЙ НЕДЕЛИ — «"+v.label+"»!\n\nЗа неделю: "+v.pts+" провинций-дней. "+(kind==="clan"?"Каждый боец клана получил":"Победитель получил")+" +30 прокруток 🎁\n\nНовая неделя — карта снова открыта. Отбери корону!\n\n👉 @VoinyEpohBot"}}
+    if(!t)t="🗺 ВОЙНА ЗА ПРОВИНЦИИ · ИТОГИ ДНЯ\n\n"+(top.length?top.map(([k,v],i)=>(i?"":"👑 ")+"«"+v.label+"» — "+v.n+": "+v.list.join(", ")).join("\n"):"Пока все 8 провинций ничьи — забирай первым!")+"\n\n💰 Маршруты между своими провинциями дают монеты, сталь, чешую и +5 прокруток каждому бойцу. По воскресеньям — «Король провинций недели».\n\n👉 @VoinyEpohBot";
+    await recruitSend(env,"pw-chan:"+day,env.CHANNEL||CHANNEL,t,false,{inline_keyboard:[[{text:"🗺 Война за провинции",url:"https://t.me/VoinyEpohBot"}]]})}
+ }catch(e){console.error("province tick",e&&e.message)}finally{provinceBusy=false}}
 async function provinceApiRetry(env,me,a,p){for(let i=0;i<6;i++){try{return await provinceApi(env,me,a,p)}catch(e){if(!(e instanceof ProvinceRace))throw e;await new Promise(r=>setTimeout(r,20+Math.random()*60*(i+1)))}}fail("Сейчас много штурмов. Повтори через секунду")}
 async function mapApi(env,me,a,p){const now=Date.now();await mapSeason(env,now);
   const U=async()=>{const u=await env.DB.prepare("SELECT state FROM users WHERE id=?").bind(me.id).first();return JSON.parse((u&&u.state)||"{}")};
@@ -8580,7 +8615,7 @@ let qz10Busy=false;async function qz10Tick(env){const now=Date.now(),Q=QZ10;if(q
   if(W){notify(env,W.id,"🏆 Ты выиграл викторину в чате! «Ошибка печати» «"+cn+"» уже в твоей коллекции 🎉","🎴 Открыть").catch(()=>{});
    await recruitSend(env,"qz1210:res",ch,txt+"\n\n👉 @VoinyEpohBot",false)}
  }catch(e){console.error("qz1210",e&&e.message)}finally{qz10Busy=false}}
-let snowPostBusy=false;async function snowPostTick(env){const now=Date.now();if(snowPostBusy)return;snowPostBusy=true;try{await tp5Tick(env);await qz10Tick(env);for(const P of SNOW_POSTS)if(now>=P.at&&now<P.at+P.window)await blastRun(env,P);for(const P of NUT_POSTS)if(now>=P.at&&now<P.at+P.window)await blastRun(env,P);await snowRaffleTick(env)}catch(e){console.error("snow",e)}finally{snowPostBusy=false}}
+let snowPostBusy=false;async function snowPostTick(env){const now=Date.now();if(snowPostBusy)return;snowPostBusy=true;try{await tp5Tick(env);await qz10Tick(env);await provinceTick(env);for(const P of SNOW_POSTS)if(now>=P.at&&now<P.at+P.window)await blastRun(env,P);for(const P of NUT_POSTS)if(now>=P.at&&now<P.at+P.window)await blastRun(env,P);await snowRaffleTick(env)}catch(e){console.error("snow",e)}finally{snowPostBusy=false}}
 /* 🥜 ЩЕЛКУНЧИК — «Волшебный орех»: игроки шлют орехи с желанием, хозяин каждый день до Нового года раскалывает три
    (с каждого экземпляра): игроку 30 прокруток, хозяину +10 за орех. Одному игроку — не чаще раза в 2 дня. */
 async function nutOwners(env){return (await env.DB.prepare("SELECT c.id,c.no,c.owner AS uid,COALESCE(NULLIF(u.nick,''),u.name,'Игрок') AS name FROM cards c JOIN users u ON u.id=c.owner WHERE c.h=? ORDER BY c.no").bind(NUT_H).all()).results}

@@ -1585,7 +1585,7 @@ sec("Война за провинции");
   for(const uid of [a,b])db.prepare("INSERT INTO kn_users(uid,pow) VALUES(?,1200)").run(uid);
   const ids=deck(a),other=deck(b);
   const initial=await play(a,"get");
-  ok(initial.ok&&initial.res.nodes.length===3&&initial.res.routes.length===2,"открывается пилотный маршрут",initial);
+  ok(initial.ok&&initial.res.nodes.length===8&&initial.res.routes.length===8,"открывается пилотный маршрут",initial);
   const premature=await play(a,"attack",{id:0,ids});
   ok(!premature.ok&&/08:00/.test(premature.err),"до 08:00 штурм закрыт",premature);
   when=day+5*3600000;
@@ -1629,7 +1629,7 @@ sec("Война за провинции");
   const claims=await Promise.all([play(winner,"claim",{id:0,req}),play(winner,"claim",{id:0,req})]);
   const replay=await play(winner,"claim",{id:0,req});
   const newAttempt=await play(winner,"claim",{id:0});
-  ok(claims.some(r=>r.ok)&&replay.ok&&!newAttempt.ok&&cash(winner)===coins+2400&&keys(winner)===steel+1&&scales(winner)===sh+1,
+  ok(claims.some(r=>r.ok)&&replay.ok&&!newAttempt.ok&&cash(winner)===coins+7200&&keys(winner)===steel+1&&scales(winner)===sh+1,
     "доход начисляется один раз вместе со сталью и чешуёй",claims);
   const clanId=Number(db.prepare("INSERT INTO clans(name,name_key,owner,deputy) VALUES(?,?,?,?)").run("Тестовый дозор","province-test",a,b).lastInsertRowid);
   db.prepare("UPDATE users SET clan=? WHERE id IN (?,?)").run(clanId,a,b);
@@ -1646,7 +1646,7 @@ sec("Война за провинции");
   when=day+12*3600000;
   const clanBefore=[cash(a),cash(b)];
   const clanIncome=await play(b,"claim",{id:0,scope:"clan"});
-  ok(clanIncome.ok&&clanIncome.res.result.players===1&&cash(a)===clanBefore[0]&&cash(b)===clanBefore[1]+2400,
+  ok(clanIncome.ok&&clanIncome.res.result.players===1&&cash(a)===clanBefore[0]&&cash(b)===clanBefore[1]+7200,
     "правая рука выдаёт награду только соклановцам с вкладом",clanIncome);
   when=day+21*3600000;
   const next=await play(a,"get",{scope:"clan"});
