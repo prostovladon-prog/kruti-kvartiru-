@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 import path from "node:path";
 
 const dir = path.dirname(fileURLToPath(import.meta.url));
-const {default:worker, epochRiftPostTick, preCheckout, GOLD_COMP, HEROES, BASE, rollHalf, RIFT, doAction, tkAct, ret11Tick, vaultTick, tk11Restore, TK11, dq11Post, tk11Posts, upd29Tick, hadesRaffleTick, fire30React, return30Tick, createUser, ref20Award, REF30, SMITH_DAY, SMITH_H, smithGift, smithTick, dayCardMake, SEAL, sealMarks, sealState, sealAnswer, sealPay, GATE_DAY, GATE_H, gateGiveChest, gateChoose, gateState, gateWinSql, FP_PRODUCTS, FP_START, FP_END, fpQuote, fpReserve, fpApply, fpLeft, ICE_HUNT, huntTick, huntMark, THIEF_H, THIEF_DAY, dcChance, FLASH_TOPUPS, flashTopupTick, payApply, WORLD_THIEF_H, WORLD_THIEF_DAY, dec13ArenaCardPosts, cardUpgradeCap, DIA, DIA_F, DIA_DEC5, DIA_P, isBase, makeDia, rollDia} = await import("data:text/javascript;base64," + Buffer.from(readFileSync(path.join(dir, "worker.js"), "utf8") + "\nexport {epochRiftPostTick, preCheckout, GOLD_COMP, HEROES, BASE, rollHalf, RIFT, doAction, tkAct, ret11Tick, vaultTick, tk11Restore, TK11, dq11Post, tk11Posts, upd29Tick, hadesRaffleTick, fire30React, return30Tick, createUser, ref20Award, REF30, SMITH_DAY, SMITH_H, smithGift, smithTick, dayCardMake, SEAL, sealMarks, sealState, sealAnswer, sealPay, GATE_DAY, GATE_H, gateGiveChest, gateChoose, gateState, gateWinSql, FP_PRODUCTS, FP_START, FP_END, fpQuote, fpReserve, fpApply, fpLeft, ICE_HUNT, huntTick, huntMark, THIEF_H, THIEF_DAY, dcChance, FLASH_TOPUPS, flashTopupTick, payApply, WORLD_THIEF_H, WORLD_THIEF_DAY, dec13ArenaCardPosts, cardUpgradeCap, DIA, DIA_F, DIA_DEC5, DIA_P, isBase, makeDia, rollDia};").toString("base64"));
+const {default:worker, epochRiftPostTick, preCheckout, GOLD_COMP, HEROES, BASE, rollHalf, RIFT, doAction, tkAct, ret11Tick, vaultTick, tk11Restore, TK11, dq11Post, tk11Posts, upd29Tick, hadesRaffleTick, fire30React, return30Tick, createUser, ref20Award, REF30, SMITH_DAY, SMITH_H, smithGift, smithTick, dayCardMake, SEAL, sealMarks, sealState, sealAnswer, sealPay, GATE_DAY, GATE_H, gateGiveChest, gateChoose, gateState, gateWinSql, FP_PRODUCTS, FP_START, FP_END, fpQuote, fpReserve, fpApply, fpLeft, ICE_HUNT, huntTick, huntMark, THIEF_H, THIEF_DAY, dcChance, FLASH_TOPUPS, flashTopupTick, payApply, WORLD_THIEF_H, WORLD_THIEF_DAY, worldThiefTick, dec13ArenaCardPosts, cardUpgradeCap, DIA, DIA_F, DIA_DEC5, DIA_P, isBase, makeDia, rollDia} = await import("data:text/javascript;base64," + Buffer.from(readFileSync(path.join(dir, "worker.js"), "utf8") + "\nexport {epochRiftPostTick, preCheckout, GOLD_COMP, HEROES, BASE, rollHalf, RIFT, doAction, tkAct, ret11Tick, vaultTick, tk11Restore, TK11, dq11Post, tk11Posts, upd29Tick, hadesRaffleTick, fire30React, return30Tick, createUser, ref20Award, REF30, SMITH_DAY, SMITH_H, smithGift, smithTick, dayCardMake, SEAL, sealMarks, sealState, sealAnswer, sealPay, GATE_DAY, GATE_H, gateGiveChest, gateChoose, gateState, gateWinSql, FP_PRODUCTS, FP_START, FP_END, fpQuote, fpReserve, fpApply, fpLeft, ICE_HUNT, huntTick, huntMark, THIEF_H, THIEF_DAY, dcChance, FLASH_TOPUPS, flashTopupTick, payApply, WORLD_THIEF_H, WORLD_THIEF_DAY, worldThiefTick, dec13ArenaCardPosts, cardUpgradeCap, DIA, DIA_F, DIA_DEC5, DIA_P, isBase, makeDia, rollDia};").toString("base64"));
 
 const db = new DatabaseSync(":memory:");
 db.exec(readFileSync(path.join(dir, "schema.sql"), "utf8"));
@@ -1764,7 +1764,7 @@ sec("Гарантированные сеты дракона");
 sec("Вор Воинов Эпох — цена и Особый прокрут");
 {
   const X=WORLD_THIEF_DAY,h=WORLD_THIEF_H;
-  Date.now=()=>X.end-100;
+  Date.now=()=>X.end-61000;
   ok(X.stars===4499&&X.start===Date.UTC(2026,11,13,14,45),"цена 4499 и открытие в 17:45 по Минску");
   ok(dcChance({h,until:X.end,ch:1,guarantee:1,gAt:X.start})===1/100000,
     "гарант и внешний параметр шанса не влияют на Вора даже перед закрытием");
@@ -1782,6 +1782,31 @@ sec("Вор Воинов Эпох — цена и Особый прокрут");
     "за 4499 звёзд выдан первый экземпляр Вора",bought.err);
   const after=await call(u,"dc_state");
   ok(after.res?.left.buy===0&&after.res?.left.spin===1,"покупка не расходует экземпляр Особого прокрута");
+  const v=71509501;
+  await call(v,"sync");
+  db.prepare("UPDATE users SET state=json_set(state,'$.dsp',3) WHERE id=?").run(v);
+  const rand=Math.random;
+  try{
+   Math.random=()=>0.55;
+   for(let i=0;i<2;i++)ok((await call(v,"dsp_roll")).res?.h===h,"Особый прокрут Вора");
+  }finally{Math.random=rand}
+  ok(db.prepare("SELECT count(*) n FROM kv WHERE k GLOB 'wt1213:entry:*'").get().n===1,"две попытки — одна запись");
+  Date.now=()=>X.end-55000;
+  const sent=[],old=globalThis.fetch;
+  globalThis.fetch=async(url,opt)=>{sent.push(JSON.parse(opt.body));return Response.json({ok:true,result:{message_id:1}})};
+  try{
+    const e={...env,BOT_TOKEN:"test",NOTIFY_TEST:1,CHANNEL:"@test"};
+    db.exec("SAVEPOINT early_win");
+    try{
+      db.prepare("INSERT INTO kv(k,v) VALUES(?,?)").run("dc:claimed:"+h+":dspin",JSON.stringify({uid:v,how:"dspin",t:X.end-90000}));
+      await worldThiefTick(e);
+      ok(sent.some(m=>m.caption?.includes("не понадобился"))&&!db.prepare("SELECT 1 FROM cards WHERE sn=?").get(X.snSpin[0]),"При раннем выпадении нет повторной выдачи");
+    }finally{db.exec("ROLLBACK TO early_win; RELEASE early_win");sent.length=0}
+    await Promise.all([worldThiefTick(e),worldThiefTick(e)]);
+    await worldThiefTick(e);
+    ok(sent.some(m=>m.chat_id===v)&&sent.filter(m=>m.chat_id==="@test").length===1,"Личное уведомление и один итог в канале",sent);
+  }finally{globalThis.fetch=old}
+  ok(db.prepare("SELECT owner FROM cards WHERE h=? AND sn=?").get(h,X.snSpin[0])?.owner===v,"ВЭ002 достаётся участнику");
   Date.now=()=>X.end;
   const closed=await call(u,"dc_state");
   ok(!closed.res?.on,"в полночь по Минску выпуск закрывается");

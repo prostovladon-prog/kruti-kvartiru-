@@ -1655,6 +1655,13 @@ const ACTIONS={
     const card=dayCardMake(ctx,p.h,"dspin");G.cards.push(card);noteCard(st,card);
     return {card};
   },
+  world_thief_draw(G){
+    const {st,ctx}=G;
+    if(!ctx.worldDraw||ctx.now<WORLD_THIEF_DAY.end-60000)fail("Розыгрыш недоступен");
+    const card=dayCardMake(ctx,WORLD_THIEF_H,"dspin");
+    G.cards.push(card);noteCard(st,card);st.achPrint=1;
+    return {card};
+  },
   snow_raffle(G){
     const {st,ctx,p}=G;
     if(!ctx.snowRaffle||p.h!==SNOW_H||ctx.now<SNOW_DAY.end)fail("Розыгрыш недоступен");
