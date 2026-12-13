@@ -4182,8 +4182,14 @@ const feeOf=price=>mktFee(price);
 async function feeFor(env,uid,price){const base=mktFee(price);try{const u=await env.DB.prepare("SELECT vip_until,vip_t FROM users WHERE id=?").bind(uid).first();
   if(u&&(u.vip_until||0)>Date.now()){const V=VIP_T[Math.max(1,Math.min(3,u.vip_t||1))];return Math.min(base,V.fee)}}catch(e){}return base}
 /* 🏛 Путь Покровителя: очки = звёзды, реально оплаченные в Telegram (+бонус VIP Алмаза в kv passB:uid) */
-async function passPts(env,uid){const r=await env.DB.prepare("SELECT COALESCE(SUM(stars),0) AS s FROM payments WHERE uid=? AND status IN ('paid','done') AND COALESCE(charge,'')<>'bal'").bind(uid).first();
-  return Math.floor((r&&r.s||0)+((await kvGet(env,"passB:"+uid))||0))}
+/* Очки = реально потраченные звёзды: покупки за Telegram-звёзды и траты с игрового баланса (пополнение баланса само не считается — считается трата).
+   Звёзды с промокодов и кодов из эфира не считаются: их сумма вычитается из трат с баланса. */
+async function passPts(env,uid){const one=async(q,...a)=>Number(((await env.DB.prepare(q).bind(...a).first())||{}).s||0);
+  const tg=await one("SELECT COALESCE(SUM(stars),0) AS s FROM payments WHERE uid=? AND status IN ('paid','done') AND COALESCE(charge,'')<>'bal' AND item<>'bal'",uid);
+  const bal=await one("SELECT COALESCE(SUM(stars),0) AS s FROM payments WHERE uid=? AND status IN ('paid','done') AND charge='bal'",uid);
+  let promo=await one("SELECT COALESCE(SUM(CASE WHEN p.st IS NOT NULL THEN p.st WHEN u.code=? THEN ? ELSE 0 END),0) AS s FROM promo_uses u LEFT JOIN promo p ON p.code=u.code WHERE u.uid=?",ADERR.code,ADERR.st,uid);
+  try{promo+=await one("SELECT COALESCE(SUM(stars),0) AS s FROM sd_drop WHERE by_uid=?",uid)}catch(e){}
+  return Math.floor(tg+Math.max(0,bal-promo)+((await kvGet(env,"passB:"+uid))||0))}
 async function passTop(env){return cached("passtop",60e3,async()=>{const from=Date.UTC(new Date().getUTCFullYear(),new Date(Date.now()+3*36e5).getUTCMonth(),1)-3*36e5;
   const R=(await env.DB.prepare("SELECT u.id,COALESCE(u.nick,u.name) AS n,SUM(p.stars) AS s FROM payments p JOIN users u ON u.id=p.uid WHERE p.status IN ('paid','done') AND COALESCE(p.charge,'')<>'bal' AND p.paid>=? GROUP BY p.uid ORDER BY s DESC LIMIT 10").bind(from).all()).results||[];
   return R.map((r,i)=>({i:i+1,n:r.n||"Игрок"}))})}

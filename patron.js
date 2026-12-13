@@ -11,7 +11,7 @@
   function patronHTML(){const P=S.patron;if(!P)return "";const lv=P.lv,got=new Set(P.got||[]),nx=Math.min(PASS_N,lv+1),prev=lv?lvNeed(lv):0,need=lvNeed(nx),
       pc=lv>=PASS_N?100:Math.max(0,Math.min(100,(P.pts-prev)/(need-prev)*100)),ready=[];for(let L=1;L<=lv;L++)if(!got.has(L))ready.push(L);
     let v='<div class="patbox"><div class="pat-h">🏛 ПУТЬ ПОКРОВИТЕЛЯ <span>ур. <b>'+lv+'</b> / '+PASS_N+'</span></div>'+
-      '<div class="pat-s">Каждая звезда, потраченная в игре, — очко пути. Уровни и награды навсегда.</div>'+
+      '<div class="pat-s">1 ⭐ = 1 очко пути. Считаются звёзды, которые ты задонатил, и звёзды, выигранные в конкурсах и в игре. <b>Звёзды с промокодов не считаются.</b> Уровни и награды — навсегда.</div>'+
       '<div class="pat-bar"><i style="width:'+pc.toFixed(1)+'%"></i><em>'+(lv>=PASS_N?"Путь пройден 👑":fmtN(P.pts)+" / "+fmtN(need)+" до ур. "+nx)+'</em></div>'+
       (lv<PASS_N?'<div class="pat-nx">Следующая награда: '+rwTxt(nx)+'</div>':"")+
       (ready.length?'<button type="button" class="buy" data-patall="1">🎁 Забрать награды ('+ready.length+')</button>':"")+
