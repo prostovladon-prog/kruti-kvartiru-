@@ -507,8 +507,8 @@ HEROES.push(["Покровитель Эпох","Путь Покровителя"
    владелец каждый день получает +3 ⭐ на баланс, пока карта у него. Арт — assets/zs/ZS-0NN.webp. Индексы постоянные. */
 const ZS_LIST=[["Аврелия Фалкс", "Клинок кометы"], ["Секст Арден", "Солнечная когорта"], ["Ливия Феба", "Пурпурный меридиан"], ["Нерия Веста", "Огни Капитолия"], ["Тарквий Соль", "Медная заря"], ["Аяно Хосино", "След кометы"], ["Рэн Кудзира", "Синий метеор"], ["Иори Коганэ", "Золотая орбита"], ["Саэ Касуми", "Туман над звёздами"], ["Тома Араси", "Красное затмение"], ["Ингрид Сольвейг", "Белая полярная ночь"], ["Видар Кремень", "Северный след"], ["Хильда Рунный Ветер", "Небесный шрам"], ["Эйрик Полюс", "Щит сияния"], ["Фрейда Янтарь", "Янтарное небо"], ["Нефру Сахет", "Ключ созвездий"], ["Кемет Иару", "Песок Ориона"], ["Сатия Мерет", "Лунный папирус"], ["Нахти Сетем", "Звёздный обелиск"], ["Тайя Небет", "Золото горизонта"], ["Милена Зорянка", "Роса на мече"], ["Тихон Яснозор", "Меч рассвета"], ["Дарина Вереск", "Венец вечерней звезды"], ["Яромир Искра", "Небесная зарница"], ["Радана Тихосвет", "Серебряная искра"], ["Одетта Вальмон", "Роза на орбите"], ["Гуго Лантар", "Копьё небосвода"], ["Элоиза Аркель", "Сапфировый дозор"], ["Рено Кастель", "Сияние бастиона"], ["Адель Монфос", "Последняя звезда"]];
 const ZS_H0=HEROES.length;
-ZS_LIST.forEach(([n,e],i)=>HEROES.push([n,"Похитители звёзд",4,"«"+e+"» · владелец получает +3 ⭐ каждый день",{own:1,zs:i+1,ep:e,helm:"phood",armor:"plate",cape:"#6a3aa8",weapon:"staff",hue:270,p:[10,10,10,10,10]}]));
-const ZS_H=ZS_LIST.map((x,i)=>ZS_H0+i),ZS_P=1/50000,ZS_STARS=3;
+ZS_LIST.forEach(([n,e],i)=>HEROES.push([n,"Похитители звёзд",4,"«"+e+"» · +3 ⭐ каждый день тому, кто выбил карту. Если карту передать — звёзды больше не идут",{own:1,zs:i+1,ep:e,imprintCap:2000000,helm:"phood",armor:"plate",cape:"#6a3aa8",weapon:"staff",hue:270,p:[10,10,10,10,10]}]));
+const ZS_H=ZS_LIST.map((x,i)=>ZS_H0+i),ZS_P=1/50000,ZS_STARS=3,ZS_V=538659;   /* цена: 2 млн на максимальной прокачке (★5 = ×1,3^5) */
 const zsStats=h=>{let x=(h*9301+49297)%233280;const r=()=>(x=(x*9301+49297)%233280)/233280;return [0,0,0,0,0].map(()=>520+Math.round(r()*120))};
 /* 🏛 Путь Покровителя: 50 уровней, 1 ⭐ = 1 очко (VIP Алмаз — ×1.25). Уровень L стоит 100…1900 очков, всего 50 000. Награды известны заранее. */
 /* 🌋 Мировой босс: каждый день 19:00–23:00 по Минску, уровни растут ×1,4 */
@@ -1690,7 +1690,7 @@ const ACTIONS={
     else if(rr<SPIN_P.one+SPIN_P.don+SPIN_P.duo)c=rollDuo(ctx);   // Близнец: 2 на весь мир
     if(!c&&!epic&&(st.lpity||0)<LPITY-1&&(st.fpity||0)<LUCK.pity-1&&st.nOp!==14&&st.wel!==0&&!ctx.noRare&&Math.random()<DIAMOND_TWIN_DROP)c=rollDuo(ctx,null,DIAMOND_TWINS);
     if(!c&&!epic&&!ctx.noRare&&(st.nOp||0)>=30&&(st.lpity||0)<LPITY-1&&(st.fpity||0)<LUCK.pity-1&&Math.random()<FIRST_PRINT_DROP){const pool=FIRST_PRINT.filter(h=>ctx.issuedOf(h,4)===0&&!ctx.firstPrintReserved?.has(h));if(pool.length)c=makeCard(ctx,pool[Math.floor(Math.random()*pool.length)],4)}
-    if(!c&&!ctx.noRare&&Math.random()<ZS_P){const pool=ZS_H.filter(h=>ctx.issuedOf(h,4)<1);if(pool.length){const h=pool[Math.floor(Math.random()*pool.length)];c=makeCard(ctx,h,4,{stats:zsStats(h)});c.how="zs";ctx.events&&ctx.events.push({k:"zs",h})}}   // ⭐ Похитители звёзд
+    if(!c&&!ctx.noRare&&Math.random()<ZS_P){const pool=ZS_H.filter(h=>ctx.issuedOf(h,4)<1);if(pool.length){const h=pool[Math.floor(Math.random()*pool.length)];c=makeCard(ctx,h,4,{stats:zsStats(h)});c.v=ZS_V;c.how="zs";ctx.events&&ctx.events.push({k:"zs",h})}}   // ⭐ Похитители звёзд
     if(!c&&!ctx.noRare&&Math.random()<DIA_P.spin)c=rollDia(ctx);   // 💎 Алмазная серия: 1 на 2000 прокруток
     if(!c&&!ctx.noRare&&Math.random()<COPY_P.spin)c=rollCopy(ctx);   // 📠 Серия «Копия»: 1 на 2000 прокруток
     if(!c&&!epic&&(st.lpity||0)<LPITY-1&&(st.fpity||0)<LUCK.pity-1&&!((st.nOp||0)===14&&!st.o15)&&!(st.wel===0&&(st.nOp||0)===1)&&!ctx.noRare&&Math.random()<RIFT_P.drop)try{c=rollHalf(ctx,RIFT_P.right,RIFT)}catch(e){}
@@ -11383,9 +11383,12 @@ async function nutOwners(env){return (await env.DB.prepare("SELECT c.id,c.no,c.o
 let zsNext=0;async function zsTick(env){const now=Date.now();if(now<zsNext)return;zsNext=now+60e3;try{const day=dayNumU(now);
   const rows=(await env.DB.prepare("SELECT c.id,c.h,c.owner,COALESCE(u.nick,u.name) AS n FROM cards c JOIN users u ON u.id=c.owner WHERE c.h>=? AND c.h<=? AND c.f=4 AND c.owner>0 AND u.banned=0").bind(ZS_H[0],ZS_H[ZS_H.length-1]).all()).results||[];
   for(const c of rows){
+    /* звёзды идут только тому, кто выбил карту: первый владелец запоминается навсегда, после передачи карта не платит никому */
+    await env.DB.prepare("INSERT OR IGNORE INTO kv(k,v) VALUES(?,?)").bind("zs:fnd:"+c.id,String(c.owner)).run();
+    if(Number(await kvGet(env,"zs:fnd:"+c.id))===c.owner)
     await env.DB.batch([env.DB.prepare("INSERT OR IGNORE INTO kv(k,v) VALUES(?,?)").bind("zs:d:"+c.id+":"+day,String(c.owner)),
       env.DB.prepare("UPDATE users SET star_bal=star_bal+? WHERE id=? AND changes()=1").bind(ZS_STARS,c.owner)]);
-    if(await kvClaim(env,"zs:ann:"+c.h))try{await provinceChat(env,"⭐ ПОХИТИТЕЛЬ ЗВЁЗД НАЙДЕН!\n\n"+(c.n||"Игрок")+" выбил «"+HEROES[c.h][0]+"» — мифическую «Ошибку печати» 1 из 1.\nТеперь каждый день ему капает +3 ⭐ на баланс.\n\nОсталось в прокрутках: "+(ZS_H.length-rows.length)+" из "+ZS_H.length+" 👇")}catch(e){}}
+    if(await kvClaim(env,"zs:ann:"+c.h))try{await provinceChat(env,"⭐ ПОХИТИТЕЛЬ ЗВЁЗД НАЙДЕН!\n\n"+(c.n||"Игрок")+" выбил «"+HEROES[c.h][0]+"» — мифическую «Ошибку печати» 1 из 1.\nТеперь каждый день ему капает +3 ⭐ на баланс — только пока карта у того, кто её выбил.\n\nОсталось в прокрутках: "+(ZS_H.length-rows.length)+" из "+ZS_H.length+" 👇")}catch(e){}}
  }catch(e){console.error("zs",e&&e.message)}}
 /* 🌋 МИРОВОЙ БОСС (с 13.12.2026). Каждый день 19:00–23:00 по Минску. Бьют все, урон общий. Повержен уровень — сразу выходит следующий (HP ×1,4).
    Награда за уровень — всем, кто ударил этот уровень; топ-3 и последний удар — сверху; топ-1 дня — легендарный сундук.

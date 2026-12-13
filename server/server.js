@@ -8652,9 +8652,12 @@ async function nutOwners(env){return (await env.DB.prepare("SELECT c.id,c.no,c.o
 let zsNext=0;async function zsTick(env){const now=Date.now();if(now<zsNext)return;zsNext=now+60e3;try{const day=dayNumU(now);
   const rows=(await env.DB.prepare("SELECT c.id,c.h,c.owner,COALESCE(u.nick,u.name) AS n FROM cards c JOIN users u ON u.id=c.owner WHERE c.h>=? AND c.h<=? AND c.f=4 AND c.owner>0 AND u.banned=0").bind(ZS_H[0],ZS_H[ZS_H.length-1]).all()).results||[];
   for(const c of rows){
+    /* звёзды идут только тому, кто выбил карту: первый владелец запоминается навсегда, после передачи карта не платит никому */
+    await env.DB.prepare("INSERT OR IGNORE INTO kv(k,v) VALUES(?,?)").bind("zs:fnd:"+c.id,String(c.owner)).run();
+    if(Number(await kvGet(env,"zs:fnd:"+c.id))===c.owner)
     await env.DB.batch([env.DB.prepare("INSERT OR IGNORE INTO kv(k,v) VALUES(?,?)").bind("zs:d:"+c.id+":"+day,String(c.owner)),
       env.DB.prepare("UPDATE users SET star_bal=star_bal+? WHERE id=? AND changes()=1").bind(ZS_STARS,c.owner)]);
-    if(await kvClaim(env,"zs:ann:"+c.h))try{await provinceChat(env,"⭐ ПОХИТИТЕЛЬ ЗВЁЗД НАЙДЕН!\n\n"+(c.n||"Игрок")+" выбил «"+HEROES[c.h][0]+"» — мифическую «Ошибку печати» 1 из 1.\nТеперь каждый день ему капает +3 ⭐ на баланс.\n\nОсталось в прокрутках: "+(ZS_H.length-rows.length)+" из "+ZS_H.length+" 👇")}catch(e){}}
+    if(await kvClaim(env,"zs:ann:"+c.h))try{await provinceChat(env,"⭐ ПОХИТИТЕЛЬ ЗВЁЗД НАЙДЕН!\n\n"+(c.n||"Игрок")+" выбил «"+HEROES[c.h][0]+"» — мифическую «Ошибку печати» 1 из 1.\nТеперь каждый день ему капает +3 ⭐ на баланс — только пока карта у того, кто её выбил.\n\nОсталось в прокрутках: "+(ZS_H.length-rows.length)+" из "+ZS_H.length+" 👇")}catch(e){}}
  }catch(e){console.error("zs",e&&e.message)}}
 /* 🌋 МИРОВОЙ БОСС (с 13.12.2026). Каждый день 19:00–23:00 по Минску. Бьют все, урон общий. Повержен уровень — сразу выходит следующий (HP ×1,4).
    Награда за уровень — всем, кто ударил этот уровень; топ-3 и последний удар — сверху; топ-1 дня — легендарный сундук.
