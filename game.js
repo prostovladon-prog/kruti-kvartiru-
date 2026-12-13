@@ -1335,7 +1335,7 @@ const MINI=new Map();let miniN=0;
 function miniSlot(c){if(MINI.size>30000)MINI.clear();/* 3000 было мало: у кого 3000+ карт, первые карточки списка терялись и не рисовались */const k="m"+(++miniN);MINI.set(k,c);return `<span class="minic" data-k="${k}"></span>`}
 const miniRO=typeof ResizeObserver!=="undefined"?new ResizeObserver(es=>es.forEach(e=>{const w=e.contentRect.width;if(w)e.target.style.setProperty("--z",w/300)})):null;
 /* мини-карточки рисуются, только когда подъезжают к экрану: список из 40 карт открывается сразу, без подвисания */
-const miniIO=typeof IntersectionObserver!=="undefined"?new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){miniIO.unobserve(e.target);e.target._w=e.boundingClientRect.width;fillMini(e.target)}}),{rootMargin:"500px 0px"}):null;
+const miniIO=typeof IntersectionObserver!=="undefined"?new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){miniIO.unobserve(e.target);e.target._w=e.boundingClientRect.width;try{fillMini(e.target)}catch(x){console.error("fillMini",x)}}}),{rootMargin:"500px 0px"}):null;
 function fillMini(el){const c=el._mc;if(!c)return;el._mc=null;{const w=el._w||el.clientWidth;el._w=0;if(w)el.style.setProperty("--z",w/300)}/* масштаб сразу, иначе один кадр карточка огромная */el.style.setProperty("--sd",(Math.random()*6.5).toFixed(2)+"s");const f=document.createElement("div");f.innerHTML=FACE_TPL;el.appendChild(f);fillFace(f,c);
   if(miniRO)miniRO.observe(el);else el.style.setProperty("--z",(el.clientWidth||90)/300)}
 function hydrate(root){const roots=Array.isArray(root)?root:[root],els=[];   // пачкой: все чтения размеров подряд — одна раскладка вместо десятков
