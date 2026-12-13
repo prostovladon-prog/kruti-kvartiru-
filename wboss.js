@@ -32,7 +32,9 @@ async function hitNow(){if(busy)return;busy=true;const b=$("msheet").querySelect
 window.wbossOpen=wbOpen;
 function bar(){const sp=$("sec-spin");if(!sp||typeof S==="undefined"||!S)return;const on=isOpen(),sn=soon();let b=$("wboss-slide");
 
-  if(!b){b=document.createElement("button");b.type="button";b.id="wboss-slide";b.className="lot-bar wb-bar";b.onclick=()=>wbOpen();sp.prepend(b)}
+  /* 14.12: плашка босса — слайд в общей «горящей строке» (карусели событий), а не отдельная полоса */
+  if(!b){try{if(typeof EVENT_BARS!=="undefined"&&!EVENT_BARS.includes("wboss-slide"))(on?EVENT_BARS.unshift("wboss-slide"):EVENT_BARS.push("wboss-slide"))}catch(e){}
+    b=document.createElement("button");b.type="button";b.id="wboss-slide";b.className="lot-bar wb-bar";b.onclick=()=>wbOpen();sp.appendChild(b);if(typeof evCar==="function")evCar()}
   const h=mskH(),when=h<19?"сегодня в 19:00":"завтра в 19:00";
   const t=on?'<b>Мировой босс проснулся!</b><small>бьют все вместе — награды каждому, кто ударил</small>':sn?'<b>Мировой босс в 19:00</b><small>собери сильных воинов — бьют 3 лучших по атаке</small>':'<b>Мировой босс · '+when+'</b><small>рекорд, топ бойцов и награды — загляни</small>';
   b.classList.toggle("wb-idle",!on&&!sn);
