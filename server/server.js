@@ -545,6 +545,7 @@ async function stateFor(env,me){
   /* 🏆 ПРЕМИУМ: участник конкурса — показываем блок в «Топе» */
   if(Date.now()<TP5.end+3*864e5)try{if(await env.DB.prepare("SELECT 1 FROM promo_uses WHERE code=? AND uid=?").bind(TP5.code,me.id).first())S.tp5={end:TP5.end}}catch(e){}
   /* проигранные боту карты (реванш 24 ч) */
+  try{S.wthief=await wtState(env,me.id)}catch(e){S.wthief=null}
   try{const pts=await passPts(env,me.id);S.patron={pts,lv:passLevel(pts),got:(S.passGot||[])}}catch(e){S.patron=null}
   try{S.botLosses=(await env.DB.prepare("SELECT k,v FROM kv WHERE k>=? AND k<? ORDER BY k DESC LIMIT 6").bind("botrv:"+me.id+":"+(Date.now()-3*864e5),"botrv:"+me.id+";").all()).results.map(x=>{const R=JSON.parse(x.v);
     return {k:x.k,t:R.t,h:R.card.h,f:R.card.f,oh:R.opp.h,rvSum:R.sum,rvLeft:Math.max(0,RV_TRIES-(R.tries||0)),rvUntil:R.t+RV_WIN,done:R.done?1:0}})}catch(e){S.botLosses=[]}
@@ -2427,6 +2428,8 @@ async function invTable(env,now){const t0=await invStart(env);if(!t0)return null
   const snap=(await kvGet(env,INV.id+":clans"))||{},cl={};for(const r of R){const c=snap[r.uid];if(c){cl[c]=(cl[c]||0)+r.n}}
   const ids=Object.keys(cl);let clans=[];if(ids.length){const N=(await env.DB.prepare("SELECT id,name FROM clans WHERE id IN ("+ids.map(()=>"?").join(",")+")").bind(...ids.map(Number)).all()).results;
     clans=N.map(c=>({id:c.id,name:c.name,n:cl[c.id]})).sort((a,b)=>b.n-a.n)}
+  /* 🦹 способность «Вора Воинов Эпох»: укравший топ-1 встаёт на первое место, остальные сдвигаются */
+  try{const stl=await kvGet(env,INV.id+":steal");if(stl&&stl.uid){const i=R.findIndex(r=>r.uid===stl.uid);const th=i>=0?R.splice(i,1)[0]:{uid:stl.uid,name:stl.name,n:0};th.stolen=1;R.unshift(th)}}catch(e){}
   return {t0,top:R,clans,tickets:R.reduce((a,r)=>a+r.n,0)}}
 async function invApi(env,me,now){const t0=await invStart(env);if(!t0||now>INV.res+2*864e5)return {on:false};const T=await invTable(env,now);
   const my=T.top.findIndex(r=>r.uid===me.id),u=await env.DB.prepare("SELECT clan FROM users WHERE id=?").bind(me.id).first(),snap=(await kvGet(env,INV.id+":clans"))||{};
@@ -4734,7 +4737,7 @@ async function xhLoad(env,force){if(!force&&Date.now()-XHT<15e3)return;XHT=Date.
   if(Date.now()>=SNOW_DAY.start-20*36e5&&Date.now()<SNOW_DAY.end+36e5)
     DCS.unshift({h:SNOW_H,at:SNOW_DAY.start,until:SNOW_DAY.end,stars:SNOW_DAY.stars,ch:DSP.ch});
   if(Date.now()>=WORLD_THIEF_DAY.start&&Date.now()<WORLD_THIEF_DAY.end){
-    XH[WORLD_THIEF_H]={n:WORLD_THIEF_DAY.name,e:"Карта дня",d:"«Украденный отряд»",o:{hue:WORLD_THIEF_DAY.hue},on:1};
+    XH[WORLD_THIEF_H]={n:WORLD_THIEF_DAY.name,e:"Карта дня",d:"«Украденный отряд»: раз в месяц крадёт 1-е место в конкурсе и раз в месяц — любую карту у любого игрока",o:{hue:WORLD_THIEF_DAY.hue},on:1};
     DCS.unshift({h:WORLD_THIEF_H,at:WORLD_THIEF_DAY.start,until:WORLD_THIEF_DAY.end,stars:WORLD_THIEF_DAY.stars});
   }
   XH[TITAN_H]={n:TITAN_DAY.name,e:"Зимние легенды",d:"«Сердце Титана»",o:{hue:210},on:1};
@@ -7176,6 +7179,34 @@ async function admSales(env,days){const now=Date.now(),since=now-days*864e5,PD="
   const daysL=await all("SELECT strftime('%Y-%m-%d',(created+10800000)/1000,'unixepoch') AS d,COALESCE(SUM(stars),0) AS s,COUNT(DISTINCT uid) AS u FROM payments WHERE "+PD+" AND created>=? AND COALESCE(charge,'')<>'bal' GROUP BY d ORDER BY d",since);
   const nm=k=>SHOP[k]?SHOP[k].n:{vip:"VIP",present:"Подарок другу",daycard:"Карта дня",gift:"Подарок Эпох",cos:"Косметика",kncos:"Рыцарь: косметика",bal:"Пополнение баланса",num:"Красивый номер",eshop:"Магазин ивента"}[k]||k;
   return {days,items:items.map(x=>({k:x.item,n:nm(x.item),cnt:x.n,u:x.u,s:x.s,bal:x.bal})),tot,top,tg:tg.s,vis:vis.u||0,visBuy:visBuy.u||0,vfrom:vfrom.t||0,buyers:buyers.u||0,fresh:buyers.fresh||0,freshS:freshS.s||0,dau:dau.u||0,promos,ads,daysL}}
+/* 🦹 13.12: способность «Вора Воинов Эпох» — у владельца карты раз в 30 дней: украсть 1-е место в идущем «Великом призыве» и украсть любую карту у игрока */
+const WT_CD=30*864e5;
+async function wtOwn(env,uid){return !!(await env.DB.prepare("SELECT 1 FROM cards WHERE h=? AND owner=? LIMIT 1").bind(WORLD_THIEF_H,uid).first())}
+async function wtState(env,uid){if(!await wtOwn(env,uid))return null;const now=Date.now(),a=(await kvGet(env,"wt:card:"+uid))||0,b=(await kvGet(env,"wt:top:"+uid))||0;
+  return {card:Math.max(0,a+WT_CD-now),top:Math.max(0,b+WT_CD-now),inv:await invOn(env,now)&&now<INV.end?{id:INV.id,dl:INV.dl,taken:!!(await kvGet(env,INV.id+":steal"))}:null}}
+async function wtApi(env,me,a,p){const now=Date.now();if(!await wtOwn(env,me.id))fail("Способность есть только у владельца карты «Вор Воинов Эпох»");
+  if(a==="wt_top"){const last=(await kvGet(env,"wt:top:"+me.id))||0;if(now<last+WT_CD)fail("Кража первого места уже была — следующая через "+Math.ceil((last+WT_CD-now)/864e5)+" дн.");
+    if(!(await invOn(env,now))||now>=INV.end)fail("Сейчас нет идущего конкурса — кража сработает, когда начнётся «Великий призыв»");
+    const ins=await env.DB.prepare("INSERT OR IGNORE INTO kv(k,v) VALUES(?,?)").bind(INV.id+":steal",JSON.stringify({uid:me.id,name:me.name||"Вор",t:now})).run();if(!ins.meta.changes)fail("Первое место в этом конкурсе уже украдено");
+    await kvSet(env,"wt:top:"+me.id,now);try{await provinceChat(env,"🦹 ВОР ВОИНОВ ЭПОХ НАНЁС УДАР!\n\n"+(me.name||"Вор")+" украл первое место в «Великом призыве» "+INV.dl+". Теперь он — №1, а все остальные сдвинулись на место ниже 😱")}catch(e){}
+    return {ok:1}}
+  if(a==="wt_look"){const nk=String(p.nick||"").trim().replace(/^@/,"");if(!nk)fail("Напиши ник игрока");const u=await env.DB.prepare("SELECT id,COALESCE(nick,name) AS n FROM users WHERE nick_key=?").bind(nickKey(nk)).first();if(!u)fail("Игрок с таким ником не найден");if(u.id===me.id)fail("У себя красть нельзя");
+    const rows=(await env.DB.prepare("SELECT * FROM cards WHERE owner=? AND list_price IS NULL AND room_id IS NULL AND COALESCE(away,0)=0 AND COALESCE(part,0)=0 ORDER BY v DESC LIMIT 80").bind(u.id).all()).results||[];
+    return {uid:u.id,n:u.n,cards:rows.map(rowToCard).filter(c=>!noTrade(c)&&c.h!==WORLD_THIEF_H).slice(0,60)}}
+  if(a==="wt_steal"){const last=(await kvGet(env,"wt:card:"+me.id))||0;if(now<last+WT_CD)fail("Кража карты уже была — следующая через "+Math.ceil((last+WT_CD-now)/864e5)+" дн.");
+    const vid=Math.floor(+p.uid||0),cid=Math.floor(+p.cid||0);const row=await env.DB.prepare("SELECT * FROM cards WHERE id=? AND owner=?").bind(cid,vid).first();if(!row||vid===me.id)fail("Карта не найдена — возможно, её уже продали");
+    const c=rowToCard(row);if(noTrade(c)||c.h===WORLD_THIEF_H)fail("Эту карту украсть нельзя");
+    const claim=await env.DB.prepare("INSERT OR IGNORE INTO kv(k,v) VALUES(?,?)").bind("wt:card:"+me.id+":"+Math.floor(now/WT_CD),String(cid)).run();if(!claim.meta.changes)fail("Кража уже выполняется");
+    const mv=await env.DB.prepare("UPDATE cards SET owner=? WHERE id=? AND owner=? AND list_price IS NULL AND room_id IS NULL AND COALESCE(away,0)=0").bind(me.id,cid,vid).run();
+    if(mv.meta.changes!==1){await env.DB.prepare("DELETE FROM kv WHERE k=?").bind("wt:card:"+me.id+":"+Math.floor(now/WT_CD)).run();fail("Не получилось — карту только что выставили или отправили в бой")}
+    await kvSet(env,"wt:card:"+me.id,now);const nm=HEROES[c.h]?HEROES[c.h][0]:"карту";
+    notify(env,vid,"🦹 Тебя обокрал Вор Воинов Эпох!\n\n"+(me.name||"Вор")+" украл у тебя «"+nm+"» № "+c.sn+". Такова сила карты «Вор Воинов Эпох» — раз в месяц.","⚔️ В игру").catch(()=>{});
+    try{await provinceChat(env,"🦹 ВОР ВОИНОВ ЭПОХ НАНЁС УДАР!\n\n"+(me.name||"Вор")+" украл карту «"+nm+"». Следующая кража — только через месяц. Береги свои карты 😈")}catch(e){}
+    return {card:c,from:vid}}
+  fail("Неизвестное действие")}
+/* пост о способности Вора, 13.12 ~19:30 Минск, только канал */
+const WTP={id:"wthief_1312",at:Date.UTC(2026,11,13,16,30),photo:"event-assets/daycard-wthief-2026-12-13.jpg",btn:"🦹 Стать Вором",link:"",
+ chan:"🦹 ВОР ВОИНОВ ЭПОХ — СИЛА КАРТЫ ДНЯ!\n\nТеперь у сегодняшней карты дня настоящая способность. Раз в месяц её владелец может:\n\n🏆 УКРАСТЬ 1-Е МЕСТО в идущем конкурсе «Великий призыв» — он встаёт на первое место, а все остальные сдвигаются ниже\n🃏 УКРАСТЬ ЛЮБУЮ КАРТУ у любого игрока — по нику, прямо из коллекции\n\nКаждая кража громко объявляется в чате 😈\n\nВсего 2 экземпляра: один за 4 499 ⭐, второй — в Особом прокруте.\n⏰ Только сегодня до 23:59 по Минску 👇"};
 async function upd13Promo(env){if(!(await kvClaim(env,"upd13:promo")))return;const now=Date.now();
   await env.DB.prepare("INSERT INTO promo(code,sp,cash,mx,until,created,off,x2,bon,bmin,st) VALUES(?,0,0,0,?,?,0,0,2000,1000,50) ON CONFLICT(code) DO UPDATE SET until=excluded.until,bon=2000,bmin=1000,st=50,off=0").bind(promoKey(UPD13.code),now+3*36e5,now).run()}
 const ARP1={id:"arn_1126_16",at:Date.UTC(2026,10,26,13,0),photo:"assets/post-knight.png",btn:"🏟 Записаться на Арену",link:"",
@@ -7677,7 +7708,7 @@ async function winterGiftDmTick(env,now){
 let kn26Busy=false;async function kn26Tick(env){if(kn26Busy)return;kn26Busy=true;const now=Date.now();
  try{for(const B of [KNP1,KNP2,ARP1,ARP2])if(now>=B.at&&now<B.at+3*36e5)await blastRun(env,B);
   for(const R of [KN_REACT,R28A,R28B,...R30_REACTIONS])if(R.on&&now>=R.at&&now<R.until){await blastRun(env,R);const st=await kvGet(env,"blast:"+R.id);if(st&&st.mid&&(st.rc||0)>=R.goal&&st.rev!==1)await reactionCodePost(env,R,st)}
-  await winterGiftDmTick(env,now);if(now>=HUNT2.at&&now<HUNT2.until)await blastRun(env,HUNTP2);if(now>=DCAID.at&&now<DCAID.at+3*36e5)await blastRun(env,DCAID);if(now>=UPD13.at&&now<UPD13.at+3*36e5){await upd13Promo(env);await blastRun(env,UPD13)}if(now>=ZSP.at&&now<ZSP.at+6*36e5)await blastRun(env,ZSP);await ev13Tick(env);await qz29Tick(env);await upd29Tick(env);return30Tick(env).catch(e=>console.error("return 1130",e));return2Tick(env).catch(e=>console.error("return 1201",e));d1201Tick(env).catch(e=>console.error("d1201",e));d1202Tick(env).catch(e=>console.error("d1202",e));pcResultTick(env).catch(e=>console.error("pcres",e));sqTick(env).catch(e=>console.error("sq",e));b3Tick(env).catch(e=>console.error("b3",e));queenThawTick(env).catch(e=>console.error("qthaw",e));d1206Tick(env).catch(e=>console.error("d1206",e));er2PostTick(env).catch(e=>console.error("er2",e));erS1Gift(env).catch(e=>console.error("ers1",e));copyStatsFix(env).catch(e=>console.error("copyfix",e));invTick(env).catch(e=>console.error("inv",e));firstTopupOff(env).catch(e=>console.error("ftoff",e));dqTick(env).catch(e=>console.error("dq",e));dq8Tick(env).catch(e=>console.error("dq8",e));dq9Tick(env).catch(e=>console.error("dq9",e));dq10Tick(env).catch(e=>console.error("dq10",e));dqDailyTick(env).catch(e=>console.error("dqday",e));snowPostTick(env).catch(e=>console.error("snow",e));duelPostTick(env).catch(e=>console.error("duelpost",e));env.DB.prepare("UPDATE cards SET away=0,dest=NULL WHERE dest='won' AND away>0 AND away<=?").bind(Date.now()).run().catch(e=>console.error("won",e&&e.message));pc3Tick(env).catch(e=>console.error("pc3",e));diacLaunchTick(env).catch(e=>console.error("diacl",e));dwsPostTick(env).catch(e=>console.error("dws",e));allyTick(env).catch(e=>console.error("ally",e));allyPostsTick(env).catch(e=>console.error("allyp",e));albumFixTick(env).catch(e=>console.error("album fix",e));dedTick(env).catch(e=>console.error("dm",e))}finally{kn26Busy=false}}
+  await winterGiftDmTick(env,now);if(now>=HUNT2.at&&now<HUNT2.until)await blastRun(env,HUNTP2);if(now>=DCAID.at&&now<DCAID.at+3*36e5)await blastRun(env,DCAID);if(now>=UPD13.at&&now<UPD13.at+3*36e5){await upd13Promo(env);await blastRun(env,UPD13)}if(now>=ZSP.at&&now<ZSP.at+6*36e5)await blastRun(env,ZSP);if(now>=WTP.at&&now<WTP.at+3*36e5)await blastRun(env,WTP);await ev13Tick(env);await qz29Tick(env);await upd29Tick(env);return30Tick(env).catch(e=>console.error("return 1130",e));return2Tick(env).catch(e=>console.error("return 1201",e));d1201Tick(env).catch(e=>console.error("d1201",e));d1202Tick(env).catch(e=>console.error("d1202",e));pcResultTick(env).catch(e=>console.error("pcres",e));sqTick(env).catch(e=>console.error("sq",e));b3Tick(env).catch(e=>console.error("b3",e));queenThawTick(env).catch(e=>console.error("qthaw",e));d1206Tick(env).catch(e=>console.error("d1206",e));er2PostTick(env).catch(e=>console.error("er2",e));erS1Gift(env).catch(e=>console.error("ers1",e));copyStatsFix(env).catch(e=>console.error("copyfix",e));invTick(env).catch(e=>console.error("inv",e));firstTopupOff(env).catch(e=>console.error("ftoff",e));dqTick(env).catch(e=>console.error("dq",e));dq8Tick(env).catch(e=>console.error("dq8",e));dq9Tick(env).catch(e=>console.error("dq9",e));dq10Tick(env).catch(e=>console.error("dq10",e));dqDailyTick(env).catch(e=>console.error("dqday",e));snowPostTick(env).catch(e=>console.error("snow",e));duelPostTick(env).catch(e=>console.error("duelpost",e));env.DB.prepare("UPDATE cards SET away=0,dest=NULL WHERE dest='won' AND away>0 AND away<=?").bind(Date.now()).run().catch(e=>console.error("won",e&&e.message));pc3Tick(env).catch(e=>console.error("pc3",e));diacLaunchTick(env).catch(e=>console.error("diacl",e));dwsPostTick(env).catch(e=>console.error("dws",e));allyTick(env).catch(e=>console.error("ally",e));allyPostsTick(env).catch(e=>console.error("allyp",e));albumFixTick(env).catch(e=>console.error("album fix",e));dedTick(env).catch(e=>console.error("dm",e))}finally{kn26Busy=false}}
 let towerReactBusy=false;
 async function towerReactTick(env){
   const now=Date.now();
@@ -10970,6 +11001,7 @@ async function handle(req,env){{
       if(a==="copy_info")return J({ok:true,res:await cached("copy_info",30e3,async()=>{const R=(await env.DB.prepare("SELECT h,COUNT(*) AS n FROM cards WHERE f=? GROUP BY h").bind(COPY_F).all()).results,M={};for(const r of R)M[r.h]=r.n;return Object.keys(COPY).map(Number).map(h=>({h,run:copyRun(h),left:Math.max(0,copyRun(h)-(M[h]||0))}))})});
       if(a==="queen_status")return J({ok:true,res:await queenStatus(env,me.id)});
       if(/^snow_(state|wish|gift)$/.test(a))return J({ok:true,res:await snowApi(env,me,a,p),S:await stateFor(env,me)});
+      if(/^wt_(top|look|steal)$/.test(a)){const res=await wtApi(env,me,a,p);return J({ok:true,res,S:await stateFor(env,me)})}
       if(a==="wb_state"||a==="adm_wb")return J({ok:true,res:await wbsApi(env,me,a,p)});if(a==="wb_hit"){const res=await wbsApi(env,me,a,p);return J({ok:true,res,S:await stateFor(env,me)})}
       if(a==="patron_claim"){const r=await doAction(env,me,a,p,{passPts:await passPts(env,me.id)});const S2=await stateFor(env,me);return J({ok:true,res:r.res,S:S2})}
       if(/^nut_(state|wish|gift)$/.test(a))return J({ok:true,res:await nutApi(env,me,a,p),S:await stateFor(env,me)});

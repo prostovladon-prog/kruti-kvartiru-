@@ -4341,3 +4341,6 @@ body.pw-open .toast{z-index:2147483002}
 .pat-knb b{font-size:13.5px}.pat-knb small{color:var(--c);font-weight:800;font-size:11px}.pat-knb em{font-style:normal;font-weight:900;color:#ffd23a;margin-top:4px}
 
 .wb-bar.wb-idle{opacity:.85;filter:saturate(.7)}
+
+.wt-b{background:#54318b22;border:2px solid #54318b66;border-radius:14px;padding:10px 12px;margin:8px 0;text-align:left}.wt-b>b{display:block}.wt-b small{display:block;opacity:.8;margin:4px 0 8px}
+.wt-f{display:flex;gap:6px}.wt-f input{flex:1;padding:10px;border-radius:10px;border:2px solid #0002}.wt-g{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;max-height:340px;overflow:auto}.wt-c{background:none;border:0;padding:0}
