@@ -55,7 +55,7 @@ for (const action of ["tower_tour_get", "tower_tour_ready", "tower_admin_tick"])
 }
 assert.ok(server.includes("tower_tour_reminder") || server.includes("towerTourRemind"),
   "tournament readiness reminder must be wired");
-assert.ok(server.includes("h NOT IN (\"+TOWER_CHAMP_IDS.join(\",\")+\")"),
+assert.ok(server.includes("h NOT IN (\"+TOWER_CHAMP_IDS.concat([DEDM]).join(\",\")+\")"),
   "champion card IDs must be excluded from direct trades");
 assert.ok(server.includes("Карту чемпиона нельзя покупать или продавать"),
   "market checkout must reject old/already-listed champion cards");

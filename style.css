@@ -4329,3 +4329,5 @@ body.pw-open .toast{z-index:2147483002}
 #msheet .wbbox .wb-go{display:block;padding:12px}
 #msheet .wbbox .wb-go{background:linear-gradient(180deg,#ff7a2a,#c8200a);color:#fff;border:2px solid #ffd23a;border-radius:16px;font-weight:900;box-shadow:0 4px 0 #6a0a00}
 #msheet .wbbox .wb-go:disabled{filter:grayscale(.8);opacity:.7}
+/* 13.12: иконки меню на iPhone прорисовывались с задержкой из-за filter на каждой эмодзи — заменили на дешёвую тень текста */
+.drw-i i{filter:none!important;text-shadow:1px 2px 0 rgba(0,0,0,.3)}

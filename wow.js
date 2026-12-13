@@ -739,10 +739,10 @@ function drawPassStrip(){if(!S)return;let el=$("ps-strip");const fb=$("free-box"
 /* лёгкий режим лагеря выключает декоративные анимации во всей игре */
 {const _la=liteApply;liteApply=function(){_la();try{document.body.classList.toggle("lite",campLite)}catch(e){}};try{document.body.classList.toggle("lite",campLite)}catch(e){}}
 /* 🐢 09.12: слабый телефон — лёгкий режим включаем сами (если игрок сам его не трогал). Меряем плавность через 6 с после входа */
-{let unset=false;try{unset=localStorage.getItem("we-lite")===null}catch(e){}
+{let unset=false;try{unset=localStorage.getItem("we-lite")===null&&/Android/i.test(navigator.userAgent)}catch(e){}   /* 13.12: только Android и только очень слабые — на iPhone (режим энергосбережения = 30 к/с) больше не включаем сами */
  const on=why=>{if(campLite)return;campLite=true;try{localStorage.setItem("we-lite","1")}catch(e){}liteApply();if(why)setTimeout(()=>toast("🐢 Включили лёгкий режим — меньше эффектов, игра быстрее. Выключить можно в Лагере"),1500)};
  if(unset&&navigator.deviceMemory&&navigator.deviceMemory<=2)on(0);
- else if(unset)setTimeout(()=>{if(document.hidden)return;let n=0,t0=0,last=0,slow=0;const f=t=>{if(document.hidden)return;if(!t0){t0=last=t}else{if(t-last>30)slow++;last=t}if(++n<90)requestAnimationFrame(f);else{const fps=(n-1)*1000/Math.max(1,last-t0);if(fps<42||slow>20)on(1)}};requestAnimationFrame(f)},6000)}
+ else if(unset)setTimeout(()=>{if(document.hidden)return;let n=0,t0=0,last=0,slow=0;const f=t=>{if(document.hidden)return;if(!t0){t0=last=t}else{if(t-last>30)slow++;last=t}if(++n<90)requestAnimationFrame(f);else{const fps=(n-1)*1000/Math.max(1,last-t0);if(fps<28&&slow>45)on(1)}};requestAnimationFrame(f)},6000)}
 
 /* «что нового» — только тем, кто был в игре до обновления. Новички видят только обучение */
 const NEWS4_CUT=Date.UTC(2026,9,25,17,45);

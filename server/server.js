@@ -1461,8 +1461,8 @@ async function doAction0(env,me,name,p,extra){try{await xhLoad(env)}catch(e){}le
 
 /* ---------- рынок: настоящие игроки ---------- */
 async function market(env,me){
-  const rows=(await env.DB.prepare("SELECT c.*,COALESCE(u.nick,u.name) AS seller_name FROM cards c JOIN users u ON u.id=c.owner WHERE c.list_price IS NOT NULL AND c.owner<>? AND c.h NOT IN ("+TOWER_CHAMP_IDS.join(",")+") ORDER BY c.listed_at DESC LIMIT 60").bind(me.id).all()).results;
-  {const dh=HEROES.map((H,i)=>i).filter(i=>HEROES[i][4].dgc),seen=new Set(rows.map(r=>r.id));if(dh.length){const more=(await env.DB.prepare("SELECT c.*,COALESCE(u.nick,u.name) AS seller_name FROM cards c JOIN users u ON u.id=c.owner WHERE c.list_price IS NOT NULL AND c.owner<>? AND c.h IN ("+dh.join(",")+") AND c.h NOT IN ("+TOWER_CHAMP_IDS.join(",")+") ORDER BY c.listed_at DESC LIMIT 40").bind(me.id).all()).results;for(const r of more)if(!seen.has(r.id))rows.push(r)}}
+  const rows=(await env.DB.prepare("SELECT c.*,COALESCE(u.nick,u.name) AS seller_name FROM cards c JOIN users u ON u.id=c.owner WHERE c.list_price IS NOT NULL AND c.owner<>? AND c.h NOT IN ("+TOWER_CHAMP_IDS.concat([DEDM]).join(",")+") ORDER BY c.listed_at DESC LIMIT 60").bind(me.id).all()).results;
+  {const dh=HEROES.map((H,i)=>i).filter(i=>HEROES[i][4].dgc),seen=new Set(rows.map(r=>r.id));if(dh.length){const more=(await env.DB.prepare("SELECT c.*,COALESCE(u.nick,u.name) AS seller_name FROM cards c JOIN users u ON u.id=c.owner WHERE c.list_price IS NOT NULL AND c.owner<>? AND c.h IN ("+dh.join(",")+") AND c.h NOT IN ("+TOWER_CHAMP_IDS.concat([DEDM]).join(",")+") ORDER BY c.listed_at DESC LIMIT 40").bind(me.id).all()).results;for(const r of more)if(!seen.has(r.id))rows.push(r)}}
   return {items:rows.map(r=>({id:r.id,card:pub(rowToCard(r)),price:r.list_price,seller:r.seller_name||"Игрок"}))};
 }
 /* Общие правила цены и комиссии используются рынком, заказами и обменами. */
@@ -1486,7 +1486,7 @@ async function passTop(env){return cached("passtop",60e3,async()=>{const from=Da
 async function list(env,me,p){
   const price=Math.round(+p.price||0);if(!(price>=1&&price<=1e11))fail("Цена от 1 до 100 000 000 000 🪙");
   {const c=await env.DB.prepare("SELECT v,f,h FROM cards WHERE id=? AND owner=?").bind(p.id|0,me.id).first();if(c&&HEROES[c.h]?.[4]?.towerChamp)fail("Карта чемпиона — несгораемый трофей: рынок закрыт");const mx=priceCap(c);if(c&&price>mx)fail("Слишком дорого. Максимум для этой карточки — "+fmtD(mx)+" 🪙")}
-  const r=await env.DB.prepare("UPDATE cards SET list_price=?,listed_at=? WHERE id=? AND owner=? AND list_price IS NULL AND away=0 AND room_id IS NULL AND h NOT IN ("+TOWER_CHAMP_IDS.join(",")+") AND NOT (f=4 AND sn='000010') AND NOT (h=28 AND f=3 AND no>10) AND (SELECT COUNT(*) FROM cards WHERE owner=? AND list_price IS NOT NULL)<?")
+  const r=await env.DB.prepare("UPDATE cards SET list_price=?,listed_at=? WHERE id=? AND owner=? AND list_price IS NULL AND away=0 AND room_id IS NULL AND h NOT IN ("+TOWER_CHAMP_IDS.concat([DEDM]).join(",")+") AND NOT (f=4 AND sn='000010') AND NOT (h=28 AND f=3 AND no>10) AND (SELECT COUNT(*) FROM cards WHERE owner=? AND list_price IS NOT NULL)<?")
     .bind(price,Date.now(),p.id|0,me.id,me.id,MAX_LOTS).run();
   if(r.meta.changes!==1)fail("Карточку нельзя выставить: она в походе, уже на рынке, подарена (подарочные не продаются) или у тебя уже "+MAX_LOTS+" лотов");
   return {price};
@@ -1514,7 +1514,7 @@ async function ordCancel(env,me,p){const o=await env.DB.prepare("SELECT * FROM o
   await env.DB.prepare("UPDATE users SET cash=cash+? WHERE id=?").bind(o.price,me.id).run();return ordList(env,me)}
 async function ordFill(env,me,p){const o=await env.DB.prepare("SELECT * FROM orders WHERE id=? AND done=0").bind(p.id|0).first();if(!o)fail("Этот заказ уже выполнили или отменили");if(o.uid===me.id)fail("Это твой заказ");
   const c=await env.DB.prepare("SELECT * FROM cards WHERE id=? AND owner=? AND list_price IS NULL AND away=0 AND room_id IS NULL AND part=0").bind(p.card|0,me.id).first();if(!c)fail("Эта карточка сейчас занята (рынок, поход или бой)");
-  if(c.h!==o.h||(o.f>=0&&c.f!==o.f))fail("Карточка не подходит под заказ");if(c.f===4&&c.sn==="000010")fail("Подарочные карточки не продаются");if(FIN[c.f].excl)fail("Эту карточку продать нельзя");
+  if(c.h!==o.h||(o.f>=0&&c.f!==o.f))fail("Карточка не подходит под заказ");if(c.h===DEDM)fail("Деда Мороза нельзя продать или передать");if(c.f===4&&c.sn==="000010")fail("Подарочные карточки не продаются");if(FIN[c.f].excl)fail("Эту карточку продать нельзя");
   if(o.price>ordCap({v:c.v,f:c.f,h:c.h}))fail("Заказ дороже, чем можно продать эту карточку");
   {const st=JSON.parse(((await env.DB.prepare("SELECT state FROM users WHERE id=?").bind(me.id).first())||{}).state||"{}");if(st.gsock&&st.gsock[c.id]&&st.gsock[c.id].length)fail("Сначала вынь гемы из этой карты")}
   const have=await env.DB.prepare("SELECT COUNT(*) AS n FROM cards WHERE owner=?").bind(o.uid).first();if(have.n>=await capUid(env,o.uid))fail("У заказчика заполнена коллекция — попробуй позже");
@@ -1950,7 +1950,7 @@ async function arena(env,me,a,p){
     const code=Math.random().toString(36).slice(2,8);
     const ins=await env.DB.prepare("INSERT INTO rooms(code,priv,mode,host,host_name,hc,phase,until,created,updated) VALUES(?,?,?,?,?,?,'open',0,?,?)").bind(code,priv,mode,me.id,await nameOf(env,me.id),JSON.stringify(c),now,now).run();
     const r=await env.DB.prepare("SELECT * FROM rooms WHERE host=? ORDER BY id DESC LIMIT 1").bind(me.id).first();
-    const lock=await env.DB.prepare("UPDATE cards SET room_id=? WHERE id=? AND owner=? AND room_id IS NULL AND list_price IS NULL AND away=0").bind(r.id,c.id,me.id).run();
+    const lock=await env.DB.prepare("UPDATE cards SET room_id=? WHERE id=? AND owner=? AND room_id IS NULL AND list_price IS NULL AND away=0 AND h<>"+(r.mode?DEDM:-1)).bind(r.id,c.id,me.id).run();
     if(lock.meta.changes!==1){await env.DB.prepare("UPDATE rooms SET phase='cancel',applied=1 WHERE id=?").bind(r.id).run();fail("Карточка уже занята")}
     return roomView(r,me.id)}
   const r0=await env.DB.prepare("SELECT * FROM rooms WHERE id=?").bind(p.room|0).first();if(!r0)fail("Бой не найден");
@@ -1964,7 +1964,7 @@ async function arena(env,me,a,p){
     const c=await arenaCard(env,me,p.id),hc=rj(r0.hc);if(r0.mode&&(stakeProtected(c)||stakeProtected(hc)))fail("Эту карточку нельзя поставить в бою на карту");
     if(r0.mode){if(c.v<hc.v*.5||c.v>hc.v*2)fail("В бою на карточку цены должны быть похожи: от "+fmtD(hc.v*.5)+" до "+fmtD(hc.v*2)+" 🪙");
       for(const u of [me.id,r0.host]){const n=await env.DB.prepare("SELECT COUNT(*) AS n FROM cards WHERE owner=?").bind(u).first();if(n.n>=await capUid(env,u))fail(u===me.id?"У тебя полная коллекция":"У соперника полная коллекция")}}
-    const lock=await env.DB.prepare("UPDATE cards SET room_id=? WHERE id=? AND owner=? AND room_id IS NULL AND list_price IS NULL AND away=0").bind(r0.id,c.id,me.id).run();
+    const lock=await env.DB.prepare("UPDATE cards SET room_id=? WHERE id=? AND owner=? AND room_id IS NULL AND list_price IS NULL AND away=0 AND h<>"+(r0.mode?DEDM:-1)).bind(r0.id,c.id,me.id).run();
     if(lock.meta.changes!==1)fail("Карточка уже занята");
     const ok=await env.DB.prepare("UPDATE rooms SET guest=?,guest_name=?,gc=?,phase='p0',until=?,ver=ver+1,updated=? WHERE id=? AND phase='open'").bind(me.id,await nameOf(env,me.id),JSON.stringify(c),now+FIRST_PICK_MS,now,r0.id).run();
     if(ok.meta.changes!==1){await env.DB.prepare("UPDATE cards SET room_id=NULL WHERE id=?").bind(c.id).run();fail("Кто-то успел принять бой раньше")}
@@ -6155,7 +6155,7 @@ let blastBusy=false;
 const clanBossOf=week=>CLAN.boss[Math.abs(Math.floor(Date.parse(week)/6048e5))%CLAN.boss.length];
 /* ---------- подарить карточку и обмен карточками между игроками ---------- */
 const TR={giftDay:5,offerDay:20,ttl:24*3600e3,age:5};   // age: дарить и меняться можно, только если обоим аккаунтам не меньше 5 дней
-const TR_OK="list_price IS NULL AND away=0 AND room_id IS NULL AND f<>5 AND f<>6 AND h NOT IN ("+TOWER_CHAMP_IDS.join(",")+") AND NOT (f=4 AND sn='000010')";   // трофеи Башни, «Основатель» и «Бесценная» не передаются
+const TR_OK="list_price IS NULL AND away=0 AND room_id IS NULL AND f<>5 AND f<>6 AND h NOT IN ("+TOWER_CHAMP_IDS.concat([DEDM]).join(",")+") AND NOT (f=4 AND sn='000010')";   // трофеи Башни, «Основатель» и «Бесценная» не передаются
 async function trUser(env,p){if(p.uid)return await env.DB.prepare("SELECT id,COALESCE(nick,name) AS name FROM users WHERE id=?").bind(Math.floor(+p.uid)).first();
   const key=nickKey(String(p.nick||"").trim().replace(/^@/,"").replace(/\s+/g,"_"));if(!key)fail("Напиши ник игрока");return await env.DB.prepare("SELECT id,COALESCE(nick,name) AS name FROM users WHERE nick_key=?").bind(key).first()}
 async function tradeApi(env,me,a,p){const now=Date.now(),d0=(dayNum(now))*864e5-TZ,one=async(q,...x)=>(await env.DB.prepare(q).bind(...x).first())||{};
