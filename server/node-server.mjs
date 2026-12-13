@@ -1,4 +1,6 @@
 /* node-server.mjs — сервер «Воинов Эпох» на своём хосте (VPS), без Cloudflare.
+/* защита: одна необработанная ошибка в фоне не должна ронять весь сервер */
+process.on("unhandledRejection",e=>console.error("unhandledRejection",e&&e.stack||e));process.on("uncaughtException",e=>console.error("uncaughtException",e&&e.stack||e));
    Тот же код игры (worker.js), только база не D1, а файл SQLite на диске.
    Запуск: node server/node-server.mjs   (настройки в /etc/voiny.env, см. tools/vps-setup.sh)
      BOT_TOKEN — токен бота, ADMINS — id админов через запятую, DB_PATH — файл базы, PORT — порт (по умолчанию 8787) */
