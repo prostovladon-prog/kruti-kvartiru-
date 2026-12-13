@@ -9969,7 +9969,12 @@ async function admSales(env,days){const now=Date.now(),since=now-days*864e5,PD="
   const nm=k=>SHOP[k]?SHOP[k].n:{vip:"VIP",present:"Подарок другу",daycard:"Карта дня",gift:"Подарок Эпох",cos:"Косметика",kncos:"Рыцарь: косметика",bal:"Пополнение баланса",num:"Красивый номер",eshop:"Магазин ивента"}[k]||k;
   return {days,items:items.map(x=>({k:x.item,n:nm(x.item),cnt:x.n,u:x.u,s:x.s,bal:x.bal})),tot,top,tg:tg.s,vis:vis.u||0,visBuy:visBuy.u||0,vfrom:vfrom.t||0,buyers:buyers.u||0,fresh:buyers.fresh||0,freshS:freshS.s||0,dau:dau.u||0,promos,ads,daysL}}
 /* 🦹 13.12: способность «Вора Воинов Эпох» — у владельца карты раз в 30 дней: украсть 1-е место в идущем «Великом призыве» и украсть любую карту у игрока */
-const WT_CD=30*864e5;
+const WT_CD=30*864e5,WT_LOAN=7*864e5,WT_LOCK=-777000777;   /* украденная карта 7 дней заперта у вора (не продать/не передать), потом сама возвращается хозяину */
+let wtNext=0;async function wtTick(env){const now=Date.now();if(now<wtNext)return;wtNext=now+60e3;try{const L=(await kvGet(env,"wt:loans"))||[];if(!L.length)return;const keep=[];
+  for(const x of L){if(now<x.until){keep.push(x);continue}
+    const r=await env.DB.prepare("UPDATE cards SET owner=?,room_id=NULL WHERE id=? AND room_id=?").bind(x.from,x.cid,WT_LOCK).run();
+    if(r.meta.changes===1){notify(env,x.from,"🦹 Неделя прошла — «"+x.nm+"» вернулась к тебе в коллекцию!","⚔️ В игру").catch(()=>{});notify(env,x.to,"🦹 Срок кражи вышел — «"+x.nm+"» вернулась к хозяину.","⚔️ В игру").catch(()=>{})}}
+  await kvSet(env,"wt:loans",keep)}catch(e){console.error("wt",e&&e.message)}}
 async function wtOwn(env,uid){return !!(await env.DB.prepare("SELECT 1 FROM cards WHERE h=? AND owner=? LIMIT 1").bind(WORLD_THIEF_H,uid).first())}
 async function wtState(env,uid){if(!await wtOwn(env,uid))return null;const now=Date.now(),a=(await kvGet(env,"wt:card:"+uid))||0,b=(await kvGet(env,"wt:top:"+uid))||0;
   return {card:Math.max(0,a+WT_CD-now),top:Math.max(0,b+WT_CD-now),inv:await invOn(env,now)&&now<INV.end?{id:INV.id,dl:INV.dl,taken:!!(await kvGet(env,INV.id+":steal"))}:null}}
@@ -9986,16 +9991,16 @@ async function wtApi(env,me,a,p){const now=Date.now();if(!await wtOwn(env,me.id)
     const vid=Math.floor(+p.uid||0),cid=Math.floor(+p.cid||0);const row=await env.DB.prepare("SELECT * FROM cards WHERE id=? AND owner=?").bind(cid,vid).first();if(!row||vid===me.id)fail("Карта не найдена — возможно, её уже продали");
     const c=rowToCard(row);if(noTrade(c)||c.h===WORLD_THIEF_H)fail("Эту карту украсть нельзя");
     const claim=await env.DB.prepare("INSERT OR IGNORE INTO kv(k,v) VALUES(?,?)").bind("wt:card:"+me.id+":"+Math.floor(now/WT_CD),String(cid)).run();if(!claim.meta.changes)fail("Кража уже выполняется");
-    const mv=await env.DB.prepare("UPDATE cards SET owner=? WHERE id=? AND owner=? AND list_price IS NULL AND room_id IS NULL AND COALESCE(away,0)=0").bind(me.id,cid,vid).run();
+    const mv=await env.DB.prepare("UPDATE cards SET owner=?,room_id=? WHERE id=? AND owner=? AND list_price IS NULL AND room_id IS NULL AND COALESCE(away,0)=0").bind(me.id,WT_LOCK,cid,vid).run();
     if(mv.meta.changes!==1){await env.DB.prepare("DELETE FROM kv WHERE k=?").bind("wt:card:"+me.id+":"+Math.floor(now/WT_CD)).run();fail("Не получилось — карту только что выставили или отправили в бой")}
-    await kvSet(env,"wt:card:"+me.id,now);const nm=HEROES[c.h]?HEROES[c.h][0]:"карту";
-    notify(env,vid,"🦹 Тебя обокрал Вор Воинов Эпох!\n\n"+(me.name||"Вор")+" украл у тебя «"+nm+"» № "+c.sn+". Такова сила карты «Вор Воинов Эпох» — раз в месяц.","⚔️ В игру").catch(()=>{});
-    try{await provinceChat(env,"🦹 ВОР ВОИНОВ ЭПОХ НАНЁС УДАР!\n\n"+(me.name||"Вор")+" украл карту «"+nm+"». Следующая кража — только через месяц. Береги свои карты 😈")}catch(e){}
+    await kvSet(env,"wt:card:"+me.id,now);const nm=HEROES[c.h]?HEROES[c.h][0]:"карту";const L=(await kvGet(env,"wt:loans"))||[];L.push({cid,from:vid,to:me.id,until:now+WT_LOAN,nm});await kvSet(env,"wt:loans",L);
+    notify(env,vid,"🦹 Тебя обокрал Вор Воинов Эпох!\n\n"+(me.name||"Вор")+" украл у тебя «"+nm+"» № "+c.sn+" на 7 дней. Через неделю карта сама вернётся к тебе.","⚔️ В игру").catch(()=>{});
+    try{await provinceChat(env,"🦹 ВОР ВОИНОВ ЭПОХ НАНЁС УДАР!\n\n"+(me.name||"Вор")+" украл карту «"+nm+"» на 7 дней! Через неделю она вернётся хозяину. Береги свои карты 😈")}catch(e){}
     return {card:c,from:vid}}
   fail("Неизвестное действие")}
 /* пост о способности Вора, 13.12 ~19:30 Минск, только канал */
 const WTP={id:"wthief_1312",at:Date.UTC(2026,11,13,16,30),photo:"event-assets/daycard-wthief-2026-12-13.jpg",btn:"🦹 Стать Вором",link:"",
- chan:"🦹 ВОР ВОИНОВ ЭПОХ — СИЛА КАРТЫ ДНЯ!\n\nТеперь у сегодняшней карты дня настоящая способность. Раз в месяц её владелец может:\n\n🏆 УКРАСТЬ 1-Е МЕСТО в идущем конкурсе «Великий призыв» — он встаёт на первое место, а все остальные сдвигаются ниже\n🃏 УКРАСТЬ ЛЮБУЮ КАРТУ у любого игрока — по нику, прямо из коллекции\n\nКаждая кража громко объявляется в чате 😈\n\nВсего 2 экземпляра: один за 4 499 ⭐, второй — в Особом прокруте.\n⏰ Только сегодня до 23:59 по Минску 👇"};
+ chan:"🦹 ВОР ВОИНОВ ЭПОХ — СИЛА КАРТЫ ДНЯ!\n\nТеперь у сегодняшней карты дня настоящая способность. Раз в месяц её владелец может:\n\n🏆 УКРАСТЬ 1-Е МЕСТО в идущем конкурсе «Великий призыв» — он встаёт на первое место, а все остальные сдвигаются ниже\n🃏 УКРАСТЬ ЛЮБУЮ КАРТУ у любого игрока на 7 дней — по нику, прямо из коллекции\n\nКаждая кража громко объявляется в чате 😈\n\nВсего 2 экземпляра: один за 4 499 ⭐, второй — в Особом прокруте.\n⏰ Только сегодня до 23:59 по Минску 👇"};
 async function upd13Promo(env){if(!(await kvClaim(env,"upd13:promo")))return;const now=Date.now();
   await env.DB.prepare("INSERT INTO promo(code,sp,cash,mx,until,created,off,x2,bon,bmin,st) VALUES(?,0,0,0,?,?,0,0,2000,1000,50) ON CONFLICT(code) DO UPDATE SET until=excluded.until,bon=2000,bmin=1000,st=50,off=0").bind(promoKey(UPD13.code),now+3*36e5,now).run()}
 const ARP1={id:"arn_1126_16",at:Date.UTC(2026,10,26,13,0),photo:"assets/post-knight.png",btn:"🏟 Записаться на Арену",link:"",
@@ -11680,7 +11685,7 @@ let qz10Busy=false;async function qz10Tick(env){const now=Date.now(),Q=QZ10;if(q
   if(W){notify(env,W.id,"🏆 Ты выиграл викторину в чате! «Ошибка печати» «"+cn+"» уже в твоей коллекции 🎉","🎴 Открыть").catch(()=>{});
    await recruitSend(env,"qz1210:res",ch,txt+"\n\n👉 @VoinyEpohBot",false)}
  }catch(e){console.error("qz1210",e&&e.message)}finally{qz10Busy=false}}
-let snowPostBusy=false;async function snowPostTick(env){const now=Date.now();if(snowPostBusy)return;snowPostBusy=true;try{await tp5Tick(env);await qz10Tick(env);await zsTick(env);await wbsTick(env);await provinceTick(env);for(const P of SNOW_POSTS)if(now>=P.at&&now<P.at+P.window)await blastRun(env,P);for(const P of TITAN_POSTS)if(now>=P.at&&now<P.at+P.window)await blastRun(env,P);for(const P of NUT_POSTS)if(now>=P.at&&now<P.at+P.window)await blastRun(env,P);await snowRaffleTick(env)}catch(e){console.error("snow",e)}finally{snowPostBusy=false}}
+let snowPostBusy=false;async function snowPostTick(env){const now=Date.now();if(snowPostBusy)return;snowPostBusy=true;try{await tp5Tick(env);await qz10Tick(env);await zsTick(env);await wtTick(env);await wbsTick(env);await provinceTick(env);for(const P of SNOW_POSTS)if(now>=P.at&&now<P.at+P.window)await blastRun(env,P);for(const P of TITAN_POSTS)if(now>=P.at&&now<P.at+P.window)await blastRun(env,P);for(const P of NUT_POSTS)if(now>=P.at&&now<P.at+P.window)await blastRun(env,P);await snowRaffleTick(env)}catch(e){console.error("snow",e)}finally{snowPostBusy=false}}
 /* 🥜 ЩЕЛКУНЧИК — «Волшебный орех»: игроки шлют орехи с желанием, хозяин каждый день до Нового года раскалывает три
    (с каждого экземпляра): игроку 30 прокруток, хозяину +10 за орех. Одному игроку — не чаще раза в 2 дня. */
 async function nutOwners(env){return (await env.DB.prepare("SELECT c.id,c.no,c.owner AS uid,COALESCE(NULLIF(u.nick,''),u.name,'Игрок') AS name FROM cards c JOIN users u ON u.id=c.owner WHERE c.h=? ORDER BY c.no").bind(NUT_H).all()).results}
