@@ -524,8 +524,9 @@ const PG_LIST=[["Страж Первого Шага","Первый шаг","kett
  ["Стражница Лунного Моста","Лунный мост","diadem","scale","#9ab8ff","bow",225],["Владыка Сотни Дорог","Сотня дорог","templar","plate","#d02a3a","saber",350],
  ["Хранитель Последнего Огня","Последний огонь","suncrown","plate","#ffd23a","aquila",45]];
 const PG_H0=HEROES.length;
-PG_LIST.forEach(([n,ep,helm,armor,cape,weapon,hue],i)=>HEROES.push([n,"Хранители Пути",4,"«"+ep+"» · награда "+(i+1)*10+"-го уровня Пути Покровителя",{own:1,sale:1,hid:1,pg:i+1,ep,helm,armor,cape,weapon,hue,glow:"#ffe9a0",x:["collar"],p:[9,9,9,9,9]}]));
-const PG_H=PG_LIST.map((x,i)=>PG_H0+i);
+PG_LIST.forEach(([n,ep,helm,armor,cape,weapon,hue],i)=>HEROES.push([n,"Хранители Пути",4,"«"+ep+"» · награда "+(i+1)*10+"-го уровня Пути Покровителя",{own:1,sale:1,hid:1,pg:i+1,ep,imprintCap:10000000,helm,armor,cape,weapon,hue,glow:"#ffe9a0",x:["collar"],p:[9,9,9,9,9]}]));
+const PG_H=PG_LIST.map((x,i)=>PG_H0+i),PG_V=2693294;   /* цена 10 млн на ★5 (×1,3^5) */
+const pgStats=h=>{let x=(h*7919+104729)%233280;const r=()=>(x=(x*9301+49297)%233280)/233280;return [0,0,0,0,0].map(()=>560+Math.round(r()*40))};   /* чуть выше среднего мифика */
 /* 🏛 Путь Покровителя: 50 уровней, 1 ⭐ = 1 очко (VIP Алмаз — ×1.25). Уровень L стоит 100…1900 очков, всего 50 000. Награды известны заранее. */
 /* 🌋 Мировой босс: каждый день 19:00–23:00 по Минску, уровни растут ×1,4 */
 const WBOSS={from:19,to:23,hits:5,vip:2,grow:1.4,names:["Титан Хаоса","Владыка Бездны","Каменный Колосс","Тёмный Феникс","Пожиратель Эпох","Повелитель Бурь","Змей Мирового Древа","Древний Голем","Король Пепла","Чёрное Солнце"],ic:["🗿","🌑","🪨","🐦‍🔥","👹","🌩","🐍","🗿","🔥","☀️"]};
@@ -1129,7 +1130,7 @@ const STAR_DRAGON_CARD=HEROES.findIndex(H=>H[4].dgc&&H[2]===4);
 const STAR_DRAGON_STATS=HEROES[STAR_DRAGON_CARD][4].p.map(n=>400+n*18);
 const STAR_DRAGON_VALUE=400;
 const SHOP={
- star_dragon:{n:"Звёздный дракон",stars:1100,d:["Гарантированно: 1 мифическая карта","Обычная отделка · характеристики видны до покупки"]},
+ star_dragon:{n:"Звёздный дракон",stars:999,d:["Гарантированно: 1 мифическая карта","Обычная отделка · характеристики видны до покупки"]},
  ny1:{n:"Снежинка",nyb:1,stars:99,cash:4e5,frames:["ny_snow"],d:["🪙 <b>400 000</b> монет","❄️ рамка для карт <b>«Снежная»</b> навсегда"]},
  ny2:{n:"Ледяная казна",nyb:1,stars:249,cash:12e5,frames:["ny_ice"],d:["🪙 <b>1 200 000</b> монет","🧊 рамка <b>«Ледяная»</b>","выгоднее обычной казны"]},
  ny3:{n:"Ёлка Империи",nyb:1,stars:399,cash:2e6,frames:["ny_garland"],title:"ny_tree",d:["🪙 <b>2 000 000</b> монет","🎄 титул <b>«Хранитель ёлки»</b>","🎄 рамка <b>«Гирлянда»</b> с огоньками"]},
@@ -2139,7 +2140,7 @@ const ACTIONS={
     if(passLevel(ctx.passPts)<L)fail("Уровень ещё не открыт");st.passGot=st.passGot||[];if(st.passGot.includes(L))fail("Награда уже получена");
     const R=passRw(L),out={L,sp:R.sp,cash:R.cash,dsp:R.dsp};st.passGot.push(L);st.spins+=R.sp;earn(st,R.cash);if(R.dsp)st.dsp=(st.dsp||0)+R.dsp;
     if(R.title){st.titles=st.titles||[];if(!st.titles.includes(R.title))st.titles.push(R.title);st.title=R.title;out.title=R.title}
-    if(R.card!=null){if(ctx.issuedOf(R.card,4)<1){const c=makeCard(ctx,R.card,4,{force:1});c.how="pass";G.cards.push(c);noteCard(st,c);out.card=c}else{st.spins+=100;earn(st,1e6);out.alt=1}}
+    if(R.card!=null){if(ctx.issuedOf(R.card,4)<1){const pg=!!HEROES[R.card][4].pg,c=makeCard(ctx,R.card,4,pg?{force:1,stats:pgStats(R.card)}:{force:1});if(pg)c.v=PG_V;c.how="pass";G.cards.push(c);noteCard(st,c);out.card=c}else{st.spins+=100;earn(st,1e6);out.alt=1}}
     return out},
   duo_buyer(G){if(!G.ctx.grant)fail("Неизвестное действие");const st=G.st;st.pays=st.pays||[];if(st.pays.includes(G.p.pid))return {dup:1};st.pays.push(G.p.pid);
     st.spins+=30;st.duoN=(st.duoN||0)+1;st.titles=st.titles||[];const k=st.duoN>=5?"gen5":"gen1";let t=null;if(!st.titles.includes(k)){st.titles.push(k);st.title=k;t=k}return {sp:30,n:st.duoN,title:t}},
