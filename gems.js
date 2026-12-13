@@ -381,7 +381,7 @@ function dspBox(L0){const C=dspCands(L0),n=(S.dsp||0)+(C[0]?.h===THIEF_H&&S.dq?.
   return '<div class="dspb" id="dspb"><div class="dspb-h"><b>🎰 ОСОБЫЙ ПРОКРУТ</b><em>у тебя: '+n+'</em></div>'+
    '<div class="rl"><div class="rl-s" id="rl-s">'+strip.map(dspTile).join("")+'</div><i class="rl-m"></i></div>'+
    '<button type="button" class="dspb-go" id="dsp-go"'+(n>0&&C.length?'':' disabled')+'>'+(!C.length?'Нет доступных карт':n>0?'КРУТИТЬ ×1':'Нет прокрутов — выполни задание ниже 👇')+'</button>'+
-   '<small class="dspb-f">Выпадает карта дня или «пусто». Можно выбить: '+(C.map(x=>escH(HEROES[x.h][0])+(x.h===THIEF_H||x.h===NUT_H?'':' '+(x.rp?Math.round((x.ch||0)*100):(DSP.ch*100).toFixed(1))+'%')).join(" · ")||"сейчас нечего")+'</small></div>'}
+   '<small class="dspb-f">Выпадает карта дня или «пусто». Можно выбить: '+(C.map(x=>escH(HEROES[x.h][0])+(x.h===THIEF_H||x.h===NUT_H||x.h===TITAN_H?'':' '+(x.rp?Math.round((x.ch||0)*100):(DSP.ch*100).toFixed(1))+'%')).join(" · ")||"сейчас нечего")+'</small></div>'}
 let dspBusy=false;
 function dspBind(){const b=$("dsp-go");if(!b)return;b.onclick=async()=>{if(dspBusy)return;dspBusy=true;b.disabled=true;const C=dspCands();
   const r=await act("dsp_roll",{});if(!r){dspBusy=false;dcDraw();return}
@@ -548,9 +548,9 @@ document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest
  const boot=setInterval(()=>{if(!S||!ONLINE||$("boot"))return;clearInterval(boot);
    if(prev&&!prev.clean&&now()-prev.t<15*6e4&&now()-prev.t>0)send("crash",prev);
    wr(Object.assign(snap(),{clean:0}));setInterval(()=>{if(!document.hidden)wr(Object.assign(snap(),{clean:0}))},5000)},700);
- const ok=()=>{const o=rd()||snap();o.clean=1;wr(o)};document.addEventListener("visibilitychange",()=>{if(document.hidden)ok();else{const o=rd();if(o){o.clean=0;o.t=now();wr(o)}}});addEventListener("pagehide",ok);
+ const ok=()=>{const o=rd()||snap();o.clean=1;wr(o)};document.addEventListener("visibilitychange",()=>{if(document.hidden)ok();else{const o=rd();if(o){o.clean=0;o.t=now();wr(o)}}});addEventListener("pagehide",ok);try{const tg=window.Telegram&&Telegram.WebApp;if(tg&&tg.onEvent){tg.onEvent("deactivated",ok);tg.onEvent("activated",()=>{const o=rd();if(o){o.clean=0;o.t=now();wr(o)}})}}catch(e){}
  try{const _a=act;act=function(n){lastAct=String(n||"");return _a.apply(this,arguments)}}catch(e){}
- addEventListener("error",e=>{try{send("js",{m:String(e.message||"").slice(0,200),f:String(e.filename||"").split("/").pop().slice(0,60),l:e.lineno,c:e.colno,tab:snap().tab,act:lastAct,ua:navigator.userAgent.slice(0,120)})}catch(_){}});
+ addEventListener("error",e=>{if(e&&e.message==="Script error."&&!e.filename)return;try{send("js",{m:String(e.message||"").slice(0,200),f:String(e.filename||"").split("/").pop().slice(0,60),l:e.lineno,c:e.colno,tab:snap().tab,act:lastAct,ua:navigator.userAgent.slice(0,120)})}catch(_){}});
  addEventListener("unhandledrejection",e=>{try{send("js",{m:String(e.reason&&e.reason.message||e.reason||"").slice(0,200),tab:snap().tab,act:lastAct})}catch(_){}})}
 async function crashOpen(){const m=$("modal"),sh=$("msheet");m.hidden=false;sh.innerHTML='<div class="box nickbox"><p>Загружаю…</p></div>';const r=await act("crash_list");if(!r)return;
  const tag=k=>k==="crash"?"💥 вылет":"🐞 ошибка",dev=ua=>/iPhone|iPad/.test(ua||"")?"iPhone":/Android/.test(ua||"")?((ua.match(/;\s*([^;)]+)\sBuild/)||[])[1]||"Android"):"ПК",tm=t=>new Date(t).toLocaleString("ru-RU",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"});

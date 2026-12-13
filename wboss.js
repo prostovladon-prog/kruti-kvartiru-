@@ -14,7 +14,7 @@ function draw(hit){const m=$("modal"),sh=$("msheet");if(!R)return;m.hidden=false
     h+='<div class="wb-ic'+(hit?" hit":"")+'">'+B.ic+'</div><h3>'+esc(B.name)+' <span>ур. '+B.lv+'</span></h3>'+
       '<div class="wb-hp"><i style="width:'+pc.toFixed(1)+'%"></i><em>❤️ '+fmtN(B.hp)+' / '+fmtN(B.max)+'</em></div>'+
       '<p class="wb-s">Повержено сегодня: <b>'+R.killed+'</b> · до конца <b>'+left(R.end-now)+'</b>'+(R.rec?' · рекорд <b>'+R.rec+'</b>':'')+'</p>';
-    if(hit)h+='<div class="wb-hit'+(hit.crit?" crit":"")+'">'+(hit.crit?"💥 КРИТ! ":"⚔️ ")+'−'+fmtN(hit.dmg)+(hit.killed?'<br><b>Ты добил уровень '+hit.lv+'! +15 🎴</b>':'')+'</div>';
+    if(hit)h+='<div class="wb-hit'+(hit.crit?" crit":"")+'">'+(hit.crit?"💥 КРИТ! ":"⚔️ ")+'−'+fmtN(hit.dmg)+(hit.titan?' <small>×2 Сердце Титана</small>':'')+(hit.killed?'<br><b>Ты добил уровень '+hit.lv+'! +15 🎴</b>':'')+'</div>';
     const n=M.lim-M.hits;
     h+='<button type="button" class="buy wb-go" data-wbhit="1"'+(n>0?"":" disabled")+'>'+(n>0?"⚔️ Ударить · осталось "+n+" из "+M.lim:"Удары закончились — завтра в 19:00")+'</button>'+
       '<p class="wb-s">Бьют 3 твоих сильнейших по атаке свободных воина. Шанс крита 15% (×2,5). VIP — +2 удара.</p>'+

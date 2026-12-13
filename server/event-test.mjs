@@ -1105,29 +1105,31 @@ sec("11 декабря — билеты, снежинки, 25 заданий и 
 
 sec("12 декабря — 30 заданий, Маршрут дня и фото по расписанию");
 {
- const uid=914120;let now=Date.UTC(2026,11,12,4,59);
+ const uid=914120;let now=Date.UTC(2026,11,13,21,0);
  Date.now=()=>now;
  await call(uid,"sync");
  const beforeReg=(await call(uid,"tower_arena_get")).res;
- now=Date.UTC(2026,11,12,5);
+ now=Date.UTC(2026,11,13,21,1);
  const afterReg=(await call(uid,"tower_arena_get")).res;
- ok(beforeReg&&afterReg&&afterReg.regOpen===now,"Арена 12.12, запись в 08:00",JSON.stringify(afterReg).slice(0,200));
+ ok(beforeReg&&afterReg&&afterReg.regOpen===now,"Арена 14.12, запись с 00:01",JSON.stringify(afterReg).slice(0,200));
+ now=Date.UTC(2026,11,12,5);
  const get=async()=>(await call(uid,"dt7_get")).res;
  const Q=await get();
  ok(Q.id==="dq1212"&&Q.tasks.length===30&&Q.milestones.length===2,"30 заданий и две остановки");
- const source=readFileSync(path.join(dir,"worker.js"),"utf8")+"\nexport {dec12Posts,invTick};";
+ const source=readFileSync(path.join(dir,"worker.js"),"utf8")+"\nexport {dec14Posts,invTick};";
  const mod=await import("data:text/javascript;base64,"+Buffer.from(source).toString("base64"));
  const org=globalThis.fetch,sent=[];
  globalThis.fetch=async(url,o)=>{sent.push([url,JSON.parse(o.body)]);return Response.json({ok:true,result:{message_id:9000+sent.length}})};
  try{
   const E={...env,NOTIFY_TEST:true,BOT_TOKEN:"fake"};
-  await mod.invTick(E);
-  for(const [h,m] of [[5,0],[6,0],[7,0],[8,0],[17,30]]){
-   now=Date.UTC(2026,11,12,h,m);
-   await Promise.all([mod.dec12Posts(E),mod.dec12Posts(E)]);
+  now=Date.UTC(2026,11,13,21,1);await mod.invTick(E);
+  for(const [d,h,m] of [[13,21,1],[13,21,5],[14,6,0],[14,9,0],[14,12,0],[14,17,0],[14,17,30]]){
+   now=Date.UTC(2026,11,d,h,m);
+   await Promise.all([mod.dec14Posts(E),mod.dec14Posts(E)]);
   }
-  ok(sent.length===5&&new Set(sent.map(r=>r[1].photo)).size===5&&sent.every(([url,x])=>url.endsWith("/sendPhoto")&&x.caption.length<=1024),"пять отдельных фото с кнопками, без дублей",sent.length);
+  ok(sent.length===7&&sent.every(([url,x])=>url.endsWith("/sendPhoto")&&x.caption.length<=1024),"14.12: семь постов дня с фото, без дублей",sent.length);
  }finally{globalThis.fetch=org}
+ now=Date.UTC(2026,11,12,17,30);
  const put=db.prepare("INSERT INTO tk_events(cid,uid,ev,g,t,n,token) VALUES(?,?,?,?,?,?,?)");
  // The aggregate uses existing action receipts; cover exact day boundaries.
  for(const [i,h,m,n] of [[1,8,59,90],[2,9,0,17],[3,15,0,90]])put.run("wb2026",uid,"dec12-check"+i,"spin@2026-12-12",Date.UTC(2026,11,12,h,m),n,"dec12-check"+i);

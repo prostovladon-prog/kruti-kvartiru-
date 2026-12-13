@@ -1,12 +1,18 @@
 <!doctype html>
 <html lang="ru">
-<head><meta name="app-ver" content="29bdb1976c">
+<head><meta name="app-ver" content="c7613402db">
 <meta charset="utf-8">
 <meta http-equiv="Cache-Control" content="no-cache">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Воины Эпох</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik+Mono+One&family=Rubik:wght@400;500;700;900&display=swap">
+<!-- шрифты Google грузятся НЕ блокируя страницу: если Google медленный/недоступен, игра всё равно открывается сразу -->
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik+Mono+One&family=Rubik:wght@400;500;700;900&display=swap" media="print" onload="this.media='all'">
+<script>/* сторож загрузки: если игра не открылась за 25 с — шлём отчёт, какие файлы не загрузились */
+(function(){var t0=Date.now(),bad=[];addEventListener("error",function(e){var x=e.target;if(x&&(x.src||x.href)&&x!==window)bad.push(String(x.src||x.href).split("/").pop().slice(0,50))},true);
+setTimeout(function(){var ok=false;try{ok=!!S}catch(e){}if(ok)return;try{var tg=window.Telegram&&Telegram.WebApp,c=navigator.connection||{};
+fetch("https://77-221-147-102.sslip.io/api",{method:"POST",headers:{"Content-Type":"application/json","X-Init-Data":(tg&&tg.initData)||""},body:JSON.stringify({a:"crash_rep",p:{kind:"boot",d:{m:"Игра не открылась за 25 с"+(bad.length?" · не загрузилось: "+bad.join(", "):""),net:c.effectiveType||"",dl:c.downlink||"",tg:!!tg,ua:navigator.userAgent.slice(0,120),boot:!!document.getElementById("boot")}}})}).catch(function(){})}catch(e){}},25000)})();</script>
 <link rel="stylesheet" href="style.css?v=fe024522">
 </head>
 <body>
@@ -364,7 +370,7 @@
 </div></nav>
 <div class="toast" id="toast"></div>
 <div class="modal" id="modal" hidden><div class="sheet" id="msheet"></div></div>
-<script src="rules.js?v=be041435"></script>
+<script src="rules.js?v=20a213ba"></script>
 <script src="game.js?v=4b06a824"></script>
 <script src="wow.js?v=f84c71dc"></script>
 <script src="event.js?v=04289640" async></script>
@@ -376,7 +382,7 @@
 <script src="snow.js?v=8276db91"></script>
 <script src="nut.js?v=44ae53e0"></script>
 <script src="patron.js?v=0aa2ce87"></script>
-<script src="wboss.js?v=a43d2b17"></script>
+<script src="wboss.js?v=75db6d89"></script>
 <script src="ally.js?v=7c604d92"></script>
 <script src="squad.js?v=7b040fa9"></script>
 <script src="compact.js?v=0ea02442"></script>
@@ -389,7 +395,7 @@
 <script src="ref.js?v=eb6bec8f"></script>
 <script src="tutor.js?v=505e43f7"></script>
 <script src="admin.js?v=88f473f4"></script>
-<script src="gems.js?v=0329ac69"></script>
+<script src="gems.js?v=bd1bbdc9"></script>
 <script src="community.js?v=a4aff505"></script>
 <script src="tower-rules.js?v=77aa32fa"></script>
 <script src="tower.js?v=aa1b3274"></script>

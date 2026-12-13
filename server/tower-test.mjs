@@ -89,7 +89,7 @@ const reactionPoster = readFileSync(path.join(root, "event-assets/reactions-2026
 assert.equal(reactionPoster.toString("hex", 0, 8), "89504e470d0a1a0a");
 assert.equal(reactionPoster.readUInt32BE(16), 1080);
 assert.equal(reactionPoster.readUInt32BE(20), 1350);
-assert.ok(server.includes('id:"arena-20261212"') &&
+assert.ok(server.includes('id:"arena-20261214"') &&
   server.includes("max:30,min:1") &&
   server.includes("A.players.length===1") &&
   server.includes("const ARN_PUZZLES") &&
