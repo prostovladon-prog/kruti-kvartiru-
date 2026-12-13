@@ -2642,7 +2642,11 @@ ACTIONS.tower_champ_grant=function(G){
   const idx=wk==="2026-11-23"?0:wk==="2026-11-30"?1:-1;
   let c=null;
   if(idx>=0){c=towerChampCard(ctx,idx);if(!c)fail("Серийный номер карты чемпиона уже занят — требуется проверка администратора")}
-  else{try{c=rollOne(ctx)}catch(e){}if(!c)c=rollTier(ctx,3)}
+  else{try{c=rollOne(ctx)}catch(e){}
+    /* 13.12: если «легенды 1 из 1» закончились — всё равно «Ошибка печати»: случайный мифик из прокруток (раньше тут выпадала обычная легендарная) */
+    if(!c){const pool=HEROES.map((H,i)=>i).filter(i=>isBase(i)&&HEROES[i][2]===4&&!HEROES[i][4].one&&!HEROES[i][4].day&&!HEROES[i][4].sale);
+      for(let k=0;k<12&&!c&&pool.length;k++){try{c=makeCard(ctx,pool[Math.floor(Math.random()*pool.length)],4)}catch(e){}}}
+    if(!c)c=rollTier(ctx,3)}
   c.how="tower_champ";
   (st.titles||(st.titles=[]));if(!st.titles.includes("champ"))st.titles.push("champ");
   (st.frames||(st.frames=[]));if(!st.frames.includes("champ"))st.frames.push("champ");
@@ -3427,6 +3431,12 @@ async function towerTourCreate(env,wk,top){
   T.matches.f=towerTourMatch("f",null,null,T.T0+2*TOWER_TOUR.gap);
   return T;
 }
+/* 13.12: разовая доплата — чемпиону Башни, которому вместо «Ошибки печати» пришла обычная карта, выдаём «Ошибку печати» (обычная остаётся у него) */
+async function towerChampFix1213(env){if(Date.now()>Date.UTC(2026,11,20))return;if(!(await kvClaim(env,"towerfix:1213")))return;
+  const rows=(await env.DB.prepare("SELECT DISTINCT owner FROM cards WHERE how='tower_champ' AND f<>4 AND created>=?").bind(Date.UTC(2026,11,13,15)).all()).results||[];
+  for(const r of rows){try{const res=(await doAction(env,{id:r.owner,name:"Чемпион"},"tower_champ_grant",{wk:"fix1213"},{grant:true})).res;const c=res&&res.card;
+    if(c&&c.f===4)await notify(env,r.owner,"👑 Исправили ошибку: за победу в турнире Башни тебе положена «Ошибка печати» — «"+(HEROES[c.h]?HEROES[c.h][0]:"карта")+"» уже в коллекции! Обычная карта остаётся у тебя в подарок.","🏰 Открыть").catch(()=>{});
+    for(const a of ADMINS)notify(env,a,"✅ Чемпиону Башни (id "+r.owner+") доплачена «Ошибка печати»: "+(c?HEROES[c.h][0]+" f="+c.f:"—"),"🏰 Проверить").catch(()=>{})}catch(e){console.error("towerfix",e&&e.message)}}}
 async function towerTourChampion(env,T){
   if(!T||!T.champion||T.granted)return;
   const p=towerTourPlayer(T,T.champion);
@@ -11685,7 +11695,7 @@ let qz10Busy=false;async function qz10Tick(env){const now=Date.now(),Q=QZ10;if(q
   if(W){notify(env,W.id,"🏆 Ты выиграл викторину в чате! «Ошибка печати» «"+cn+"» уже в твоей коллекции 🎉","🎴 Открыть").catch(()=>{});
    await recruitSend(env,"qz1210:res",ch,txt+"\n\n👉 @VoinyEpohBot",false)}
  }catch(e){console.error("qz1210",e&&e.message)}finally{qz10Busy=false}}
-let snowPostBusy=false;async function snowPostTick(env){const now=Date.now();if(snowPostBusy)return;snowPostBusy=true;try{await tp5Tick(env);await qz10Tick(env);await zsTick(env);await wtTick(env);await wbsTick(env);await provinceTick(env);for(const P of SNOW_POSTS)if(now>=P.at&&now<P.at+P.window)await blastRun(env,P);for(const P of TITAN_POSTS)if(now>=P.at&&now<P.at+P.window)await blastRun(env,P);for(const P of NUT_POSTS)if(now>=P.at&&now<P.at+P.window)await blastRun(env,P);await snowRaffleTick(env)}catch(e){console.error("snow",e)}finally{snowPostBusy=false}}
+let snowPostBusy=false;async function snowPostTick(env){const now=Date.now();if(snowPostBusy)return;snowPostBusy=true;try{await tp5Tick(env);await qz10Tick(env);await zsTick(env);await wtTick(env);await towerChampFix1213(env);await wbsTick(env);await provinceTick(env);for(const P of SNOW_POSTS)if(now>=P.at&&now<P.at+P.window)await blastRun(env,P);for(const P of TITAN_POSTS)if(now>=P.at&&now<P.at+P.window)await blastRun(env,P);for(const P of NUT_POSTS)if(now>=P.at&&now<P.at+P.window)await blastRun(env,P);await snowRaffleTick(env)}catch(e){console.error("snow",e)}finally{snowPostBusy=false}}
 /* 🥜 ЩЕЛКУНЧИК — «Волшебный орех»: игроки шлют орехи с желанием, хозяин каждый день до Нового года раскалывает три
    (с каждого экземпляра): игроку 30 прокруток, хозяину +10 за орех. Одному игроку — не чаще раза в 2 дня. */
 async function nutOwners(env){return (await env.DB.prepare("SELECT c.id,c.no,c.owner AS uid,COALESCE(NULLIF(u.nick,''),u.name,'Игрок') AS name FROM cards c JOIN users u ON u.id=c.owner WHERE c.h=? ORDER BY c.no").bind(NUT_H).all()).results}

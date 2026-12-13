@@ -2640,7 +2640,11 @@ ACTIONS.tower_champ_grant=function(G){
   const idx=wk==="2026-11-23"?0:wk==="2026-11-30"?1:-1;
   let c=null;
   if(idx>=0){c=towerChampCard(ctx,idx);if(!c)fail("Серийный номер карты чемпиона уже занят — требуется проверка администратора")}
-  else{try{c=rollOne(ctx)}catch(e){}if(!c)c=rollTier(ctx,3)}
+  else{try{c=rollOne(ctx)}catch(e){}
+    /* 13.12: если «легенды 1 из 1» закончились — всё равно «Ошибка печати»: случайный мифик из прокруток (раньше тут выпадала обычная легендарная) */
+    if(!c){const pool=HEROES.map((H,i)=>i).filter(i=>isBase(i)&&HEROES[i][2]===4&&!HEROES[i][4].one&&!HEROES[i][4].day&&!HEROES[i][4].sale);
+      for(let k=0;k<12&&!c&&pool.length;k++){try{c=makeCard(ctx,pool[Math.floor(Math.random()*pool.length)],4)}catch(e){}}}
+    if(!c)c=rollTier(ctx,3)}
   c.how="tower_champ";
   (st.titles||(st.titles=[]));if(!st.titles.includes("champ"))st.titles.push("champ");
   (st.frames||(st.frames=[]));if(!st.frames.includes("champ"))st.frames.push("champ");
