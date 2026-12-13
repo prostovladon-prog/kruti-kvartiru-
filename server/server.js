@@ -541,6 +541,7 @@ async function stateFor(env,me){
   /* 🏆 ПРЕМИУМ: участник конкурса — показываем блок в «Топе» */
   if(Date.now()<TP5.end+3*864e5)try{if(await env.DB.prepare("SELECT 1 FROM promo_uses WHERE code=? AND uid=?").bind(TP5.code,me.id).first())S.tp5={end:TP5.end}}catch(e){}
   /* проигранные боту карты (реванш 24 ч) */
+  try{const pts=await passPts(env,me.id);S.patron={pts,lv:passLevel(pts),got:(S.passGot||[]),top:await passTop(env)}}catch(e){S.patron=null}
   try{S.botLosses=(await env.DB.prepare("SELECT k,v FROM kv WHERE k>=? AND k<? ORDER BY k DESC LIMIT 6").bind("botrv:"+me.id+":"+(Date.now()-3*864e5),"botrv:"+me.id+";").all()).results.map(x=>{const R=JSON.parse(x.v);
     return {k:x.k,t:R.t,h:R.card.h,f:R.card.f,oh:R.opp.h,rvSum:R.sum,rvLeft:Math.max(0,RV_TRIES-(R.tries||0)),rvUntil:R.t+RV_WIN,done:R.done?1:0}})}catch(e){S.botLosses=[]}
   /* по проигранным картам — данные для реванша: сумма характеристик цели, сколько попыток осталось, до какого времени */
@@ -1461,6 +1462,15 @@ async function market(env,me){
 /* Общие правила цены и комиссии используются рынком, заказами и обменами. */
 const priceCap=c=>c?mktCap(c):1000;
 const feeOf=price=>mktFee(price);
+/* 13.12: VIP снижает комиссию продавца (4% / 3% / 2%), если сделка в обычной ставке */
+async function feeFor(env,uid,price){const base=mktFee(price);try{const u=await env.DB.prepare("SELECT vip_until,vip_t FROM users WHERE id=?").bind(uid).first();
+  if(u&&(u.vip_until||0)>Date.now()){const V=VIP_T[Math.max(1,Math.min(3,u.vip_t||1))];return Math.min(base,V.fee)}}catch(e){}return base}
+/* 🏛 Путь Покровителя: очки = звёзды, реально оплаченные в Telegram (+бонус VIP Алмаза в kv passB:uid) */
+async function passPts(env,uid){const r=await env.DB.prepare("SELECT COALESCE(SUM(stars),0) AS s FROM payments WHERE uid=? AND status IN ('paid','done') AND COALESCE(charge,'')<>'bal'").bind(uid).first();
+  return Math.floor((r&&r.s||0)+((await kvGet(env,"passB:"+uid))||0))}
+async function passTop(env){return cached("passtop",60e3,async()=>{const from=Date.UTC(new Date().getUTCFullYear(),new Date(Date.now()+3*36e5).getUTCMonth(),1)-3*36e5;
+  const R=(await env.DB.prepare("SELECT u.id,COALESCE(u.nick,u.name) AS n,SUM(p.stars) AS s FROM payments p JOIN users u ON u.id=p.uid WHERE p.status IN ('paid','done') AND COALESCE(p.charge,'')<>'bal' AND p.paid>=? GROUP BY p.uid ORDER BY s DESC LIMIT 10").bind(from).all()).results||[];
+  return R.map((r,i)=>({i:i+1,n:r.n||"Игрок"}))})}
 async function list(env,me,p){
   const price=Math.round(+p.price||0);if(!(price>=1&&price<=1e11))fail("Цена от 1 до 100 000 000 000 🪙");
   {const c=await env.DB.prepare("SELECT v,f,h FROM cards WHERE id=? AND owner=?").bind(p.id|0,me.id).first();if(c&&HEROES[c.h]?.[4]?.towerChamp)fail("Карта чемпиона — несгораемый трофей: рынок закрыт");const mx=priceCap(c);if(c&&price>mx)fail("Слишком дорого. Максимум для этой карточки — "+fmtD(mx)+" 🪙")}
@@ -1499,7 +1509,7 @@ async function ordFill(env,me,p){const o=await env.DB.prepare("SELECT * FROM ord
   const lock=await env.DB.prepare("UPDATE orders SET done=1,seller=?,card=? WHERE id=? AND done=0").bind(me.id,c.id,o.id).run();if(lock.meta.changes!==1)fail("Заказ уже выполнили");
   const mv=await env.DB.prepare("UPDATE cards SET owner=? WHERE id=? AND owner=? AND list_price IS NULL AND away=0 AND room_id IS NULL").bind(o.uid,c.id,me.id).run();
   if(mv.meta.changes!==1){await env.DB.prepare("UPDATE orders SET done=0,seller=NULL,card=NULL WHERE id=?").bind(o.id).run();fail("Карточка сейчас занята")}
-  const fee=feeOf(o.price),got=Math.round(o.price*(1-fee)*100)/100;
+  const fee=await feeFor(env,me.id,o.price),got=Math.round(o.price*(1-fee)*100)/100;
   await env.DB.batch([env.DB.prepare("UPDATE users SET cash=cash+? WHERE id=?").bind(got,me.id),env.DB.prepare("INSERT INTO sales(card,h,seller,buyer,buyer_name,price,got,t) VALUES(?,?,?,?,?,?,?,?)").bind(c.id,c.h,me.id,o.uid,o.name,o.price,got,Date.now())]);
   try{await notify(env,o.uid,"📋 Твой заказ выполнен! «"+HEROES[c.h][0]+"», "+FIN[c.f].k.toLowerCase()+" — уже в коллекции. Заплачено "+fmtD(o.price)+" 🪙","🎴 Смотреть")}catch(e){}
   delete topCache.feed;return {got,list:await ordList(env,me)}}
@@ -1515,7 +1525,7 @@ async function buy(env,me,p){
   if(take.meta.changes!==1)fail("Этот лот уже купили");
   const payR=await env.DB.prepare("UPDATE users SET cash=cash-? WHERE id=? AND cash>=?").bind(price,me.id,price).run();
   if(payR.meta.changes!==1){await env.DB.prepare("UPDATE cards SET owner=?,list_price=?,listed_at=? WHERE id=? AND owner=?").bind(seller,price,Date.now(),c.id,me.id).run();fail("Не хватает денег")}
-  const fee=feeOf(price),got=Math.round(price*(1-fee)*100)/100;
+  const fee=await feeFor(env,seller,price),got=Math.round(price*(1-fee)*100)/100;
   if(price>=DTOP_MIN_PRICE){await dtopAdd(env,"trade",me.id,1);await dtopAdd(env,"trade",seller,1)}
   await env.DB.batch([env.DB.prepare("UPDATE users SET cash=cash+? WHERE id=?").bind(got,seller),
     env.DB.prepare("INSERT INTO sales(card,h,seller,buyer,buyer_name,price,got,t) VALUES(?,?,?,?,?,?,?,?)").bind(c.id,c.h,seller,me.id,bu.nick||me.name,price,got,Date.now())]);
@@ -5093,6 +5103,7 @@ async function epFree(env,item){const I=SHOP[item];if(!I||!I.epb)fail("Нет т
  return {pool,mp:I.mp,taken}}
 const GAME_GIFT={min:1};
 async function payItem(env,uid,p,except){const item=String(p.item||""),I=SHOP[item];
+  if(I&&I.giftOnly)fail("Этот сундук дарят другу — выбери его в «🎁 Подарить»");
   if(fpProduct(item))return fpQuote(env,uid,item,except);
   if(I&&I.off)fail("Этот сундук больше не продаётся");
   if(I&&I.nyb&&Date.now()>Date.UTC(2026,11,31,20,59))fail("Новогодние наборы закончились — до следующей зимы!");
@@ -5358,6 +5369,7 @@ async function paidUpdate(env,uid,sp){const m=/^p(\d+)$/.exec(sp.invoice_payload
   const r=await env.DB.prepare("UPDATE payments SET status='paid',charge=?,paid=? WHERE id=? AND status='new'").bind(String(sp.telegram_payment_charge_id||""),Date.now(),P.id).run();
   if(r.meta.changes!==1)return;   // уже обработан
   if(P.uid!==uid||sp.currency!=="XTR"||sp.total_amount!==P.stars)return payRefund(env,Object.assign(P,{charge:sp.telegram_payment_charge_id,uid}),"Сумма не совпала со счётом");
+  try{const u=await env.DB.prepare("SELECT vip_until,vip_t FROM users WHERE id=?").bind(uid).first();if(u&&(u.vip_until||0)>Date.now()&&u.vip_t===3){const k="passB:"+uid;await kvSet(env,k,((await kvGet(env,k))||0)+Math.floor(P.stars*.25))}}catch(e){}
   await payApply(env,P.id)}
 async function payRefund(env,P,msg){
   const bal=String(P.charge||"")==="bal";
@@ -5470,6 +5482,7 @@ async function payApply(env,pid){const P=await env.DB.prepare("SELECT * FROM pay
       else{const [c,k]=w.split(":");if(c==="t"){await doAction(env,to,"title_grant",{k,keep:1},{grant:true});await env.DB.prepare("UPDATE users SET title=? WHERE id=? AND (title IS NULL OR title='')").bind(k,d.to).run();delete topCache.nfx}
         else await doAction(env,to,"cos_grant",{t:c==="d"?"dfx":"pbg",k},{grant:true})}
       const fn=(me&&me.n)||"Друг";await doAction(env,to,"present_note",{f:fn,w},{grant:true});const W=PRESENT[w];res={to:d.to,tn:d.tn,w};
+      if(w==="duo")try{const b=(await doAction(env,{id:P.uid,name:fn},"duo_buyer",{pid:"duo:"+P.id},{grant:true})).res;res.duo=b}catch(e){console.error("duo",e&&e.message)}
       msg="🎁 Подарок отправлен! "+d.tn+" получил "+W.ic+" "+W.n+" и узнает, что это от тебя.";
       await notify(env,d.to,"🎁 "+fn+" подарил тебе "+W.ic+" "+W.n+"!\n\nПодарок уже в игре — заходи посмотреть.","🎁 Открыть подарок")}
     else if(P.item==="eshop"){const u=await env.DB.prepare("SELECT name,COALESCE(nick,name) AS n FROM users WHERE id=?").bind(P.uid).first();if(!u)fail("Игрок не найден");
@@ -7014,6 +7027,10 @@ const R28B={id:"react-1128b",on:true,at:Date.UTC(2026,10,28,14,0),until:Date.UTC
 const DCAID={id:"dc_aid_2811",at:Date.UTC(2026,10,28,15,0),photo:"event-assets/daycard-aid-2026-11-28.jpg",btn:"💀 Забрать Аида",link:"",
  chan:"💀 КАРТА ДНЯ — АИД!\n\nВладыка подземного царства вернулся. В прошлый раз его так никто и не забрал — сегодня второй шанс.\n\n🃏 Мифическая «Ошибка печати» с номером из шестёрок: 666 667\n⚔️ Атака 560 · 🛡 570 · 🔥 580\n\n⭐ Купить за 4111 звёзд — 1 экземпляр\n🎰 Или лови шанс в Особом прокруте\n\n⏰ Только сегодня с 18:00 до 23:59 по Минску!\n\n👉 @VoinyEpohBot",
  dm:"💀 Карта дня — Аид!\n\nМифическая «Ошибка печати» с номером 666 667. Купить за 4111 ⭐ или поймать в Особом прокруте.\n\n⏰ Только сегодня до 23:59 по Минску 👇"};
+/* 13.12: пост о большом обновлении — Путь Покровителя, новый VIP, 7 сундуков (18:30 Минск) */
+const PATP={id:"patron_1312",at:Date.UTC(2026,11,13,15,30),photo:"event-assets/patron-2026-12-13.jpg",btn:"🏛 Открыть Путь",link:"",
+ chan:"🏛 БОЛЬШОЕ ОБНОВЛЕНИЕ — ПУТЬ ПОКРОВИТЕЛЯ!\n\n50 уровней с наградами навсегда. Каждая звезда в игре — очко пути: прокрутки, монеты, Особые прокруты, титулы «Покровитель», «Ошибки печати» новых воинов, а на 50-м уровне — уникальный герой «Покровитель Эпох» в единственном экземпляре.\n\n💎 Новый VIP: 🥈 299 · 👑 599 · 💎 999 ⭐ на 30 дней\n🎁 VIP-сундук каждый день · 🏰 доход замка до +100% · 🍀 больше редких карт · ⚖️ комиссия рынка от 2%\n\n✨ 7 новых сундуков: Императорский, Сундук эпохи, Самоцветов, Звездочёта, Драконьей тропы, «На двоих» (дари другу!) и Сундук маршала.\n\nУже прошёл часть пути? Все прошлые покупки засчитаны — загляни в «Донат → Сундуки» 👇\n\n👉 @VoinyEpohBot",
+ dm:"🏛 Новое: Путь Покровителя! Все твои прошлые покупки уже засчитаны — забери награды за открытые уровни в «Донат → Сундуки» 👇"};
 const ARP1={id:"arn_1126_16",at:Date.UTC(2026,10,26,13,0),photo:"assets/post-knight.png",btn:"🏟 Записаться на Арену",link:"",
  chan:"🏟 СЕГОДНЯ В 20:30 — АРЕНА!\n\nЗапись уже открыта — жми «Участвую» заранее, мест 30!\n\n👉 @VoinyEpohBot",dm:"🏟 Сегодня в 20:30 Арена! Запишись заранее — мест 30 👇"};
 const ARP2=Object.assign({},ARP1,{id:"arn_1126_20",at:Date.UTC(2026,10,26,17,0),chan:"⏰ Через 30 минут АРЕНА!\n\nЕщё не записался? Жми «Участвую» прямо сейчас 👇\n\n👉 @VoinyEpohBot",dm:"⏰ Через 30 минут Арена! Успей записаться 👇"});
@@ -7500,7 +7517,7 @@ async function winterGiftDmTick(env,now){
 let kn26Busy=false;async function kn26Tick(env){if(kn26Busy)return;kn26Busy=true;const now=Date.now();
  try{for(const B of [KNP1,KNP2,ARP1,ARP2])if(now>=B.at&&now<B.at+3*36e5)await blastRun(env,B);
   for(const R of [KN_REACT,R28A,R28B,...R30_REACTIONS])if(R.on&&now>=R.at&&now<R.until){await blastRun(env,R);const st=await kvGet(env,"blast:"+R.id);if(st&&st.mid&&(st.rc||0)>=R.goal&&st.rev!==1)await reactionCodePost(env,R,st)}
-  await winterGiftDmTick(env,now);if(now>=HUNT2.at&&now<HUNT2.until)await blastRun(env,HUNTP2);if(now>=DCAID.at&&now<DCAID.at+3*36e5)await blastRun(env,DCAID);await qz29Tick(env);await upd29Tick(env);return30Tick(env).catch(e=>console.error("return 1130",e));return2Tick(env).catch(e=>console.error("return 1201",e));d1201Tick(env).catch(e=>console.error("d1201",e));d1202Tick(env).catch(e=>console.error("d1202",e));pcResultTick(env).catch(e=>console.error("pcres",e));sqTick(env).catch(e=>console.error("sq",e));b3Tick(env).catch(e=>console.error("b3",e));queenThawTick(env).catch(e=>console.error("qthaw",e));d1206Tick(env).catch(e=>console.error("d1206",e));er2PostTick(env).catch(e=>console.error("er2",e));erS1Gift(env).catch(e=>console.error("ers1",e));copyStatsFix(env).catch(e=>console.error("copyfix",e));invTick(env).catch(e=>console.error("inv",e));firstTopupOff(env).catch(e=>console.error("ftoff",e));dqTick(env).catch(e=>console.error("dq",e));dq8Tick(env).catch(e=>console.error("dq8",e));dq9Tick(env).catch(e=>console.error("dq9",e));dq10Tick(env).catch(e=>console.error("dq10",e));dqDailyTick(env).catch(e=>console.error("dqday",e));snowPostTick(env).catch(e=>console.error("snow",e));duelPostTick(env).catch(e=>console.error("duelpost",e));env.DB.prepare("UPDATE cards SET away=0,dest=NULL WHERE dest='won' AND away>0 AND away<=?").bind(Date.now()).run().catch(e=>console.error("won",e&&e.message));pc3Tick(env).catch(e=>console.error("pc3",e));diacLaunchTick(env).catch(e=>console.error("diacl",e));dwsPostTick(env).catch(e=>console.error("dws",e));allyTick(env).catch(e=>console.error("ally",e));allyPostsTick(env).catch(e=>console.error("allyp",e));albumFixTick(env).catch(e=>console.error("album fix",e));dedTick(env).catch(e=>console.error("dm",e))}finally{kn26Busy=false}}
+  await winterGiftDmTick(env,now);if(now>=HUNT2.at&&now<HUNT2.until)await blastRun(env,HUNTP2);if(now>=DCAID.at&&now<DCAID.at+3*36e5)await blastRun(env,DCAID);if(now>=PATP.at&&now<PATP.at+3*36e5)await blastRun(env,PATP);await qz29Tick(env);await upd29Tick(env);return30Tick(env).catch(e=>console.error("return 1130",e));return2Tick(env).catch(e=>console.error("return 1201",e));d1201Tick(env).catch(e=>console.error("d1201",e));d1202Tick(env).catch(e=>console.error("d1202",e));pcResultTick(env).catch(e=>console.error("pcres",e));sqTick(env).catch(e=>console.error("sq",e));b3Tick(env).catch(e=>console.error("b3",e));queenThawTick(env).catch(e=>console.error("qthaw",e));d1206Tick(env).catch(e=>console.error("d1206",e));er2PostTick(env).catch(e=>console.error("er2",e));erS1Gift(env).catch(e=>console.error("ers1",e));copyStatsFix(env).catch(e=>console.error("copyfix",e));invTick(env).catch(e=>console.error("inv",e));firstTopupOff(env).catch(e=>console.error("ftoff",e));dqTick(env).catch(e=>console.error("dq",e));dq8Tick(env).catch(e=>console.error("dq8",e));dq9Tick(env).catch(e=>console.error("dq9",e));dq10Tick(env).catch(e=>console.error("dq10",e));dqDailyTick(env).catch(e=>console.error("dqday",e));snowPostTick(env).catch(e=>console.error("snow",e));duelPostTick(env).catch(e=>console.error("duelpost",e));env.DB.prepare("UPDATE cards SET away=0,dest=NULL WHERE dest='won' AND away>0 AND away<=?").bind(Date.now()).run().catch(e=>console.error("won",e&&e.message));pc3Tick(env).catch(e=>console.error("pc3",e));diacLaunchTick(env).catch(e=>console.error("diacl",e));dwsPostTick(env).catch(e=>console.error("dws",e));allyTick(env).catch(e=>console.error("ally",e));allyPostsTick(env).catch(e=>console.error("allyp",e));albumFixTick(env).catch(e=>console.error("album fix",e));dedTick(env).catch(e=>console.error("dm",e))}finally{kn26Busy=false}}
 let towerReactBusy=false;
 async function towerReactTick(env){
   const now=Date.now();
@@ -10651,6 +10668,7 @@ async function handle(req,env){{
       if(a==="copy_info")return J({ok:true,res:await cached("copy_info",30e3,async()=>{const R=(await env.DB.prepare("SELECT h,COUNT(*) AS n FROM cards WHERE f=? GROUP BY h").bind(COPY_F).all()).results,M={};for(const r of R)M[r.h]=r.n;return Object.keys(COPY).map(Number).map(h=>({h,run:copyRun(h),left:Math.max(0,copyRun(h)-(M[h]||0))}))})});
       if(a==="queen_status")return J({ok:true,res:await queenStatus(env,me.id)});
       if(/^snow_(state|wish|gift)$/.test(a))return J({ok:true,res:await snowApi(env,me,a,p),S:await stateFor(env,me)});
+      if(a==="patron_claim"){const r=await doAction(env,me,a,p,{passPts:await passPts(env,me.id)});const S2=await stateFor(env,me);return J({ok:true,res:r.res,S:S2})}
       if(/^nut_(state|wish|gift)$/.test(a))return J({ok:true,res:await nutApi(env,me,a,p),S:await stateFor(env,me)});
       if(a==="tp5_top")return J({ok:true,res:await tp5Top(env,me)});
       if(a==="queen_freeze")return J({ok:true,res:await queenFreeze(env,me,p.id),S:await stateFor(env,me)});

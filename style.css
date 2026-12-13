@@ -4297,3 +4297,16 @@ body.pw-open .toast{z-index:2147483002}
 .pw-scroll h3{margin:6px 0 8px;font-size:16px}
 .pw-pick,.pw-moves label{display:block;font-size:12px;margin:6px 0}
 .pw-pick select,.pw-moves select{display:block;width:100%;margin:4px 0;padding:7px 4px;color:#fff7e4;background:#302350;border:1px solid #836c98;border-radius:7px;font:inherit}
+.patbox{margin:10px 0;padding:14px;border-radius:16px;background:linear-gradient(160deg,#2a1a05,#4a2a08 60%,#1a1005);border:1px solid #ffd23a88;box-shadow:0 0 18px #ffd23a33;color:#fff3cf}
+.pat-h{font-weight:900;letter-spacing:.06em;display:flex;justify-content:space-between;color:#ffd23a}.pat-h span{font-weight:600;color:#fff3cf}
+.pat-s,.pat-nx,.pat-pk{font-size:12.5px;opacity:.9;margin:6px 0}.pat-pk{color:#ffe9a0}
+.pat-bar{position:relative;height:22px;border-radius:11px;background:#0006;overflow:hidden;margin:8px 0}.pat-bar i{position:absolute;inset:0 auto 0 0;background:linear-gradient(90deg,#ffb300,#ffe680)}
+.pat-bar em{position:relative;display:block;text-align:center;font:700 12px/22px inherit;font-style:normal;color:#2a1a05;text-shadow:0 0 3px #fff8}
+.pat-list{max-height:360px;overflow:auto;margin-top:8px;display:grid;gap:4px}
+.pat-l{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:10px;background:#0004;font-size:12px}.pat-l.on{background:#ffd23a22}.pat-l.big{border:1px solid #ffd23a66}
+.pat-l>b{min-width:24px;color:#ffd23a}.pat-l span{flex:1}.pat-l small{display:block;opacity:.6}.pat-l i{color:#7dff9a;font-style:normal}
+.pat-top{margin-top:8px;font-size:12px;display:flex;flex-wrap:wrap;gap:4px 10px}.pat-top b{width:100%;color:#ffd23a}
+.patvip{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0;padding:10px 12px;border-radius:14px;background:linear-gradient(135deg,#1a2a4a,#3a1a5a);border:1px solid #a58cff88;color:#fff}
+.patvip span{flex:1;font-size:12.5px;opacity:.9}
+.pat-l .craftbtn{flex:none;width:auto;min-width:0;margin:0;padding:6px 12px;font-size:12px}
+.patbox .buy,.patvip .buy{width:auto;margin:6px 0}.patbox .linkbtn{display:block;margin-top:6px}

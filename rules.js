@@ -498,6 +498,14 @@ const TEN_IMPRINTS=[
 });
 const FIRST_PRINT_DROP=1/20000, FIRST_PRINT_STARS=3999, FIRST_PRINT_SPINS=50;
 const firstPrintItem=h=>"firstprint_"+h;
+/* 🏛 13.12: «Покровитель Эпох» — главная награда 50-го уровня Пути Покровителя (единственный экземпляр). Индекс постоянный. */
+const PATRON_H=HEROES.length;
+HEROES.push(["Покровитель Эпох","Путь Покровителя",4,"Тот, благодаря кому горят огни всех эпох.",{own:1,sale:1,hid:1,helm:"suncrown",armor:"plate",cape:"#ffd23a",weapon:"aquila",hue:45,glow:"#ffe9a0",x:["aura","collar"],p:[10,10,10,10,10]}]);
+/* 🏛 Путь Покровителя: 50 уровней, 1 ⭐ = 1 очко (VIP Алмаз — ×1.25). Уровень L стоит 100…1900 очков, всего 50 000. Награды известны заранее. */
+const PASS_N=50,passCost=L=>Math.round(100+(L-1)*1800/49),PASS_NEED=(()=>{let a=0;return Array.from({length:PASS_N},(_,i)=>a+=passCost(i+1))})();
+const passLevel=pts=>PASS_NEED.filter(x=>pts>=x).length;
+const PASS_CARD={10:352,20:353,30:354,40:355},PASS_TITLE={5:"pat1",15:"pat2",25:"pat3",35:"pat4",45:"pat5"};
+const passRw=L=>({sp:20+L,cash:L*10000,dsp:L%3===0?1:0,title:PASS_TITLE[L]||null,card:PASS_CARD[L]!=null?PASS_CARD[L]:L===50?PATRON_H:null});
 /* ✒️ Чернильные ключи: 10 ключей = копия «Ошибки печати» на выбор, один раз на игрока */
 const INKEY={need:10,daily:1,b3:1,chest:1,exchange:5,exchangeSpins:15};
 /* способности Королевы действуют 14 дней (до 21.12 00:00 по Минску), потом пропадают */
@@ -974,7 +982,12 @@ function day(st,now){if(!st.day||st.day.d!==today(now))st.day={d:today(now),open
 function boss(st,now){if(!st.boss||st.boss.w!==weekKey(now))st.boss={w:weekKey(now),dmg:0,got:[],day:"",hits:0,extra:0,squad:[]};if(st.boss.day!==today(now)){st.boss.day=today(now);st.boss.hits=0;st.boss.extra=0}return st.boss}
 /* сколько прокруток даётся раз в 4 часа: VIP получает 5 (сервер ставит st.vipUntil) */
 /* VIP-статусы за звёзды: больше прокруток каждые 4 часа и больше пакетов обмена рун. Обычный VIP из акций = Серебро */
-const VIP_T=[null,{k:"silver",n:"VIP Серебро",ic:"🥈",sp:18,ex:1,stars:99,days:7},{k:"gold",n:"VIP Золото",ic:"👑",sp:22,ex:3,stars:299,days:30},{k:"diamond",n:"VIP Алмаз",ic:"💎",sp:28,ex:6,stars:699,days:30}];
+/* 13.12: VIP переработан — 299 / 599 / 999 ⭐ на 30 дней. rf — таймер прокруток (мин), chest — ежедневный VIP-сундук,
+   castle — бонус к доходу замка, rare — бонус к шансу на редкую+ карту в прокрутках, fee — комиссия рынка, pass — множитель очков пути */
+const VIP_T=[null,
+ {k:"silver",n:"VIP Серебро",ic:"🥈",sp:20,ex:1,stars:299,days:30,rf:105,chest:{sp:10,cash:20000,dsp:0},castle:.25,rare:.05,fee:.04,pass:1},
+ {k:"gold",n:"VIP Золото",ic:"👑",sp:25,ex:3,stars:599,days:30,rf:90,chest:{sp:20,cash:50000,dsp:1},castle:.5,rare:.10,fee:.03,pass:1},
+ {k:"diamond",n:"VIP Алмаз",ic:"💎",sp:30,ex:6,stars:999,days:30,rf:75,chest:{sp:30,cash:100000,dsp:2},castle:1,rare:.15,fee:.02,pass:1.25}];
 /* ---------- место в коллекции: база 250 (VIP — 500); один раз +10 за 30% баланса монет; дальше +10 за 99 ⭐ сколько угодно; с VIP — 360 мест ---------- */
 const SLOT_STEP=10, SLOT_COIN={pct:.3,min:100}, SLOT_STAR={stars:99,n:10,max:200}, VIP_CAP=500, VIP_SLOTS=[0,VIP_CAP,VIP_CAP,VIP_CAP];
 const capCoinPrice=st=>Math.max(SLOT_COIN.min,Math.ceil((st.cash||0)*SLOT_COIN.pct));
@@ -982,12 +995,12 @@ const capCoinPrice=st=>Math.max(SLOT_COIN.min,Math.ceil((st.cash||0)*SLOT_COIN.p
 const CASTLE_AT=Date.UTC(2026,10,18,6,0),CAP_NEW=50,CASTLE=[{n:"Шалаш",cost:3000,sl:30,inc:150},{n:"Деревянный форт",cost:15000,sl:50,inc:500},{n:"Каменный дом",cost:50000,sl:70,inc:1200},{n:"Замок",cost:150000,sl:100,inc:2500},{n:"Большой замок",cost:5e5,sl:150,inc:5000},
  {n:"Крепость",cost:1.5e6,sl:200,inc:10000},{n:"Цитадель",cost:5e6,sl:300,inc:25000},{n:"Королевский двор",cost:1.5e7,sl:400,inc:60000},{n:"Дворец Эпох",cost:5e7,sl:600,inc:150000},{n:"Легенда Эпох",cost:1.5e8,sl:1000,inc:350000}];
 const castleSlots=L=>CASTLE.slice(0,L|0).reduce((a,x)=>a+x.sl,0),castleInc=L=>L>0?CASTLE[L-1].inc:0;
-function castleReady(st,now){const L=st.castle|0;if(!L)return 0;const t=Math.min(864e5,Math.max(0,now-(st.castleAt||now)));return Math.floor(castleInc(L)*t/864e5)}
+function castleReady(st,now){const L=st.castle|0;if(!L)return 0;const t=Math.min(864e5,Math.max(0,now-(st.castleAt||now)));return Math.floor(castleInc(L)*(1+(vipOn(st)?VIP_T[vipTier(st)].castle:0))*t/864e5)}
 function capInit(st,cards,now){if(now!=null&&now<CASTLE_AT)return;if(st.capOld==null)st.capOld=(!(cards&&cards.length)&&!(st.nOp>0))?CAP_NEW:Math.min(CAP,Math.max(CAP_NEW,(cards?cards.length:0)+20))}
 function capParts(st){const base=st.capOld!=null?st.capOld:CAP,cs=castleSlots(st.castle),c=st.capC?1:0,s=Math.min(SLOT_STAR.max,st.capS||0),own=base+cs+c*SLOT_STEP+s*SLOT_STAR.n,v=vipTier(st)?Math.max(0,VIP_CAP-own):0;return {base,castle:cs,coin:c*SLOT_STEP,c,star:s*SLOT_STAR.n,s,vip:v,own,all:own+v}}
 function capOf(st){return capParts(st).all}
 const VIP_SPINS=13, vipOn=st=>(st.vipUntil||0)>Date.now(), vipTier=st=>vipOn(st)?Math.max(1,Math.min(3,st.vipT||1)):0;
-const spinCap=st=>vipOn(st)?VIP_T[vipTier(st)].sp:SPINS_MAX;
+const spinCap=st=>vipOn(st)?VIP_T[vipTier(st)].sp:SPINS_MAX,refillMs=st=>vipOn(st)?VIP_T[vipTier(st)].rf*60e3:REFILL_MS;
 function refill(st,now){const cap=spinCap(st);if(st.spins==null)st.spins=cap;if(st.refillAt&&now>=st.refillAt){st.spins=Math.max(st.spins,cap);st.refillAt=null}}
 /* 🔥 огонёк: дни подряд без перерыва (в отличие от недельной серии). Погас — можно спасти за звёзды в тот же день */
 const FIRE={save:25,mil:[7,14,21,30,50,100]};
@@ -1086,6 +1099,13 @@ const SHOP={
   er_cache_royal:{n:"Припасы императорского тайника",noBuy:true,sp:50,cash:500000,d:["50 прокруток","500 000 монет"]},
  newbie:{n:"Подарок новичку",stars:25,sp:10,guar:1,once:1,d:["🎴 <b>10</b> прокруток","💎 гарантированный <b>эпик</b>"]},
  small:{n:"Малый сундук",stars:50,sp:10,halves:1,rightP:HALF_P.right,d:["🎴 <b>10</b> прокруток","🧩 <b>1</b> половинка составного воина","шанс правой: <b>15%</b>"]},
+ imperial:{n:"Императорский сундук",stars:999,sp:250,halves:20,rightN:3,rightP:HALF_P.right,compBuilt:1,d:["🎴 <b>250</b> прокруток","🧩 <b>20</b> половинок, минимум <b>3 правые</b>","⚔️ <b>готовый составной воин</b>, которого у тебя ещё нет"]},
+ era:{n:"Сундук эпохи",stars:299,sp:60,eraC:6,d:["🎴 <b>60</b> прокруток","🃏 <b>6</b> карт эпохи недели","гарантированно <b>1 эпическая+</b> и <b>1 новая</b> для альбома"]},
+ gemc:{n:"Сундук самоцветов",stars:349,sp:50,gemSh:15,gemFull:1,d:["🎴 <b>50</b> прокруток","✨ <b>15</b> осколков стихий","💎 гарантированно <b>1 целый гем</b>"]},
+ starg:{n:"Сундук звездочёта",stars:399,sp:40,dsp:6,d:["🎴 <b>40</b> прокруток","🌙 <b>6 Особых прокрутов</b> — охота за картой дня"]},
+ dgpath:{n:"Сундук Драконьей тропы",stars:299,sp:50,dgSh:500,dgItem:1,d:["🎴 <b>50</b> прокруток","🐉 <b>500</b> чешуи","🛡 гарантированно <b>редкий+</b> предмет дракона"]},
+ duo:{n:"Сундук «На двоих»",stars:349,sp:60,halves:3,giftOnly:1,d:["🎁 <b>другу</b>: 60 прокруток и 3 половинки","🎴 <b>тебе</b>: 30 прокруток и титул «Щедрый»","после 5 подарков — титул «Меценат эпох»"]},
+ marshal:{n:"Сундук маршала",stars:499,sp:80,cash:300000,towerK:3,leg:1,cards:1,d:["🎴 <b>80</b> прокруток","🗝 <b>3</b> ключа Башни · 🪙 <b>300 000</b>","⚔️ гарантированно <b>легендарная</b> карта"]},
  royal:{n:"Королевский сундук",stars:300,sp:60,halves:6,rightP:HALF_P.right,right1:1,d:["🎴 <b>60</b> прокруток","🧩 <b>6</b> половинок","минимум <b>1 правая</b> гарантированно"]},
  warrior:{n:"Сундук воина",stars:75,cards:5,epic:1,d:["🃏 <b>5</b> карточек","минимум <b>1 эпическая</b>"]},
  legend:{n:"Легендарный сундук",stars:300,cards:10,leg:1,d:["🃏 <b>10</b> карточек","гарантированно <b>легендарная</b>","💎 шанс <b>2%</b> на Алмазную серию","шанс <b>4%</b> на богатыря"]},
@@ -1161,6 +1181,9 @@ function makeAny(ctx,h,f){if(!HEROES[h]||!FIN[f]||FIN[f].excl||FIN[f].dia||FIN[f
   return makeCard(ctx,h,f)}
 SHOP.twins={n:"Сундук Близнецов",stars:1500,twins:1,cards:3,d:["♊ <b>Близнец</b> — карточка, которой всего <b>2</b> на весь мир","+ <b>3</b> обычные карточки","собери пару близнецов — их знает вся игра"]};
 /* 💎 Алмазный сундук (09.12): шанс на Алмазного близнеца (50 на весь мир), гарант на каждый 10-й, не больше 3 в сутки; остальное гарантировано */
+/* эпоха недели для «Сундука эпохи» (неделя с понедельника по Минску) */
+const ERA_LIST=["Япония","Древний Рим","Мифы Греции","Древний Египет","Мифы Индии","Средние века","Мифы Скандинавии","Древний мир"];
+const ERA_WEEK=now=>ERA_LIST[Math.floor((Math.floor((now+3*36e5)/864e5)+3)/7)%ERA_LIST.length];
 const DTW={diatw:{p:.05,pity:10,day:3,k:"dtwP"},diatw_s:{p:.04,pity:12,day:3,k:"dtwP2"}};
 SHOP.diatw_s={n:"Малый алмазный сундук",stars:999,diatw:1,sp:80,cards:4,leg:1,d:["💎 шанс <b>4%</b> на <b>Алмазного близнеца</b> — их всего <b>50</b> на весь мир","🛡 гарант: <b>12-й</b> сундук подряд без алмазного — алмазный точно","🎴 <b>80</b> прокруток","🃏 <b>4</b> карточки, <b>легендарная</b> гарантирована","не больше <b>3</b> в сутки"]};
 SHOP.diatw={n:"Алмазный сундук",stars:1499,diatw:1,sp:150,cards:6,leg:1,luckH:24,d:["💎 шанс <b>5%</b> на <b>Алмазного близнеца</b> — их всего <b>50</b> на весь мир","🛡 гарант: <b>10-й</b> сундук подряд без алмазного — алмазный точно","🎴 <b>150</b> прокруток · 🍀 <b>24 ч</b> удачи","🃏 <b>6</b> карточек, <b>легендарная</b> гарантирована","не больше <b>3</b> в сутки"]};
@@ -1302,7 +1325,7 @@ function hofCard(v){let r=0,lo=0;v=v||0;for(const [hi,p] of HOF.tiers){if(v<=lo)
 function hofRate(st,cards){const ids=new Set(st.hof||[]);let v=0;for(const c of cards)if(ids.has(c.id))v+=hofCard(c.v);return v*(1+Math.min(HOF.collMax,hofColl(cards)*HOF.coll))*(1+EMP.inc*empRank(empPower(st,cards)))}
 function rollCard(ctx,epic){
   const mt=epic===3?3:epic?2:0,pool=HEROES.map((H,i)=>i).filter(i=>(isBase(i)||HEROES[i][4].dgc)&&HEROES[i][2]>=mt);   // драконы-карточки тоже выпадают в обычных прокрутах
-  const h=pool[pick(pool.map(i=>(ctx.luck?HW_LUCK:HW)[HEROES[i][2]]*(HEROES[i][4].dgc?.5:1)*(HEROES[i][2]===4?MYTH_WEIGHT:1)*SERIES_WEIGHT[HEROES[i][2]]))];
+  const h=pool[pick(pool.map(i=>(ctx.vipRare&&HEROES[i][2]>=1?1+ctx.vipRare:1)*(ctx.luck?HW_LUCK:HW)[HEROES[i][2]]*(HEROES[i][4].dgc?.5:1)*(HEROES[i][2]===4?MYTH_WEIGHT:1)*SERIES_WEIGHT[HEROES[i][2]]))];
   let f=pick(ctx.luck?FW_LUCK:FIN.map((x,i)=>ctx.fBoost&&(i===2||i===3)?x.w*LUCK.boost:x.w));if(FIN[f].dia)f=0;f=finCap(ctx,f,h);if(ctx.fForce&&f<2)f=2;while(f>0&&ctx.issuedOf(h,f)>=FIN[f].run)f--;
   return makeCard(ctx,h,f);
 }
@@ -1640,10 +1663,10 @@ const ACTIONS={
   live_roll(G){if(!G.ctx.grant||!G.ctx.admin)fail("Неизвестное действие");const {ctx}=G;ctx.luck=false;let c=null;
     if(Math.random()<SPIN_P.one)try{c=rollOne(ctx)}catch(e){}
     if(!c)c=rollCard(ctx,false);c.how="live";G.cards.push(c);return {card:c}},
-  open(G){const {st,ctx}=G;refill(st,ctx.now);
+  open(G){const {st,ctx}=G;refill(st,ctx.now);ctx.vipRare=vipOn(st)?VIP_T[vipTier(st)].rare:0;
     if(st.spins<=0)fail("Прокрутки закончились");
     if(G.cards.length>=capOf(st))fail("Коллекция заполнена ("+capOf(st)+"). Продай лишнее или расширь место");
-    st.spins--;if(st.spins<spinCap(st)&&!st.refillAt)st.refillAt=ctx.now+REFILL_MS;if(st.dg)dgAddXp(st,ctx,DG.spinXp);
+    st.spins--;if(st.spins<spinCap(st)&&!st.refillAt)st.refillAt=ctx.now+refillMs(st);if(st.dg)dgAddXp(st,ctx,DG.spinXp);
     const g8=!st.g8&&(st.nOp||0)===7;if(g8)st.g8=1;   // новичку: 8-е открытие — гарантированно эпик или выше (удержание)
     const epic=g8||(st.guar||0)>0||(st.pity||0)>=PITY-1;let c=null;
     const rr=ctx.noRare?1:Math.random();   // noRare — только для автотестов
@@ -1957,7 +1980,7 @@ const ACTIONS={
       if(full){ctx.diacTake&&ctx.diacTake(h,0);const B=cardBody(h,DIA_F,{stats:diacStats(h)}),card={id:ctx.newId(),h,f:DIA_F,no:1,sn:genNumber(ctx,DIA_F),part:0,hue:B.hue,stats:B.stats,v:D.base,xp:0,wins:0,stars:0,frame:null,away:0,dest:null,listed:0,listPrice:0};card.how="diacbuy";add(card)}
       else{ctx.diacTake&&ctx.diacTake(h,1);const c=makeDiacHalf(ctx,h,1);c.how="diacbuy";add(c)}
       ctx.events&&ctx.events.push({k:"diac",h,part:full?0:1,buy:1})}
-    for(let i=0;i<(I.halves||0);i++)add(rollHalf(ctx,i===0&&I.right1?1:I.rightP,I.riftChest?RIFT:undefined,true));
+    for(let i=0;i<(I.halves||0);i++)add(rollHalf(ctx,(i===0&&I.right1)||i<(I.rightN||0)?1:I.rightP,I.riftChest?RIFT:undefined,true));
     if(I.any)add(makeAny(ctx,p.h|0,p.f|0));
     if(I.kolo)add(makeCard(ctx,KOLO,4));
     if(I.errq){let pool=[];for(const t of [3,2])if(!pool.length)pool=HEROES.map((H,i)=>i).filter(i=>isBase(i)&&HEROES[i][2]===t&&!HEROES[i][4].sale&&ctx.issuedOf(i,4)<1);
@@ -1970,6 +1993,21 @@ const ACTIONS={
     let gems=null;if(I.gbox){const B=GBOX[p.item],el=GEM.el[p.el]?p.el:"f";gems=[el+gboxLv(B.lv)];if(B.lv2)gems.push(el+gboxLv(B.lv2));gems.forEach(g=>gemAdd(st,g));const H=st.gsh||(st.gsh={f:0,w:0,e:0,a:0});H[el]=(H[el]||0)+B.sh}
     const plainH=i=>{const X=HEROES[i][4];return isBase(i)&&!X.one&&!X.comp&&!X.day&&!X.sale&&!X.collab};
     let note="";if(I.cash)earn(st,I.cash);
+    /* 13.12: новые сундуки */
+    if(I.compBuilt){const have=new Set(G.cards.filter(c=>!c.part).map(c=>c.h)),pool=HEROES.map((H,i)=>i).filter(i=>isComp(i)&&!HEROES[i][4].rift&&!HEROES[i][4].diac&&!have.has(i));
+      const h=pool.length?pool[Math.floor(Math.random()*pool.length)]:null;
+      if(h!=null){const a=makeHalf(ctx,h,1,0),b=makeHalf(ctx,h,2,0);a.how=b.how="imperial";G.cards.push(a,b);const keep=G.p;G.p={h};let built=null;try{built=ACTIONS.assemble(G).card}catch(e){}finally{G.p=keep}
+        if(built){built.how="imperial";noteCard(st,built);got.push(built)}else{got.push(a,b)}}else st.spins+=50}
+    if(I.eraC){const era=ERA_WEEK(ctx.now),plain=i=>{const X=HEROES[i][4];return isBase(i)&&!X.one&&!X.comp&&!X.day&&!X.sale&&!X.collab&&HEROES[i][1]===era},pool=HEROES.map((H,i)=>i).filter(plain);
+      const have=new Set(G.cards.map(c=>c.h)),fresh=pool.filter(i=>!have.has(i)),ep=pool.filter(i=>HEROES[i][2]>=2);
+      const mk=h=>{const c=makeCard(ctx,h,0);c.how="era";add(c)};
+      if(ep.length)mk(ep[Math.floor(Math.random()*ep.length)]);if(fresh.length)mk(fresh[Math.floor(Math.random()*fresh.length)]);
+      while(got.length<I.eraC&&pool.length)mk(pool[pick(pool.map(i=>HW[HEROES[i][2]]+.2))]);note="🏛 Эпоха недели: «"+era+"»"}
+    if(I.gemSh){const H=st.gsh||(st.gsh={f:0,w:0,e:0,a:0}),E=["f","w","e","a"];for(let k=0;k<I.gemSh;k++){const e=E[Math.floor(Math.random()*4)];H[e]=(H[e]||0)+1}}
+    if(I.gemFull){const el=GEM.el[p.el]?p.el:["f","w","e","a"][Math.floor(Math.random()*4)];gemAdd(st,el+"1");note="💎 Целый гем — в инвентаре"}
+    if(I.dsp)st.dsp=(st.dsp||0)+I.dsp;
+    if(I.dgSh||I.dgItem){const D=st.dg;if(!D){earn(st,300000);note="🐉 Дракона пока нет — вместо чешуи и предмета +300 000 🪙"}else{D.sh=(D.sh||0)+(I.dgSh||0);if(I.dgItem){D.inv=D.inv||[];D.inv.push(dgNewItem(D,pick([0,0,70,25,5,0])))}}}
+    if(I.towerK){const T=towerOf(st,ctx.now);T.keys=(T.keys||0)+I.towerK}
     if(I.nyb){for(let i=0;i<(I.castle||0);i++){const L=st.castle|0;if(L<CASTLE.length){const g=castleReady(st,ctx.now);if(g)earn(st,g);st.castle=L+1;st.castleAt=ctx.now}else earn(st,3e6)}
       st.frames=st.frames||[];for(const f of I.frames||[])if(!st.frames.includes(f))st.frames.push(f);
       if(I.title){st.titles=st.titles||[];if(!st.titles.includes(I.title))st.titles.push(I.title);st.title=I.title}
@@ -2026,6 +2064,16 @@ const ACTIONS={
     pay(st,T.price);const card=makeCard(ctx,T.h,T.f,{stats:T.stats,hue:T.hue});card.v=T.v;card.how="trader";addCard(G,card);return {card,price:T.price}},
   trader_give(G){const T=G.ctx.trader;if(!T)fail("Неизвестное действие");const c=burnable(freeCard(G,G.p.id));if(c.h!==T.h)fail("Торговец ищет другого воина");
     const got=Math.round(c.v*T.k*100)/100;burn(G,[c.id]);earn(G.st,got);return {got}},
+  vip_daily(G){const {st,ctx}=G;if(!vipOn(st))fail("Ежедневный сундук — только для VIP");const d=today(ctx.now+3*36e5);if(st.vipD===d)fail("VIP-сундук уже забран — новый завтра");
+    const C=VIP_T[vipTier(st)].chest;st.vipD=d;st.spins+=C.sp;earn(st,C.cash);if(C.dsp)st.dsp=(st.dsp||0)+C.dsp;return {sp:C.sp,cash:C.cash,dsp:C.dsp}},
+  patron_claim(G){const {st,ctx}=G;if(ctx.passPts==null)fail("Неизвестное действие");const L=G.p.L|0;if(L<1||L>PASS_N)fail("Нет такого уровня");
+    if(passLevel(ctx.passPts)<L)fail("Уровень ещё не открыт");st.passGot=st.passGot||[];if(st.passGot.includes(L))fail("Награда уже получена");
+    const R=passRw(L),out={L,sp:R.sp,cash:R.cash,dsp:R.dsp};st.passGot.push(L);st.spins+=R.sp;earn(st,R.cash);if(R.dsp)st.dsp=(st.dsp||0)+R.dsp;
+    if(R.title){st.titles=st.titles||[];if(!st.titles.includes(R.title))st.titles.push(R.title);st.title=R.title;out.title=R.title}
+    if(R.card!=null){if(ctx.issuedOf(R.card,4)<1){const c=makeCard(ctx,R.card,4,{force:1});c.how="pass";G.cards.push(c);noteCard(st,c);out.card=c}else{st.spins+=100;earn(st,1e6);out.alt=1}}
+    return out},
+  duo_buyer(G){if(!G.ctx.grant)fail("Неизвестное действие");const st=G.st;st.pays=st.pays||[];if(st.pays.includes(G.p.pid))return {dup:1};st.pays.push(G.p.pid);
+    st.spins+=30;st.duoN=(st.duoN||0)+1;st.titles=st.titles||[];const k=st.duoN>=5?"gen5":"gen1";let t=null;if(!st.titles.includes(k)){st.titles.push(k);st.title=k;t=k}return {sp:30,n:st.duoN,title:t}},
   title_buy(G){const T=TITLES[G.p.k];if(!T)fail("Нет такого титула");if(T.ex)fail("Этот титул — награда конкурса «Звезда Эпох»");if(T.pass)fail("Этот титул — награда сезонного пропуска");if(T.sup)fail("Этот титул дают за поддержку проекта от "+SUP.title+" ⭐");if(T.stars)fail("Этот титул покупается за ⭐ в Сокровищнице");const st=G.st;st.titles=st.titles||[];if(st.titles.includes(G.p.k))fail("Этот титул уже твой");
     pay(st,T.price);st.titles.push(G.p.k);st.title=G.p.k;return {k:G.p.k}},
   ttk_prize(G){if(!G.ctx.grant)fail("Неизвестное действие");const st=G.st,out={};
@@ -2203,6 +2251,10 @@ function runAction(name,st,cards,ctx,p){const A=ACTIONS[name];if(!A)fail("Неи
 
 /* титулы за деньги игры: покупаются один раз навсегда, деньги сгорают. Виден рядом с ником в топах, чате и рейтинге */
 const TITLES={
+  pat1:{n:"Покровитель I",ic:"🏛",price:0,ex:1,how:"5 уровень Пути Покровителя"},pat2:{n:"Покровитель II",ic:"🏛",price:0,ex:1,how:"15 уровень Пути Покровителя"},
+  pat3:{n:"Покровитель III",ic:"🏛",price:0,ex:1,how:"25 уровень Пути Покровителя"},pat4:{n:"Покровитель IV",ic:"🏛",price:0,ex:1,how:"35 уровень Пути Покровителя"},
+  pat5:{n:"Покровитель Эпох",ic:"👑",price:0,ex:1,how:"45 уровень Пути Покровителя"},
+  gen1:{n:"Щедрый",ic:"🎁",price:0,ex:1,how:"подари сундук «На двоих»"},gen5:{n:"Меценат эпох",ic:"💝",price:0,ex:1,how:"подари 5 сундуков «На двоих»"},
   ach_collector:{n:"Хранитель коллекции",ic:"🎴",price:0,ex:1,how:"открой 10 000 карт"},
   ach_print:{n:"Поймал ошибку",ic:"🖨",price:0,ex:1,how:"выбей «Ошибку печати»"},
   ach_veteran:{n:"Ветеран эпох",ic:"⚔️",price:0,ex:1,how:"сыграй 1 000 дуэлей против игроков"},
@@ -2219,7 +2271,7 @@ const TITLES={
 const DFX={storm:{n:"Гроза",ic:"⚡",stars:249},fire:{n:"Пламя",ic:"🔥",stars:249},stars:{n:"Звездопад",ic:"🌠",stars:249}};
 const PBG={space:{n:"Космос",ic:"🌌",stars:199},lava:{n:"Лава",ic:"🌋",stars:199},aurora:{n:"Северное сияние",ic:"🌈",stars:199},gold:{n:"Золото",ic:"💰",stars:299}};
 /* 🎁 подарок другу за ⭐: что можно подарить */
-const PRESENT={vip:{n:"VIP на неделю",ic:"👑"},small:{n:"Малый сундук",ic:"🧰"},royal:{n:"Королевский сундук",ic:"👑"},"t:immortal":{n:"Титул «Бессмертный»",ic:"🔥"},"t:emperor":{n:"Титул «Император»",ic:"🏛"},"d:fire":{n:"Анимация «Пламя»",ic:"🔥"},"b:space":{n:"Фон «Космос»",ic:"🌌"}};
+const PRESENT={vip:{n:"VIP Серебро на 30 дней",ic:"🥈"},duo:{n:"Сундук «На двоих»",ic:"🎁"},small:{n:"Малый сундук",ic:"🧰"},royal:{n:"Королевский сундук",ic:"👑"},"t:immortal":{n:"Титул «Бессмертный»",ic:"🔥"},"t:emperor":{n:"Титул «Император»",ic:"🏛"},"d:fire":{n:"Анимация «Пламя»",ic:"🔥"},"b:space":{n:"Фон «Космос»",ic:"🌌"}};
 /* ❤️ поддержать проект: игрок сам выбирает сумму. От SUP.title ⭐ за всё время — титул «Меценат» */
 const SUP={min:10,max:2500,title:100};
 /* 🌟 Звезда дня: ник и самая дорогая карточка игрока весь день на главной у всех. Один игрок в день, очередь на следующие свободные дни */

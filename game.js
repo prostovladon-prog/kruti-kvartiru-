@@ -1896,7 +1896,7 @@ function renderPromo(){if(!S)return;const P=S.promo,box=$("promo");
   if(on){$("promo-left").textContent=tleft(P.end-NOW());const h=Math.min(P.have,P.need);
     $("promo-t").innerHTML="";$("promo-t").textContent="Пригласи "+P.need+" друзей, пока идёт таймер, и получи 👑 VIP на 7 дней: "+VIP_SPINS+" прокруток вместо "+SPINS_MAX+", значок VIP в топе и чате и золотое оформление. У тебя "+h+" из "+P.need;
     $("promo-bar").style.width=h/P.need*100+"%"}
-  const vb=$("vipbox");vb.hidden=!isVip();if(isVip()){const V=VIP_T[vipTier(S)];$("vip-t").textContent=V.n+" · ещё "+Math.ceil((S.vipUntil-NOW())/864e5)+" дн. · "+V.sp+" прокруток каждые 4 часа"}
+  const vb=$("vipbox");vb.hidden=!isVip();if(isVip()){const V=VIP_T[vipTier(S)];$("vip-t").textContent=V.n+" · ещё "+Math.ceil((S.vipUntil-NOW())/864e5)+" дн. · запас "+V.sp+" · таймер "+V.rf+" мин"}
   document.body.classList.toggle("vip",isVip())}
 $("promo-go").onclick=()=>$("ref-go").click();
 setInterval(renderFree,1000);
