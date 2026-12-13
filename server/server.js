@@ -5151,7 +5151,7 @@ async function payItem(env,uid,p,except){const item=String(p.item||""),I=SHOP[it
   if(I&&I.nyb&&Date.now()>Date.UTC(2026,11,31,20,59))fail("Новогодние наборы закончились — до следующей зимы!");
   if(item==="er_sponsor")return epochRiftSponsorItem(env,uid,p,except);
   if(item==="knset"){const k=String(p.set||"");if(!knSetBuyable(k))fail("Этот сет за звёзды не продаётся");const S0=KN_SETS[k];
-   return {item,stars:KN_SET_STARS[S0.r],title:"Сет рыцаря «"+S0.n+"»",desc:"Все 6 частей сета «"+S0.n+"» ("+KN_RAR[S0.r].k.toLowerCase()+"), обычная ковка — сразу в арсенал рыцаря",data:{set:k}}}
+   return {item,stars:KN_SET_STARS[S0.r],title:"Сет рыцаря «"+S0.n+"»",desc:"Все 6 частей сета «"+S0.n+"» ("+KN_RAR[S0.r].k.toLowerCase()+"), "+(knShopForge(k)===3?"золотая ковка":"Ошибка ковки")+", 88%, серия «Магазин» без лимита",data:{set:k}}}
   if(item==="kncos"){const k=String(p.k||""),C=KN_COS[k];if(!C)fail("Нет такого товара");let to=Math.floor(+p.to||0)||uid;
    if(!+p.to&&p.nick){const r=await env.DB.prepare("SELECT id FROM users WHERE nick_key=?").bind(nickKey(String(p.nick).trim().replace(/^@/,""))).first();if(!r)fail("Игрок с таким ником не найден");to=r.id}
    if(to!==uid&&!(await env.DB.prepare("SELECT 1 FROM users WHERE id=?").bind(to).first()))fail("Игрок не найден");
@@ -5481,10 +5481,17 @@ async function payApply(env,pid){const P=await env.DB.prepare("SELECT * FROM pay
     return;
   }
   if(P.item==="knset"){const d=JSON.parse(P.p||"{}");if(!knSetBuyable(d.set))return;
-   const done=await env.DB.prepare("UPDATE payments SET status='done',res=? WHERE id=? AND status='paid'").bind(JSON.stringify({set:d.set}),P.id).run();if(done.meta.changes!==1)return;
-   await knUser(env,P.uid);const ids=[];for(let sl=0;sl<6;sl++){try{const it=await knInsert(env,P.uid,{set:d.set,slot:sl,forge:0,q:88});ids.push(it.id)}catch(e){console.error("knset",e&&e.message)}}
-   await env.DB.prepare("UPDATE payments SET res=? WHERE id=?").bind(JSON.stringify({set:d.set,ids}),P.id).run();
-   await notify(env,P.uid,"⚔️ Сет «"+KN_SETS[d.set].n+"» в арсенале рыцаря — все "+ids.length+" части! Открой «Рыцарь» → «Арсенал» и надень.").catch(()=>{});return}
+   await knUser(env,P.uid);
+   // Negative serials belong exclusively to shop sets. Positive numbers remain reserved for forge drops.
+   const db=env.DB,forge=knShopForge(d.set),no=-P.id,now=Date.now();
+   const grants=Array.from({length:6},(_,slot)=>db.prepare(
+     "INSERT INTO kn_items(owner,set_id,slot,forge,no,q,v,created) SELECT ?,?,?,?,?,88,?,? WHERE EXISTS(SELECT 1 FROM payments WHERE id=? AND uid=? AND status='paid')")
+     .bind(P.uid,d.set,slot,forge,no,knValue({set:d.set,slot,forge,no,q:88}),now,P.id,P.uid));
+   const results=await db.batch([...grants,db.prepare(
+     "UPDATE payments SET status='done',res=json_object('set',?,'forge',?,'ids',(SELECT json_group_array(id) FROM kn_items WHERE owner=? AND set_id=? AND forge=? AND no=?)) WHERE id=? AND uid=? AND status='paid'")
+     .bind(d.set,forge,P.uid,d.set,forge,no,P.id,P.uid)]);
+   if(!results[6].meta.changes)return;
+   await notify(env,P.uid,"⚔️ Сет «"+KN_SETS[d.set].n+"» в арсенале рыцаря. Все 6 частей · "+(forge===3?"Золотая ковка":"Ошибка ковки")+" · 88% · серия «Магазин»! Открой «Рыцарь» → «Арсенал» и надень.").catch(()=>{});return}
   if(P.item==="kncos"){const d=JSON.parse(P.p||"{}"),C=KN_COS[d.k];const to=d.to||P.uid,now=Date.now();
    const done=await env.DB.prepare("UPDATE payments SET status='done',res=? WHERE id=? AND status='paid'").bind(JSON.stringify({k:d.k,to}),P.id).run();if(done.meta.changes!==1)return;
    if(C.kind==="fw"){const nm=await nameOf(env,P.uid);await kvSet(env,"kn_fw",{id:P.id,name:nm,until:now+15*6e4});delete topCache.knalley}
@@ -10460,7 +10467,7 @@ const knRnd=()=>crypto.getRandomValues(new Uint32Array(1))[0]/4294967296;
 const knPub=r=>({id:r.id,set:r.set_id,slot:r.slot,forge:r.forge,no:r.no,q:r.q,v:r.v,sh:r.sh||0,lp:r.list_price==null?null:r.list_price});
 async function knInsert(env,uid,x,strict){for(let f=x.forge;f>=(strict?x.forge:0);f--){const cap=KN_FORGE[f].cap;
   for(let t=0;t<6;t++){let no;
-   if(cap){const used=new Set((await env.DB.prepare("SELECT no FROM kn_items WHERE set_id=? AND slot=? AND forge=?").bind(x.set,x.slot,f).all()).results.map(r=>r.no));no=0;for(let i=1;i<=cap;i++)if(!used.has(i)){no=i;break}if(!no)break}
+   if(cap){const used=new Set((await env.DB.prepare("SELECT no FROM kn_items WHERE set_id=? AND slot=? AND forge=? AND no>0").bind(x.set,x.slot,f).all()).results.map(r=>r.no));no=0;for(let i=1;i<=cap;i++)if(!used.has(i)){no=i;break}if(!no)break}
    else no=(((await env.DB.prepare("SELECT MAX(no) AS m FROM kn_items WHERE set_id=? AND slot=? AND forge=0").bind(x.set,x.slot).first())||{}).m|0)+1+t;
    const it={set:x.set,slot:x.slot,forge:f,no,q:x.q};it.v=knValue(it);
    try{const r=await env.DB.prepare("INSERT INTO kn_items(owner,set_id,slot,forge,no,q,v,created) VALUES(?,?,?,?,?,?,?,?)").bind(uid,it.set,it.slot,f,no,it.q,it.v,Date.now()).run();
@@ -10632,7 +10639,7 @@ async function knApi(env,me,a,p){const uid=me.id,now=Date.now();
  if(a==="kn_scrap"){const u=await knUser(env,uid);const ids=[...new Set((Array.isArray(p.ids)?p.ids:[]).map(x=>x|0))].slice(0,100);if(!ids.length)fail("Выбери части");
   const worn=new Set(Object.values(u.eq));if(ids.some(i=>worn.has(i)))fail("Надетую часть сначала сними — надень вместо неё другую");
   const rows=(await env.DB.prepare("SELECT * FROM kn_items WHERE owner=? AND id IN ("+ids.map(()=>"?").join(",")+")").bind(uid,...ids).all()).results;if(rows.length!==ids.length)fail("Некоторых частей у тебя уже нет");
-  if(rows.some(r=>r.forge===4))fail("«Ошибку ковки» разобрать нельзя — она одна на всю игру");if(rows.some(r=>r.list_price!=null))fail("Сначала сними части с рынка");
+  if(rows.some(r=>r.forge===4))fail("«Ошибку ковки» разобрать нельзя");if(rows.some(r=>r.list_price!=null))fail("Сначала сними части с рынка");
   const steel=rows.reduce((a,r)=>a+KN_RAR[KN_SETS[r.set_id]?KN_SETS[r.set_id].r:0].steel*(1+2*r.forge),0);
   const d=await env.DB.prepare("DELETE FROM kn_items WHERE owner=? AND id IN ("+ids.map(()=>"?").join(",")+")").bind(uid,...ids).run();if(d.meta.changes!==ids.length)fail("Попробуй ещё раз");
   await env.DB.prepare("UPDATE kn_users SET steel=steel+? WHERE uid=?").bind(steel,uid).run();return knView(env,uid,{steelGot:steel})}
@@ -10643,7 +10650,7 @@ async function knApi(env,me,a,p){const uid=me.id,now=Date.now();
   const worn=new Set(Object.values(u.eq));if(ids.some(i=>worn.has(i)))fail("Надетую часть сначала сними");
   const rows=(await env.DB.prepare("SELECT * FROM kn_items WHERE owner=? AND id IN (?,?,?)").bind(uid,...ids).all()).results;if(rows.length!==3)fail("Некоторых частей у тебя уже нет");if(rows.some(r=>r.list_price!=null))fail("Сначала сними части с рынка");
   const a0=rows[0];if(rows.some(r=>r.set_id!==a0.set_id||r.slot!==a0.slot||r.forge!==a0.forge))fail("Части должны быть одного сета, слота и ковки");if(a0.forge>=4)fail("Выше «Ошибки ковки» ничего нет");
-  const nf=a0.forge+1,cap=KN_FORGE[nf].cap;if(cap){const c=(await env.DB.prepare("SELECT COUNT(*) AS n FROM kn_items WHERE set_id=? AND slot=? AND forge=?").bind(a0.set_id,a0.slot,nf).first()).n;if(c>=cap)fail("Тираж ковки «"+KN_FORGE[nf].k+"» для этой части закончился")}
+  const nf=a0.forge+1,cap=KN_FORGE[nf].cap;if(cap){const c=(await env.DB.prepare("SELECT COUNT(*) AS n FROM kn_items WHERE set_id=? AND slot=? AND forge=? AND no>0").bind(a0.set_id,a0.slot,nf).first()).n;if(c>=cap)fail("Тираж ковки «"+KN_FORGE[nf].k+"» для этой части закончился")}
   const q=Math.round(rows.reduce((a,r)=>a+r.q,0)/3);const it=await knInsert(env,uid,{set:a0.set_id,slot:a0.slot,forge:nf,q},true);
   const d=await env.DB.prepare("DELETE FROM kn_items WHERE owner=? AND id IN (?,?,?)").bind(uid,...ids).run();if(d.meta.changes!==3){await env.DB.prepare("DELETE FROM kn_items WHERE id=?").bind(it.id).run();fail("Попробуй ещё раз")}const t=knRareTxt(it);if(t)await hypeAdd(env,uid,t,it.forge>=3);
   return knView(env,uid,{got:[it],merged:1})}

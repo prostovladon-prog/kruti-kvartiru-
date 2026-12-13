@@ -2699,6 +2699,7 @@ const knSmithWeek=now=>{const L=knSmithSets(),i=Math.floor((now+3*3600e3+3*864e5
 const knSmithPrice=(set,slot)=>Math.round(KN_SMITH.price[KN_SETS[set].r]*(slot===5?1.5:slot===0?1.3:1));
 const KN_SHARP={max:10,base:100000};
 /* 💎 13.12: полный сет рыцаря за ⭐ (6 частей, обычная ковка) — только сеты Кузни и Оружейника; наградные — только за подвиги */
+const knShopForge=k=>KN_SET_STARS[KN_SETS[k].r]<=1200?3:4;
 const KN_SET_STARS=[299,599,1199,2499,4999],knSetBuyable=k=>!!KN_SETS[k]&&(KN_SETS[k].src==="forge"||KN_SETS[k].src==="smith");
 const knSharpCost=sh=>KN_SHARP.base*Math.pow(2,sh);
 const KN_ENGR=1000000;
