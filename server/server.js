@@ -5206,11 +5206,19 @@ async function payItem(env,uid,p,except){const item=String(p.item||""),I=SHOP[it
   if(item==="slots"){const u=await env.DB.prepare("SELECT state FROM users WHERE id=?").bind(uid).first();let st={};try{st=JSON.parse((u&&u.state)||"{}")}catch(e){}
     if((st.capS||0)>=SLOT_STAR.max)fail("Больше расширять нельзя: у тебя уже максимум места");
     return {item,stars:SLOT_STAR.stars,title:"+"+SLOT_STAR.n+" мест в коллекции",desc:"📦 +"+SLOT_STAR.n+" мест для карточек в коллекции «Воинов Эпох» навсегда. Покупать можно сколько угодно раз",data:{}}}
+  if(item==="dgset"){
+    const k=String(p.k||"");
+    if(!Object.hasOwn(DG_SET_DEALS,k))fail("Нет такого комплекта");
+    const pack=DG_SET_DEALS[k],user=await env.DB.prepare("SELECT state FROM users WHERE id=?").bind(uid).first();
+    const error=dgSetBuyError(rj(user?.state,{})?.dg,k);
+    if(error)fail(error);
+    return {item,stars:pack.stars,title:pack.name,desc:"Все пять предметов уровня 0 · "+DG_R[pack.rarity].n.toLowerCase()+" снаряжение"+(pack.skin?" и эксклюзивный облик":""),data:{k}};
+  }
   if(item==="dg"){const k=String(p.k||""),K=DG_CHEST[k],X=DG_SHOP[k];if(!(K&&K.stars)&&!X)fail("Нет такого товара");
     const u=await env.DB.prepare("SELECT state FROM users WHERE id=?").bind(uid).first();let st={};try{st=JSON.parse((u&&u.state)||"{}")}catch(e){}if(!st.dg)fail("Сначала нужен дракон");
     if(K&&(st.dg.inv||[]).length>=DG.invMax)fail("Сумка дракона полная. Разбери лишнее на чешую");
     const t=K?K.n:X.n;return {item,stars:K?K.stars:X.stars,title:("🐉 "+t).slice(0,32),desc:K?"Снаряжение для дракона: "+DG_R[K.p.findIndex(x=>x>0)].n.toLowerCase()+" и выше"+(k==="div"?", шанс 10% на божественное":"")+" + "+K.bonus+" чешуи":k==="apple"?"3 золотых яблока: +2 500 опыта дракону каждое":"Ритуал перерождения: новая порода дракона — редкая или выше",data:{k}}}
-  if(item==="dgskin"){const k=String(p.k||""),K=DG_SKIN[k];if(!K)fail("Нет такого облика");if(K.until&&Date.now()>K.until)fail("Облик «"+K.n+"» больше не продаётся");
+  if(item==="dgskin"){const k=String(p.k||""),K=DG_SKIN[k];if(!K?.stars)fail("Этот облик отдельно не продаётся");if(K.until&&Date.now()>K.until)fail("Облик «"+K.n+"» больше не продаётся");
     const u=await env.DB.prepare("SELECT state FROM users WHERE id=?").bind(uid).first();let st={};try{st=JSON.parse((u&&u.state)||"{}")}catch(e){}if(!st.dg)fail("Сначала нужен дракон");if((st.dg.skins||[]).includes(k))fail("Этот облик уже твой");
     return {item,stars:K.stars,title:("🐉 Облик «"+K.n+"»").slice(0,32),desc:K.ic+" Облик дракона «"+K.n+"» навсегда: "+K.d,data:{k}}}
   if(item==="title"){const k=String(p.k||""),T=TITLES[k];if(!T||!T.stars)fail("Нет такого титула");
@@ -5288,8 +5296,7 @@ async function fpReserve(env,uid,I,now){
  if(!row)fail("Другие игроки только что зарезервировали тираж");
  return row;
 }
-async function fpRefund(env,P){
- const reason="Тираж разобран. Звёзды возвращены";
+async function fpRefund(env,P,reason="Тираж разобран. Звёзды возвращены"){
  if(P.charge==="bal"){
   await env.DB.batch([
    env.DB.prepare("UPDATE payments SET status='refund',res=? WHERE id=? AND status='paid'").bind(JSON.stringify({err:reason}),P.id),
@@ -5298,7 +5305,7 @@ async function fpRefund(env,P){
   return;
  }
  if(P.status==="paid"){
-  const stat=await env.DB.prepare("UPDATE payments SET status='fp_refund' WHERE id=? AND status='paid'").bind(P.id).run();
+  const stat=await env.DB.prepare("UPDATE payments SET status='fp_refund',res=? WHERE id=? AND status='paid'").bind(JSON.stringify({err:reason}),P.id).run();
   if(!stat.meta.changes)return;
  }
  if(!/^sim/.test(P.charge||"")){
@@ -5397,7 +5404,47 @@ async function payRefund(env,P,msg){
   else if(!/^sim/.test(String(P.charge||"")))await tgApi(env,"refundStarPayment",{user_id:P.uid,telegram_payment_charge_id:P.charge});
   await env.DB.prepare("UPDATE payments SET status='refund',res=? WHERE id=?").bind(JSON.stringify({err:msg}),P.id).run();
   await notify(env,P.uid,"↩️ "+msg+"\n\nЗвёзды ("+P.stars+" ⭐) вернулись "+(bal?"на игровой баланс.":"на твой счёт."),"🏪 Сокровищница",PAGE+"?shop=1")}
+function dgSetBuyError(D,key){
+  if(!D)return "Сначала получи дракона";
+  if((D.paidSets||[]).includes(key))return "Этот комплект уже куплен";
+  if((D.inv||[]).length+DG_SLOT.length>DG.invMax)return "Освободи 5 мест в снаряжении дракона";
+  return null;
+}
+async function dgSetPayApply(env,P){
+  if(P.status==="fp_refund")return fpRefund(env,P,rj(P.res,{})?.err||"Комплект недоступен");
+  const {k}=rj(P.p,{})||{};
+  if(!Object.hasOwn(DG_SET_DEALS,k))return fpRefund(env,P,"Комплект недоступен");
+  const pack=DG_SET_DEALS[k],db=env.DB;
+  for(let attempt=0;attempt<5;attempt++){
+    const row=await db.prepare("SELECT u.state,u.ver,p.status FROM users u JOIN payments p ON p.uid=u.id WHERE p.id=?").bind(P.id).first();
+    if(row?.status!=="paid")return;
+    const st=rj(row.state,{})||{},D=st.dg,error=dgSetBuyError(D,k);
+    if(error)return fpRefund(env,P,error);
+    const inv=D.inv||(D.inv=[]);
+    D.nid=Math.max(D.nid||0,...inv.map(it=>it.id||0));
+    const gear=DG_SLOT.map(({k:slot})=>({id:++D.nid,s:slot,r:pack.rarity,t:pack.set,lv:0}));
+    inv.push(...gear);
+    (D.paidSets||(D.paidSets=[])).push(k);
+    if(pack.skin&&!((D.skins||(D.skins=[])).includes(pack.skin)))D.skins.push(pack.skin);
+    const res={k,ids:gear.map(it=>it.id),skin:pack.skin||null};
+    // Commit the full set and the payment receipt together, with a version check on the dragon state.
+    const [updated]=await db.batch([
+      db.prepare(`UPDATE users SET state=?,ver=ver+1,dg_pow=? WHERE id=? AND ver=? AND state=?
+        AND EXISTS(SELECT 1 FROM payments WHERE id=? AND status='paid')`)
+        .bind(JSON.stringify(st),dgPower(D),P.uid,row.ver,row.state,P.id),
+      db.prepare("UPDATE payments SET status='done',res=? WHERE id=? AND status='paid' AND changes()=1")
+        .bind(JSON.stringify(res),P.id)
+    ]);
+    if(!updated.meta.changes)continue;
+    delete topCache.donors;
+    try{await trackDon(env,P)}catch(e){console.error("trk",e&&e.message)}
+    await notify(env,P.uid,"🐉 «"+pack.name+"» уже в снаряжении дракона. Все 5 предметов можно надеть в игре.","🐉 Открыть дракона",PAGE+"?dragon=1");
+    return;
+  }
+  throw new Error("Dragon set grant: concurrent state update");
+}
 async function payApply(env,pid){const P=await env.DB.prepare("SELECT * FROM payments WHERE id=?").bind(pid).first();if(!P||!["paid","er_refund","fp_refund"].includes(P.status))return;
+  if(P.item==="dgset")return dgSetPayApply(env,P);
   if(fpProduct(P.item))return fpApply(env,P);
   if(P.item==="er_sponsor")return epochRiftPayApply(env,P);
   if(P.item==="game_gift"){

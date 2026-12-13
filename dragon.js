@@ -420,8 +420,28 @@ function dgEvoSheet(){const D=dgOf();if(!D)return;const m=$("modal"),sh=$("mshee
   $("dgevo-x").onclick=closeModal;sh.querySelector(".dgevo-l").onclick=async e=>{const b=e.target.closest("[data-evo]");if(!b)return;b.disabled=true;const r=await act("dg_evo",{k:b.dataset.evo});if(!r){b.disabled=false;return}
     closeModal();sfx.fanfare&&sfx.fanfare();burst(3);hapN("success");toast(DG_EVO[r.evo].ic+" Эволюция! Путь «"+DG_EVO[r.evo].n+"» выбран");dgKey="";renderAll()}}
 /* ===================== 🎨 облики ===================== */
+function dgSetShopHTML(){
+  const D=dgOf();
+  return '<div class="ghd">🐉 Сеты снаряжения дракона</div><p class="gnote">Пять предметов уровня 0 с гарантированной редкостью. Бонус к мощи: +10% за три надетые части, +25% за пять. Один комплект каждого вида на игрока.</p>'+
+    Object.entries(DG_SET_DEALS).map(([key,pack])=>{
+      const inv=DG_SLOT.map(({k},i)=>({id:i+1,s:k,t:pack.set,r:pack.rarity,lv:0}));
+      const skin=pack.skin||D?.skin||null;
+      const preview={b:D?.b??6,lv:D?.lv??40,evo:D?.evo,skin,inv,eq:Object.fromEntries(inv.map(it=>[it.s,it.id]))};
+      const bonus=inv.reduce((total,it)=>total+dgItemPow(it),0);
+      const bought=(D?.paidSets||[]).includes(key);
+      const disabled=bought||!D||(D.inv||[]).length+inv.length>DG.invMax;
+      const reason=bought?"Уже куплен":!D?"Сначала получи дракона":disabled?"Освободи 5 мест в инвентаре":null;
+      const color=dgSetOf(pack.set).c;
+      return '<div class="epbox"><div class="ep-h">'+pack.icon+' '+pack.name+'</div>'+
+        '<div class="dgview-a" style="margin:0 auto;--c0:#151025;--c1:'+color+'">'+dgMini(preview)+'</div>'+
+        '<div class="dgview-eq">'+inv.map(it=>'<span class="dgi r'+it.r+'" style="--rc:'+DG_R[it.r].c+'" title="'+dgItemName(it)+'">'+dgItemArt(it)+'</span>').join("")+'</div>'+
+        '<p class="gnote">'+DG_R[pack.rarity].n+' снаряжение · '+inv.map(it=>dgSlotOf(it.s).n.toLowerCase()).join(", ")+'. <b>+'+fmtN(bonus)+' мощи от предметов</b> до бонуса сета.'+
+        (pack.skin?' Включён облик «'+DG_SKIN[pack.skin].n+'».':'')+'</p>'+
+        '<button type="button" class="buy" data-dgset="'+key+'"'+(disabled?' disabled':'')+'>'+(reason||'Купить · '+fmtN(pack.stars)+' ⭐')+'</button></div>';
+    }).join("");
+}
 function dgSkinHTML(){const D=dgOf(),own=D.skins||[],now=NOW();
-  return '<div class="dgsk-l">'+Object.keys(DG_SKIN).map(k=>{const K=DG_SKIN[k],has=own.includes(k),on=D.skin===k,gone=K.until&&now>K.until&&!has;if(gone)return "";
+  return '<div class="dgsk-l">'+Object.keys(DG_SKIN).map(k=>{const K=DG_SKIN[k],has=own.includes(k),on=D.skin===k,gone=K.until&&now>K.until&&!has;if(gone||(!has&&!K.stars))return "";
     return '<button type="button" class="dgsk'+(on?" on":"")+(K.until?" lim":"")+'" '+(has?'data-skon="'+(on?"":k)+'"':'data-skbuy="'+k+'"')+'><span class="dgsk-m">'+dgMini(Object.assign({},D,{skin:k}))+'<i class="dgsk-a">'+(DG_ACC[K.acc]||"")+'</i></span><div><h4>'+K.ic+' '+K.n+'</h4><p>'+K.d+(K.until&&!has?'<br><b class="dgsk-t">⏳ осталось '+tleft(Math.max(0,K.until-now)).replace(/:\d\d$/,"")+'</b>':'')+'</p>'+
      '<em class="dgsk-b'+(has?" own":"")+'">'+(has?(on?"✅ Надет · снять":"Надеть"):"⭐ "+K.stars+" · купить")+'</em></div></button>'}).join("")+'</div><p class="cln">Облик меняет только внешний вид и остаётся навсегда. Его видно в топе, на арене и рядом с твоим ником.</p>'}
 /* ===================== ⚔️ арена драконов ===================== */

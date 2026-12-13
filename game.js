@@ -2927,6 +2927,7 @@ function renderGold(){const B=$("gold-body");if(!B||!S)return;document.querySele
     const preview={...demoOne(h,0),id:"star-dragon-preview",stats:STAR_DRAGON_STATS,v:STAR_DRAGON_VALUE};
     v+='<div class="kolo"><div class="kolo-t">🐉 МИФИЧЕСКАЯ КАРТА</div><div class="kolo-in"><div class="kolo-c">'+miniSlot(preview)+'</div><div><h4>'+item.n+'</h4><p>Гарантированно одна коллекционная карта в обычной отделке. Попадёт в «Мои карты».</p><button type="button" class="buy" data-buy="star_dragon">Купить · '+fmtN(item.stars)+' ⭐</button></div></div></div>';
   }
+  if(goldTab==="dragons"&&typeof dgSetShopHTML==="function")v=dgSetShopHTML()+v;
   const offer=goldOfferHTML;
   if(goldTab==="firstprint"){
     B.innerHTML='<div class="ghd">💎 Первый Оттиск</div><p class="gnote">Выбери карту «Ошибка печати» 1/1. Сундук за '+FIRST_PRINT_STARS+' ⭐ гарантированно выдаёт выбранного героя и '+FIRST_PRINT_SPINS+' прокруток.</p><div class="first-print-grid">'+FIRST_PRINT.map((h,i)=>{
@@ -3008,6 +3009,7 @@ function newsUpd(){return;if(!S||(ONLINE&&!S.shopOn)||!$("modal").hidden||onbSte
 $("gold-seg").onclick=e=>{const b=e.target.closest("[data-g]");if(!b)return;goldTab=b.dataset.g;renderGold();if(goldTab==="firstprint")loadFirstPrint()};
 $("gold-body").onclick=async e=>{const t=e.target.closest("button");if(!t||t.disabled)return;
   if(t.dataset.goto){goldTab=t.dataset.goto;renderGold();if(goldTab==="firstprint")loadFirstPrint();scrollTo(0,0);return}
+  if(t.dataset.dgset)return buyItem({item:"dgset",k:t.dataset.dgset});
   if(t.dataset.buy)return buyItem({item:t.dataset.buy});
   if(t.dataset.fx)return buyItem({item:"fx",fx:t.dataset.fx,forever:t.dataset.forever?1:0});
   if(t.dataset.asm){const r=await act("assemble",{h:+t.dataset.asm});if(!r)return;sfx.coin();hapN("success");renderGold();showGrant({cards:[r.card]},"🧩 Воин собран!");loadGold()}};
@@ -3035,6 +3037,7 @@ function payShow(r){renderAll();loadGold();if(r.status==="refund"){toast("↩️
   const R=r.res||{},I=SHOP[r.item];sfx.coin();hapN("success");
   if(I&&I.manual){const m=$("modal"),sh=$("msheet");sh.innerHTML="";m.hidden=false;sh.innerHTML='<div class="box nickbox"><h3>👑 Ого! Ты правда купил!</h3><p>Это была шутка… но мы держим слово. Напиши <b>@voinyepohbotadmn</b>: какого героя нарисовать и какой номер поставить. Карточка будет только у тебя.</p><button type="button" class="craftbtn" id="cu-ok">Написать @voinyepohbotadmn</button></div>';
     $("cu-ok").onclick=()=>{closeModal();try{tg.openTelegramLink("https://t.me/voinyepohbotadmn")}catch(e){open("https://t.me/voinyepohbotadmn")}};return}
+  if(r.item==="dgset"){toast("🐉 «"+DG_SET_DEALS[R.k].name+"» в снаряжении дракона");return}
   if(r.item==="star_dragon")return showGrant(R,"🐉 Звёздный дракон в коллекции!");
   if(I)return showGrant(R,I.any?"🎁 Карточка твоя!":"🎁 "+I.n+" открыт!");
   if(r.item==="er_sponsor"){toast("🛡 Клану открыта помощь «"+R.name+"»");window.refreshEpochRiftSponsor?.();return}

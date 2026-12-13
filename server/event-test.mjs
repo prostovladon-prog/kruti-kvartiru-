@@ -1683,6 +1683,73 @@ sec("Покупка Звёздного дракона");
     delete env.PAY_SIM;
   }
 }
+sec("Гарантированные сеты дракона");
+{
+  const uid=71509100;
+  await call(uid,"sync");
+  const set=async (k,action="pay_bal")=>call(uid,action,{item:"dgset",k,stars:1});
+  const user=db.prepare("SELECT state,star_bal FROM users WHERE id=?");
+  const dragon=()=>JSON.parse(user.get(uid).state).dg;
+  const saveDragon=D=>db.prepare("UPDATE users SET state=json_set(state,'$.dg',json(?)),ver=ver+1 WHERE id=?").run(JSON.stringify(D),uid);
+  const gear=(D,ids)=>D.inv.filter(it=>ids.includes(it.id));
+  const missing=await set("night");
+  ok(!missing.ok&&/получи дракона/.test(missing.err),"сет требует игрового дракона");
+  saveDragon({b:6,nid:4,lv:12,xp:6000,sat:60,inv:[{id:9,s:"head",t:"fire",r:1,lv:2}],eq:{head:9},sh:80});
+  db.prepare("UPDATE users SET star_bal=12000 WHERE id=?").run(uid);
+  const bad=await set("__proto__");
+  const fakeSkin=await call(uid,"invoice",{item:"dgskin",k:"constellation"});
+  ok(!bad.ok&&!fakeSkin.ok,"неизвестный набор и отдельная покупка бонусного облика отклоняются");
+  const first=await set("thunder");
+  let D=dragon();
+  const goods=first.res?.res?.ids||[];
+  ok(first.res?.status==="done"&&user.get(uid).star_bal===10501&&goods.length===5&&D.inv.length===6
+    &&new Set(gear(D,goods).map(it=>it.s)).size===5&&gear(D,goods).every(it=>it.t==="storm"&&it.r===2&&it.lv===0)
+    &&D.eq.head===9&&D.inv[0].lv===2,"Громовой налёт: цена 1499, пять эпических деталей, текущая экипировка сохранена",first);
+  const duplicate=await set("thunder");
+  ok(!duplicate.ok&&user.get(uid).star_bal===10501,"повторная покупка того же комплекта отклонена");
+  const racers=await Promise.all([set("night"),set("night")]);
+  D=dragon();
+  ok(racers.some(r=>r.res?.status==="done")&&user.get(uid).star_bal===8002&&D.inv.length===11
+    &&D.inv.filter(it=>it.t==="shadow"&&it.r===3).length===5,"Ночной дозор: при двух одновременных покупках списана цена одного сета",racers.map(r=>r.res?.status||r.err));
+  env.PAY_SIM="1";
+  try{
+    const quote=await set("crown","invoice");
+    const pid=quote.res?.pid;
+    const checkout={id:"dragon-crown",from:{id:uid},invoice_payload:"p"+pid,currency:"XTR"};
+    const fetchBefore=globalThis.fetch,answers=[];
+    globalThis.fetch=async (url,options)=>{
+      answers.push({url,body:JSON.parse(options.body)});
+      return Response.json({ok:true});
+    };
+    try {
+      await preCheckout(env,{...checkout,total_amount:4998});
+      await preCheckout(env,{...checkout,total_amount:4999});
+    }finally{globalThis.fetch=fetchBefore}
+    ok(answers.length===2&&answers.every(r=>r.url.endsWith("/answerPreCheckoutQuery"))
+      &&answers[0].body.ok===false&&answers[1].body.ok===true,"Telegram Checkout принимает только точную сумму в XTR");
+    const asks=await Promise.all([call(uid,"pay_sim",{pid}),call(uid,"pay_sim",{pid})]);
+    D=dragon();
+    ok(quote.res?.stars===4999&&asks.some(r=>r.res?.status==="done")&&D.inv.length===16
+      &&D.inv.filter(it=>it.t==="gold"&&it.r===4&&it.lv===0).length===5&&D.skins.filter(k=>k==="constellation").length===1,
+      "Корона созвездий: счёт Telegram на 4999, комплект и облик выдаются один раз",asks.map(r=>r.res?.status||r.err));
+    const equipped=await call(uid,"dg_skin",{k:"constellation"});
+    ok(equipped.ok&&dragon().skin==="constellation","купленный облик доступен в обликах дракона");
+  }finally{delete env.PAY_SIM}
+  // A payment already captured when the inventory fills must be refunded once.
+  D=dragon();
+  D.paidSets=D.paidSets.filter(k=>k!=="thunder");
+  D.inv=Array.from({length:58},(_,i)=>({id:i+1,s:"head",t:"fire",r:0,lv:0}));
+  saveDragon(D);
+  const full=await set("thunder");
+  ok(!full.ok&&/5 мест/.test(full.err),"при нехватке места счёт не создаётся");
+  const balance=user.get(uid).star_bal;
+  const pid=Number(db.prepare("INSERT INTO payments(uid,item,p,status,stars,charge,created,paid) VALUES(?, 'dgset', ?, 'paid',1499,'bal',?,?)")
+    .run(uid,JSON.stringify({k:"thunder"}),Date.now(),Date.now()).lastInsertRowid);
+  await Promise.all([payApply(env,pid),payApply(env,pid)]);
+  const receipt=db.prepare("SELECT status FROM payments WHERE id=?").get(pid);
+  ok(receipt.status==="refund"&&user.get(uid).star_bal===balance+1499&&dragon().inv.length===58,
+    "если места стало мало после оплаты, возврат проходит ровно один раз");
+}
 Date.now = realNow;
 console.log(`\n${fails === 0 ? "✅ ИВЕНТ РАБОТАЕТ" : "❌ ЕСТЬ ОШИБКИ"}: провалов ${fails}`);
 process.exit(fails ? 1 : 0);

@@ -1534,7 +1534,13 @@ const dgAway=(D,now)=>!!(D&&D.exp&&now<D.exp.end);
 /* эволюция с 20 уровня (стадия «Взрослый дракон»): выбирается один раз */
 const DG_EVO={fire:{n:"Пламя",ic:"🔥",c:"#ff3d1a",d:"+10% мощи дракона"},ice:{n:"Лёд",ic:"❄️",c:"#4fd6ff",d:"сытость тает на 40% медленнее"},storm:{n:"Буря",ic:"⚡",c:"#9a6aff",d:"+20% опыта"}},DG_EVO_LV=20;
 /* облики за звёзды: меняют только вид. Хэллоуинский — ограниченный по времени */
-const DG_SKIN={pumpkin:{n:"Тыквенный",ic:"🎃",stars:149,until:Date.UTC(2026,10,3,21,0),c:["#ff7a12","#ffd36a","#3a1a08"],eye:"fire",acc:"pumpkin",d:"Хэллоуин! Только до 3 ноября"},
+const DG_SET_DEALS={
+ crown:{name:"Корона созвездий",stars:4999,set:"gold",rarity:4,skin:"constellation",icon:"🌌"},
+ night:{name:"Ночной дозор",stars:2499,set:"shadow",rarity:3,icon:"🌑"},
+ thunder:{name:"Громовой налёт",stars:1499,set:"storm",rarity:2,icon:"🌩"}
+};
+const DG_SKIN={constellation:{n:"Корона созвездий",ic:"🌌",c:["#24165d","#71e9ff","#d84ca8"],eye:"star",acc:"crown",d:"Эксклюзивный звёздный облик комплекта «Корона созвездий»"},
+ pumpkin:{n:"Тыквенный",ic:"🎃",stars:149,until:Date.UTC(2026,10,3,21,0),c:["#ff7a12","#ffd36a","#3a1a08"],eye:"fire",acc:"pumpkin",d:"Хэллоуин! Только до 3 ноября"},
  frost:{n:"Кристальный",ic:"💎",stars:199,c:["#8fe3ff","#ffffff","#3a7fd0"],eye:"ice",acc:"crystal",d:"Ледяные кристаллы на голове"},
  abyss:{n:"Бездна",ic:"🌑",stars:249,c:["#2a1a3e","#ff4fd8","#0a0414"],eye:"shadow",acc:"horns",d:"Тёмный, с неоновыми рогами"},
  emperor:{n:"Император",ic:"👑",stars:399,c:["#ffcf2e","#fff7d0","#8a5a00"],eye:"gold",acc:"crown",d:"Золото и корона"}};
