@@ -502,6 +502,9 @@ const firstPrintItem=h=>"firstprint_"+h;
 const PATRON_H=HEROES.length;
 HEROES.push(["Покровитель Эпох","Путь Покровителя",4,"Тот, благодаря кому горят огни всех эпох.",{own:1,sale:1,hid:1,helm:"suncrown",armor:"plate",cape:"#ffd23a",weapon:"aquila",hue:45,glow:"#ffe9a0",x:["aura","collar"],p:[10,10,10,10,10]}]);
 /* 🏛 Путь Покровителя: 50 уровней, 1 ⭐ = 1 очко (VIP Алмаз — ×1.25). Уровень L стоит 100…1900 очков, всего 50 000. Награды известны заранее. */
+/* 🌋 Мировой босс: каждый день 19:00–23:00 по Минску, уровни растут ×1,4 */
+const WBOSS={from:19,to:23,hits:5,vip:2,grow:1.4,names:["Титан Хаоса","Владыка Бездны","Каменный Колосс","Тёмный Феникс","Пожиратель Эпох","Повелитель Бурь","Змей Мирового Древа","Древний Голем","Король Пепла","Чёрное Солнце"],ic:["🗿","🌑","🪨","🐦‍🔥","👹","🌩","🐍","🗿","🔥","☀️"]};
+const wbRw=L=>({sp:5+3*L,cash:20000*L});
 const PASS_N=50,passCost=L=>Math.round(100+(L-1)*1800/49),PASS_NEED=(()=>{let a=0;return Array.from({length:PASS_N},(_,i)=>a+=passCost(i+1))})();
 const passLevel=pts=>PASS_NEED.filter(x=>pts>=x).length;
 const PASS_CARD={10:352,20:353,30:354,40:355},PASS_TITLE={5:"pat1",15:"pat2",25:"pat3",35:"pat4",45:"pat5"};
@@ -2064,6 +2067,10 @@ const ACTIONS={
     pay(st,T.price);const card=makeCard(ctx,T.h,T.f,{stats:T.stats,hue:T.hue});card.v=T.v;card.how="trader";addCard(G,card);return {card,price:T.price}},
   trader_give(G){const T=G.ctx.trader;if(!T)fail("Неизвестное действие");const c=burnable(freeCard(G,G.p.id));if(c.h!==T.h)fail("Торговец ищет другого воина");
     const got=Math.round(c.v*T.k*100)/100;burn(G,[c.id]);earn(G.st,got);return {got}},
+  /* 🌋 Мировой босс: удар тремя сильнейшими по атаке свободными воинами (сервер сам списывает HP и считает удары) */
+  wb_dmg(G){if(!G.ctx.wb)fail("Неизвестное действие");const team=G.cards.filter(c=>!away(c)&&!c.part).sort((a,b)=>eff(b,0)-eff(a,0)).slice(0,3);
+    if(!team.length)fail("Нужен хотя бы один свободный воин");const base=team.reduce((a,c)=>a+eff(c,0),0);let dmg=base*(1.6+Math.random()*.8);const crit=Math.random()<.15;if(crit)dmg*=2.5;
+    team.forEach(c=>addXp(G.ctx,c,10));return {dmg:Math.round(dmg),crit,base,team:team.map(c=>({id:c.id,h:c.h,f:c.f}))}},
   vip_daily(G){const {st,ctx}=G;if(!vipOn(st))fail("Ежедневный сундук — только для VIP");const d=today(ctx.now+3*36e5);if(st.vipD===d)fail("VIP-сундук уже забран — новый завтра");
     const C=VIP_T[vipTier(st)].chest;st.vipD=d;st.spins+=C.sp;earn(st,C.cash);if(C.dsp)st.dsp=(st.dsp||0)+C.dsp;return {sp:C.sp,cash:C.cash,dsp:C.dsp}},
   patron_claim(G){const {st,ctx}=G;if(ctx.passPts==null)fail("Неизвестное действие");const L=G.p.L|0;if(L<1||L>PASS_N)fail("Нет такого уровня");

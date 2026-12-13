@@ -4310,3 +4310,22 @@ body.pw-open .toast{z-index:2147483002}
 .patvip span{flex:1;font-size:12.5px;opacity:.9}
 .pat-l .craftbtn{flex:none;width:auto;min-width:0;margin:0;padding:6px 12px;font-size:12px}
 .patbox .buy,.patvip .buy{width:auto;margin:6px 0}.patbox .linkbtn{display:block;margin-top:6px}
+.wbbox{text-align:center;background:radial-gradient(circle at 50% 0,#5a1408,#1a0606 70%)!important;color:#ffe2d2}
+.wb-ic{font-size:92px;line-height:1.1;margin:6px 0;filter:drop-shadow(0 0 22px #ff4a1a);animation:wbf 3s ease-in-out infinite}
+.wb-ic.hit{animation:wbh .45s ease 1}@keyframes wbf{50%{transform:translateY(-6px)}}@keyframes wbh{20%{transform:translateX(-10px) scale(.92);filter:drop-shadow(0 0 30px #fff) brightness(2)}60%{transform:translateX(8px)}}
+.wbbox h3 span{font-size:14px;color:#ffb38a;font-weight:700}
+.wb-hp{position:relative;height:26px;border-radius:13px;background:#0008;overflow:hidden;margin:10px 0;border:1px solid #ff5a2a88}
+.wb-hp i{position:absolute;inset:0 auto 0 0;background:linear-gradient(90deg,#b30000,#ff5a1a,#ffb000);transition:width .5s}
+.wb-hp em{position:relative;font:700 13px/26px inherit;font-style:normal;color:#fff;text-shadow:0 1px 2px #000}
+.wb-s{font-size:12.5px;opacity:.85;margin:6px 0}.wb-go{width:100%;font-size:17px;margin:8px 0}
+.wb-hit{font:900 26px/1.2 inherit;color:#ffd23a;margin:6px 0;animation:wbh .45s}.wb-hit.crit{color:#ff3b3b;font-size:32px}.wb-hit b{font-size:14px;color:#7dff9a}
+.wb-rw,.wb-me{font-size:12.5px;background:#0005;border-radius:12px;padding:8px 10px;margin:8px 0;text-align:left}
+.wb-top{text-align:left;font-size:13px;margin:8px 0}.wb-top>b{display:block;color:#ffd23a;margin-bottom:4px}.wb-top div{display:flex;justify-content:space-between;padding:3px 6px;border-radius:8px}.wb-top div.me{background:#ffd23a33}
+.wb-bar{background:linear-gradient(90deg,#5a1408,#a8300a)!important;color:#fff}
+#msheet .box.wbbox{background:radial-gradient(circle at 50% 0,#6a1a08,#1a0606 72%);border-color:#ff5a2a}
+#msheet .wbbox .wb-s{color:#ffd9c8;opacity:.9}
+#msheet .wbbox .wb-me{display:block;font-size:13px}#msheet .wbbox .wb-me b,#msheet .wbbox .wb-rw b{display:inline;font-size:inherit;color:#ffd23a}
+#msheet .wbbox .wb-top em{font-style:normal;font-weight:800;white-space:nowrap}#msheet .wbbox .wb-top span{flex:1}
+#msheet .wbbox .wb-go{display:block;padding:12px}
+#msheet .wbbox .wb-go{background:linear-gradient(180deg,#ff7a2a,#c8200a);color:#fff;border:2px solid #ffd23a;border-radius:16px;font-weight:900;box-shadow:0 4px 0 #6a0a00}
+#msheet .wbbox .wb-go:disabled{filter:grayscale(.8);opacity:.7}
