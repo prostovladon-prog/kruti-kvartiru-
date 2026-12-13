@@ -9993,7 +9993,7 @@ async function qz29Tick(env){const now=Date.now();
     await blastRun(env,Q)}
   if(now>=DCAID2.at&&now<DCAID2.at+3*36e5)await blastRun(env,DCAID2)}
 /* 29.11 22:05 Минск — большой пост о зимнем обновлении (канал + личка в боте) */
-const WBGO={id:"wb_start_2911",at:WB_START,photo:"event-assets/winter-launch-now.jpg",photoOnly:true,btn:"❄️ В бой",url:"https://t.me/VoinyEpohBot?startapp=wb",
+const WBGO={id:"wb_start_2911",at:WB_START,photo:"event-assets/winter-launch-now.jpg",photoOnly:true,btn:"❄️ В бой",url:"https://t.me/VoinyEpohBot?startapp=wboss",
  chan:"❄️ ЗИМНЯЯ БИТВА ЭПОХ НАЧАЛАСЬ!\n\nСнежинки уже капают за каждую прокрутку, бой, Башню, рыцаря и дракона. Впереди 31 ступень с наградами. На последней — мифическая Снегурочка!\n\n🎅 С этой минуты в каждой прокрутке может выпасть Дед Мороз — «Ошибка печати» 1 из 1.\n\n🟡 30 новых золотых героев уже в Малом и Королевском сундуках. ⚔️ В кланах — новый «Раскол эпох». 🎁 Зимние наборы ждут в Сокровищнице.\n\nПравила — кнопка «📖 Правила» в игре 👉 @VoinyEpohBot"};
 async function upd29Tick(env){const now=Date.now();if(now>=WBGO.at&&tkLive(now,WBE))await blastRun(env,WBGO)}
 const R30_REACTIONS=[
@@ -11688,7 +11688,7 @@ async function wbsPayLevel(env,B,killed){const day=B.day,L=B.lv,R=wbRw(L),rows=(
 let wbsBusy=false;async function wbsTick(env){const now=Date.now();if(wbsBusy||now<WBS_START)return;wbsBusy=true;try{const day=wbsDay(now),h=wbsH(now);
   if(wbsOpen(now)){await wbsSpawn(env,now);if(await kvClaim(env,"wb:post:"+day)){const B=await wbsCur(env,day);
       const txt="🌋 МИРОВОЙ БОСС ПРОСНУЛСЯ!\n\n"+wbsIc(1)+" "+wbsName(1)+" · уровень 1 · ❤️ "+fmtNum(B.max)+"\n\nБьют все игроки вместе, до 23:00 по Минску. Повергнем уровень — сразу выйдет следующий, сильнее в 1,4 раза.\n\n🎁 Награда за каждый поверженный уровень — всем, кто бил. Топ-3 и последний удар — сверху, лучший боец дня — 🔥 легендарный сундук.\n\n👉 @VoinyEpohBot";
-      try{await provinceChat(env,txt)}catch(e){}try{if(env.BOT_TOKEN&&!(env.DEV==="1"&&!env.NOTIFY_TEST))(async()=>{const kb={inline_keyboard:[[{text:"⚔️ Бить босса",url:"https://t.me/VoinyEpohBot?startapp=wb"}]]};const r=await tgApi(env,"sendPhoto",{chat_id:env.CHANNEL||CHANNEL,photo:"https://raw.githubusercontent.com/prostovladon-prog/kruti-kvartiru-/main/event-assets/wb-boss.jpg?t=1",caption:txt,reply_markup:kb});if(!r||!r.ok)await tgApi(env,"sendMessage",{chat_id:env.CHANNEL||CHANNEL,text:txt,reply_markup:kb})})().catch(e=>console.error("wb post",e&&e.message))}catch(e){}}}
+      try{await provinceChat(env,txt)}catch(e){}try{if(env.BOT_TOKEN&&!(env.DEV==="1"&&!env.NOTIFY_TEST))(async()=>{const kb={inline_keyboard:[[{text:"⚔️ Бить босса",url:"https://t.me/VoinyEpohBot?startapp=wboss"}]]};const r=await tgApi(env,"sendPhoto",{chat_id:env.CHANNEL||CHANNEL,photo:"https://raw.githubusercontent.com/prostovladon-prog/kruti-kvartiru-/main/event-assets/wb-boss.jpg?t=1",caption:txt,reply_markup:kb});if(!r||!r.ok)await tgApi(env,"sendMessage",{chat_id:env.CHANNEL||CHANNEL,text:txt,reply_markup:kb})})().catch(e=>console.error("wb post",e&&e.message))}catch(e){}}}
   for(const B of (await env.DB.prepare("SELECT * FROM wb_boss WHERE hp<=0 AND paid=0").all()).results||[]){const r=await env.DB.prepare("UPDATE wb_boss SET paid=1 WHERE day=? AND lv=? AND paid=0").bind(B.day,B.lv).run();if(r.meta.changes!==1)continue;
     const n=await wbsPayLevel(env,B,true),k=await env.DB.prepare("SELECT COALESCE(nick,name) AS n FROM users WHERE id=?").bind(B.killer).first();
     try{await provinceChat(env,"💥 "+wbsIc(B.lv)+" "+wbsName(B.lv)+" (ур. "+B.lv+") повержен!\nПоследний удар — "+((k&&k.n)||"Игрок")+".\nНаграду получили "+n+" бойцов. На арену выходит уровень "+(B.lv+1)+" 👇")}catch(e){}}
@@ -13978,7 +13978,7 @@ async function handle(req,env){{
       if(a==="open_multi"&&r.res&&r.res.cards&&r.res.cards.some(c=>c.h===THOR||c.h===DEDM))r.res.card=r.res.cards.find(c=>c.h===THOR||c.h===DEDM);
       if((a==="open"||a==="open_multi")&&r.res&&r.res.card&&r.res.card.h===DEDM){try{const nm=await nameOf(env,me.id);
         for(const ad of ADMINS)await notify(env,ad,"🎅🎅🎅 ДЕД МОРОЗ ВЫБИТ! Игрок "+nm+" (id "+me.id+") выбил Деда Мороза — ошибку печати, 1 из 1!","⚔️ Открыть");
-        await blastRun(env,{id:"dm_drop_2026",at:Date.now(),photo:"event-assets/dm-found-2026.jpg",btn:"❄️ Открыть игру",url:"https://t.me/VoinyEpohBot?startapp=wb",
+        await blastRun(env,{id:"dm_drop_2026",at:Date.now(),photo:"event-assets/dm-found-2026.jpg",btn:"❄️ Открыть игру",url:"https://t.me/VoinyEpohBot?startapp=wboss",
           chan:"🎅 ДЕД МОРОЗ ВЫБИТ!\n\n"+nm+" выбил ДЕДА МОРОЗА — «Ошибку печати», единственную карточку на всю игру! Шанс был 1 на миллион.\n\nПоздравляем! А Зимняя Битва Эпох продолжается ❄️\n\n👉 @VoinyEpohBot"})}catch(e){console.error("dedmoroz",e)}}
       if((a==="open"||a==="open_multi")&&r.res&&r.res.card&&r.res.card.h===THOR){try{const nm=await nameOf(env,me.id);
         for(const ad of ADMINS)await notify(env,ad,"⚡⚡⚡ ТОР ВЫБИТ! Игрок "+nm+" (id "+me.id+") выбил Тора — ошибку печати, 1 из 1!\n\nВыдай обещанный приз: VIP навсегда и NFT-подарок.","⚔️ Открыть");

@@ -53,7 +53,7 @@ const MENU_GROUPS=[
   {k:"home",ic:"📲",n:"Иконка на экран",c:["#d8ffc8","#2a9a3a"]},
   {k:"live",ic:"🎥",n:"Режим эфира",c:["#ff5a7a","#8a0a3a"]}]]];
 function menuGo(k){const fromMenu=$("drw")?.classList.contains("on");menuClose();hap&&hap("light");
-  if(k==="wboss")return window.wbOpen?.();
+  if(k==="wboss")return window.wbossOpen?.();
   if(k==="newcomers")return window.openWelcomePost?.();
   if(k==="icehunt")return window.huntOpen?.(fromMenu?"menu":"");
   if(k==="ach")return achOpen();

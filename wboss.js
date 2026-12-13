@@ -29,15 +29,15 @@ async function wbOpen(){if(typeof ONLINE!=="undefined"&&!ONLINE){toast("Откр
 async function hitNow(){if(busy)return;busy=true;const b=$("msheet").querySelector("[data-wbhit]");if(b)b.disabled=true;let r=null;
   try{r=await act("wb_hit",{},20000)}finally{busy=false}if(!r){await load();draw();return}R=r;
   try{hap(r.hit.crit?"heavy":"medium");if(r.hit.killed){sfx.fanfare();burst(3)}else sfx.coin()}catch(e){}draw(r.hit)}
-window.wbOpen=wbOpen;
-function bar(){const sp=$("sec-spin");if(!sp||typeof S==="undefined"||!S)return;const on=isOpen(),sn=soon();let b=$("wb-slide");
+window.wbossOpen=wbOpen;
+function bar(){const sp=$("sec-spin");if(!sp||typeof S==="undefined"||!S)return;const on=isOpen(),sn=soon();let b=$("wboss-slide");
 
-  if(!b){b=document.createElement("button");b.type="button";b.id="wb-slide";b.className="lot-bar wb-bar";b.onclick=()=>wbOpen();sp.prepend(b)}
+  if(!b){b=document.createElement("button");b.type="button";b.id="wboss-slide";b.className="lot-bar wb-bar";b.onclick=()=>wbOpen();sp.prepend(b)}
   const h=mskH(),when=h<19?"сегодня в 19:00":"завтра в 19:00";
   const t=on?'<b>Мировой босс проснулся!</b><small>бьют все вместе — награды каждому, кто ударил</small>':sn?'<b>Мировой босс в 19:00</b><small>собери сильных воинов — бьют 3 лучших по атаке</small>':'<b>Мировой босс · '+when+'</b><small>рекорд, топ бойцов и награды — загляни</small>';
   b.classList.toggle("wb-idle",!on&&!sn);
   const html='<i aria-hidden="true">🌋</i><span>'+t+'</span><em aria-hidden="true">›</em>';if(b.innerHTML!==html)b.innerHTML=html}
 setInterval(bar,3000);
 {const q=(()=>{try{return new URLSearchParams(location.search).get("startapp")||(tg&&tg.initDataUnsafe&&tg.initDataUnsafe.start_param)||""}catch(e){return ""}})();
- if(q==="wb"){const tm=setInterval(()=>{if(typeof S==="undefined"||!S||$("boot"))return;clearInterval(tm);wbOpen()},500)}}
+ if(q==="wboss"){const tm=setInterval(()=>{if(typeof S==="undefined"||!S||$("boot"))return;clearInterval(tm);wbOpen()},500)}}
 })();
