@@ -1566,6 +1566,93 @@ sec("Новые воины — снимок в 17:30 и пост с фото");
      "на 12 декабря первый пост выходит сразу с фактической отсечкой");
  }finally{globalThis.fetch=saved}
 }
+sec("Война за провинции");
+{
+  const a=71507001,b=71507002,c=71507003,day=Date.UTC(2026,11,14);
+  let when=day+4*3600000+59*60000;
+  Date.now=()=>when;
+  const play=(uid,action,p={})=>call(uid,"province_"+action,{req:crypto.randomUUID(),...p});
+  const cash=uid=>db.prepare("SELECT cash FROM users WHERE id=?").get(uid).cash;
+  const keys=uid=>db.prepare("SELECT steel FROM kn_users WHERE uid=?").get(uid).steel;
+  const scales=uid=>db.prepare("SELECT json_extract(state,'$.dg.sh') AS sh FROM users WHERE id=?").get(uid).sh;
+  const snapshot=()=>db.prepare("SELECT id,owner,away,room_id FROM cards WHERE owner IN (?,?,?) ORDER BY id").all(a,b,c);
+  const deck=uid=>Array.from({length:3},(_,i)=>Number(db.prepare(
+    "INSERT INTO cards(owner,h,f,no,sn,v,stats,created) VALUES(?,0,0,?,?,0,?,?)"
+  ).run(uid,uid*10+i,"province-test-"+uid+"-"+i,"[1300,1300,1300,1300,1300]",when).lastInsertRowid));
+  for(const uid of [a,b,c])await call(uid,"sync");
+  for(const uid of [a,b])db.prepare("UPDATE users SET cash=40000,state=json_set(state,'$.dg',json(?)) WHERE id=?")
+    .run(JSON.stringify({b:0,name:"Тест",lv:1,xp:0,sat:80,satAt:when,inv:[],eq:{},sh:60,nid:0,t:when,ap:1}),uid);
+  for(const uid of [a,b])db.prepare("INSERT INTO kn_users(uid,pow) VALUES(?,1200)").run(uid);
+  const ids=deck(a),other=deck(b);
+  const initial=await play(a,"get");
+  ok(initial.ok&&initial.res.nodes.length===8&&initial.res.routes.length===8,"открывается пилотный маршрут",initial);
+  const premature=await play(a,"attack",{id:0,ids});
+  ok(!premature.ok&&/08:00/.test(premature.err),"до 08:00 штурм закрыт",premature);
+  when=day+5*3600000;
+  const duplicateDeck=await play(a,"attack",{id:0,ids:[ids[0],ids[0],ids[1]]});
+  const foreign=await play(b,"attack",{id:0,ids});
+  db.prepare("UPDATE cards SET room_id=999 WHERE id=?").run(ids[0]);
+  const locked=await play(a,"attack",{id:0,ids});
+  db.prepare("UPDATE cards SET room_id=NULL WHERE id=?").run(ids[0]);
+  ok(!duplicateDeck.ok&&!foreign.ok&&!locked.ok,"чужие, повторные и занятые карты отклоняются");
+  db.prepare("UPDATE users SET state=json_set(state,'$.dg.exp.end',?) WHERE id=?").run(when+60000,a);
+  const awayDragon=await play(a,"scout",{id:0});
+  db.prepare("UPDATE users SET state=json_remove(state,'$.dg.exp') WHERE id=?").run(a);
+  const scouting=await play(a,"scout",{id:0});
+  ok(!awayDragon.ok&&scouting.ok&&!scouting.res.nodes[0].defense,"дракон в походе заблокирован, разведка по таймеру",scouting);
+  when+=600000;
+  const before=await play(a,"get"),hidden=await play(b,"get");
+  ok(before.res?.nodes[0].defense?.length===3&&!hidden.res?.nodes[0].defense,"разведка открывает гарнизон только своему игроку");
+  const raid=await play(a,"raid",{id:0,moves:["s","d","c"]});
+  ok(raid.res?.result?.win&&raid.res.nodes[0].raid>when,"победа рыцаря ослабляет заставу",raid);
+  const cardsBefore=snapshot();
+  const wins=await Promise.all([play(a,"attack",{id:0,ids}),play(b,"attack",{id:0,ids:other})]);
+  ok(wins.filter(r=>r.ok&&r.res.result.win).length===1,"одновременный захват фиксирует одного владельца",wins);
+  const winner=wins[0].ok&&wins[0].res.result.win?a:b, winnerDeck=winner===a?ids:other;
+  const loser=winner===a?b:a, loserDeck=loser===a?ids:other;
+  const shielded=await play(loser,"attack",{id:0,ids:loserDeck});
+  ok(!shielded.ok&&/щит/.test(shielded.err),"соперник не может атаковать через щит",shielded);
+  const capture=await play(winner,"attack",{id:1,ids:winnerDeck});
+  ok(capture.ok&&capture.res.result.win&&capture.res.routes[0].owned,"владение двумя точками связывает торговый маршрут",capture);
+  ok(JSON.stringify(snapshot())===JSON.stringify(cardsBefore),"захваты не меняют владение и блокировки карт");
+  const beforeFort=cash(winner);
+  const fort=await play(winner,"fortify",{id:0});
+  ok(fort.ok&&fort.res.nodes[0].fort===1&&cash(winner)===beforeFort-800,"укрепление и списание монет атомарны",fort);
+  const early=await play(winner,"claim",{id:0});
+  ok(!early.ok,"доход доступен после часа владения");
+  when=day+9*3600000+15*60000;
+  const blocked=await play(winner,"claim",{id:0});
+  ok(!blocked.ok,"в 12:15 по Минску угроза блокирует доход");
+  const escort=await play(winner,"escort",{id:1,moves:["s","d","c"]});
+  ok(escort.res?.result?.win&&escort.res.routes[0].claimable,"победа рыцаря восстанавливает доход",escort);
+  const req=crypto.randomUUID(),coins=cash(winner),steel=keys(winner),sh=scales(winner);
+  const claims=await Promise.all([play(winner,"claim",{id:0,req}),play(winner,"claim",{id:0,req})]);
+  const replay=await play(winner,"claim",{id:0,req});
+  const newAttempt=await play(winner,"claim",{id:0});
+  ok(claims.some(r=>r.ok)&&replay.ok&&!newAttempt.ok&&cash(winner)===coins+7200&&keys(winner)===steel+1&&scales(winner)===sh+1,
+    "доход начисляется один раз вместе со сталью и чешуёй",claims);
+  const clanId=Number(db.prepare("INSERT INTO clans(name,name_key,owner,deputy) VALUES(?,?,?,?)").run("Тестовый дозор","province-test",a,b).lastInsertRowid);
+  db.prepare("UPDATE users SET clan=? WHERE id IN (?,?)").run(clanId,a,b);
+  const wrongLeader=await play(b,"target",{id:2,scope:"clan"});
+  const target=await play(a,"target",{id:2,scope:"clan"});
+  const shared=await play(b,"scout",{id:2,scope:"clan"});
+  when+=600000;
+  const ally=await play(a,"get",{scope:"clan"}),outsider=await play(c,"get");
+  ok(!wrongLeader.ok&&target.res?.target===2&&shared.ok&&ally.res?.nodes[2].defense&&!outsider.res?.nodes[2].defense,
+    "цель ставит глава, разведку видят соклановцы",ally);
+  const wall=JSON.parse(db.prepare("SELECT v FROM kv WHERE k='province-war:v1:board'").get().v);
+  wall.nodes[0].owner=wall.nodes[1].owner="clan:"+clanId;
+  db.prepare("UPDATE kv SET v=? WHERE k='province-war:v1:board'").run(JSON.stringify(wall));
+  when=day+12*3600000;
+  const clanBefore=[cash(a),cash(b)];
+  const clanIncome=await play(b,"claim",{id:0,scope:"clan"});
+  ok(clanIncome.ok&&clanIncome.res.result.players===1&&cash(a)===clanBefore[0]&&cash(b)===clanBefore[1]+7200,
+    "правая рука выдаёт награду только соклановцам с вкладом",clanIncome);
+  when=day+21*3600000;
+  const next=await play(a,"get",{scope:"clan"});
+  ok(next.ok&&!next.res.used.attack&&!next.res.routes[0].claimed&&next.res.target===null,
+    "полночь по Минску обновляет лимиты и доступность дохода");
+}
 Date.now = realNow;
 console.log(`\n${fails === 0 ? "✅ ИВЕНТ РАБОТАЕТ" : "❌ ЕСТЬ ОШИБКИ"}: провалов ${fails}`);
 process.exit(fails ? 1 : 0);

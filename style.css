@@ -4275,3 +4275,25 @@ body.lite>:not(#boot),body.lite>:not(#boot) *,body.lite>:not(#boot) *::before,bo
 .newcomer-wall img { display:block;width:100%;height:auto;border-radius:12px;margin-bottom:12px }
 .newcomer-names { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;list-style:none;padding:0 }
 .newcomer-names li { padding:8px;background:#2b1d48;border:1px solid #654187;border-radius:8px;overflow-wrap:anywhere }
+/* Province campaign */
+body.pw-open .toast{z-index:2147483002}
+.pw-entry{display:block;margin:6px auto;width:calc(100% - 28px);padding:10px;color:#fff0a6;background:#301a58;border:2px solid #ffca54;border-radius:13px;font:inherit;font-weight:900}
+#province-war{position:fixed;inset:0;z-index:2147483001;display:flex;flex-direction:column;overflow:hidden;background:#110f27;color:#fff7e4;padding-top:var(--st,env(safe-area-inset-top));font:inherit}
+#province-war header{flex:none;display:flex;gap:8px;align-items:center;justify-content:space-between;padding:10px;background:#201838;border-bottom:1px solid #84653e}
+#province-war header b{font-size:clamp(12px,3.4vw,18px);text-align:center}
+.pw-scroll{padding:12px 12px calc(28px + env(safe-area-inset-bottom));overflow:auto;overscroll-behavior:contain;min-height:0;width:100%;max-width:680px;margin:0 auto;box-sizing:border-box}
+.pw-hero{padding:25px 14px;color:#ffe09a;border:1px solid #db9f52;border-radius:15px;background:linear-gradient(110deg,#160c28e8,#110e29a8),url("assets/kn/bg_court.webp") center 42%/cover}
+.pw-hero strong{font-size:clamp(19px,5vw,27px);font-weight:900}
+.pw-hero p,.pw-card p{margin:6px 0;color:#e0d8ef;font-size:13px}
+.pw-modes,.pw-actions{display:flex;flex-wrap:wrap;gap:7px;margin:9px 0}
+.pw-btn{padding:8px 11px;border-radius:10px;border:1px solid #ffcf64;color:#251312;background:#ffd45f;font:inherit;font-size:12px;font-weight:800}
+.pw-btn:disabled{opacity:.65}
+.pw-nodes,.pw-moves{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:10px 0}
+.pw-node{display:grid;gap:4px;justify-items:center;padding:10px 4px;color:#fff7e4;background:#21183d;border:1px solid #6d5885;border-radius:12px;font:inherit}
+.pw-node[aria-pressed=true]{border-color:#ffcb62;background:#463063}
+.pw-node span{font-size:22px}
+.pw-node small{font-size:10px}
+.pw-card{padding:12px;margin:8px 0;background:#1e1736;border:1px solid #68517c;border-radius:12px}
+.pw-scroll h3{margin:6px 0 8px;font-size:16px}
+.pw-pick,.pw-moves label{display:block;font-size:12px;margin:6px 0}
+.pw-pick select,.pw-moves select{display:block;width:100%;margin:4px 0;padding:7px 4px;color:#fff7e4;background:#302350;border:1px solid #836c98;border-radius:7px;font:inherit}
