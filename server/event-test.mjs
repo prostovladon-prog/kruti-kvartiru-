@@ -1655,6 +1655,34 @@ sec("Война за провинции");
   ok(next.ok&&!next.res.used.attack&&!next.res.routes[0].claimed&&next.res.target===null,
     "полночь по Минску обновляет лимиты и доступность дохода");
 }
+sec("Покупка Звёздного дракона");
+{
+  const uid=71509001;
+  await call(uid,"sync");
+  db.prepare("UPDATE users SET star_bal=1100 WHERE id=?").run(uid);
+  const h=HEROES.findIndex(H=>H[4].dgc&&H[2]===4);
+  const buy=await call(uid,"pay_bal",{item:"star_dragon",stars:1,h:0,f:4});
+  const cards=()=>db.prepare("SELECT h,f,stats,v,sn FROM cards WHERE owner=? AND how='star_dragon'").all(uid);
+  const row=cards()[0];
+  const paid=db.prepare("SELECT id,stars,status FROM payments WHERE uid=? AND item='star_dragon'").get(uid);
+  ok(buy.ok&&paid?.stars===1100&&paid.status==="done"&&cards().length===1&&row.h===h&&row.f===0&&row.v===400
+    &&JSON.stringify(JSON.parse(row.stats))===JSON.stringify(HEROES[h][4].p.map(n=>400+n*18)),
+    "за 1100 звёзд выдана ровно одна карта с фиксированными характеристиками",buy.err);
+  const noFunds=await call(uid,"pay_bal",{item:"star_dragon"});
+  ok(!noFunds.ok&&cards().length===1,
+    "вторая покупка при пустом балансе отклоняется");
+  env.PAY_SIM="1";
+  try {
+    const invoice=await call(uid,"invoice",{item:"star_dragon"});
+    const pid=invoice.res?.pid;
+    ok(invoice.res?.stars===1100,"счёт Telegram использует цену 1100 звёзд",invoice);
+    const sims=await Promise.all([call(uid,"pay_sim",{pid}),call(uid,"pay_sim",{pid})]);
+    ok(sims.some(r=>r.res?.status==="done")&&cards().length===2&&cards()[0].sn!==cards()[1].sn,
+      "один счёт выдаёт одну карту даже при повторной обработке",sims.map(r=>r.res?.status||r.err));
+  } finally {
+    delete env.PAY_SIM;
+  }
+}
 Date.now = realNow;
 console.log(`\n${fails === 0 ? "✅ ИВЕНТ РАБОТАЕТ" : "❌ ЕСТЬ ОШИБКИ"}: провалов ${fails}`);
 process.exit(fails ? 1 : 0);

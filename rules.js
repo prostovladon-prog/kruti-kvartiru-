@@ -1040,9 +1040,9 @@ function touch(st,now){refill(st,now);checkStreak(st,now);day(st,now);boss(st,no
 /* ---------- карточки ----------
    ctx даёт доступ к общему миру: сколько экземпляров уже выпущено и какие номера заняты.
    ctx = {now, issuedOf(h,f), nextNo(h,f), snFree(sn), takeSn(sn), newId(), events:[], test} */
-function genNumber(ctx,f){
+function genNumber(ctx,f,plain=false){
   const free=n=>ctx.snFree(n)&&!SMITH_DAY.snBuy.includes(n)&&!SMITH_DAY.snSpin.includes(n)&&!GATE_DAY.snBuy.includes(n)&&!GATE_DAY.snSpin.includes(n)&&!THIEF_DAY.snBuy.includes(n)&&!THIEF_DAY.snSpin.includes(n)&&!QUEEN_DAY.snBuy.includes(n)&&!QUEEN_DAY.snSpin.includes(n)&&!SNOW_DAY.snBuy.includes(n)&&!SNOW_DAY.snSpin.includes(n)&&!NUT_DAY.snBuy.includes(n)&&!NUT_DAY.snSpin.includes(n)&&!TITAN_DAY.snBuy.includes(n)&&!TITAN_DAY.snSpin.includes(n);
-  if(ctx.luck||Math.random()<NICE_P[f]){
+  if(!plain&&(ctx.luck||Math.random()<NICE_P[f])){
     const w=ctx.luck?NICE.map((x,i)=>i<3?8:i<6?5:1):NICE.map((x,i)=>i<3?(f>=3?6:f===2?1.5:.3):i<6?(f>=2?4:1.2):3);
     for(let t=0;t<6;t++){const c=NICE[pick(w)],opts=c.gen().filter(free);if(opts.length){const n=opts[Math.floor(Math.random()*opts.length)];ctx.takeSn(n);return n}}
   }
@@ -1068,8 +1068,8 @@ function makeCard(ctx,h,f,preset){
   if(HEROES[h][4].relic&&f!==RELIC_F)fail("Герои Забытых Эпох бывают только мегаредкими");
   if(f===RELIC_F&&!HEROES[h][4].relic)fail("Эта отделка принадлежит Забытым Эпохам");
   if(FIN[f].run!==Infinity&&!HEROES[h][4].sale&&!(preset&&preset.force)&&ctx.issuedOf(h,f)>=FIN[f].run)fail("Тираж этой отделки закончился");
-  const no=ctx.nextNo(h,f),sn=genNumber(ctx,HEROES[h][4].sale?0:f),B=cardBody(h,f,HEROES[h][4].firstPrint?{stats:HEROES[h][4].printStats,hue:HEROES[h][4].hue}:preset);
-  return {id:ctx.newId(),h,f,no,sn,hue:B.hue,stats:B.stats,v:priceOf(h,f,no,sn,B.top),xp:0,wins:0,stars:0,frame:null,away:0,dest:null,listed:0,listPrice:0};
+  const no=ctx.nextNo(h,f),sn=genNumber(ctx,HEROES[h][4].sale?0:f,preset?.plainSerial),B=cardBody(h,f,HEROES[h][4].firstPrint?{stats:HEROES[h][4].printStats,hue:HEROES[h][4].hue}:preset);
+  return {id:ctx.newId(),h,f,no,sn,hue:B.hue,stats:B.stats,v:preset?.fixedValue??priceOf(h,f,no,sn,B.top),xp:0,wins:0,stars:0,frame:null,away:0,dest:null,listed:0,listPrice:0};
 }
 /* половинка составного воина. ctx.compLeft(h) — сколько правых мест тиража свободно, ctx.compSlot(h) — занять место,
    ctx.compErr(h,part) — есть ли уже «ошибка печати» этой части (part 0 — целая карточка) */
@@ -1111,7 +1111,11 @@ const ONE_P={legend:.005,mythic:.02}, DON_P={legend:.04}, SPIN_P={don:.0002,one:
 /* какие выдачи кладём закрытым сундуком в «Призы» (сундук друга открывается своим окном сразу) */
 function przChest(k){const I=SHOP[k];return !!I&&k!=="refbox"&&(k==="errq"||/сундук/i.test(I.n))}
 function przSrc(pid){pid=String(pid||"");const M=[[/^lot/,"🎰 Лотерея — утешительный приз"],[/^cw:/,"⚔️ Война кланов"],[/^folw?k?:/,"⭐ Подписки"],[/^fan:/,"🏆 Твой чемпион выиграл турнир"],[/^rs:/,"🎁 Награда"],[/^pc:/,"🎟 Промокод"],[/^st2?_/,"📸 Конкурс историй"],[/^vc1:/,"🎁 Подарок"],[/^evref/,"🧭 Наставник"],[/^ev/,"🏛 Ивент"],[/^cl:/,"🛡 Клан"],[/^pay|^gift|^pr/,"🎁 Подарок"]];for(const [r,t] of M)if(r.test(pid))return t;return "🎁 Награда"}
+const STAR_DRAGON_CARD=HEROES.findIndex(H=>H[4].dgc&&H[2]===4);
+const STAR_DRAGON_STATS=HEROES[STAR_DRAGON_CARD][4].p.map(n=>400+n*18);
+const STAR_DRAGON_VALUE=400;
 const SHOP={
+ star_dragon:{n:"Звёздный дракон",stars:1100,d:["Гарантированно: 1 мифическая карта","Обычная отделка · характеристики видны до покупки"]},
  ny1:{n:"Снежинка",nyb:1,stars:99,cash:4e5,frames:["ny_snow"],d:["🪙 <b>400 000</b> монет","❄️ рамка для карт <b>«Снежная»</b> навсегда"]},
  ny2:{n:"Ледяная казна",nyb:1,stars:249,cash:12e5,frames:["ny_ice"],d:["🪙 <b>1 200 000</b> монет","🧊 рамка <b>«Ледяная»</b>","выгоднее обычной казны"]},
  ny3:{n:"Ёлка Империи",nyb:1,stars:399,cash:2e6,frames:["ny_garland"],title:"ny_tree",d:["🪙 <b>2 000 000</b> монет","🎄 титул <b>«Хранитель ёлки»</b>","🎄 рамка <b>«Гирлянда»</b> с огоньками"]},
@@ -2009,6 +2013,12 @@ const ACTIONS={
       else{ctx.diacTake&&ctx.diacTake(h,1);const c=makeDiacHalf(ctx,h,1);c.how="diacbuy";add(c)}
       ctx.events&&ctx.events.push({k:"diac",h,part:full?0:1,buy:1})}
     for(let i=0;i<(I.halves||0);i++)add(rollHalf(ctx,(i===0&&I.right1)||i<(I.rightN||0)?1:I.rightP,I.riftChest?RIFT:undefined,true));
+    if(p.item==="star_dragon"){
+      const h=STAR_DRAGON_CARD,c=makeCard(ctx,h,0,{stats:STAR_DRAGON_STATS,hue:HEROES[h][4].hue,
+        plainSerial:true,fixedValue:STAR_DRAGON_VALUE});
+      c.how="star_dragon";
+      add(c);
+    }
     if(I.any)add(makeAny(ctx,p.h|0,p.f|0));
     if(I.kolo)add(makeCard(ctx,KOLO,4));
     if(I.errq){let pool=[];for(const t of [3,2])if(!pool.length)pool=HEROES.map((H,i)=>i).filter(i=>isBase(i)&&HEROES[i][2]===t&&!HEROES[i][4].sale&&ctx.issuedOf(i,4)<1);

@@ -2922,6 +2922,11 @@ function renderGold(){const B=$("gold-body");if(!B||!S)return;document.querySele
   const D=goldData||{comp:{},mythLeft:SHOP.mythic.month,donors:[],mine:0};let v="";
   if(SHOP.kolobok&&Date.now()<SHOP.kolobok.until){const K=SHOP.kolobok,ms=K.until-Date.now(),hh=Math.floor(ms/36e5),mm=Math.floor(ms%36e5/6e4);
     v+='<div class="kolo"><div class="kolo-t">🔥 ТОЛЬКО СЕГОДНЯ · осталось <b>'+hh+' ч '+mm+' мин</b></div><div class="kolo-in"><div class="kolo-c">'+miniSlot({id:"kolo-demo",h:KOLO,f:4,no:1,sn:"000001",hue:40,stats:[540,520,500,520,520],v:0,xp:0,wins:0,stars:0})+'</div><div><h4>🟡 Колобок · Ошибка печати</h4><ul>'+K.d.map(x=>"<li>"+x+"</li>").join("")+'<li>⚔️ характеристики как у легенд — без дисбаланса</li></ul><button type="button" class="buy" data-buy="kolobok">⭐ '+K.stars+'</button></div></div></div>'}
+  if(goldTab==="chest"||goldTab==="dragons"){
+    const item=SHOP.star_dragon,h=STAR_DRAGON_CARD;
+    const preview={...demoOne(h,0),id:"star-dragon-preview",stats:STAR_DRAGON_STATS,v:STAR_DRAGON_VALUE};
+    v+='<div class="kolo"><div class="kolo-t">🐉 МИФИЧЕСКАЯ КАРТА</div><div class="kolo-in"><div class="kolo-c">'+miniSlot(preview)+'</div><div><h4>'+item.n+'</h4><p>Гарантированно одна коллекционная карта в обычной отделке. Попадёт в «Мои карты».</p><button type="button" class="buy" data-buy="star_dragon">Купить · '+fmtN(item.stars)+' ⭐</button></div></div></div>';
+  }
   const offer=goldOfferHTML;
   if(goldTab==="firstprint"){
     B.innerHTML='<div class="ghd">💎 Первый Оттиск</div><p class="gnote">Выбери карту «Ошибка печати» 1/1. Сундук за '+FIRST_PRINT_STARS+' ⭐ гарантированно выдаёт выбранного героя и '+FIRST_PRINT_SPINS+' прокруток.</p><div class="first-print-grid">'+FIRST_PRINT.map((h,i)=>{
@@ -3030,6 +3035,7 @@ function payShow(r){renderAll();loadGold();if(r.status==="refund"){toast("↩️
   const R=r.res||{},I=SHOP[r.item];sfx.coin();hapN("success");
   if(I&&I.manual){const m=$("modal"),sh=$("msheet");sh.innerHTML="";m.hidden=false;sh.innerHTML='<div class="box nickbox"><h3>👑 Ого! Ты правда купил!</h3><p>Это была шутка… но мы держим слово. Напиши <b>@voinyepohbotadmn</b>: какого героя нарисовать и какой номер поставить. Карточка будет только у тебя.</p><button type="button" class="craftbtn" id="cu-ok">Написать @voinyepohbotadmn</button></div>';
     $("cu-ok").onclick=()=>{closeModal();try{tg.openTelegramLink("https://t.me/voinyepohbotadmn")}catch(e){open("https://t.me/voinyepohbotadmn")}};return}
+  if(r.item==="star_dragon")return showGrant(R,"🐉 Звёздный дракон в коллекции!");
   if(I)return showGrant(R,I.any?"🎁 Карточка твоя!":"🎁 "+I.n+" открыт!");
   if(r.item==="er_sponsor"){toast("🛡 Клану открыта помощь «"+R.name+"»");window.refreshEpochRiftSponsor?.();return}
   if(r.item==="num"){toast("✍️ Готово! Новый номер "+fmtSn(R.sn));const c=S.cards.find(x=>x.id===R.card);if(c)openCardView(c,{mine:true});return}
