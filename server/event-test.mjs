@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 import path from "node:path";
 
 const dir = path.dirname(fileURLToPath(import.meta.url));
-const {default:worker, epochRiftPostTick, preCheckout, GOLD_COMP, HEROES, BASE, rollHalf, RIFT, doAction, tkAct, ret11Tick, vaultTick, tk11Restore, TK11, dq11Post, tk11Posts, upd29Tick, hadesRaffleTick, fire30React, return30Tick, createUser, ref20Award, REF30, SMITH_DAY, SMITH_H, smithGift, smithTick, dayCardMake, SEAL, sealMarks, sealState, sealAnswer, sealPay, GATE_DAY, GATE_H, gateGiveChest, gateChoose, gateState, gateWinSql, FP_PRODUCTS, FP_START, FP_END, fpQuote, fpReserve, fpApply, fpLeft, ICE_HUNT, huntTick, huntMark, THIEF_H, THIEF_DAY, dcChance, FLASH_TOPUPS, flashTopupTick, payApply, WORLD_THIEF_H, WORLD_THIEF_DAY, cardUpgradeCap, DIA, DIA_F, DIA_DEC5, DIA_P, isBase, makeDia, rollDia} = await import("data:text/javascript;base64," + Buffer.from(readFileSync(path.join(dir, "worker.js"), "utf8") + "\nexport {epochRiftPostTick, preCheckout, GOLD_COMP, HEROES, BASE, rollHalf, RIFT, doAction, tkAct, ret11Tick, vaultTick, tk11Restore, TK11, dq11Post, tk11Posts, upd29Tick, hadesRaffleTick, fire30React, return30Tick, createUser, ref20Award, REF30, SMITH_DAY, SMITH_H, smithGift, smithTick, dayCardMake, SEAL, sealMarks, sealState, sealAnswer, sealPay, GATE_DAY, GATE_H, gateGiveChest, gateChoose, gateState, gateWinSql, FP_PRODUCTS, FP_START, FP_END, fpQuote, fpReserve, fpApply, fpLeft, ICE_HUNT, huntTick, huntMark, THIEF_H, THIEF_DAY, dcChance, FLASH_TOPUPS, flashTopupTick, payApply, WORLD_THIEF_H, WORLD_THIEF_DAY, cardUpgradeCap, DIA, DIA_F, DIA_DEC5, DIA_P, isBase, makeDia, rollDia};").toString("base64"));
+const {default:worker, epochRiftPostTick, preCheckout, GOLD_COMP, HEROES, BASE, rollHalf, RIFT, doAction, tkAct, ret11Tick, vaultTick, tk11Restore, TK11, dq11Post, tk11Posts, upd29Tick, hadesRaffleTick, fire30React, return30Tick, createUser, ref20Award, REF30, SMITH_DAY, SMITH_H, smithGift, smithTick, dayCardMake, SEAL, sealMarks, sealState, sealAnswer, sealPay, GATE_DAY, GATE_H, gateGiveChest, gateChoose, gateState, gateWinSql, FP_PRODUCTS, FP_START, FP_END, fpQuote, fpReserve, fpApply, fpLeft, ICE_HUNT, huntTick, huntMark, THIEF_H, THIEF_DAY, dcChance, FLASH_TOPUPS, flashTopupTick, payApply, WORLD_THIEF_H, WORLD_THIEF_DAY, dec13ArenaCardPosts, cardUpgradeCap, DIA, DIA_F, DIA_DEC5, DIA_P, isBase, makeDia, rollDia} = await import("data:text/javascript;base64," + Buffer.from(readFileSync(path.join(dir, "worker.js"), "utf8") + "\nexport {epochRiftPostTick, preCheckout, GOLD_COMP, HEROES, BASE, rollHalf, RIFT, doAction, tkAct, ret11Tick, vaultTick, tk11Restore, TK11, dq11Post, tk11Posts, upd29Tick, hadesRaffleTick, fire30React, return30Tick, createUser, ref20Award, REF30, SMITH_DAY, SMITH_H, smithGift, smithTick, dayCardMake, SEAL, sealMarks, sealState, sealAnswer, sealPay, GATE_DAY, GATE_H, gateGiveChest, gateChoose, gateState, gateWinSql, FP_PRODUCTS, FP_START, FP_END, fpQuote, fpReserve, fpApply, fpLeft, ICE_HUNT, huntTick, huntMark, THIEF_H, THIEF_DAY, dcChance, FLASH_TOPUPS, flashTopupTick, payApply, WORLD_THIEF_H, WORLD_THIEF_DAY, dec13ArenaCardPosts, cardUpgradeCap, DIA, DIA_F, DIA_DEC5, DIA_P, isBase, makeDia, rollDia};").toString("base64"));
 
 const db = new DatabaseSync(":memory:");
 db.exec(readFileSync(path.join(dir, "schema.sql"), "utf8"));
@@ -1774,6 +1774,36 @@ sec("Вор Воинов Эпох — цена и Особый прокрут");
   Date.now=()=>X.end;
   const closed=await call(u,"dc_state");
   ok(!closed.res?.on,"в полночь по Минску выпуск закрывается");
+}
+sec("Арена 13 декабря и совместный анонс");
+{
+  const uid=71509550, start=Date.UTC(2026,11,13,14,45);
+  db.prepare("DELETE FROM kv WHERE k='tower_arena:arena-20261213'").run();
+  Date.now=()=>start;
+  await call(uid,"sync");
+  const todayArena=await call(uid,"tower_arena_get");
+  ok(todayArena.res?.phase==="reg"&&todayArena.res.open===Date.UTC(2026,11,13,18)
+    &&todayArena.res.regClose===Date.UTC(2026,11,13,18,15),"13 декабря запись открыта, бои в 21:00 по Минску",todayArena);
+  const oldFetch=globalThis.fetch, sent=[];
+  globalThis.fetch=async(url,req)=>{
+    sent.push({url,body:JSON.parse(req.body)});
+    return Response.json({ok:true,result:{message_id:1213}});
+  };
+  const posts={...env,NOTIFY_TEST:true,CHANNEL:"@test"};
+  try{
+    await Promise.all([dec13ArenaCardPosts(posts),dec13ArenaCardPosts(posts)]);
+    ok(sent.length===1&&sent[0].url.endsWith("/sendPhoto")&&sent[0].body.photo.endsWith("/dec13-arena-thief.jpg")
+      &&sent[0].body.reply_markup.inline_keyboard[0].length===2&&sent[0].body.caption.includes("4 499"),
+      "один совместный фотопост с двумя кнопками, без дублей");
+    Date.now=()=>Date.UTC(2026,11,13,17,30);
+    await dec13ArenaCardPosts(posts);
+    ok(sent.length===2&&sent[1].url.endsWith("/sendPhoto")&&sent[1].body.caption.includes("21:00"),
+      "в 20:30 по Минску публикуется фотонапоминание");
+  }finally{globalThis.fetch=oldFetch}
+  Date.now=()=>Date.UTC(2026,11,13,21,2);
+  const tomorrowArena=await call(uid,"tower_arena_get");
+  ok(tomorrowArena.res?.phase==="reg"&&tomorrowArena.res.open===Date.UTC(2026,11,14,18)
+    &&tomorrowArena.res.regOpen===Date.UTC(2026,11,13,21,1),"Арена 14 декабря сохранила своё расписание");
 }
 Date.now = realNow;
 console.log(`\n${fails === 0 ? "✅ ИВЕНТ РАБОТАЕТ" : "❌ ЕСТЬ ОШИБКИ"}: провалов ${fails}`);
