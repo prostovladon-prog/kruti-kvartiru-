@@ -1691,7 +1691,7 @@ sec("Гарантированные сеты дракона");
     db.prepare("UPDATE users SET star_bal=25000 WHERE id=?").run(u);
     for(const [set,forge] of [["bronze",3],["steel",3],["legion",3],["imper",4],["gold",4],["gold",4]]){
       const r=await call(u,"pay_bal",{item:"knset",set,forge:1});
-      const ids=r.res?.res?.ids||[];
+      const ids0=r.res?.res?.ids,ids=typeof ids0==="string"?JSON.parse(ids0):(ids0||[]);
       const row=db.prepare("SELECT count(distinct slot) n FROM kn_items WHERE owner=? AND set_id=? AND forge=? AND no<0 AND q=88 AND id IN (SELECT value FROM json_each(?))").get(u,set,forge,JSON.stringify(ids));
       ok(row.n===6,"Сет магазина "+set+" · 6 частей ковки "+forge,r);
     }
