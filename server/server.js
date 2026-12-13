@@ -544,7 +544,7 @@ async function stateFor(env,me){
   /* 🏆 ПРЕМИУМ: участник конкурса — показываем блок в «Топе» */
   if(Date.now()<TP5.end+3*864e5)try{if(await env.DB.prepare("SELECT 1 FROM promo_uses WHERE code=? AND uid=?").bind(TP5.code,me.id).first())S.tp5={end:TP5.end}}catch(e){}
   /* проигранные боту карты (реванш 24 ч) */
-  try{const pts=await passPts(env,me.id);S.patron={pts,lv:passLevel(pts),got:(S.passGot||[]),top:await passTop(env)}}catch(e){S.patron=null}
+  try{const pts=await passPts(env,me.id);S.patron={pts,lv:passLevel(pts),got:(S.passGot||[])}}catch(e){S.patron=null}
   try{S.botLosses=(await env.DB.prepare("SELECT k,v FROM kv WHERE k>=? AND k<? ORDER BY k DESC LIMIT 6").bind("botrv:"+me.id+":"+(Date.now()-3*864e5),"botrv:"+me.id+";").all()).results.map(x=>{const R=JSON.parse(x.v);
     return {k:x.k,t:R.t,h:R.card.h,f:R.card.f,oh:R.opp.h,rvSum:R.sum,rvLeft:Math.max(0,RV_TRIES-(R.tries||0)),rvUntil:R.t+RV_WIN,done:R.done?1:0}})}catch(e){S.botLosses=[]}
   /* по проигранным картам — данные для реванша: сумма характеристик цели, сколько попыток осталось, до какого времени */

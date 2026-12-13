@@ -19,7 +19,6 @@
     if(open){v+='<div class="pat-list">';for(let L=1;L<=PASS_N;L++){const big=L%5===0;
         v+='<div class="pat-l'+(L<=lv?" on":"")+(big?" big":"")+'"><b>'+L+'</b><span>'+rwTxt(L)+'<small>'+fmtN(lvNeed(L))+' ⭐</small></span>'+(got.has(L)?"<i>✓</i>":L<=lv?'<button type="button" class="craftbtn" data-patl="'+L+'">Забрать</button>':"")+'</div>'}
       v+='</div>'}
-    if(P.top&&P.top.length)v+='<div class="pat-top"><b>👑 Покровители месяца</b>'+P.top.map(x=>'<span>'+x.i+'. '+esc(x.n)+'</span>').join("")+'</div>';
     return v+'</div>'}
   function vipHTML(){if(!isVip())return "";const V=VIP_T[vipTier(S)],C=V.chest,done=S.vipD===today(NOW()+3*36e5);
     return '<div class="patvip"><b>'+V.ic+' VIP-сундук дня</b><span>'+C.sp+' 🎴 + '+fmtN(C.cash)+' 🪙'+(C.dsp?' + '+C.dsp+' 🌙':'')+'</span><button type="button" class="buy" data-vipd="1"'+(done?" disabled":"")+'>'+(done?"Забран · завтра новый":"Забрать")+'</button></div>'}
