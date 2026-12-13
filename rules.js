@@ -501,6 +501,13 @@ const firstPrintItem=h=>"firstprint_"+h;
 /* 🏛 13.12: «Покровитель Эпох» — главная награда 50-го уровня Пути Покровителя (единственный экземпляр). Индекс постоянный. */
 const PATRON_H=HEROES.length;
 HEROES.push(["Покровитель Эпох","Путь Покровителя",4,"Тот, благодаря кому горят огни всех эпох.",{own:1,sale:1,hid:1,helm:"suncrown",armor:"plate",cape:"#ffd23a",weapon:"aquila",hue:45,glow:"#ffe9a0",x:["aura","collar"],p:[10,10,10,10,10]}]);
+/* ⭐ 13.12: серия «Похитители звёзд» — 30 мификов «Ошибка печати» 1/1. Выпадают только из прокруток (ZS_P на прокрут),
+   владелец каждый день получает +3 ⭐ на баланс, пока карта у него. Арт — assets/zs/ZS-0NN.webp. Индексы постоянные. */
+const ZS_LIST=[["Аврелия Фалкс", "Клинок кометы"], ["Секст Арден", "Солнечная когорта"], ["Ливия Феба", "Пурпурный меридиан"], ["Нерия Веста", "Огни Капитолия"], ["Тарквий Соль", "Медная заря"], ["Аяно Хосино", "След кометы"], ["Рэн Кудзира", "Синий метеор"], ["Иори Коганэ", "Золотая орбита"], ["Саэ Касуми", "Туман над звёздами"], ["Тома Араси", "Красное затмение"], ["Ингрид Сольвейг", "Белая полярная ночь"], ["Видар Кремень", "Северный след"], ["Хильда Рунный Ветер", "Небесный шрам"], ["Эйрик Полюс", "Щит сияния"], ["Фрейда Янтарь", "Янтарное небо"], ["Нефру Сахет", "Ключ созвездий"], ["Кемет Иару", "Песок Ориона"], ["Сатия Мерет", "Лунный папирус"], ["Нахти Сетем", "Звёздный обелиск"], ["Тайя Небет", "Золото горизонта"], ["Милена Зорянка", "Роса на мече"], ["Тихон Яснозор", "Меч рассвета"], ["Дарина Вереск", "Венец вечерней звезды"], ["Яромир Искра", "Небесная зарница"], ["Радана Тихосвет", "Серебряная искра"], ["Одетта Вальмон", "Роза на орбите"], ["Гуго Лантар", "Копьё небосвода"], ["Элоиза Аркель", "Сапфировый дозор"], ["Рено Кастель", "Сияние бастиона"], ["Адель Монфос", "Последняя звезда"]];
+const ZS_H0=HEROES.length;
+ZS_LIST.forEach(([n,e],i)=>HEROES.push([n,"Похитители звёзд",4,"«"+e+"» · владелец получает +3 ⭐ каждый день",{own:1,zs:i+1,ep:e,helm:"phood",armor:"plate",cape:"#6a3aa8",weapon:"staff",hue:270,p:[10,10,10,10,10]}]));
+const ZS_H=ZS_LIST.map((x,i)=>ZS_H0+i),ZS_P=1/50000,ZS_STARS=3;
+const zsStats=h=>{let x=(h*9301+49297)%233280;const r=()=>(x=(x*9301+49297)%233280)/233280;return [0,0,0,0,0].map(()=>520+Math.round(r()*120))};
 /* 🏛 Путь Покровителя: 50 уровней, 1 ⭐ = 1 очко (VIP Алмаз — ×1.25). Уровень L стоит 100…1900 очков, всего 50 000. Награды известны заранее. */
 /* 🌋 Мировой босс: каждый день 19:00–23:00 по Минску, уровни растут ×1,4 */
 const WBOSS={from:19,to:23,hits:5,vip:2,grow:1.4,names:["Титан Хаоса","Владыка Бездны","Каменный Колосс","Тёмный Феникс","Пожиратель Эпох","Повелитель Бурь","Змей Мирового Древа","Древний Голем","Король Пепла","Чёрное Солнце"],ic:["🗿","🌑","🪨","🐦‍🔥","👹","🌩","🐍","🗿","🔥","☀️"]};
@@ -691,7 +698,7 @@ const EP1=["Гроза","Тень","Сердце","Клинок","Щит","Гн�
 const EP2=["Севера","Пустошей","Бездны","Рассвета","Заката","Гор","Морей","Степей","Пепла","Грома","Крови","Льда","Тьмы","Огня","Ветров","Курганов","Вальхаллы","Империи","Арены","Ночи","Драконов","Королей","Мёртвых","Звёзд"];
 function snHash(sn){let h=2166136261;for(const ch of String(sn))h=Math.imul(h^ch.charCodeAt(0),16777619);return h>>>0}
 /* у каждой карточки своё прозвище, оно открывается на ★3 */
-function epithet(c){if(c&&c.nick)return c.nick;const h=snHash(c.sn+"-"+c.h);return EP1[h%EP1.length]+" "+EP2[(h>>>8)%EP2.length]}
+function epithet(c){if(c&&c.nick)return c.nick;if(c&&HEROES[c.h]&&HEROES[c.h][4].ep)return HEROES[c.h][4].ep;const h=snHash(c.sn+"-"+c.h);return EP1[h%EP1.length]+" "+EP2[(h>>>8)%EP2.length]}
 const away=c=>!!c.away||!!c.listed||!!c.lock;   // lock: карточка сейчас в бою на арене
 const targetPrice=(h,f)=>{const [a,b]=HT[HEROES[h][2]].b;return Math.round((a+b)/2*FIN[f].m*100)/100};
 /* крафт: «Ошибку печати» скрафтить нельзя (только выбить), у золота шанс не больше 30%.
@@ -1681,6 +1688,7 @@ const ACTIONS={
     else if(rr<SPIN_P.one+SPIN_P.don+SPIN_P.duo)c=rollDuo(ctx);   // Близнец: 2 на весь мир
     if(!c&&!epic&&(st.lpity||0)<LPITY-1&&(st.fpity||0)<LUCK.pity-1&&st.nOp!==14&&st.wel!==0&&!ctx.noRare&&Math.random()<DIAMOND_TWIN_DROP)c=rollDuo(ctx,null,DIAMOND_TWINS);
     if(!c&&!epic&&!ctx.noRare&&(st.nOp||0)>=30&&(st.lpity||0)<LPITY-1&&(st.fpity||0)<LUCK.pity-1&&Math.random()<FIRST_PRINT_DROP){const pool=FIRST_PRINT.filter(h=>ctx.issuedOf(h,4)===0&&!ctx.firstPrintReserved?.has(h));if(pool.length)c=makeCard(ctx,pool[Math.floor(Math.random()*pool.length)],4)}
+    if(!c&&!ctx.noRare&&Math.random()<ZS_P){const pool=ZS_H.filter(h=>ctx.issuedOf(h,4)<1);if(pool.length){const h=pool[Math.floor(Math.random()*pool.length)];c=makeCard(ctx,h,4,{stats:zsStats(h)});c.how="zs";ctx.events&&ctx.events.push({k:"zs",h})}}   // ⭐ Похитители звёзд
     if(!c&&!ctx.noRare&&Math.random()<DIA_P.spin)c=rollDia(ctx);   // 💎 Алмазная серия: 1 на 2000 прокруток
     if(!c&&!ctx.noRare&&Math.random()<COPY_P.spin)c=rollCopy(ctx);   // 📠 Серия «Копия»: 1 на 2000 прокруток
     if(!c&&!epic&&(st.lpity||0)<LPITY-1&&(st.fpity||0)<LUCK.pity-1&&!((st.nOp||0)===14&&!st.o15)&&!(st.wel===0&&(st.nOp||0)===1)&&!ctx.noRare&&Math.random()<RIFT_P.drop)try{c=rollHalf(ctx,RIFT_P.right,RIFT)}catch(e){}

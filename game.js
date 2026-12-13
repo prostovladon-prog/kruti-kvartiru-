@@ -885,6 +885,7 @@ function portrait(h,c,mini){
     const i=print.art%10,x=42+(i%5)*307,y=i<5?146:592;
     return '<svg class="pt fp-portrait" viewBox="'+x+' '+y+' 255 161" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><image href="event-assets/first-print-art-'+(1+Math.floor(print.art/10))+'.png" width="1573" height="1000"/></svg>';
   }
+  if(print.zs)return '<img class="pt" src="assets/zs/ZS-'+String(print.zs).padStart(3,"0")+'.webp" style="object-fit:cover;width:100%;height:100%" alt="">';
   if(h===GATE_H)return '<img class="pt" src="assets/north-gate.webp" style="object-fit:contain" alt="">';
   if(h===SMITH_H)return '<img class="pt" src="assets/midnight-smith.webp" style="object-fit:contain" alt="">';
   if(HEROES[h][4].rift)return riftPortrait(HEROES[h][4].rift,"rift"+h+"_"+(++portrait.n));
@@ -1299,7 +1300,7 @@ function fillFace(root,c){
   const diamondTwin=c.f===DUO_F&&H[4].diamondTwin;
   root.className="face front "+F.cls+(diamondTwin?" diamond-twin":"")+(st?" star"+st:"")+(H[4].rl?" mega":"");{let cs=root.querySelector(".cpy-stamp");if(c.f===COPY_F){if(!cs){cs=document.createElement("div");cs.className="cpy-stamp";cs.textContent="КОПИЯ";root.appendChild(cs)}}else if(cs)cs.remove()}root.style.setProperty("--hc",T.c);
   root.style.removeProperty("--edge");if(c.frame&&FRAMES[c.frame])root.dataset.frame=c.frame;else delete root.dataset.frame;
-  q(".top b").textContent=H[0];q(".top b").classList.toggle("lng",H[0].length>12);q(".top span").textContent=H[4].fp?"🔥 "+c.no+" ИЗ "+H[4].fp:repeatDaySpin(dayEdition(c.h))?"⚡ КАРТА ДНЯ":dayEdition(c.h)?"🔥 "+c.no+" ИЗ 2":H[4].relic?"✨ 0,0001%":isComp(c.h)?"🧩 СОСТАВНОЙ":HEROES[c.h][4].one?"🔥 1 ИЗ 1":diamondTwin?"💎 "+c.no+" ИЗ 2":HEROES[c.h][4].duo?"♊ БЛИЗНЕЦ":HEROES[c.h][4].don?"⭐ ДОНАТ":HEROES[c.h][4].fan?"👑 ФАН №"+(c.no||1):HEROES[c.h][4].dgc?"🐉 "+(HEROES.filter(H=>H[4].dgc).indexOf(HEROES[c.h])+1)+"/7":"№ "+String(baseNo(c.h)).padStart(2,"0")+"/"+NHEROES;
+  q(".top b").textContent=H[0];q(".top b").classList.toggle("lng",H[0].length>12);q(".top span").textContent=H[4].zs?"🔥 1 ИЗ 1":H[4].fp?"🔥 "+c.no+" ИЗ "+H[4].fp:repeatDaySpin(dayEdition(c.h))?"⚡ КАРТА ДНЯ":dayEdition(c.h)?"🔥 "+c.no+" ИЗ 2":H[4].relic?"✨ 0,0001%":isComp(c.h)?"🧩 СОСТАВНОЙ":HEROES[c.h][4].one?"🔥 1 ИЗ 1":diamondTwin?"💎 "+c.no+" ИЗ 2":HEROES[c.h][4].duo?"♊ БЛИЗНЕЦ":HEROES[c.h][4].don?"⭐ ДОНАТ":HEROES[c.h][4].fan?"👑 ФАН №"+(c.no||1):HEROES[c.h][4].dgc?"🐉 "+(HEROES.filter(H=>H[4].dgc).indexOf(HEROES[c.h])+1)+"/7":"№ "+String(baseNo(c.h)).padStart(2,"0")+"/"+NHEROES;
   q(".hero").innerHTML=portrait(c.h,c);q(".era").textContent=H[1];q(".tier").textContent=T.k;
   const pw=q(".power");pw.textContent=H[3];if(st>=3){const eb=document.createElement("b");eb.textContent="«"+epithet(c)+"» ";pw.prepend(eb)}
   q(".stats").innerHTML=["Атака","Броня","Скорость","Выносливость","Боевой дух"].map((n,i)=>`<span>${n}</span><span class="num">${c.stats?eff(c,i):"?"}</span>`).join("");

@@ -8644,10 +8644,18 @@ let qz10Busy=false;async function qz10Tick(env){const now=Date.now(),Q=QZ10;if(q
   if(W){notify(env,W.id,"🏆 Ты выиграл викторину в чате! «Ошибка печати» «"+cn+"» уже в твоей коллекции 🎉","🎴 Открыть").catch(()=>{});
    await recruitSend(env,"qz1210:res",ch,txt+"\n\n👉 @VoinyEpohBot",false)}
  }catch(e){console.error("qz1210",e&&e.message)}finally{qz10Busy=false}}
-let snowPostBusy=false;async function snowPostTick(env){const now=Date.now();if(snowPostBusy)return;snowPostBusy=true;try{await tp5Tick(env);await qz10Tick(env);await wbsTick(env);await provinceTick(env);for(const P of SNOW_POSTS)if(now>=P.at&&now<P.at+P.window)await blastRun(env,P);for(const P of NUT_POSTS)if(now>=P.at&&now<P.at+P.window)await blastRun(env,P);await snowRaffleTick(env)}catch(e){console.error("snow",e)}finally{snowPostBusy=false}}
+let snowPostBusy=false;async function snowPostTick(env){const now=Date.now();if(snowPostBusy)return;snowPostBusy=true;try{await tp5Tick(env);await qz10Tick(env);await zsTick(env);await wbsTick(env);await provinceTick(env);for(const P of SNOW_POSTS)if(now>=P.at&&now<P.at+P.window)await blastRun(env,P);for(const P of NUT_POSTS)if(now>=P.at&&now<P.at+P.window)await blastRun(env,P);await snowRaffleTick(env)}catch(e){console.error("snow",e)}finally{snowPostBusy=false}}
 /* 🥜 ЩЕЛКУНЧИК — «Волшебный орех»: игроки шлют орехи с желанием, хозяин каждый день до Нового года раскалывает три
    (с каждого экземпляра): игроку 30 прокруток, хозяину +10 за орех. Одному игроку — не чаще раза в 2 дня. */
 async function nutOwners(env){return (await env.DB.prepare("SELECT c.id,c.no,c.owner AS uid,COALESCE(NULLIF(u.nick,''),u.name,'Игрок') AS name FROM cards c JOIN users u ON u.id=c.owner WHERE c.h=? ORDER BY c.no").bind(NUT_H).all()).results}
+/* ⭐ Похитители звёзд: владельцу каждой карты серии +3 ⭐ на баланс раз в день (день по Минску), новая находка — сообщение в чат */
+let zsNext=0;async function zsTick(env){const now=Date.now();if(now<zsNext)return;zsNext=now+60e3;try{const day=dayNumU(now);
+  const rows=(await env.DB.prepare("SELECT c.id,c.h,c.owner,COALESCE(u.nick,u.name) AS n FROM cards c JOIN users u ON u.id=c.owner WHERE c.h>=? AND c.h<=? AND c.f=4 AND c.owner>0 AND u.banned=0").bind(ZS_H[0],ZS_H[ZS_H.length-1]).all()).results||[];
+  for(const c of rows){
+    await env.DB.batch([env.DB.prepare("INSERT OR IGNORE INTO kv(k,v) VALUES(?,?)").bind("zs:d:"+c.id+":"+day,String(c.owner)),
+      env.DB.prepare("UPDATE users SET star_bal=star_bal+? WHERE id=? AND changes()=1").bind(ZS_STARS,c.owner)]);
+    if(await kvClaim(env,"zs:ann:"+c.h))try{await provinceChat(env,"⭐ ПОХИТИТЕЛЬ ЗВЁЗД НАЙДЕН!\n\n"+(c.n||"Игрок")+" выбил «"+HEROES[c.h][0]+"» — мифическую «Ошибку печати» 1 из 1.\nТеперь каждый день ему капает +3 ⭐ на баланс.\n\nОсталось в прокрутках: "+(ZS_H.length-rows.length)+" из "+ZS_H.length+" 👇")}catch(e){}}
+ }catch(e){console.error("zs",e&&e.message)}}
 /* 🌋 МИРОВОЙ БОСС (с 13.12.2026). Каждый день 19:00–23:00 по Минску. Бьют все, урон общий. Повержен уровень — сразу выходит следующий (HP ×1,4).
    Награда за уровень — всем, кто ударил этот уровень; топ-3 и последний удар — сверху; топ-1 дня — легендарный сундук.
    HP 1-го уровня считается из живых карт игроков: сила отрядов активных за 3 дня (топ-3 по атаке) и реальный урон вчера. */
