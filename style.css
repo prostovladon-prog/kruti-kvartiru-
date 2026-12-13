@@ -4331,3 +4331,8 @@ body.pw-open .toast{z-index:2147483002}
 #msheet .wbbox .wb-go:disabled{filter:grayscale(.8);opacity:.7}
 /* 13.12: иконки меню на iPhone прорисовывались с задержкой из-за filter на каждой эмодзи — заменили на дешёвую тень текста */
 .drw-i i{filter:none!important;text-shadow:1px 2px 0 rgba(0,0,0,.3)}
+
+.slbox h4{margin:14px 0 6px;font-size:15px}.sl-seg{display:flex;gap:6px;margin:8px 0}.sl-seg button{flex:1;padding:8px;border-radius:10px;border:2px solid #0002;background:#fff;font-weight:800}.sl-seg button.on{background:#ffd23a}
+.sl-kpi{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.sl-kpi div{background:#fff6d6;border-radius:12px;padding:8px;text-align:center}.sl-kpi b{display:block;font-size:16px}.sl-kpi small{font-size:11px;opacity:.75}
+.sl-t{width:100%;border-collapse:collapse;font-size:12.5px}.sl-t th{text-align:left;opacity:.6;font-weight:700;padding:4px}.sl-t td{padding:5px 4px;border-top:1px solid #0001}.sl-t td:not(:first-child),.sl-t th:not(:first-child){text-align:right;white-space:nowrap}
+.sl-days{display:flex;gap:4px;align-items:flex-end;overflow-x:auto;padding-bottom:4px}.sl-days div{flex:1;min-width:34px;text-align:center;font-size:10px}.sl-days i{display:block;background:linear-gradient(#ffd23a,#ff9a00);border-radius:4px 4px 0 0;margin:0 auto 2px;width:70%}.sl-days b{display:block;font-size:10px}.sl-days small{opacity:.6}

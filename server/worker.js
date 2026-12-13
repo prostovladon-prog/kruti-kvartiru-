@@ -2767,7 +2767,7 @@ async function checkInit(initData,token){
 let schemaOk=false;
 /* Миграции базы. На бесплатном тарифе Cloudflare одно обращение может сделать не больше 50 запросов к базе,
    поэтому сначала смотрим, что уже есть (2 запроса), и выполняем только недостающее. Номер версии хранится в kv. */
-const SCHEMA_V=102;const NEWB_MS=3*864e5;
+const SCHEMA_V=103;const NEWB_MS=3*864e5;
 const MIGRATIONS=[
     /* 08.12: в бою на карточку под удар идёт только та карта, с которой игрок сам дрался на карточку (24 ч) */
     "ALTER TABLE cards ADD COLUMN stk_t INTEGER NOT NULL DEFAULT 0",
@@ -2781,6 +2781,7 @@ const MIGRATIONS=[
     "CREATE TABLE IF NOT EXISTS clan_req (uid INTEGER PRIMARY KEY, clan INTEGER NOT NULL, inv INTEGER NOT NULL DEFAULT 0, t INTEGER NOT NULL)",
     "CREATE INDEX IF NOT EXISTS clan_req_clan ON clan_req(clan,t)",
     "CREATE TABLE IF NOT EXISTS nut_wish (uid INTEGER PRIMARY KEY, text TEXT NOT NULL, t INTEGER NOT NULL)",
+    "CREATE TABLE IF NOT EXISTS don_visit (day TEXT NOT NULL, uid INTEGER NOT NULL, t INTEGER NOT NULL, PRIMARY KEY(day,uid))",
     "CREATE TABLE IF NOT EXISTS wb_boss (day TEXT NOT NULL, lv INTEGER NOT NULL, hp INTEGER NOT NULL, max INTEGER NOT NULL, killer INTEGER, kat INTEGER, paid INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(day,lv))",
     "CREATE TABLE IF NOT EXISTS wb_hits (day TEXT NOT NULL, lv INTEGER NOT NULL, uid INTEGER NOT NULL, dmg INTEGER NOT NULL DEFAULT 0, n INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(day,lv,uid))",
     "CREATE TABLE IF NOT EXISTS wb_use (day TEXT NOT NULL, uid INTEGER NOT NULL, n INTEGER NOT NULL DEFAULT 0, sp INTEGER NOT NULL DEFAULT 0, cash INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(day,uid))",
@@ -9807,6 +9808,24 @@ let ev13Busy=false;async function ev13Tick(env){const now=Date.now();if(ev13Busy
     if(await notify(env,u.id,txt,"🎮 Забрать подарок"))S.n[t-1]++;S.after=u.id}
   if(us.length<25){S.done=1;for(const a of ADMINS)await notify(env,a,"✅ Вечерние промокоды разосланы: заходили сегодня — "+S.n[0]+", не заходили сегодня — "+S.n[1]+", не заходили больше недели — "+S.n[2]+".","⚔️ Открыть")}
   await kvSet(env,k,S)}catch(e){console.error("ev13",e&&e.message)}finally{ev13Busy=false}}
+/* 📊 отчёт по продажам для админки: выручка по товарам, конверсия «зашёл в донат → купил», новые/повторные платящие, доход с промокодов */
+async function admSales(env,days){const now=Date.now(),since=now-days*864e5,PD="status IN ('paid','done')";
+  const all=async(q,...a)=>((await env.DB.prepare(q).bind(...a).all()).results)||[],one=async(q,...a)=>(await env.DB.prepare(q).bind(...a).first())||{};
+  const items=await all("SELECT item,COUNT(*) AS n,COUNT(DISTINCT uid) AS u,SUM(stars) AS s,SUM(CASE WHEN COALESCE(charge,'')='bal' THEN stars ELSE 0 END) AS bal FROM payments WHERE "+PD+" AND created>=? AND item<>'bal' GROUP BY item ORDER BY s DESC",since);
+  const tot=await one("SELECT COUNT(*) AS n,COUNT(DISTINCT uid) AS u,COALESCE(SUM(stars),0) AS s FROM payments WHERE "+PD+" AND created>=? AND item<>'bal'",since);
+  const top=await one("SELECT COUNT(*) AS n,COUNT(DISTINCT uid) AS u,COALESCE(SUM(stars),0) AS s FROM payments WHERE "+PD+" AND created>=? AND item='bal'",since);
+  const tg=await one("SELECT COALESCE(SUM(stars),0) AS s FROM payments WHERE "+PD+" AND created>=? AND COALESCE(charge,'')<>'bal'",since);
+  const vis=await one("SELECT COUNT(DISTINCT uid) AS u FROM don_visit WHERE t>=?",since);
+  const visBuy=await one("SELECT COUNT(DISTINCT v.uid) AS u FROM don_visit v WHERE v.t>=? AND EXISTS(SELECT 1 FROM payments p WHERE p.uid=v.uid AND p."+PD.replace("status","status")+" AND p.created>=?)",since,since);
+  const vfrom=await one("SELECT MIN(t) AS t FROM don_visit");
+  const buyers=await one("SELECT COUNT(*) AS u,SUM(CASE WHEN f>=? THEN 1 ELSE 0 END) AS fresh FROM (SELECT uid,MIN(created) AS f FROM payments WHERE "+PD+" GROUP BY uid HAVING MAX(created)>=?)",since,since);
+  const freshS=await one("SELECT COALESCE(SUM(p.stars),0) AS s FROM payments p JOIN (SELECT uid,MIN(created) AS f FROM payments WHERE "+PD+" GROUP BY uid) x ON x.uid=p.uid WHERE p."+PD+" AND p.created>=? AND x.f>=?",since,since);
+  const dau=await one("SELECT COUNT(DISTINCT uid) AS u FROM user_days WHERE d>=?",dayNum(since));
+  const promos=await all("SELECT u.code,COUNT(DISTINCT u.uid) AS used,COUNT(DISTINCT p.uid) AS payers,COALESCE(SUM(p.stars),0) AS s FROM promo_uses u LEFT JOIN payments p ON p.uid=u.uid AND p."+PD+" AND p.created>=u.t AND p.created>=? AND COALESCE(p.charge,'')<>'bal' WHERE u.t>=? GROUP BY u.code ORDER BY s DESC,used DESC LIMIT 12",since,since);
+  let ads=[];try{ads=await all("SELECT a.code,COUNT(DISTINCT a.uid) AS came,SUM(a.new) AS fresh,COUNT(DISTINCT p.uid) AS payers,COALESCE(SUM(p.stars),0) AS s FROM ad_starts a LEFT JOIN payments p ON p.uid=a.uid AND p."+PD+" AND p.created>=a.t AND COALESCE(p.charge,'')<>'bal' WHERE a.t>=? GROUP BY a.code ORDER BY s DESC,came DESC LIMIT 10",since)}catch(e){}
+  const daysL=await all("SELECT strftime('%Y-%m-%d',(created+10800000)/1000,'unixepoch') AS d,COALESCE(SUM(stars),0) AS s,COUNT(DISTINCT uid) AS u FROM payments WHERE "+PD+" AND created>=? AND COALESCE(charge,'')<>'bal' GROUP BY d ORDER BY d",since);
+  const nm=k=>SHOP[k]?SHOP[k].n:{vip:"VIP",present:"Подарок другу",daycard:"Карта дня",gift:"Подарок Эпох",cos:"Косметика",kncos:"Рыцарь: косметика",bal:"Пополнение баланса",num:"Красивый номер",eshop:"Магазин ивента"}[k]||k;
+  return {days,items:items.map(x=>({k:x.item,n:nm(x.item),cnt:x.n,u:x.u,s:x.s,bal:x.bal})),tot,top,tg:tg.s,vis:vis.u||0,visBuy:visBuy.u||0,vfrom:vfrom.t||0,buyers:buyers.u||0,fresh:buyers.fresh||0,freshS:freshS.s||0,dau:dau.u||0,promos,ads,daysL}}
 async function upd13Promo(env){if(!(await kvClaim(env,"upd13:promo")))return;const now=Date.now();
   await env.DB.prepare("INSERT INTO promo(code,sp,cash,mx,until,created,off,x2,bon,bmin,st) VALUES(?,0,0,0,?,?,0,0,2000,1000,50) ON CONFLICT(code) DO UPDATE SET until=excluded.until,bon=2000,bmin=1000,st=50,off=0").bind(promoKey(UPD13.code),now+3*36e5,now).run()}
 const ARP1={id:"arn_1126_16",at:Date.UTC(2026,10,26,13,0),photo:"assets/post-knight.png",btn:"🏟 Записаться на Арену",link:"",
@@ -13631,7 +13650,8 @@ async function handle(req,env){{
       if(a==="chat_check"){const r=await chatCheck(env,me);return J({ok:true,...r})}
       if(a==="ad_bonus"){const r=await adBonus(env,me);return J({ok:true,...(r.none?{res:{none:1}}:r)})}
       if(a==="sub_reward"||a==="pvp_result"||a==="tour_prize"||a==="grant"||a==="season_prize"||a==="trader_take"||a==="trader_give"||a==="auc_win"||a==="queen_freeze"||a==="cas_comp")fail("Неизвестное действие");
-      if(a==="shop")return J({ok:true,res:await shopInfo(env,me)});
+      if(a==="shop"){try{const n=Date.now();await env.DB.prepare("INSERT OR IGNORE INTO don_visit(day,uid,t) VALUES(?,?,?)").bind(dayOf(n),me.id,n).run()}catch(e){}return J({ok:true,res:await shopInfo(env,me)})}
+      if(a==="adm_sales"){if(!isAdmin(env,me.id))fail("Только для админа");return J({ok:true,res:await admSales(env,Math.max(1,Math.min(90,p.days|0||7)))})}
       if(a==="fp_get")return J({ok:true,res:await fpState(env)});
       if(a==="invoice")return J({ok:true,res:await invoice(env,me,p)});
       if(a==="pay_bal"){if(p.item==="bal"||p.item==="support"||p.item==="game_gift"||p.item==="er_sponsor")fail("Это можно оплатить только звёздами Telegram");const I=await payItem(env,me.id,p),now=Date.now();
