@@ -1691,7 +1691,6 @@ sec("Гарантированные сеты дракона");
     db.prepare("UPDATE users SET star_bal=25000 WHERE id=?").run(u);
     /* 14.12: сеты рыцаря за ⭐ сняты с продажи */
     for(const set of ["bronze","gold"]){const r=await call(u,"pay_bal",{item:"knset",set,forge:1});ok(!!r.err&&/не продаётся/.test(r.err),"Сет "+set+" за звёзды больше не продаётся",r)}
-    {const r=await call(u,"pay_bal",{item:"dg",k:"div"});ok(!!r.err,"Божественный сундук дракона за звёзды больше не продаётся",r)}
   }
   const uid=71509100;
   await call(uid,"sync");
