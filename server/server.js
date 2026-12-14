@@ -5784,7 +5784,7 @@ async function onUpdate(env,upd){
   const text=String(m.text||""),[cmd,arg]=text.split(/\s+/),name=String(m.from.first_name||"воин").slice(0,32);
   const play=(t,url)=>({inline_keyboard:[[{text:t,web_app:{url:url||PAGE}}],[{text:"📣 Канал игры",url:"https://t.me/"+CHANNEL.slice(1)}]]});
   if(cmd==="/start"&&arg&&/^a_[A-Za-z0-9_-]{1,32}$/.test(arg))await adStart(env,m.from.id,arg.slice(2));   // сначала считаем рекламу — пока игрок ещё «новый»
-  if(cmd==="/start"&&!arg&&Date.now()<Date.UTC(2027,0,1))await adStart(env,m.from.id,"tgads_a");   // 14.12: Telegram Ads не пускает ?start= — голый «Старт» новичка считаем за рекламу (и даём +50)
+  if(cmd==="/start"&&!arg&&Date.now()<Date.UTC(2026,11,18,10))await adStart(env,m.from.id,"tgads_a");   // 14.12: Telegram Ads не пускает ?start= — голый «Старт» новичка считаем за рекламу (и даём +50)
   if(cmd==="/start"&&arg&&/^(r_\d+|s_[A-Za-z0-9_-]{1,32})$/.test(arg)){await createUser(env,{id:m.from.id,name,start:arg,bot:1});await trackSrc(env,{id:m.from.id,start:arg})}
   else if(cmd==="/start")try{await createUser(env,{id:m.from.id,name,start:"",bot:1})}catch(e){console.error("start-create",e&&e.message)}   // голый «Старт» тоже сохраняем — чтобы попал в рассылку
   const topup=/^topup_([1-9]\d{0,3}|10000)$/.exec(arg||"");if(topup&&+topup[1]<TOPUP_MIN)topup[1]=String(TOPUP_MIN);
