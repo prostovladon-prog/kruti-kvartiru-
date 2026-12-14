@@ -176,7 +176,7 @@ function dgBreath(){const f=document.querySelector("#dg-stage .dgf");if(!f)retur
 /* ---------- иконки снаряжения ---------- */
 function dgItemArt(it){
  const set=DG_SET.find(x=>x.k===it.t),slot=DG_SLOT.find(x=>x.k===it.s);
- if(!set||!slot||set.prime)return dgItemSVG(it);
+ if(!set||!slot)return dgItemSVG(it);
  return '<img class="dg-item-art" src="assets/dragon/equipment/'+set.k+'/'+slot.k+'.webp" alt="" loading="lazy" decoding="async">';
 }
 function dgItemSVG(it){const c=dgSetOf(it.t).c,r=DG_R[it.r].c,id="di"+(++dgUid),st=`stroke="${DG_INK}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"`;
