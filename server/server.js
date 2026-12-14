@@ -2576,7 +2576,7 @@ const DQS=[DQ7,DQ8,DQ9,DQ10,DQ11,DQ12];
 const DQ_AUTO=Date.UTC(2026,11,12,21);
 const dqMinskDay=now=>new Date(now+3*36e5).toISOString().slice(0,10);
 const dqDayQ=day=>{const [y,m,d]=day.split("-").map(Number),from=Date.UTC(y,m-1,d)-3*36e5;
-  return {...DQ12,id:"dq"+String(m).padStart(2,"0")+String(d).padStart(2,"0")+(y!==2026?String(y%100):""),day,from,end:from+864e5,noon:from+15*36e5,eve:from+21*36e5}};
+  return {...DQ12,id:"dq"+String(m).padStart(2,"0")+String(d).padStart(2,"0")+(y!==2026?String(y%100):""),day,from,end:from+864e5,noon:from+12*36e5,eve:from+18*36e5}};   /* 14.12: исправлено — день 12:00–18:00, вечер с 18:00 по Минску */
 const dqCur=now=>now>=DQ_AUTO?dqDayQ(dqMinskDay(now)):(DQS.filter(q=>now>=q.from&&now<=q.end+12*36e5).pop()||null);
 const dqPrg=(env,uid,Q)=>Q===DQ7?dq7Prog(env,uid):dq8Prog(env,uid,Q);
 async function dqGot(env,uid,Q=DQ7){const L=(await env.DB.prepare("SELECT k FROM kv WHERE k>=? AND k<?").bind(Q.id+":"+uid+":",Q.id+":"+uid+";").all()).results.map(r=>r.k.split(":").pop());return L}
