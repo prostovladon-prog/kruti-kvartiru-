@@ -886,6 +886,7 @@ function portrait(h,c,mini){
     return '<svg class="pt fp-portrait" viewBox="'+x+' '+y+' 255 161" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><image href="event-assets/first-print-art-'+(1+Math.floor(print.art/10))+'.png" width="1573" height="1000"/></svg>';
   }
   if(print.zs)return '<img class="pt" src="assets/zs/ZS-'+String(print.zs).padStart(3,"0")+'.webp" style="object-fit:cover;width:100%;height:100%" alt="">';
+  if(h===TITAN_H)return '<img class="pt" src="assets/titan-conqueror.webp" style="object-fit:contain" alt="">';
   if(h===GATE_H)return '<img class="pt" src="assets/north-gate.webp" style="object-fit:contain" alt="">';
   if(h===SMITH_H)return '<img class="pt" src="assets/midnight-smith.webp" style="object-fit:contain" alt="">';
   if(HEROES[h][4].rift)return riftPortrait(HEROES[h][4].rift,"rift"+h+"_"+(++portrait.n));
