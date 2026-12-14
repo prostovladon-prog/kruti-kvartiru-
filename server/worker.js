@@ -4941,7 +4941,7 @@ async function sqPay(env){let R=await kvGet(env,SQ.id+":res");
   delete topCache.sq_top500;delete topCache.sq_top10;delete topCache.sq_tot;
   const all=await sqTable(env,500),W=[];
   for(let i=0;i<all.length;i++){const r=all[i],P=SQ.prizes[i],g={uid:r.uid,name:r.name,tk:r.tk,place:i+1};
-   if(P){await env.DB.prepare("UPDATE users SET star_bal=star_bal+? WHERE id=?").bind(P.st,r.uid).run();
+   if(P){await env.DB.prepare("UPDATE users SET star_bal=star_bal+? WHERE id=?").bind(P.st*await ttX2(env,r.uid,"Конкурс"),r.uid).run();
     for(let c=0;c<P.ch;c++)try{await doAction(env,{id:r.uid,name:r.name},"grant",{item:"royal",pid:SQ.id+":"+r.uid+":"+c},{grant:true})}catch(e){console.error("sq chest",e&&e.message)}
     try{await notify(env,r.uid,["🥇","🥈","🥉"][i]+" Ты на "+(i+1)+" месте в конкурсе «Собери войско»! ("+r.tk+" 🎟)\n\n+"+P.st+" ⭐ на игровой баланс и "+(P.ch>1?P.ch+" Королевских сундука":"Королевский сундук")+" — уже у тебя! Открывай 🎁","⚔️ Открыть игру")}catch(e){}
     W.push(g)}
@@ -5723,7 +5723,7 @@ async function tourTick(env){if(tourBusy)return tourBusy;tourBusy=(async()=>{con
     await env.DB.prepare("UPDATE tours SET phase='done',champion=?,champion_name=? WHERE id=?").bind(champ,cn,T.id).run();
     await kvSet(env,"champion",{uid:champ,name:cn,until:now+7*864e5});topCache={};
     await env.DB.prepare("UPDATE users SET vip_until=MAX(vip_until,?) WHERE id=?").bind(now+7*864e5,champ).run();
-    const SP=await kvGet(env,"tsp:"+T.id);if(SP&&SP.uid){const addS=async(u,n)=>{if(!u)return;await env.DB.prepare("UPDATE users SET star_bal=star_bal+? WHERE id=?").bind(n,u).run();await notify(env,u,"⭐ Бонус Турнира имени "+SP.name+": +"+n+" ⭐ на баланс!","⚔️ Открыть игру")};
+    const SP=await kvGet(env,"tsp:"+T.id);if(SP&&SP.uid){const addS=async(u,n)=>{if(!u)return;n*=await ttX2(env,u,"Турнир");await env.DB.prepare("UPDATE users SET star_bal=star_bal+? WHERE id=?").bind(n,u).run();await notify(env,u,"⭐ Бонус Турнира имени "+SP.name+": +"+n+" ⭐ на баланс!","⚔️ Открыть игру")};
       try{await addS(champ,300);if(fin)await addS(fin,150);for(const u of semis)await addS(u,50)}catch(e){console.error("tsp prize",e)}}
     await tourPrize(env,champ,TOUR_PRIZE[0],"🏆 ТЫ ЧЕМПИОН ТУРНИРА! +10 000 🪙, +10 прокруток, гарантированная эпическая карточка, VIP на 7 дней и кубок 🏆 у ника на неделю!");
     if(fin)await tourPrize(env,fin,TOUR_PRIZE[1],"🥈 Второе место в турнире! +3 000 🪙 и +5 прокруток. В следующую субботу — за кубком!");
@@ -8935,7 +8935,7 @@ async function chalTick(env){if(chalBusy)return chalBusy;chalBusy=(async()=>{con
       await chanSend(env,C,{photo:Ws.length?1:0,text:Ws.length?"🎉 ИТОГИ РОЗЫГРЫША 3 VIP НА МЕСЯЦ!\n\nУчастников: "+P.length+", билетов: "+T+"\n\n"+Ws.map((w,k)=>MEDAL[k]+" "+w.name+" — "+tk(w.n)).join("\n")+"\n\n👑 Поздравляем! VIP уже включён у победителей на 30 дней — бот написал им в личку.\n\nСпасибо всем, кто звал друзей — следующий розыгрыш скоро 🔥\n\n👉 @VoinyEpohBot":"👑 Розыгрыш 3 VIP завершён: никто не набрал "+frA(C.min)+". VIP переносятся на следующий розыгрыш 🔥\n\n👉 @VoinyEpohBot"},Ws.length?"assets/post-vip-win.jpg?v=1":null);
       return}
     if(C.chest){CHC=C;const LL=C.lch||LCH,Ws=lotDrawN(C,all,C.prizes.length||3);R.winners=Ws;await kvSet(env,"chal_res:"+C.id,R);for(let k=0;k<Ws.length;k++)await trophyAdd(env,Ws[k].uid,"chal:"+C.id,MEDAL[k]||"🎖",(k+1)+" место в розыгрыше: "+String(C.prizes[k]||"приз").replace(/<[^>]*>/g,""));const log=[];
-      for(let k=0;k<Ws.length;k++){const w=Ws[k],X=LL[k];if(!X){const amt=(C.xbal||[])[k]||0;if(amt)await env.DB.prepare("UPDATE users SET star_bal=star_bal+? WHERE id=?").bind(amt,w.uid).run();log.push([amt+" ⭐ на баланс"]);
+      for(let k=0;k<Ws.length;k++){const w=Ws[k],X=LL[k];if(!X){let amt=(C.xbal||[])[k]||0;if(amt)amt*=await ttX2(env,w.uid,"Челлендж");if(amt)await env.DB.prepare("UPDATE users SET star_bal=star_bal+? WHERE id=?").bind(amt,w.uid).run();log.push([amt+" ⭐ на баланс"]);
           await notify(env,w.uid,(k+1)+" МЕСТО В РОЗЫГРЫШЕ СУНДУКОВ! 🎉\n\nУ тебя было "+tk(w.n)+" из "+T+" — и удача тебя заметила 🍀\n\n⭐ "+amt+" звёзд уже на твоём балансе в игре — трать в Сокровищнице на что захочешь!","⭐ Открыть игру");continue}
         const got=await chestGive(env,w.uid,w.name,k,C);log.push(got);
         await notify(env,w.uid,(MEDAL[k]||"🎖")+" ТЫ ВЫИГРАЛ "+X.ic+" "+X.n.toUpperCase()+"!\n\nУ тебя было "+tk(w.n)+" из "+T+" — и удача выбрала тебя 🍀\n\nСундуки уже ждут тебя в игре — заходи и открой их сам:\n"+X.d.map(x=>"• "+x).join("\n")+"\n\n🎁 Открыть сундуки 🔥","🎁 Открыть игру")}
@@ -11720,7 +11720,7 @@ let qz10Busy=false;async function qz10Tick(env){const now=Date.now(),Q=QZ10;if(q
   if(W){notify(env,W.id,"🏆 Ты выиграл викторину в чате! «Ошибка печати» «"+cn+"» уже в твоей коллекции 🎉","🎴 Открыть").catch(()=>{});
    await recruitSend(env,"qz1210:res",ch,txt+"\n\n👉 @VoinyEpohBot",false)}
  }catch(e){console.error("qz1210",e&&e.message)}finally{qz10Busy=false}}
-let snowPostBusy=false;async function snowPostTick(env){const now=Date.now();if(snowPostBusy)return;snowPostBusy=true;try{await tp5Tick(env);await qz10Tick(env);await playDollar(env);await adBonusTick(env);await zsTick(env);await wtTick(env);await towerChampFix1213(env);await wbsTick(env);await provinceTick(env);for(const P of SNOW_POSTS)if(now>=P.at&&now<P.at+P.window)await blastRun(env,P);for(const P of TITAN_POSTS)if(now>=P.at&&now<P.at+P.window)await blastRun(env,P);for(const P of NUT_POSTS)if(now>=P.at&&now<P.at+P.window)await blastRun(env,P);await snowRaffleTick(env)}catch(e){console.error("snow",e)}finally{snowPostBusy=false}}
+let snowPostBusy=false;async function snowPostTick(env){const now=Date.now();if(snowPostBusy)return;snowPostBusy=true;try{await tp5Tick(env);await qz10Tick(env);await playDollar(env);await adBonusTick(env);await ttSpinTick(env);await zsTick(env);await wtTick(env);await towerChampFix1213(env);await wbsTick(env);await provinceTick(env);for(const P of SNOW_POSTS)if(now>=P.at&&now<P.at+P.window)await blastRun(env,P);for(const P of TITAN_POSTS)if(now>=P.at&&now<P.at+P.window)await blastRun(env,P);for(const P of NUT_POSTS)if(now>=P.at&&now<P.at+P.window)await blastRun(env,P);await snowRaffleTick(env)}catch(e){console.error("snow",e)}finally{snowPostBusy=false}}
 /* 🥜 ЩЕЛКУНЧИК — «Волшебный орех»: игроки шлют орехи с желанием, хозяин каждый день до Нового года раскалывает три
    (с каждого экземпляра): игроку 30 прокруток, хозяину +10 за орех. Одному игроку — не чаще раза в 2 дня. */
 async function nutOwners(env){return (await env.DB.prepare("SELECT c.id,c.no,c.owner AS uid,COALESCE(NULLIF(u.nick,''),u.name,'Игрок') AS name FROM cards c JOIN users u ON u.id=c.owner WHERE c.h=? ORDER BY c.no").bind(NUT_H).all()).results}
@@ -11775,6 +11775,12 @@ async function ttX2(env,uid,what){try{if(!(await env.DB.prepare("SELECT 1 FROM c
   const d=new Date(Date.now()+3*36e5),mk=d.getUTCFullYear()+"-"+(d.getUTCMonth()+1);if(!(await kvClaim(env,"tt2:"+uid+":"+mk)))return 1;
   notify(env,uid,"⚔️ «Двойная награда» Покорителя Титанов сработала!\n\n"+what+" — награда удвоена ×2. Следующее удвоение — в следующем месяце.","⚔️ В игру").catch(()=>{});
   try{await provinceChat(env,"⚔️ ПОКОРИТЕЛЬ ТИТАНОВ УДВОИЛ НАГРАДУ!\n\n"+what+": хозяин карты дня забирает награду ×2 💥")}catch(e){}return 2}catch(e){console.error("ttX2",e&&e.message);return 1}}
+let ttNext=0;async function ttSpinTick(env){const now=Date.now();if(now<ttNext||now<TITAN_DAY.start)return;ttNext=now+10*60e3;try{
+  const d=new Date(now+3*36e5),mk=d.getUTCFullYear()+"-"+(d.getUTCMonth()+1);
+  const R=(await env.DB.prepare("SELECT DISTINCT c.owner AS uid,u.name FROM cards c JOIN users u ON u.id=c.owner WHERE c.h=? AND c.owner>0").bind(TITAN_H).all()).results||[];
+  for(const r of R){if(!(await kvClaim(env,"tt200:"+r.uid+":"+mk)))continue;
+    await doAction(env,{id:r.uid,name:r.name||"Игрок"},"tour_prize",{sp:200,cash:0},{tour:1}).catch(e=>console.error("tt200",e&&e.message));
+    notify(env,r.uid,"⚔️ Покоритель Титанов: +200 прокруток — ежемесячный дар хозяину карты! Следующие — в начале нового месяца.","🎴 Крутить").catch(()=>{})}}catch(e){console.error("ttSpin",e&&e.message)}}
 async function wbsTitan(env,uid,now){if(now>=TITAN_PERK.end)return false;return !!(await env.DB.prepare("SELECT 1 FROM cards WHERE h=? AND owner=? LIMIT 1").bind(TITAN_H,uid).first())}
 async function wbsApi(env,me,a,p){const now=Date.now(),day=wbsDay(now),open=wbsOpen(now);
   if(a==="adm_wb"){if(!isAdmin(env,me.id))fail("Только для админа");return {an:(await kvGet(env,"wb:an:"+day))||await wbsAnalyze(env,now)}}
@@ -11827,10 +11833,10 @@ async function nutApi(env,me,a,p){const now=Date.now(),day=dedDay(now),on=nutPer
   return out}
 const TITAN_POSTS=[
  {id:"titan1214",at:TITAN_DAY.start,window:3*36e5,photo:"event-assets/daycard-titan-2026-12-14.jpg",photoOnly:true,btn:"⚔️ Забрать Покорителя",url:"https://t.me/VoinyEpohBot?startapp=dayzeus",
-  chan:"⚔️ ПОКОРИТЕЛЬ ТИТАНОВ — КАРТА ДНЯ!\n\nМифическая «Ошибка печати» — новый герой, которого ещё не было в игре. Всего 2 экземпляра:\n⭐ первый — за 3 999 ⭐\n🎰 второй — в Особом прокруте\n\n💰 Его главная сила — «ДВОЙНАЯ НАГРАДА»:\nкаждый месяц первая награда хозяина в «Великом призыве» или на Арене удваивается сама — звёзды ×2, VIP ×2. Навсегда, пока карта у тебя!\n\n💥 И бонус до Нового года: по Мировому боссу урон ×2 и +3 удара каждый день\n\n⏰ Только сегодня до 23:59 по Минску 👇",
-  dm:"⚔️ Карта дня — Покоритель Титанов! Новый герой, всего 2 экземпляра.\n\n💰 «Двойная награда»: раз в месяц награда за конкурс или Арену ×2 — навсегда. И урон по Мировому боссу ×2 до Нового года.\n\nТолько сегодня до 23:59 по Минску 👇"},
+  chan:"⚔️ ПОКОРИТЕЛЬ ТИТАНОВ — КАРТА ДНЯ!\n\nМифическая «Ошибка печати» — новый герой, которого ещё не было в игре. Всего 2 экземпляра:\n⭐ первый — за 3 999 ⭐\n🎰 второй — в Особом прокруте\n\n💰 Его главная сила — «ДВОЙНАЯ НАГРАДА», навсегда, пока карта у тебя:\n• раз в месяц награда за ЛЮБОЙ конкурс в игре удваивается сама — звёзды ×2, VIP ×2\n• каждый месяц +200 прокруток в подарок\n\n💥 И бонус до Нового года: по Мировому боссу урон ×2 и +3 удара каждый день\n\n⏰ Только сегодня до 23:59 по Минску 👇",
+  dm:"⚔️ Карта дня — Покоритель Титанов! Новый герой, всего 2 экземпляра.\n\n💰 «Двойная награда»: раз в месяц награда за любой конкурс ×2 и +200 прокруток каждый месяц — навсегда. И урон по Мировому боссу ×2 до Нового года.\n\nТолько сегодня до 23:59 по Минску 👇"},
  {id:"titan1214-23",at:Date.UTC(2026,11,14,20,0),window:50*60e3,photo:"event-assets/daycard-titan-last-2026-12-14.jpg",photoOnly:true,btn:"⚔️ Успеть",url:"https://t.me/VoinyEpohBot?startapp=dayzeus",
-  chan:"⏰ ПОСЛЕДНИЙ ЧАС ПОКОРИТЕЛЯ ТИТАНОВ!\n\nДо 23:59 по Минску его ещё можно забрать за 3 999 ⭐ или попытаться выбить в Особом прокруте. Хозяин каждый месяц получает награду за конкурс или Арену ×2 — навсегда, а до Нового года ещё и бьёт Мирового босса с уроном ×2 💥\n\nПосле полуночи — уже никак.\n\n👉 @VoinyEpohBot"}];
+  chan:"⏰ ПОСЛЕДНИЙ ЧАС ПОКОРИТЕЛЯ ТИТАНОВ!\n\nДо 23:59 по Минску его ещё можно забрать за 3 999 ⭐ или попытаться выбить в Особом прокруте. Хозяин каждый месяц получает награду за любой конкурс ×2 и +200 прокруток — навсегда, а до Нового года ещё и бьёт Мирового босса с уроном ×2 💥\n\nПосле полуночи — уже никак.\n\n👉 @VoinyEpohBot"}];
 const NUT_POSTS=[
  {id:"nut1210",at:NUT_DAY.start,window:3*36e5,photo:"event-assets/nut-2026-12-10.jpg",anim:"event-assets/nut-2026-12-10.mp4",btn:"🥜 Забрать Щелкунчика",url:"https://t.me/VoinyEpohBot?startapp=dayzeus",
   chan:"🥜 ЩЕЛКУНЧИК — КАРТА ДНЯ!\n\nМифическая «Ошибка печати» — новый герой, которого ещё не было в игре. Всего 2 экземпляра:\n⭐ первый — за 3 999 ⭐\n🎰 второй — в Особом прокруте\n\n🥜 Его сила — «Волшебный орех», до самого Нового года:\n• игроки шлют Щелкунчику орехи с желанием\n• каждый день хозяин раскалывает ТРИ ореха — каждому игроку по 30 прокруток\n• а сам хозяин за каждый орех получает +10 прокруток — это +30 каждый день до 31 декабря!\n\nТолько сегодня до 23:59 по Минску 👇\n\n👉 @VoinyEpohBot",
