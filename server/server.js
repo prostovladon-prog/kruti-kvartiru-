@@ -1431,6 +1431,7 @@ async function doAction0(env,me,name,p,extra){try{await xhLoad(env)}catch(e){}le
     const stm=[env.DB.prepare("UPDATE users SET state=?,cash=cash+?,gift_spins=gift_spins-?,ver=?,name=?,updated=?,refill_at=?,camp_at=?,camp_dk=?,camp_dr=?,camp_wk=?,camp_wr=?,dg_pow=?,dg_exp=? WHERE id=? AND ver=?"+own+stakeGuard).bind(JSON.stringify(st),delta,gift,nv,me.name,ctx.now,st.refillAt||0,(st.camp&&st.camp.fullAt)||0,(st.camp&&st.camp.dK)||null,(st.camp&&st.camp.dR)||0,(st.camp&&st.camp.wK)||null,(st.camp&&st.camp.wR)||0,st.dg?dgPower(st.dg):0,st.dg&&st.dg.exp?st.dg.exp.end:0,me.id,u.ver)];
     if((name==="duel"||name==="fduel")&&!ctx.recovery&&!p.mode&&out.res.w>out.res.l)
       stm.push(...gateWinSql(env,me.id,ctx.now,"duel",ctx.oppUid,nv));
+    if(ctx.now>=CQ15.from&&ctx.now<CQ15.to){const pts=(name==="open"||name==="open_multi")?(out.res.cards?.length||(out.res.card?1:0)):name==="wb_dmg"?CQ15.boss:(name==="tower_fight"&&out.res.win)?CQ15.tower:0;if(pts>0)stm.push(cq15Add(env,me.id,pts))}
     if(huntLive(ctx.now)){
       if((name==="duel"||name==="fduel")&&!ctx.recovery&&!p.mode&&ctx.oppUid>0&&ctx.oppUid!==me.id&&out.res.w>out.res.l)
         stm.push(...huntMark(env,me.id,ctx.now,"duel:"+ctx.oppUid,nv));
@@ -8986,7 +8987,7 @@ let qz10Busy=false;async function qz10Tick(env){const now=Date.now(),Q=QZ10;if(q
   if(W){notify(env,W.id,"🏆 Ты выиграл викторину в чате! «Ошибка печати» «"+cn+"» уже в твоей коллекции 🎉","🎴 Открыть").catch(()=>{});
    await recruitSend(env,"qz1210:res",ch,txt+"\n\n👉 @VoinyEpohBot",false)}
  }catch(e){console.error("qz1210",e&&e.message)}finally{qz10Busy=false}}
-let snowPostBusy=false;async function snowPostTick(env){const now=Date.now();if(snowPostBusy)return;snowPostBusy=true;try{await tp5Tick(env);await qz10Tick(env);await playDollar(env);await adBonusTick(env);await ttSpinTick(env);await treasTick(env);await drmTick(env);await ph14Tick(env);if(Date.now()<Date.UTC(2026,11,14,15))await blastRun(env,SETP);if(Date.now()<Date.UTC(2026,11,14,20,30)&&(await kvGet(env,"blast:sets_1214")||{}).ch)await blastRun(env,FXP);await zsTick(env);await wtTick(env);await towerChampFix1213(env);await wbsTick(env);await provinceTick(env);for(const P of SNOW_POSTS)if(now>=P.at&&now<P.at+P.window)await blastRun(env,P);for(const P of TITAN_POSTS)if(now>=P.at&&now<P.at+P.window)await blastRun(env,P);for(const P of TREAS_POSTS)if(now>=P.at&&now<P.at+P.window)await blastRun(env,P);await dec15Posts(env);await rt15Tick(env);for(const P of NUT_POSTS)if(now>=P.at&&now<P.at+P.window)await blastRun(env,P);await snowRaffleTick(env)}catch(e){console.error("snow",e)}finally{snowPostBusy=false}}
+let snowPostBusy=false;async function snowPostTick(env){const now=Date.now();if(snowPostBusy)return;snowPostBusy=true;try{await tp5Tick(env);await qz10Tick(env);await playDollar(env);await adBonusTick(env);await ttSpinTick(env);await treasTick(env);await drmTick(env);await ph14Tick(env);if(Date.now()<Date.UTC(2026,11,14,15))await blastRun(env,SETP);if(Date.now()<Date.UTC(2026,11,14,20,30)&&(await kvGet(env,"blast:sets_1214")||{}).ch)await blastRun(env,FXP);await zsTick(env);await wtTick(env);await towerChampFix1213(env);await wbsTick(env);await provinceTick(env);for(const P of SNOW_POSTS)if(now>=P.at&&now<P.at+P.window)await blastRun(env,P);for(const P of TITAN_POSTS)if(now>=P.at&&now<P.at+P.window)await blastRun(env,P);for(const P of TREAS_POSTS)if(now>=P.at&&now<P.at+P.window)await blastRun(env,P);for(const P of CQ15_POSTS)if(now>=P.at&&now<P.at+P.window)await blastRun(env,P);await cq15Tick(env);await dec15Posts(env);await rt15Tick(env);for(const P of NUT_POSTS)if(now>=P.at&&now<P.at+P.window)await blastRun(env,P);await snowRaffleTick(env)}catch(e){console.error("snow",e)}finally{snowPostBusy=false}}
 /* 🥜 ЩЕЛКУНЧИК — «Волшебный орех»: игроки шлют орехи с желанием, хозяин каждый день до Нового года раскалывает три
    (с каждого экземпляра): игроку 30 прокруток, хозяину +10 за орех. Одному игроку — не чаще раза в 2 дня. */
 async function nutOwners(env){return (await env.DB.prepare("SELECT c.id,c.no,c.owner AS uid,COALESCE(NULLIF(u.nick,''),u.name,'Игрок') AS name FROM cards c JOIN users u ON u.id=c.owner WHERE c.h=? ORDER BY c.no").bind(NUT_H).all()).results}
@@ -9176,6 +9177,38 @@ async function ch15Api(env,me,p){const now=Date.now();if(now<CH15.from||now>=CH1
   return {n,all,k}}
 async function ch15State(env,uid){const now=Date.now();if(now<CH15.from-36e5||now>=CH15.to)return null;
   const R=(await env.DB.prepare("SELECT k FROM kv WHERE k LIKE ?").bind("ch15:"+uid+":%").all()).results||[];return {from:CH15.from,to:CH15.to,spots:CH15.spots,got:R.map(r=>r.k.split(":").pop())}}
+/* 🏰 15.12: КЛАНОВЫЙ КВЕСТ «Битва кланов» — 00:00–23:59 по Минску. Очки: прокрутка 1, удар по Мировому боссу 5, победа в Башне 3.
+   Честно для любых кланов: в зачёт клана идут только 5 лучших игроков (размер клана не важен). Награды всем участникам призовых кланов с ≥20 очками. */
+const CQ15={from:Date.UTC(2026,11,14,21),to:Date.UTC(2026,11,15,21),boss:5,tower:3,top:5,min:20,
+  prizes:[{sp:50,st:30},{sp:30,st:15},{sp:20,st:10}]};
+function cq15Add(env,uid,pts){return env.DB.prepare("INSERT INTO kv(k,v) SELECT 'cq15:'||clan||':'||id,? FROM users WHERE id=? AND clan>0 ON CONFLICT(k) DO UPDATE SET v=CAST(kv.v AS INTEGER)+excluded.v").bind(String(pts),uid)}
+async function cq15Table(env){const R=(await env.DB.prepare("SELECT k,v FROM kv WHERE k LIKE 'cq15:%'").all()).results||[],C={};
+  for(const r of R){const [,cl,uid]=r.k.split(":");(C[cl]=C[cl]||[]).push({uid:+uid,p:+r.v||0})}
+  const L=Object.entries(C).map(([cl,m])=>{m.sort((a,b)=>b.p-a.p);return {clan:+cl,score:m.slice(0,CQ15.top).reduce((a,x)=>a+x.p,0),members:m}}).sort((a,b)=>b.score-a.score);
+  for(const x of L.slice(0,20)){const c=await env.DB.prepare("SELECT name FROM clans WHERE id=?").bind(x.clan).first();x.name=(c&&c.name)||"Клан"}return L}
+async function cq15Api(env,me){const now=Date.now(),L=await cq15Table(env),u=await env.DB.prepare("SELECT clan FROM users WHERE id=?").bind(me.id).first(),my=u&&u.clan||0;
+  const i=L.findIndex(x=>x.clan===my),mine=i>=0?L[i]:null,mp=mine?(mine.members.find(m=>m.uid===me.id)||{}).p||0:0;
+  const names={};if(mine)for(const m of mine.members.slice(0,10)){const r=await env.DB.prepare("SELECT COALESCE(nick,name) AS n FROM users WHERE id=?").bind(m.uid).first();names[m.uid]=(r&&r.n)||"Игрок"}
+  return {from:CQ15.from,to:CQ15.to,now,top:L.slice(0,10).map(x=>({clan:x.clan,name:x.name,score:x.score,n:x.members.length})),my:{clan:my,place:i+1,score:mine?mine.score:0,me:mp,
+    team:mine?mine.members.slice(0,10).map((m,j)=>({n:names[m.uid],p:m.p,top:j<CQ15.top})):[]},rules:{boss:CQ15.boss,tower:CQ15.tower,top:CQ15.top,min:CQ15.min,prizes:CQ15.prizes},res:await kvGet(env,"cq15:res")}}
+let cq15Busy=false;async function cq15Tick(env){const now=Date.now();if(cq15Busy||now<CQ15.to||now>CQ15.to+6*36e5)return;cq15Busy=true;try{
+  if(!(await kvClaim(env,"cq15:paid")))return;const L=await cq15Table(env),res=[];
+  for(let i=0;i<Math.min(3,L.length);i++){const x=L[i],P=CQ15.prizes[i];let n=0;
+    for(const m of x.members){if(m.p<CQ15.min)continue;const r=await env.DB.prepare("SELECT name FROM users WHERE id=?").bind(m.uid).first();
+      await doAction(env,{id:m.uid,name:(r&&r.name)||"Игрок"},"tour_prize",{sp:P.sp,cash:0},{tour:1}).catch(()=>{});
+      await env.DB.prepare("UPDATE users SET star_bal=COALESCE(star_bal,0)+? WHERE id=?").bind(P.st,m.uid).run();
+      try{await env.DB.prepare("INSERT INTO star_grants(uid,amt,note,t,by) VALUES(?,?,?,?,0)").bind(m.uid,P.st,"Битва кланов 15.12 — "+(i+1)+" место",now).run()}catch(e){}
+      notify(env,m.uid,"🏰 Битва кланов: твой клан «"+x.name+"» — "+(i+1)+" место! Тебе +"+P.sp+" прокруток и +"+P.st+" ⭐.","🏰 В игру").catch(()=>{});n++}
+    res.push({name:x.name,score:x.score,n})}
+  await kvSet(env,"cq15:res",res);
+  if(env.BOT_TOKEN&&!(env.DEV==="1"&&!env.NOTIFY_TEST)&&res.length)await recruitSend(env,"cq15-res",env.CHANNEL||CHANNEL,("🏰 БИТВА КЛАНОВ — ИТОГИ!\n\n"+res.map((r,i)=>["🥇","🥈","🥉"][i]+" «"+r.name+"» — "+r.score+" очков · награда "+r.n+" бойцам").join("\n")+"\n\nСчитались 5 лучших игроков каждого клана — побеждает не самый большой клан, а самый сильный. Награды уже выданы!\n\n👉 @VoinyEpohBot").slice(0,1024),
+    "https://raw.githubusercontent.com/prostovladon-prog/kruti-kvartiru-/main/event-assets/clan-quest-2026-12-15.jpg",{inline_keyboard:[[{text:"🏰 Кланы",url:"https://t.me/VoinyEpohBot?startapp=cq15"}]]},"post:20261215:cq15-res")
+ }catch(e){console.error("cq15",e&&e.message)}finally{cq15Busy=false}}
+const CQ15_POSTS=[{id:"cq15-start",at:CQ15.from,window:20*36e5,photo:"event-assets/clan-quest-2026-12-15.jpg",photoOnly:true,btn:"🏰 Битва кланов",url:"https://t.me/VoinyEpohBot?startapp=cq15",
+ chan:"🏰 БИТВА КЛАНОВ НАЧАЛАСЬ!\n\nСегодня до 23:59 по Минску выясняем лучший клан игры.\n\n⚔️ Очки:\n🎴 прокрутка — 1\n🌋 удар по Мировому боссу — 5\n🏰 победа в Башне — 3\n\n⚖️ Честно для всех: в зачёт идут только 5 ЛУЧШИХ игроков клана. Неважно, сколько вас — 5 или 50, побеждает самый сильный, а не самый большой.\n\n🎁 Награды каждому, кто набрал 20+ очков:\n🥇 50 прокруток + 30 ⭐\n🥈 30 прокруток + 15 ⭐\n🥉 20 прокруток + 10 ⭐\n\nНет клана? Вступай или создавай: вкладка «Кланы» 👇\n\n👉 @VoinyEpohBot",
+ dm:"🏰 Битва кланов началась — до 23:59 по Минску!\n\nВ зачёт идут 5 лучших игроков клана, так что шанс есть у любого клана. Прокрутки, удары по Мировому боссу и победы в Башне дают очки. Награды до 50 прокруток и 30 ⭐ каждому участнику 👇"},
+ {id:"cq15-eve",at:Date.UTC(2026,11,15,17),window:50*60e3,photo:"event-assets/clan-quest-2026-12-15.jpg",photoOnly:true,btn:"🏰 Смотреть таблицу",url:"https://t.me/VoinyEpohBot?startapp=cq15",
+ chan:"🏰 БИТВА КЛАНОВ: ПОСЛЕДНИЕ 4 ЧАСА!\n\nВ 19:00 просыпается Мировой босс — каждый удар даёт клану 5 очков. Считаются 5 лучших бойцов каждого клана.\n\nИтоги — в полночь по Минску 👇\n\n👉 @VoinyEpohBot"}];
 const NUT_POSTS=[
  {id:"nut1210",at:NUT_DAY.start,window:3*36e5,photo:"event-assets/nut-2026-12-10.jpg",anim:"event-assets/nut-2026-12-10.mp4",btn:"🥜 Забрать Щелкунчика",url:"https://t.me/VoinyEpohBot?startapp=dayzeus",
   chan:"🥜 ЩЕЛКУНЧИК — КАРТА ДНЯ!\n\nМифическая «Ошибка печати» — новый герой, которого ещё не было в игре. Всего 2 экземпляра:\n⭐ первый — за 3 999 ⭐\n🎰 второй — в Особом прокруте\n\n🥜 Его сила — «Волшебный орех», до самого Нового года:\n• игроки шлют Щелкунчику орехи с желанием\n• каждый день хозяин раскалывает ТРИ ореха — каждому игроку по 30 прокруток\n• а сам хозяин за каждый орех получает +10 прокруток — это +30 каждый день до 31 декабря!\n\nТолько сегодня до 23:59 по Минску 👇\n\n👉 @VoinyEpohBot",
@@ -11181,6 +11214,7 @@ async function handle(req,env){{
       if(a==="queen_status")return J({ok:true,res:await queenStatus(env,me.id)});
       if(/^snow_(state|wish|gift)$/.test(a))return J({ok:true,res:await snowApi(env,me,a,p),S:await stateFor(env,me)});
       if(/^wt_(top|look|steal)$/.test(a)){const res=await wtApi(env,me,a,p);return J({ok:true,res,S:await stateFor(env,me)})}
+      if(a==="cq15_get"){return J({ok:true,res:await cq15Api(env,me)})}
       if(a==="ch15_get"){const res=await ch15Api(env,me,p||{});return J({ok:true,res,S:await stateFor(env,me)})}
       if(a==="fx_hatch"){const res=(await doAction(env,me,"fx_hatch",{},{fxRef:await fxRefN(env,me.id)})).res;return J({ok:true,res,S:await stateFor(env,me)})}
       if(a==="wb_state"||a==="adm_wb")return J({ok:true,res:await wbsApi(env,me,a,p)});if(a==="wb_hit"){const res=await wbsApi(env,me,a,p);return J({ok:true,res,S:await stateFor(env,me)})}
