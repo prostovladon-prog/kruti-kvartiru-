@@ -7014,13 +7014,15 @@ async function tkFinish(env,TK){if(Date.now()<TK.end||tkFinBusy.has(TK.id))retur
 const FAN_SIZES=["XS","S","M","L","XL","XXL","3XL"];
 const LOT={price:29,max:15,h0:5,h1:19,chest:[["royal",300],["general",149],["warrior",75],["small",50]],first:Date.UTC(2026,10,15,5,0)};
 function lotDay(t){const d=new Date(t+3*36e5),y=d.getUTCFullYear(),m=d.getUTCMonth(),dd=d.getUTCDate();return {key:y+"-"+String(m+1).padStart(2,"0")+"-"+String(dd).padStart(2,"0"),start:Date.UTC(y,m,dd,LOT.h0,0),end:Date.UTC(y,m,dd,LOT.h1,0)}}
-const lotOn=t=>{const D=lotDay(t);return t>=LOT.first&&t>=D.start&&t<D.end};
+/* 14.12: «Лотерея дня» закрыта (правила рекламы Telegram запрещают лотереи) — сегодняшний розыгрыш доигрывается, с 15.12 её нет */
+const LOT_LAST=Date.UTC(2026,11,14,21);
+const lotOn=t=>{const D=lotDay(t);return t>=LOT.first&&t<LOT_LAST&&t>=D.start&&t<D.end};
 async function lotRows(env,D){return (await env.DB.prepare("SELECT p.uid,SUM(COALESCE(json_extract(p.p,'$.n'),1)) AS n,MIN(p.paid) AS t,COALESCE(u.nick,u.name) AS name FROM payments p LEFT JOIN users u ON u.id=p.uid WHERE p.item='lott' AND p.status IN ('paid','done') AND p.created>=? AND p.created<? GROUP BY p.uid").bind(D.start-3*36e5,D.end).all()).results}
 async function lotMine(env,uid,D,except){return ((await env.DB.prepare("SELECT SUM(COALESCE(json_extract(p,'$.n'),1)) AS n FROM payments WHERE uid=? AND item='lott' AND status IN ('paid','done') AND created>=? AND created<? AND id<>?").bind(uid,D.start-3*36e5,D.end,except||0).first())||{}).n||0}
 function lotChests(stars){const out=[];let left=stars;for(const [k,v] of LOT.chest)while(left>=v){out.push(k);left-=v}return {out,sp:Math.round(left/25*10)}}   // остаток — прокрутками (25 ⭐ = 10 прокруток)
 async function lotGet(env,me){const now=Date.now(),D=lotDay(now),R=await lotRows(env,D),tot=R.reduce((a,r)=>a+r.n,0),my=(R.find(r=>r.uid===me.id)||{}).n||0;
   const yd=lotDay(now-864e5),fin=await kvGet(env,"lotfin:"+(now>=D.end?D.key:yd.key));
-  return {on:lotOn(now)?1:0,start:D.start,end:D.end,now,price:LOT.price,max:LOT.max,tot,bank:tot*LOT.price,players:R.length,my,left:Math.max(0,LOT.max-my),fin:fin||null}}
+  return {closed:now>=LOT_LAST||D.start>=LOT_LAST?1:0,on:lotOn(now)?1:0,start:D.start,end:D.end,now,price:LOT.price,max:LOT.max,tot,bank:tot*LOT.price,players:R.length,my,left:Math.max(0,LOT.max-my),fin:fin||null}}
 let lotBusy=false;
 /* проверка утешительных сундуков лотереи: кому не дошли — выдать; всем проигравшим — список, что выпало (сундуки открываются сразу, в «Призах» их нет). Разово на день */
 async function lotRecheck(env,D){const ck="lotchk:"+D.key,fin=await kvGet(env,"lotfin:"+D.key);if(!fin||fin.none||await kvGet(env,ck))return;await kvSet(env,ck,{t:Date.now()});
