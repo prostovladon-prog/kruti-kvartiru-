@@ -1,56 +1,60 @@
-/* 🔥 14.12.2026: питомец Феникс — бесплатно всем. Кормление монетами (3 раза в день), растёт от ударов по Мировому боссу и побед в Башне.
-   Польза: урон по боссу +2% за уровень, сила на Арене +1% за уровень, с 5 ур. раз в день возрождает проигранный этаж Башни, на 30 ур. +1 удар по боссу. */
+/* 🔥 14.12.2026: питомец Феникс — бесплатно всем. 50 уровней, 6 стадий (картинка меняется каждые 10 ур.), доспехи 5 сетов, фоны, облики.
+   Польза: урон по Мировому боссу, сила на Арене, возрождение в Башне, +1 удар по боссу на 50 ур. */
 (function(){
 const esc=t=>String(t==null?"":t).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const nf=n=>typeof fmtN==="function"?fmtN(n):String(n);
 const dayM=()=>new Date(Date.now()+3*36e5).toISOString().slice(0,10);
-let busy=false;
-/* рисунок феникса: растёт и разгорается со стадией */
-function fxSVG(st,big){
-  const P=[["#ffb347","#ff6a1a","#ffd36b"],["#ff9a3c","#ff3d1a","#ffe066"],["#ff7a2a","#e8170f","#fff07a"],["#ff5ad1","#ff2e1a","#fff3a0"]][st];
-  const s=[.72,.84,.94,1][st],id="fx"+Math.random().toString(36).slice(2,7),ink='stroke="#1a0a12" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"';
-  const flame=(d,c)=>`<path d="${d}" fill="${c}" ${ink}/>`;
-  return `<svg viewBox="0 0 300 300" width="${big?260:64}" height="${big?260:64}" aria-hidden="true"><defs>
-   <radialGradient id="${id}g"><stop offset="0" stop-color="${P[2]}" stop-opacity=".95"/><stop offset="1" stop-color="${P[1]}" stop-opacity="0"/></radialGradient>
-   <linearGradient id="${id}b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${P[2]}"/><stop offset=".55" stop-color="${P[0]}"/><stop offset="1" stop-color="${P[1]}"/></linearGradient>
-   <linearGradient id="${id}w" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${P[2]}"/><stop offset="1" stop-color="${P[1]}"/></linearGradient></defs>
-   <circle cx="150" cy="150" r="${110+st*12}" fill="url(#${id}g)"${st===3?' class="fx-pulse"':''}/>
-   <g transform="translate(150 158) scale(${s}) translate(-150 -158)">
-   ${flame("M150 200 Q120 250 95 285 Q140 262 150 236 Q160 262 205 285 Q180 250 150 200Z","url(#"+id+"w)")}
-   ${st>=1?flame("M150 205 Q140 260 150 292 Q160 260 150 205Z",P[2]):""}
-   ${flame("M118 150 Q60 120 22 60 Q58 74 70 70 Q50 40 52 18 Q86 52 96 62 Q96 36 108 22 Q122 70 136 118Z","url(#"+id+"w)")}
-   ${flame("M182 150 Q240 120 278 60 Q242 74 230 70 Q250 40 248 18 Q214 52 204 62 Q204 36 192 22 Q178 70 164 118Z","url(#"+id+"w)")}
-   <ellipse cx="150" cy="168" rx="44" ry="54" fill="url(#${id}b)" ${ink}/>
-   <path d="M128 176 Q150 196 172 176" fill="none" stroke="${P[2]}" stroke-width="5" stroke-linecap="round"/>
-   <circle cx="150" cy="104" r="36" fill="url(#${id}b)" ${ink}/>
-   ${flame("M138 72 Q128 40 140 18 Q146 44 152 52 Q156 28 170 16 Q168 46 162 74Z",P[1])}
-   <path d="M150 108 L172 116 L150 126 Z" fill="#ffd23f" ${ink}/>
-   <ellipse cx="138" cy="100" rx="7" ry="${st>=2?6:8}" fill="#1a0a12"/><ellipse cx="164" cy="100" rx="7" ry="${st>=2?6:8}" fill="#1a0a12"/>
-   <circle cx="140" cy="97" r="2.6" fill="#fff"/><circle cx="166" cy="97" r="2.6" fill="#fff"/>
-   ${st>=2?'<path d="M128 88 L146 94 M176 88 L158 94" stroke="#1a0a12" stroke-width="5" stroke-linecap="round"/>':''}
-   ${st===3?'<g fill="#fff6b0"><circle cx="60" cy="190" r="5"/><circle cx="246" cy="200" r="4"/><circle cx="90" cy="250" r="3"/><circle cx="220" cy="248" r="4"/></g>':''}
-   </g></svg>`}
-function stageOf(lv){return FX.stages[fxStage(lv)]}
-function draw(){const m=$("modal"),sh=$("msheet");m.hidden=false;const F=S&&S.fx;
-  let h='<div class="box fxbox"><small class="tk-k">🔥 ПИТОМЕЦ · ФЕНИКС</small>';
-  if(!F){h+='<div class="fx-egg">'+fxSVG(0,1)+'</div><h3>Яйцо Феникса</h3><p class="fx-s">Бесплатно для всех. Феникс растёт вместе с тобой и помогает в боях:</p>'+perks(0)+'<button type="button" class="gem-go" id="fx-hatch">🥚 Вывести феникса</button>'}
-  else{const st=fxStage(F.lv),need=fxNeed(F.lv),pc=F.lv>=FX.max?100:Math.min(100,(F.xp||0)/need*100),fn=F.fd===dayM()?F.fn|0:0,left=FX.feeds-fn,cost=fxFeedCost(F.lv);
-    h+='<div class="fx-pet st'+st+'">'+fxSVG(st,1)+'</div><h3>'+esc(F.name||stageOf(F.lv)[1])+' <span>ур. '+F.lv+' / '+FX.max+'</span></h3>'+
-      '<small class="fx-s">'+stageOf(F.lv)[1]+(st<3?' · следующая стадия на '+FX.stages[st+1][0]+' ур.':' · высшая стадия')+'</small>'+
-      '<div class="fx-bar"><i style="width:'+pc+'%"></i><span>'+(F.lv>=FX.max?'МАКС':nf(F.xp|0)+' / '+nf(need)+' опыта')+'</span></div>'+perks(F.lv)+
-      '<button type="button" class="gem-go" id="fx-feed"'+(left<=0||F.lv>=FX.max?' disabled':'')+'>🔥 Покормить · '+nf(cost)+' 🪙 <small>осталось сегодня: '+Math.max(0,left)+' из '+FX.feeds+' · +'+FX.feedXp+' опыта</small></button>'+
-      '<p class="fx-s">Ещё опыт: каждый удар по Мировому боссу +'+FX.bossXp+', каждая победа в Башне +'+FX.towerXp+'.</p>'+
-      '<button type="button" class="mini2" id="fx-name">✏️ Дать имя</button>'}
-  sh.innerHTML=h+'<button type="button" class="mini2" id="fx-x">Закрыть</button></div>';
-  $("fx-x").onclick=()=>{m.hidden=true};
-  const H=$("fx-hatch");if(H)H.onclick=async()=>{if(busy)return;busy=true;const r=await act("fx_hatch",{});busy=false;if(r){try{sfx.fanfare();burst(3)}catch(e){}toast("🔥 Феникс вылупился!");draw()}};
-  const Fd=$("fx-feed");if(Fd)Fd.onclick=async()=>{if(busy)return;busy=true;Fd.disabled=true;const r=await act("fx_feed",{});busy=false;if(r){try{hapN("success");sfx.coin()}catch(e){}toast(r.up?"🔥 Феникс вырос до "+r.fx.lv+" уровня!":"🔥 Феникс доволен: +"+FX.feedXp+" опыта");try{renderAll()}catch(e){}}draw()};
-  const N=$("fx-name");if(N)N.onclick=async()=>{const n=prompt("Как зовут твоего феникса? (2–16 символов)",F&&F.name||"");if(!n)return;const r=await act("fx_name",{name:n});if(r)draw()};
-}
-function perks(lv){const on=x=>lv>=x?' class="on"':'';
-  return '<ul class="fx-p"><li'+on(1)+'>🌋 Урон по Мировому боссу <b>+'+(2*Math.max(1,lv))+'%</b> <small>(+2% за уровень, до +60%)</small></li>'+
-   '<li'+on(1)+'>🏟 Сила отряда на Арене <b>+'+Math.max(1,lv)+'%</b> <small>(+1% за уровень, до +30%)</small></li>'+
+const A="assets/fx/";
+let busy=false,tab="pet";
+const slotN=k=>(FX_SLOT.find(x=>x.k===k)||{}).n||k;
+const itName=it=>slotN(it.s)+" «"+FX_SET[it.r].n+"»";
+const itIc=it=>'<img src="'+A+'i_'+FX_SET[it.r].k+'_'+it.s+'.webp" alt="" loading="lazy">';
+/* сцена: фон + феникс по стадии + надетые доспехи слоями (все картинки в одной позе) */
+function scene(F,big){const st=fxStage(F?F.lv:1),sc=.78+st*.044,K=F&&F.skin&&FX_SKIN[F.skin],eq=F?fxEq(F):[];
+  const order=["wings","claws","body","amul","head"],lay=order.map(s=>{const it=eq.find(x=>x.s===s);return it?'<img class="fx-l" src="'+A+FX_SET[it.r].k+'_'+s+'.webp" alt="">':""}).join("");
+  return '<div class="fx-scene'+(big?" big":"")+'" style="background-image:url('+A+'bg_'+((F&&F.bg)||"nest")+'.webp)"><div class="fx-fig st'+st+'" style="transform:scale('+sc+')'+(K?';filter:'+K.f:'')+'"><img class="fx-l" src="'+A+'stage'+(st+1)+'.webp" alt="">'+lay+'</div></div>'}
+function perks(F){const lv=F?F.lv:0,g=F?fxGear(F):0,on=x=>lv>=x?' class="on"':'';
+  return '<ul class="fx-p"><li'+on(1)+'>🌋 Урон по Мировому боссу <b>+'+Math.round(1.2*Math.max(1,lv)+g)+'%</b> <small>(+1,2% за уровень + доспехи)</small></li>'+
+   '<li'+on(1)+'>🏟 Сила отряда на Арене <b>+'+Math.round(.6*Math.max(1,lv)+g/2)+'%</b> <small>(+0,6% за уровень + половина доспехов)</small></li>'+
    '<li'+on(FX.reb)+'>🏰 Возрождение: раз в день проигранный этаж Башни можно пройти ещё раз <small>(с '+FX.reb+' ур.)</small></li>'+
    '<li'+on(FX.max)+'>💥 +1 удар по Мировому боссу каждый день <small>(на '+FX.max+' ур.)</small></li></ul>'}
+function petTab(F){const st=fxStage(F.lv),need=fxNeed(F.lv),pc=F.lv>=FX.max?100:Math.min(100,(F.xp||0)/need*100),fn=F.fd===dayM()?F.fn|0:0,left=FX.feeds-fn,emb=F.emb|0,cost=fxFeedCost(F.lv);
+  return '<h3>'+esc(F.name||FX.stages[st][1])+' <span>ур. '+F.lv+' / '+FX.max+'</span></h3><small class="fx-s">'+FX.stages[st][1]+(st<5?' · новая стадия на '+FX.stages[st+1][0]+' ур.':' · высшая стадия')+'</small>'+
+   '<div class="fx-bar"><i style="width:'+pc+'%"></i><span>'+(F.lv>=FX.max?'МАКС':nf(F.xp|0)+' / '+nf(need)+' опыта')+'</span></div>'+perks(F)+
+   '<button type="button" class="gem-go" id="fx-feed"'+((left<=0&&!emb)||F.lv>=FX.max?' disabled':'')+'>🔥 Покормить · '+(left>0?nf(cost)+' 🪙':'уголёк')+'<small>сегодня: '+Math.max(0,left)+' из '+FX.feeds+(emb?' · угольков: '+emb:'')+' · +'+FX.feedXp+' опыта</small></button>'+
+   '<p class="fx-s">Ещё опыт: удар по Мировому боссу +'+FX.bossXp+', победа в Башне +'+FX.towerXp+'. Там же иногда выпадают доспехи.</p><button type="button" class="mini2" id="fx-name">✏️ Дать имя</button>'}
+function gearTab(F){const inv=(F.inv||[]).slice().sort((a,b)=>b.r-a.r),eqIds=Object.values(F.eq||{});
+  let h='<div class="fx-eqrow">'+FX_SLOT.map(S=>{const it=(F.inv||[]).find(x=>x.id===(F.eq||{})[S.k]);return '<div class="fx-eqs"'+(it?' style="--c:'+FX_SET[it.r].c+'"':'')+'>'+(it?itIc(it):'<b>'+S.ic+'</b>')+'<small>'+S.n+'</small></div>'}).join("")+'</div>'+
+   '<p class="fx-s">Бонус доспехов: <b>+'+fxGear(F)+'%</b> к урону по боссу. Полный сет одной редкости: ещё +10%.</p>';
+  if(!inv.length)h+='<p class="fx-s">Доспехов пока нет. Они выпадают при ударах по Мировому боссу и победах в Башне, а также в сундуках во вкладке «Магазин».</p>';
+  else h+='<div class="fx-inv">'+inv.map(it=>{const on=eqIds.includes(it.id);return '<div class="fx-it'+(on?" on":"")+'" style="--c:'+FX_SET[it.r].c+'">'+itIc(it)+'<small>'+esc(itName(it))+'<br><i>'+FX_SET[it.r].r+' · +'+FX_SET[it.r].b+'%</i></small><button type="button" class="mini2" data-eq="'+it.id+'">'+(on?'Снять':'Надеть')+'</button>'+(on?'':'<button type="button" class="mini2 g" data-burn="'+it.id+'">🔥 +'+FX_SET[it.r].dis+' опыта</button>')+'</div>'}).join("")+'</div>';
+  return h}
+function shopTab(F){const own=(a,k)=>(a||[]).includes(k);
+  let h='<div class="fx-h">📦 Сундуки доспехов</div>'+Object.entries(FX_CHEST).map(([k,C])=>'<div class="fx-shop"><div><b>'+C.n+'</b><small>'+C.p.map((p,r)=>p?FX_SET[r].r+' '+p+'%':'').filter(Boolean).join(' · ')+'</small></div><button type="button" class="buy" data-fxb="'+k+'">⭐ '+C.stars+'</button></div>').join("")+
+   '<div class="fx-shop"><div><b>🔥 '+FX_SHOP.embers.n+'</b><small>'+FX_SHOP.embers.d+'</small></div><button type="button" class="buy" data-fxb="embers">⭐ '+FX_SHOP.embers.stars+'</button></div>'+
+   '<div class="fx-h">🏞 Фоны гнезда</div><div class="fx-bgs">'+Object.entries(FX_BG).map(([k,B])=>{const has=!B.stars||own(F.bgs,k),on=(F.bg||"nest")===k;return '<button type="button" class="fx-bgb'+(on?" on":"")+'" '+(has?'data-bg="'+k+'"':'data-fxb="'+k+'"')+' style="background-image:url('+A+'bg_'+k+'.webp)"><span>'+B.n+'<br>'+(on?'✓ выбран':has?'выбрать':'⭐ '+B.stars)+'</span></button>'}).join("")+'</div>'+
+   '<div class="fx-h">🎨 Облики (только внешний вид)</div><div class="fx-bgs">'+'<button type="button" class="fx-skb'+(!F.skin?" on":"")+'" data-skin=""><img src="'+A+'stage'+(fxStage(F.lv)+1)+'.webp" alt=""><span>Огненный<br>'+(!F.skin?'✓':'выбрать')+'</span></button>'+
+   Object.entries(FX_SKIN).map(([k,K])=>{const has=own(F.skins,k),on=F.skin===k;return '<button type="button" class="fx-skb'+(on?" on":"")+'" '+(has?'data-skin="'+k+'"':'data-fxb="skin:'+k+'"')+'><img src="'+A+'stage'+(fxStage(F.lv)+1)+'.webp" style="filter:'+K.f+'" alt=""><span>'+K.n+'<br>'+(on?'✓':has?'выбрать':'⭐ '+K.stars)+'</span></button>'}).join("")+'</div>';
+  return h}
+function draw(){const m=$("modal"),sh=$("msheet");m.hidden=false;const F=S&&S.fx;
+  let h='<div class="box fxbox"><small class="tk-k">🔥 ПИТОМЕЦ · ФЕНИКС</small>';
+  if(!F)h+=scene(null,1)+'<h3>Яйцо Феникса</h3><p class="fx-s">Бесплатно для всех. Феникс растёт вместе с тобой, меняется каждые 10 уровней и помогает в боях:</p>'+perks(null)+'<button type="button" class="gem-go" id="fx-hatch">🥚 Вывести феникса</button>';
+  else{h+=scene(F,1)+'<div class="fx-tabs">'+[["pet","🔥 Феникс"],["gear","🛡 Доспехи"],["shop","⭐ Магазин"]].map(([k,n])=>'<button type="button" data-tab="'+k+'" class="'+(tab===k?"on":"")+'">'+n+'</button>').join("")+'</div>'+
+    (tab==="gear"?gearTab(F):tab==="shop"?shopTab(F):petTab(F))}
+  sh.innerHTML=h+'<button type="button" class="mini2" id="fx-x">Закрыть</button></div>';
+  $("fx-x").onclick=()=>{m.hidden=true};
+  sh.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{tab=b.dataset.tab;draw()});
+  const run=async(a,p,ok)=>{if(busy)return;busy=true;const r=await act(a,p);busy=false;if(r){if(ok)ok(r);try{renderAll()}catch(e){}}draw()};
+  const H=$("fx-hatch");if(H)H.onclick=()=>run("fx_hatch",{},()=>{try{sfx.fanfare();burst(3)}catch(e){}toast("🔥 Феникс вылупился!")});
+  const Fd=$("fx-feed");if(Fd)Fd.onclick=()=>run("fx_feed",{},r=>{try{hapN("success")}catch(e){}toast(r.up?"🔥 Феникс вырос до "+r.fx.lv+" уровня!":"🔥 +"+FX.feedXp+" опыта")});
+  const N=$("fx-name");if(N)N.onclick=async()=>{const n=prompt("Как зовут твоего феникса? (2–16 символов)",F&&F.name||"");if(n)run("fx_name",{name:n})};
+  sh.querySelectorAll("[data-eq]").forEach(b=>b.onclick=()=>run("fx_equip",{id:+b.dataset.eq}));
+  sh.querySelectorAll("[data-burn]").forEach(b=>b.onclick=()=>{if(confirm("Сжечь вещь и отдать опыт фениксу?"))run("fx_burn",{id:+b.dataset.burn},r=>toast("🔥 +"+r.xp+" опыта"+(r.up?" · новый уровень!":"")))});
+  sh.querySelectorAll("[data-bg]").forEach(b=>b.onclick=()=>run("fx_look",{bg:b.dataset.bg}));
+  sh.querySelectorAll("[data-skin]").forEach(b=>b.onclick=()=>run("fx_look",{skin:b.dataset.skin}));
+  sh.querySelectorAll("[data-fxb]").forEach(b=>b.onclick=()=>{try{hap("light")}catch(e){}buyItem({item:"fx",k:b.dataset.fxb})});
+}
 window.fxOpen=draw;
+/* после оплаты — обновить окно и показать находку */
+if(typeof payShow==="function"){const _ps=payShow;payShow=function(r){if(r&&r.status==="done"&&r.item==="fx"){const R=r.res||{};if(R.item)toast("🔥 Выпало: "+FX_SET[R.item.r].r.toLowerCase()+" «"+itName(R.item)+"»");try{renderAll()}catch(e){}setTimeout(draw,300);return}return _ps.apply(this,arguments)}}
 })();

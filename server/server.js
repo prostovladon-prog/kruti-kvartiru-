@@ -819,7 +819,8 @@ function arnRnd(seed){let s=(seed>>>0)||1;return()=>{s=(Math.imul(s,1664525)+101
 function arnHash(s){let h=2166136261;for(let i=0;i<String(s).length;i++){h^=String(s).charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0}
 function arnName(A,uid){const p=(A.players||[]).find(x=>x.uid===uid);return p?p.name:"—"}
 function arnPlayer(A,uid){return (A.players||[]).find(x=>x.uid===uid)||null}
-function arnPow(p){return p?Math.round(towerSquadPow(p.squad||[])*fxArena(p.fx)):0}
+function arnPow(p){return p?Math.round(towerSquadPow(p.squad||[])*fxArena(p.fx,p.fg)):0}
+async function fxGearOf(env,uid){try{const r=await env.DB.prepare("SELECT json_extract(state,'$.fx') AS f FROM users WHERE id=?").bind(uid).first();return fxGear(r&&r.f?JSON.parse(r.f):null)}catch(e){return 0}}
 async function fxLv(env,uid){try{const r=await env.DB.prepare("SELECT json_extract(state,'$.fx.lv') AS lv FROM users WHERE id=?").bind(uid).first();return (r&&r.lv)|0}catch(e){return 0}}
 function arnSnap(c){return c?JSON.parse(JSON.stringify(c)):null}
 function arnPuzzle(A){const i=(A.puz||0)%ARN_PUZZLES.length;A.puz=(A.puz||0)+1;return i}
@@ -1022,9 +1023,9 @@ async function arnJoin(env,me,p){
     const player=arnPlayer(A,me.id);
     if(player&&p.cards===undefined)return {ok:1,already:1,count:A.players.length,phase:A.phase};
     if(!player&&A.players.length>=ARN.max)fail("Все 30 мест заняты");
-    const fx=await fxLv(env,me.id);
-    if(player){player.squad=squad;player.fx=fx}
-    else A.players.push({uid:me.id,name,squad,joined:t,fx});
+    const fx=await fxLv(env,me.id),fg=await fxGearOf(env,me.id);
+    if(player){player.squad=squad;player.fx=fx;player.fg=fg}
+    else A.players.push({uid:me.id,name,squad,joined:t,fx,fg});
     A.t=t;
     const next=JSON.stringify(A);
     const saved=row
@@ -5273,6 +5274,10 @@ async function payItem(env,uid,p,except){const item=String(p.item||""),I=SHOP[it
     const u=await env.DB.prepare("SELECT state FROM users WHERE id=?").bind(uid).first();let st={};try{st=JSON.parse((u&&u.state)||"{}")}catch(e){}if(!st.dg)fail("Сначала нужен дракон");
     if(K&&(st.dg.inv||[]).length>=DG.invMax)fail("Сумка дракона полная. Разбери лишнее на чешую");
     const t=K?K.n:X.n;return {item,stars:K?K.stars:X.stars,title:("🐉 "+t).slice(0,32),desc:K?"Снаряжение для дракона: "+DG_R[K.p.findIndex(x=>x>0)].n.toLowerCase()+" и выше"+(k==="div"?", шанс 10% на божественное":"")+" + "+K.bonus+" чешуи":k==="apple"?"3 золотых яблока: +2 500 опыта дракону каждое":"Ритуал перерождения: новая порода дракона — редкая или выше",data:{k}}}
+  if(item==="fx"){const k=String(p.k||""),C=FX_CHEST[k],X=FX_SHOP[k],B=FX_BG[k],K=k.startsWith("skin:")?FX_SKIN[k.slice(5)]:null,T=C||X||B||K;if(!T||!T.stars)fail("Нет такого товара");
+    const u=await env.DB.prepare("SELECT state FROM users WHERE id=?").bind(uid).first();let st={};try{st=JSON.parse((u&&u.state)||"{}")}catch(e){}if(!st.fx)fail("Сначала выведи феникса");
+    if(B&&(st.fx.bgs||[]).includes(k))fail("Этот фон уже твой");if(K&&(st.fx.skins||[]).includes(k.slice(5)))fail("Этот облик уже твой");
+    return {item,stars:T.stars,title:("🔥 "+(K?"Облик «"+K.n+"»":B?"Фон «"+B.n+"»":T.n)).slice(0,32),desc:C?"Доспех феникса: эпический и выше, шанс на мифический «Вечное пламя»":X?X.d:B?"Фон гнезда феникса навсегда":"Облик феникса навсегда — только внешний вид",data:{k}}}
   if(item==="dgskin"){const k=String(p.k||""),K=DG_SKIN[k];if(!K?.stars)fail("Этот облик отдельно не продаётся");if(K.until&&Date.now()>K.until)fail("Облик «"+K.n+"» больше не продаётся");
     const u=await env.DB.prepare("SELECT state FROM users WHERE id=?").bind(uid).first();let st={};try{st=JSON.parse((u&&u.state)||"{}")}catch(e){}if(!st.dg)fail("Сначала нужен дракон");if((st.dg.skins||[]).includes(k))fail("Этот облик уже твой");
     return {item,stars:K.stars,title:("🐉 Облик «"+K.n+"»").slice(0,32),desc:K.ic+" Облик дракона «"+K.n+"» навсегда: "+K.d,data:{k}}}
@@ -5601,6 +5606,9 @@ async function payApply(env,pid){const P=await env.DB.prepare("SELECT * FROM pay
       msg=res.item?"🐉 "+DG_CHEST[d.k].n+": "+DG_R[res.item.r].n.toLowerCase()+" «"+dgItemName(res.item)+"» + "+res.sh+" чешуи!":d.k==="apple"?"🍏 Золотые яблоки уже у дракона!":"🔮 Ритуал совершён: твой дракон переродился — "+DG_BREED[res.b].n.toLowerCase()+"!"}
     else if(P.item==="slots"){const u=await env.DB.prepare("SELECT name FROM users WHERE id=?").bind(P.uid).first();if(!u)fail("Игрок не найден");
       res=(await doAction(env,{id:P.uid,name:u.name||"Игрок"},"slots_grant",{pid:P.id},{grant:true})).res;delete res.events;msg="📦 +"+SLOT_STAR.n+" мест в коллекции! Теперь влезает "+res.cap+" карточек."}
+    else if(P.item==="fx"){const u=await env.DB.prepare("SELECT name FROM users WHERE id=?").bind(P.uid).first();if(!u)fail("Игрок не найден");
+      res=(await doAction(env,{id:P.uid,name:u.name||"Игрок"},"fx_grant",{k:d.k,pid:P.id},{grant:true})).res;delete res.events;
+      msg=res.item?"🔥 "+FX_CHEST[d.k].n+": "+FX_SET[res.item.r].r.toLowerCase()+" «"+FX_SLOT.find(x=>x.k===res.item.s).n+" "+FX_SET[res.item.r].n+"»!":res.emb?"🔥 Угольки у феникса: +3 кормления!":res.bg?"🏞 Новый фон гнезда установлен!":"🎨 Новый облик феникса надет!"}
     else if(P.item==="dgskin"){const u=await env.DB.prepare("SELECT name FROM users WHERE id=?").bind(P.uid).first();if(!u)fail("Игрок не найден");
       res=(await doAction(env,{id:P.uid,name:u.name||"Игрок"},"dg_skin_grant",{k:d.k},{grant:true})).res;delete res.events;msg=DG_SKIN[d.k].ic+" Облик «"+DG_SKIN[d.k].n+"» надет на твоего дракона! Им можно похвастаться в топе драконов и на арене."}
     else if(P.item==="title"){const T=TITLES[d.k],u=await env.DB.prepare("SELECT name,COALESCE(nick,name) AS n FROM users WHERE id=?").bind(P.uid).first();if(!u)fail("Игрок не найден");

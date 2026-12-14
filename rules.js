@@ -517,9 +517,22 @@ const TITAN_DAY={name:"Покоритель Титанов",start:Date.UTC(2026,
 const TITAN_PERK={dmg:2,hits:3,end:Date.UTC(2026,11,31,21)},TITAN_CH=.0004;
 /* 🔥 14.12.2026: питомец ФЕНИКС — бесплатно всем. Растёт от кормления, ударов по Мировому боссу и побед в Башне.
    Польза: урон по боссу +2%/ур., сила на Арене +1%/ур., с 5 ур. — раз в день «возрождение» проигранного этажа Башни, на 30 ур. — +1 удар по боссу */
-const FX={max:30,feeds:3,feedXp:60,bossXp:20,towerXp:15,reb:5,stages:[[1,"Птенец"],[10,"Юный феникс"],[20,"Взрослый феникс"],[30,"Пламенный феникс"]]};
-const fxNeed=lv=>80+lv*40,fxFeedCost=lv=>3000*lv,fxStage=lv=>lv>=30?3:lv>=20?2:lv>=10?1:0;
-const fxBoss=st=>st&&st.fx?1+.02*st.fx.lv:1,fxArena=lv=>1+.01*(lv|0);
+const FX={max:50,feeds:3,feedXp:60,bossXp:20,towerXp:15,reb:5,invMax:40,stages:[[1,"Птенец"],[10,"Юный феникс"],[20,"Взрослый феникс"],[30,"Огненный феникс"],[40,"Солнечный феникс"],[50,"Вечный феникс"]]};
+const fxNeed=lv=>80+lv*30,fxFeedCost=lv=>2000*lv,fxStage=lv=>Math.min(5,Math.floor((lv|0)/10));
+/* доспехи феникса: 5 сетов = 5 редкостей; каждая надетая вещь даёт % к урону по боссу (на Арене вдвое меньше); полный сет +10% */
+const FX_SLOT=[{k:"head",n:"Шлем",ic:"⛑"},{k:"body",n:"Нагрудник",ic:"🛡"},{k:"wings",n:"Накрылья",ic:"🪽"},{k:"claws",n:"Когти",ic:"🗡"},{k:"amul",n:"Амулет",ic:"🔮"}];
+const FX_SET=[{k:"coal",n:"Угольный",r:"Обычный",c:"#9aa6bf",b:1,dis:30},{k:"dawn",n:"Рассветный",r:"Редкий",c:"#34c759",b:2,dis:60},{k:"moon",n:"Лунный",r:"Эпический",c:"#0a84ff",b:4,dis:120},{k:"sun",n:"Солнечный император",r:"Легендарный",c:"#ffb800",b:6,dis:250},{k:"eternal",n:"Вечное пламя",r:"Мифический",c:"#ff2e63",b:9,dis:500}];
+const FX_DROP={boss:.06,tower:.04,w:[60,28,9,2.7,.3]};
+const FX_CHEST={fire:{n:"Огненный сундук",stars:199,p:[0,0,70,25,5]},eternal:{n:"Сундук Вечного пламени",stars:599,p:[0,0,30,55,15]}};
+const FX_SHOP={embers:{n:"Угольки ×3",stars:99,d:"+3 кормления сегодня сверх лимита, без монет"}};
+const FX_BG={nest:{n:"Гнездо на скале",stars:0},volcano:{n:"Вулкан",stars:399},temple:{n:"Небесный храм",stars:599}};
+const FX_SKIN={ice:{n:"Ледяной",stars:999,f:"hue-rotate(180deg) saturate(1.2)"},shadow:{n:"Теневой",stars:1199,f:"hue-rotate(250deg) saturate(.9) brightness(.85)"},gold:{n:"Золотой",stars:1399,f:"sepia(.55) saturate(1.8) brightness(1.08)"}};
+function fxEq(F){return FX_SLOT.map(S=>(F.inv||[]).find(it=>it.id===(F.eq||{})[S.k])).filter(Boolean)}
+function fxGear(F){if(!F)return 0;const eq=fxEq(F);let b=eq.reduce((a,it)=>a+FX_SET[it.r].b,0);if(eq.length===5&&eq.every(it=>it.r===eq[0].r))b+=10;return b}
+const fxBoss=st=>st&&st.fx?1+.012*st.fx.lv+fxGear(st.fx)/100:1,fxArena=(lv,g)=>1+.006*(lv|0)+(g|0)/200;
+function fxPick(w){const t=w.reduce((a,b)=>a+b,0);let r=Math.random()*t;for(let i=0;i<w.length;i++){r-=w[i];if(r<0)return i}return w.length-1}
+function fxNewItem(F,r){F.nid=(F.nid||0)+1;F.inv=F.inv||[];const it={id:F.nid,s:FX_SLOT[Math.floor(Math.random()*5)].k,r};F.inv.push(it);if(F.inv.length>FX.invMax)F.inv.shift();return it}
+function fxDrop(st,ch){if(!st.fx||Math.random()>=ch)return null;return fxNewItem(st.fx,fxPick(FX_DROP.w))}
 function fxXp(st,n){const F=st.fx;if(!F)return 0;let up=0;F.xp=(F.xp||0)+n;while(F.lv<FX.max&&F.xp>=fxNeed(F.lv)){F.xp-=fxNeed(F.lv);F.lv++;up++}if(F.lv>=FX.max)F.xp=0;return up}
 /* 🏛 13.12: серия «Хранители Пути» — 9 «Ошибок печати» 1/1 только за уровни 10…90 Пути Покровителя (нигде больше не выпадают). Индексы постоянные. */
 const PG_LIST=[["Страж Первого Шага","Первый шаг","kettle","mail","#5a8aff","spear",210],["Хранитель Медного Ключа","Медный ключ","galea","lorica","#c86a2a","sword",25],
@@ -2139,10 +2152,19 @@ const ACTIONS={
   /* 🌋 Мировой босс: удар тремя сильнейшими по атаке свободными воинами (сервер сам списывает HP и считает удары) */
   wb_dmg(G){if(!G.ctx.wb)fail("Неизвестное действие");const team=G.cards.filter(c=>!away(c)&&!c.part).sort((a,b)=>eff(b,0)-eff(a,0)).slice(0,3);
     if(!team.length)fail("Нужен хотя бы один свободный воин");const base=team.reduce((a,c)=>a+eff(c,0),0);let dmg=base*(1.6+Math.random()*.8)*(G.ctx.titan?TITAN_PERK.dmg:1);const crit=Math.random()<.15;if(crit)dmg*=2.5;
-    dmg*=fxBoss(G.st);const fxUp=fxXp(G.st,FX.bossXp);team.forEach(c=>addXp(G.ctx,c,10));return {fxUp,dmg:Math.round(dmg),crit,base,team:team.map(c=>({id:c.id,h:c.h,f:c.f}))}},
+    dmg*=fxBoss(G.st);const fxUp=fxXp(G.st,FX.bossXp),fxIt=fxDrop(G.st,FX_DROP.boss);team.forEach(c=>addXp(G.ctx,c,10));return {fxUp,fxIt,dmg:Math.round(dmg),crit,base,team:team.map(c=>({id:c.id,h:c.h,f:c.f}))}},
   fx_hatch(G){const {st,ctx}=G;if(st.fx)fail("Феникс уже вылупился");st.fx={lv:1,xp:0,born:ctx.now,name:"",fd:"",fn:0,rb:""};return {fx:st.fx}},
   fx_feed(G){const {st,ctx}=G,F=st.fx;if(!F)fail("Сначала выведи феникса");const d=today(ctx.now+3*36e5);if(F.fd!==d){F.fd=d;F.fn=0}
-    if(F.fn>=FX.feeds)fail("Феникс сыт — завтра можно снова");if(F.lv>=FX.max)fail("Феникс уже максимального уровня");const cost=fxFeedCost(F.lv);pay(st,cost);F.fn++;const up=fxXp(st,FX.feedXp);return {cost,up,fx:F}},
+    if(F.lv>=FX.max)fail("Феникс уже максимального уровня");let cost=0;if(F.fn>=FX.feeds){if(!(F.emb>0))fail("Феникс сыт — завтра можно снова (или угольки ×3)");F.emb--}else{cost=fxFeedCost(F.lv);pay(st,cost);F.fn++}
+    const up=fxXp(st,FX.feedXp);return {cost,up,fx:F}},
+  fx_equip(G){const F=G.st.fx;if(!F)fail("Сначала выведи феникса");const it=(F.inv||[]).find(x=>x.id===(G.p.id|0));if(!it)fail("Вещь не найдена");F.eq=F.eq||{};if(F.eq[it.s]===it.id)delete F.eq[it.s];else F.eq[it.s]=it.id;return {fx:F}},
+  fx_burn(G){const F=G.st.fx;if(!F)fail("Сначала выведи феникса");const i=(F.inv||[]).findIndex(x=>x.id===(G.p.id|0));if(i<0)fail("Вещь не найдена");const it=F.inv[i];
+    if(Object.values(F.eq||{}).includes(it.id))fail("Сначала сними вещь");F.inv.splice(i,1);const xp=FX_SET[it.r].dis;const up=fxXp(G.st,xp);return {xp,up,fx:F}},
+  fx_look(G){const F=G.st.fx;if(!F)fail("Сначала выведи феникса");const {bg,skin}=G.p;if(bg!=null){if(!FX_BG[bg])fail("Нет такого фона");if(FX_BG[bg].stars&&!(F.bgs||[]).includes(bg))fail("Этот фон нужно купить");F.bg=bg}
+    if(skin!=null){if(skin===""){F.skin=""}else{if(!FX_SKIN[skin])fail("Нет такого облика");if(!(F.skins||[]).includes(skin))fail("Этот облик нужно купить");F.skin=skin}}return {fx:F}},
+  fx_grant(G){if(!G.ctx.grant)fail("Неизвестное действие");const {st,p}=G,F=st.fx;if(!F)fail("Сначала выведи феникса");st.pays=st.pays||[];if(p.pid&&st.pays.includes(p.pid))return {dup:1};if(p.pid)st.pays.push(p.pid);
+    const k=p.k;if(FX_CHEST[k]){const it=fxNewItem(F,fxPick(FX_CHEST[k].p));return {item:it}}if(k==="embers"){F.emb=(F.emb||0)+3;return {emb:F.emb}}
+    if(FX_BG[k]){F.bgs=F.bgs||[];if(!F.bgs.includes(k))F.bgs.push(k);F.bg=k;return {bg:k}}if(FX_SKIN[k.slice(5)]&&k.startsWith("skin:")){const s=k.slice(5);F.skins=F.skins||[];if(!F.skins.includes(s))F.skins.push(s);F.skin=s;return {skin:s}}fail("Нет такого товара")},
   fx_name(G){const F=G.st.fx;if(!F)fail("Сначала выведи феникса");const n=String(G.p.name||"").replace(/\s+/g," ").trim().slice(0,16);if(n.length<2)fail("Имя от 2 до 16 символов");F.name=n;return {fx:F}},
   vip_daily(G){const {st,ctx}=G;if(!vipOn(st))fail("Ежедневный сундук — только для VIP");const d=today(ctx.now+3*36e5);if(st.vipD===d)fail("VIP-сундук уже забран — новый завтра");
     const C=VIP_T[vipTier(st)].chest;st.vipD=d;st.spins+=C.sp;earn(st,C.cash);if(C.dsp)st.dsp=(st.dsp||0)+C.dsp;return {sp:C.sp,cash:C.cash,dsp:C.dsp}},
@@ -2586,7 +2608,7 @@ ACTIONS.tower_fight=function(G){
         catch(e){st.spins=(st.spins||0)+5;out.note="Коллекция полна — вместо карты 5 прокруток"}
       }
     }
-    if(st.fx)out.fxUp=fxXp(st,FX.towerXp);
+    if(st.fx){out.fxUp=fxXp(st,FX.towerXp);out.fxIt=fxDrop(st,FX_DROP.tower)}
     if(n>t.wBest){t.wBest=n;t.wAt=ctx.now;t.lastSquad=snap(r.squad)}
     if(n>=5){t.run=null;out.done=1;out.end={win:1,best:5}}
     else r.n=n+1;
