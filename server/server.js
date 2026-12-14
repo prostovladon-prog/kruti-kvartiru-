@@ -559,6 +559,7 @@ async function stateFor(env,me){
   if(Date.now()<TP5.end+3*864e5)try{if(await env.DB.prepare("SELECT 1 FROM promo_uses WHERE code=? AND uid=?").bind(TP5.code,me.id).first())S.tp5={end:TP5.end}}catch(e){}
   /* проигранные боту карты (реванш 24 ч) */
   try{S.wthief=await wtState(env,me.id)}catch(e){S.wthief=null}
+  try{S.dream=(await drmState(env,me.id))||0}catch(e){S.dream=0}
   try{const pts=await passPts(env,me.id);S.patron={pts,lv:passLevel(pts),got:(S.passGot||[])}}catch(e){S.patron=null}
   try{S.botLosses=(await env.DB.prepare("SELECT k,v FROM kv WHERE k>=? AND k<? ORDER BY k DESC LIMIT 6").bind("botrv:"+me.id+":"+(Date.now()-3*864e5),"botrv:"+me.id+";").all()).results.map(x=>{const R=JSON.parse(x.v);
     return {k:x.k,t:R.t,h:R.card.h,f:R.card.f,oh:R.opp.h,rvSum:R.sum,rvLeft:Math.max(0,RV_TRIES-(R.tries||0)),rvUntil:R.t+RV_WIN,done:R.done?1:0}})}catch(e){S.botLosses=[]}
@@ -5228,6 +5229,7 @@ async function payItem(env,uid,p,except){const item=String(p.item||""),I=SHOP[it
       const cur=await kvGet(env,"chat_pin");if(cur&&cur.until&&cur.until>Date.now()&&cur.uid!==uid)fail("Закреп сейчас занят — освободится через "+Math.ceil((cur.until-Date.now())/6e4)+" мин");
       data={text:t};title="Закреп в чате на 1 час"}
     if(I.fan){data={};title="Набор фаната «Воины Эпох»"}
+    if(I.dream){const D=await drmState(env,uid);if(!D)fail("Карточка мечты продаётся только 2 часа по промокоду "+DRM.code+" — введи его в ☰ Ещё → 🎟 Промокод");data={};title="Карточка мечты"}
     if(I.dia30){const L=(await kvGet(env,"dia_ids"))||[];if(L.includes(uid))fail("У тебя уже вечный алмазный профиль 💎");data={};title="Алмазный профиль · 30 дней"}
     if(I.shelfx){const u0=await env.DB.prepare("SELECT json_extract(state,'$.shelfX') AS x FROM users WHERE id=?").bind(uid).first();if(u0&&u0.x)fail("Витрина уже расширена");data={};title="Расширенная витрина"}
     if(I.clad){const u0=await env.DB.prepare("SELECT clan FROM users WHERE id=?").bind(uid).first();if(!u0||!u0.clan)fail("Сначала вступи в клан или создай свой");const cur=await kvGet(env,"hype_ad");if(cur&&cur.until>Date.now()&&cur.clan!==u0.clan)fail("Реклама сейчас занята — освободится через "+Math.ceil((cur.until-Date.now())/6e4)+" мин");data={clan:u0.clan};title="Реклама клана в LIVE"}
@@ -5554,6 +5556,9 @@ async function payApply(env,pid){const P=await env.DB.prepare("SELECT * FROM pay
       if(I.clad){const C=await env.DB.prepare("SELECT id,name,(SELECT COUNT(*) FROM users WHERE clan=clans.id) AS n FROM clans WHERE id=?").bind(d.clan).first();if(!C)fail("Клан не найден");
         const cur=await kvGet(env,"hype_ad"),st0=cur&&cur.clan===C.id&&cur.until>Date.now()?cur.until:Date.now();await kvSet(env,"hype_ad",{clan:C.id,name:C.name,n:C.n,until:st0+36e5,uid:P.uid});delete CACHE_HYPE.v;msg="📣 Клан «"+C.name+"» закреплён в ленте LIVE на 1 час!"}
       if(I.myst)msg="🎁 Сундук-загадка открыт — выбери один из трёх призов в игре!";
+      if(I.dream){const u0=await env.DB.prepare("SELECT COALESCE(nick,name) AS n FROM users WHERE id=?").bind(P.uid).first(),nm=(u0&&u0.n)||"Игрок";
+        msg="🎨 Карточка мечты твоя!\n\nАдминистратор @voinyepohbotadmn напишет тебе в Telegram в течение 24 часов: придумаем твоего героя, его вид и способность, и поставим на карту твою подпись. Карта будет одна в мире.";
+        for(const a of ADMINS)try{await notify(env,a,"🎨 КАРТОЧКА МЕЧТЫ куплена за 2500 ⭐!\n\nИгрок: "+nm+" (id "+P.uid+")\nНапиши ему: tg://user?id="+P.uid,"⚔️ Открыть")}catch(e){}}
       if(I.fan){const H=HEROES.findIndex(x=>x[4].fan),u0=await env.DB.prepare("SELECT COALESCE(nick,name) AS n FROM users WHERE id=?").bind(P.uid).first(),nm=(u0&&u0.n)||"Игрок";
         const no=(((await env.DB.prepare("SELECT COUNT(*) AS n FROM cards WHERE h=?").bind(H).first())||{}).n||0)+1;
         await env.DB.prepare("INSERT INTO cards(owner,h,f,no,sn,nice,hue,v,stats,xp,wins,stars,created,how) VALUES(?,?,9,?,?,1,45,?,?,0,0,5,?,'fan')").bind(P.uid,H,no,"ФАН"+String(no).padStart(3,"0"),5000000,JSON.stringify([1000,1000,1000,1000,1000]),Date.now()).run();
@@ -8927,7 +8932,7 @@ let qz10Busy=false;async function qz10Tick(env){const now=Date.now(),Q=QZ10;if(q
   if(W){notify(env,W.id,"🏆 Ты выиграл викторину в чате! «Ошибка печати» «"+cn+"» уже в твоей коллекции 🎉","🎴 Открыть").catch(()=>{});
    await recruitSend(env,"qz1210:res",ch,txt+"\n\n👉 @VoinyEpohBot",false)}
  }catch(e){console.error("qz1210",e&&e.message)}finally{qz10Busy=false}}
-let snowPostBusy=false;async function snowPostTick(env){const now=Date.now();if(snowPostBusy)return;snowPostBusy=true;try{await tp5Tick(env);await qz10Tick(env);await playDollar(env);await adBonusTick(env);await ttSpinTick(env);await zsTick(env);await wtTick(env);await towerChampFix1213(env);await wbsTick(env);await provinceTick(env);for(const P of SNOW_POSTS)if(now>=P.at&&now<P.at+P.window)await blastRun(env,P);for(const P of TITAN_POSTS)if(now>=P.at&&now<P.at+P.window)await blastRun(env,P);for(const P of NUT_POSTS)if(now>=P.at&&now<P.at+P.window)await blastRun(env,P);await snowRaffleTick(env)}catch(e){console.error("snow",e)}finally{snowPostBusy=false}}
+let snowPostBusy=false;async function snowPostTick(env){const now=Date.now();if(snowPostBusy)return;snowPostBusy=true;try{await tp5Tick(env);await qz10Tick(env);await playDollar(env);await adBonusTick(env);await ttSpinTick(env);await drmTick(env);await zsTick(env);await wtTick(env);await towerChampFix1213(env);await wbsTick(env);await provinceTick(env);for(const P of SNOW_POSTS)if(now>=P.at&&now<P.at+P.window)await blastRun(env,P);for(const P of TITAN_POSTS)if(now>=P.at&&now<P.at+P.window)await blastRun(env,P);for(const P of NUT_POSTS)if(now>=P.at&&now<P.at+P.window)await blastRun(env,P);await snowRaffleTick(env)}catch(e){console.error("snow",e)}finally{snowPostBusy=false}}
 /* 🥜 ЩЕЛКУНЧИК — «Волшебный орех»: игроки шлют орехи с желанием, хозяин каждый день до Нового года раскалывает три
    (с каждого экземпляра): игроку 30 прокруток, хозяину +10 за орех. Одному игроку — не чаще раза в 2 дня. */
 async function nutOwners(env){return (await env.DB.prepare("SELECT c.id,c.no,c.owner AS uid,COALESCE(NULLIF(u.nick,''),u.name,'Игрок') AS name FROM cards c JOIN users u ON u.id=c.owner WHERE c.h=? ORDER BY c.no").bind(NUT_H).all()).results}
@@ -8982,6 +8987,17 @@ async function ttX2(env,uid,what){try{if(!(await env.DB.prepare("SELECT 1 FROM c
   const d=new Date(Date.now()+3*36e5),mk=d.getUTCFullYear()+"-"+(d.getUTCMonth()+1);if(!(await kvClaim(env,"tt2:"+uid+":"+mk)))return 1;
   notify(env,uid,"⚔️ «Двойная награда» Покорителя Титанов сработала!\n\n"+what+" — награда удвоена ×2. Следующее удвоение — в следующем месяце.","⚔️ В игру").catch(()=>{});
   try{await provinceChat(env,"⚔️ ПОКОРИТЕЛЬ ТИТАНОВ УДВОИЛ НАГРАДУ!\n\n"+what+": хозяин карты дня забирает награду ×2 💥")}catch(e){}return 2}catch(e){console.error("ttX2",e&&e.message);return 1}}
+/* 14.12: промокод МЕЧТА на 2 часа с момента обновления сервера — рассылка в бота всем:
+   пополнение от 500 ⭐ → +1000 ⭐ в подарок (через promo.bon/bmin) и право купить «Карточку мечты» за 2500 ⭐ */
+const DRM={code:"МЕЧТА",dl:Date.UTC(2026,11,14,16,0),len:2*36e5};
+async function drmStart(env){return (await kvGet(env,"drm1214:start"))||0}
+async function drmState(env,uid){const t=await drmStart(env);if(!t||Date.now()>=t+DRM.len)return 0;
+  const u=await env.DB.prepare("SELECT 1 FROM promo_uses WHERE code=? AND uid=?").bind(promoKey(DRM.code),uid).first();return u?t+DRM.len:0}
+async function drmTick(env){const now=Date.now();let t=await drmStart(env);
+  if(!t){if(now>=DRM.dl)return;if(!(await kvClaim(env,"drm1214:claim")))return;t=now;await kvSet(env,"drm1214:start",t);
+    await env.DB.prepare("INSERT INTO promo(code,sp,cash,mx,until,created,off,x2,bon,bmin,st) VALUES(?,0,0,0,?,?,0,0,1000,500,0) ON CONFLICT(code) DO UPDATE SET until=excluded.until,bon=1000,bmin=500,st=0,off=0").bind(promoKey(DRM.code),t+DRM.len,now).run()}
+  if(now<t+DRM.len)await blastRun(env,{id:"drm1214",btn:"🎟 Ввести промокод",link:"",
+    dm:"🎟 ПРОМОКОД «МЕЧТА» — ТОЛЬКО 2 ЧАСА!\n\n⭐ Пополни баланс на 500 звёзд — получишь +1000 ⭐ в подарок. Итого 1500 ⭐ за 500!\n\n🎨 А ещё с этим промокодом можно купить КАРТОЧКУ МЕЧТЫ за 2500 ⭐: твой собственный герой и твоя подпись на карте, одна в мире, навсегда. Героя придумаем вместе с тобой.\n\nКак: ☰ Ещё → 🎟 Промокод → МЕЧТА, потом вкладка 🎁 «Подарки и донат».\n\n⏰ Через 2 часа код сгорит."})}
 let ttNext=0;async function ttSpinTick(env){const now=Date.now();if(now<ttNext||now<TITAN_DAY.start)return;ttNext=now+10*60e3;try{
   const d=new Date(now+3*36e5),mk=d.getUTCFullYear()+"-"+(d.getUTCMonth()+1);
   const R=(await env.DB.prepare("SELECT DISTINCT c.owner AS uid,u.name FROM cards c JOIN users u ON u.id=c.owner WHERE c.h=? AND c.owner>0").bind(TITAN_H).all()).results||[];
