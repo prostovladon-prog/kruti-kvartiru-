@@ -517,6 +517,12 @@ HEROES.push(["Покоритель Титанов","Зимние легенды"
 const TITAN_DAY={name:"Покоритель Титанов",start:Date.UTC(2026,11,14,15),end:Date.UTC(2026,11,14,20,59),stars:3999,
  snBuy:["141201"],snSpin:["141202"],value:2222222,stats:[668,640,602,651,690],hue:210};
 const TITAN_PERK={dmg:2,hits:3,end:Date.UTC(2026,11,31,21)},TITAN_CH=.0004;
+/* 🔥 14.12.2026: питомец ФЕНИКС — бесплатно всем. Растёт от кормления, ударов по Мировому боссу и побед в Башне.
+   Польза: урон по боссу +2%/ур., сила на Арене +1%/ур., с 5 ур. — раз в день «возрождение» проигранного этажа Башни, на 30 ур. — +1 удар по боссу */
+const FX={max:30,feeds:3,feedXp:60,bossXp:20,towerXp:15,reb:5,stages:[[1,"Птенец"],[10,"Юный феникс"],[20,"Взрослый феникс"],[30,"Пламенный феникс"]]};
+const fxNeed=lv=>80+lv*40,fxFeedCost=lv=>3000*lv,fxStage=lv=>lv>=30?3:lv>=20?2:lv>=10?1:0;
+const fxBoss=st=>st&&st.fx?1+.02*st.fx.lv:1,fxArena=lv=>1+.01*(lv|0);
+function fxXp(st,n){const F=st.fx;if(!F)return 0;let up=0;F.xp=(F.xp||0)+n;while(F.lv<FX.max&&F.xp>=fxNeed(F.lv)){F.xp-=fxNeed(F.lv);F.lv++;up++}if(F.lv>=FX.max)F.xp=0;return up}
 /* 🏛 13.12: серия «Хранители Пути» — 9 «Ошибок печати» 1/1 только за уровни 10…90 Пути Покровителя (нигде больше не выпадают). Индексы постоянные. */
 const PG_LIST=[["Страж Первого Шага","Первый шаг","kettle","mail","#5a8aff","spear",210],["Хранитель Медного Ключа","Медный ключ","galea","lorica","#c86a2a","sword",25],
  ["Привратник Звёздных Врат","Звёздные врата","corinth","plate","#7a4aff","harpe",265],["Кузнец Обетов","Слово кузнеца","viking","scale","#ff7a2a","axe",18],
@@ -2135,7 +2141,11 @@ const ACTIONS={
   /* 🌋 Мировой босс: удар тремя сильнейшими по атаке свободными воинами (сервер сам списывает HP и считает удары) */
   wb_dmg(G){if(!G.ctx.wb)fail("Неизвестное действие");const team=G.cards.filter(c=>!away(c)&&!c.part).sort((a,b)=>eff(b,0)-eff(a,0)).slice(0,3);
     if(!team.length)fail("Нужен хотя бы один свободный воин");const base=team.reduce((a,c)=>a+eff(c,0),0);let dmg=base*(1.6+Math.random()*.8)*(G.ctx.titan?TITAN_PERK.dmg:1);const crit=Math.random()<.15;if(crit)dmg*=2.5;
-    team.forEach(c=>addXp(G.ctx,c,10));return {dmg:Math.round(dmg),crit,base,team:team.map(c=>({id:c.id,h:c.h,f:c.f}))}},
+    dmg*=fxBoss(G.st);const fxUp=fxXp(G.st,FX.bossXp);team.forEach(c=>addXp(G.ctx,c,10));return {fxUp,dmg:Math.round(dmg),crit,base,team:team.map(c=>({id:c.id,h:c.h,f:c.f}))}},
+  fx_hatch(G){const {st,ctx}=G;if(st.fx)fail("Феникс уже вылупился");st.fx={lv:1,xp:0,born:ctx.now,name:"",fd:"",fn:0,rb:""};return {fx:st.fx}},
+  fx_feed(G){const {st,ctx}=G,F=st.fx;if(!F)fail("Сначала выведи феникса");const d=today(ctx.now+3*36e5);if(F.fd!==d){F.fd=d;F.fn=0}
+    if(F.fn>=FX.feeds)fail("Феникс сыт — завтра можно снова");if(F.lv>=FX.max)fail("Феникс уже максимального уровня");const cost=fxFeedCost(F.lv);pay(st,cost);F.fn++;const up=fxXp(st,FX.feedXp);return {cost,up,fx:F}},
+  fx_name(G){const F=G.st.fx;if(!F)fail("Сначала выведи феникса");const n=String(G.p.name||"").replace(/\s+/g," ").trim().slice(0,16);if(n.length<2)fail("Имя от 2 до 16 символов");F.name=n;return {fx:F}},
   vip_daily(G){const {st,ctx}=G;if(!vipOn(st))fail("Ежедневный сундук — только для VIP");const d=today(ctx.now+3*36e5);if(st.vipD===d)fail("VIP-сундук уже забран — новый завтра");
     const C=VIP_T[vipTier(st)].chest;st.vipD=d;st.spins+=C.sp;earn(st,C.cash);if(C.dsp)st.dsp=(st.dsp||0)+C.dsp;return {sp:C.sp,cash:C.cash,dsp:C.dsp}},
   patron_claim(G){const {st,ctx}=G;if(ctx.passPts==null)fail("Неизвестное действие");const L=G.p.L|0;if(L<1||L>PASS_N)fail("Нет такого уровня");
@@ -2578,9 +2588,11 @@ ACTIONS.tower_fight=function(G){
         catch(e){st.spins=(st.spins||0)+5;out.note="Коллекция полна — вместо карты 5 прокруток"}
       }
     }
+    if(st.fx)out.fxUp=fxXp(st,FX.towerXp);
     if(n>t.wBest){t.wBest=n;t.wAt=ctx.now;t.lastSquad=snap(r.squad)}
     if(n>=5){t.run=null;out.done=1;out.end={win:1,best:5}}
     else r.n=n+1;
+  }else if(st.fx&&st.fx.lv>=FX.reb&&st.fx.rb!==today(ctx.now+3*36e5)){st.fx.rb=today(ctx.now+3*36e5);out.phoenix=1;   /* 🔥 Феникс возродил отряд: этаж можно пройти ещё раз */
   }else{
     if(n-1>(t.wBest||0)){t.wBest=n-1;t.wAt=ctx.now;t.lastSquad=snap(r.squad)}
     t.run=null;out.done=1;out.lost=1;out.end={win:0,best:Math.max(0,n-1)};
@@ -3617,7 +3629,8 @@ function arnRnd(seed){let s=(seed>>>0)||1;return()=>{s=(Math.imul(s,1664525)+101
 function arnHash(s){let h=2166136261;for(let i=0;i<String(s).length;i++){h^=String(s).charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0}
 function arnName(A,uid){const p=(A.players||[]).find(x=>x.uid===uid);return p?p.name:"—"}
 function arnPlayer(A,uid){return (A.players||[]).find(x=>x.uid===uid)||null}
-function arnPow(p){return p?towerSquadPow(p.squad||[]):0}
+function arnPow(p){return p?Math.round(towerSquadPow(p.squad||[])*fxArena(p.fx)):0}
+async function fxLv(env,uid){try{const r=await env.DB.prepare("SELECT json_extract(state,'$.fx.lv') AS lv FROM users WHERE id=?").bind(uid).first();return (r&&r.lv)|0}catch(e){return 0}}
 function arnSnap(c){return c?JSON.parse(JSON.stringify(c)):null}
 function arnPuzzle(A){const i=(A.puz||0)%ARN_PUZZLES.length;A.puz=(A.puz||0)+1;return i}
 function arnStanceWin(a,b){
@@ -3819,8 +3832,9 @@ async function arnJoin(env,me,p){
     const player=arnPlayer(A,me.id);
     if(player&&p.cards===undefined)return {ok:1,already:1,count:A.players.length,phase:A.phase};
     if(!player&&A.players.length>=ARN.max)fail("Все 30 мест заняты");
-    if(player) player.squad=squad;
-    else A.players.push({uid:me.id,name,squad,joined:t});
+    const fx=await fxLv(env,me.id);
+    if(player){player.squad=squad;player.fx=fx}
+    else A.players.push({uid:me.id,name,squad,joined:t,fx});
     A.t=t;
     const next=JSON.stringify(A);
     const saved=row
@@ -11817,7 +11831,7 @@ async function wbsTitan(env,uid,now){if(now>=TITAN_PERK.end)return false;return 
 async function wbsApi(env,me,a,p){const now=Date.now(),day=wbsDay(now),open=wbsOpen(now);
   if(a==="adm_wb"){if(!isAdmin(env,me.id))fail("Только для админа");return {an:(await kvGet(env,"wb:an:"+day))||await wbsAnalyze(env,now)}}
   if(open)await wbsSpawn(env,now);
-  if(a==="wb_hit"){if(!open)fail("Мировой босс приходит каждый день в 19:00 по Минску");const u=await env.DB.prepare("SELECT vip_until FROM users WHERE id=?").bind(me.id).first(),ti=await wbsTitan(env,me.id,now),lim=WBOSS.hits+((u&&u.vip_until||0)>now?WBOSS.vip:0)+(ti?TITAN_PERK.hits:0);
+  if(a==="wb_hit"){if(!open)fail("Мировой босс приходит каждый день в 19:00 по Минску");const u=await env.DB.prepare("SELECT vip_until FROM users WHERE id=?").bind(me.id).first(),ti=await wbsTitan(env,me.id,now),lim=WBOSS.hits+((u&&u.vip_until||0)>now?WBOSS.vip:0)+(ti?TITAN_PERK.hits:0)+((await fxLv(env,me.id))>=FX.max?1:0);
     const used=await env.DB.prepare("SELECT n FROM wb_use WHERE day=? AND uid=?").bind(day,me.id).first();if((used&&used.n||0)>=lim)fail("Удары на сегодня закончились — завтра в 19:00 снова");
     let B=await wbsCur(env,day);if(!B)fail("Босс ещё не вышел");if(B.hp<=0)fail("Уровень повержен — следующий выходит, ударь ещё раз");
     const r=(await doAction(env,me,"wb_dmg",{},{wb:1,titan:ti})).res;r.titan=ti;
@@ -11829,7 +11843,7 @@ async function wbsApi(env,me,a,p){const now=Date.now(),day=wbsDay(now),open=wbsO
       env.DB.prepare("INSERT INTO wb_use(day,uid,n) VALUES(?,?,1) ON CONFLICT(day,uid) DO UPDATE SET n=n+1").bind(day,me.id)]);
     const out=await wbsApi(env,me,"wb_state",{});out.hit={dmg:r.dmg,crit:r.crit,team:r.team,killed,lv:B.lv,titan:r.titan?1:0};return out}
   if(a!=="wb_state")fail("Неизвестное действие");
-  const B=open?await wbsCur(env,day):null,u=await env.DB.prepare("SELECT vip_until FROM users WHERE id=?").bind(me.id).first(),ti=await wbsTitan(env,me.id,now),lim=WBOSS.hits+((u&&u.vip_until||0)>now?WBOSS.vip:0)+(ti?TITAN_PERK.hits:0);
+  const B=open?await wbsCur(env,day):null,u=await env.DB.prepare("SELECT vip_until FROM users WHERE id=?").bind(me.id).first(),ti=await wbsTitan(env,me.id,now),lim=WBOSS.hits+((u&&u.vip_until||0)>now?WBOSS.vip:0)+(ti?TITAN_PERK.hits:0)+((await fxLv(env,me.id))>=FX.max?1:0);
   const my=await env.DB.prepare("SELECT n,sp,cash FROM wb_use WHERE day=? AND uid=?").bind(day,me.id).first(),md=await env.DB.prepare("SELECT COALESCE(SUM(dmg),0) AS d FROM wb_hits WHERE day=? AND uid=?").bind(day,me.id).first();
   const nx=new Date(now+3*36e5);let next=Date.UTC(nx.getUTCFullYear(),nx.getUTCMonth(),nx.getUTCDate(),WBOSS.from)-3*36e5;if(next<=now)next+=864e5;if(next<WBS_START)next=WBS_START;
   return {open,day,next,end:Date.UTC(nx.getUTCFullYear(),nx.getUTCMonth(),nx.getUTCDate(),WBOSS.to)-3*36e5,rec:(await kvGet(env,"wb:rec"))||0,

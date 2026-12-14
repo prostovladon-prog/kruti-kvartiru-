@@ -4344,3 +4344,13 @@ body.pw-open .toast{z-index:2147483002}
 
 .wt-b{background:#54318b22;border:2px solid #54318b66;border-radius:14px;padding:10px 12px;margin:8px 0;text-align:left}.wt-b>b{display:block}.wt-b small{display:block;opacity:.8;margin:4px 0 8px}
 .wt-f{display:flex;gap:6px}.wt-f input{flex:1;padding:10px;border-radius:10px;border:2px solid #0002}.wt-g{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;max-height:340px;overflow:auto}.wt-c{background:none;border:0;padding:0}
+
+/* 🔥 Феникс */
+.fxbox{text-align:center}.fxbox h3{margin:4px 0 2px}.fxbox h3 span{font-size:13px;color:#ffcf6b;margin-left:6px}
+.fx-pet,.fx-egg{display:flex;justify-content:center;margin:6px 0 2px;animation:fxFloat 3s ease-in-out infinite}
+@keyframes fxFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+.fx-pulse{animation:fxPulse 1.8s ease-in-out infinite;transform-origin:150px 150px}@keyframes fxPulse{0%,100%{opacity:.75}50%{opacity:1}}
+.fx-s{display:block;color:#6b6080;font-size:12px;margin:4px 0}
+.fx-bar{position:relative;height:18px;border-radius:9px;background:#efe6dd;margin:8px 0;overflow:hidden}.fx-bar i{position:absolute;inset:0 auto 0 0;background:linear-gradient(90deg,#ff6a1a,#ffd36b)}.fx-bar span{position:relative;font-size:11px;font-weight:700;line-height:18px}
+.fx-p{list-style:none;padding:0;margin:8px 0;text-align:left;font-size:13px}.fx-p li{padding:6px 8px;margin:4px 0;border-radius:10px;background:#efeae6;color:#8a8496}.fx-p li.on{background:#ffe7d1;color:#3a1a08;box-shadow:inset 0 0 0 1.5px #ff8a3c}.fx-p small{color:#8a7f9a}
+#fx-feed small{display:block;font-size:11px;opacity:.85}
