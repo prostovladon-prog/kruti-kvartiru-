@@ -1147,7 +1147,7 @@ const SHOP={
  era:{n:"Сундук эпохи",stars:299,sp:60,eraC:6,d:["🎴 <b>60</b> прокруток","🃏 <b>6</b> карт эпохи недели","гарантированно <b>1 эпическая+</b> и <b>1 новая</b> для альбома"]},
  gemc:{n:"Сундук самоцветов",stars:349,sp:50,gemSh:15,gemFull:1,d:["🎴 <b>50</b> прокруток","✨ <b>15</b> осколков стихий","💎 гарантированно <b>1 целый гем</b>"]},
  starg:{n:"Сундук звездочёта",stars:399,sp:40,dsp:6,d:["🎴 <b>40</b> прокруток","🌙 <b>6 Особых прокрутов</b> — охота за картой дня"]},
- dgpath:{n:"Сундук Драконьей тропы",stars:299,sp:50,dgSh:500,dgItem:1,d:["🎴 <b>50</b> прокруток","🐉 <b>500</b> чешуи","🛡 гарантированно <b>редкий+</b> предмет дракона"]},
+ dgpath:{n:"Сундук Драконьей тропы",stars:299,sp:50,dgSh:500,dgItem:1,d:["🎴 <b>50</b> прокруток","🐉 <b>500</b> чешуи","🛡 гарантированно <b>редкий или эпический</b> предмет дракона"]},
  duo:{n:"Сундук «На двоих»",stars:349,sp:60,halves:3,giftOnly:1,d:["🎁 <b>другу</b>: 60 прокруток и 3 половинки","🎴 <b>тебе</b>: 30 прокруток и титул «Щедрый»","после 5 подарков — титул «Меценат эпох»"]},
  marshal:{n:"Сундук маршала",stars:499,sp:80,cash:300000,towerK:3,leg:1,cards:1,d:["🎴 <b>80</b> прокруток","🗝 <b>3</b> ключа Башни · 🪙 <b>300 000</b>","⚔️ гарантированно <b>легендарная</b> карта"]},
  royal:{n:"Королевский сундук",stars:300,sp:60,halves:6,rightP:HALF_P.right,right1:1,d:["🎴 <b>60</b> прокруток","🧩 <b>6</b> половинок","минимум <b>1 правая</b> гарантированно"]},
@@ -1531,10 +1531,11 @@ const DG_BREED=[
 const DG_BR_R=["Обычная","Редкая","Эпическая","Легендарная","Мифическая"], DG_BR_P=[70,20,8,1.8,.2], DG_REB_P=[0,60,28,10,2];
 const DG_FOOD={meat:{n:"Мясо",ic:"🍖",runes:2000,sat:30,xp:60},fish:{n:"Рыба",ic:"🐟",cash:200,sat:40,xp:60},apple:{n:"Золотое яблоко",ic:"🍏",sat:100,xp:2500}};
 const DG_SLOT=[{k:"head",n:"Шлем",ic:"⛑"},{k:"body",n:"Броня",ic:"🛡"},{k:"wings",n:"Накрылья",ic:"🪽"},{k:"claws",n:"Когти",ic:"🗡"},{k:"amul",n:"Амулет",ic:"🔮"}];
-const DG_R=[{n:"Обычное",c:"#9aa6bf",p:40,dis:5},{n:"Редкое",c:"#34c759",p:90,dis:15},{n:"Эпическое",c:"#0a84ff",p:180,dis:40},{n:"Легендарное",c:"#bf5af2",p:350,dis:100},{n:"Мифическое",c:"#ff9f0a",p:650,dis:250},{n:"Божественное",c:"#ff2e63",p:1200,dis:600}];
-const DG_SET=[{k:"fire",n:"Пламени",ic:"🔥",c:"#ff6a1a"},{k:"ice",n:"Льда",ic:"❄️",c:"#5ac8fa"},{k:"storm",n:"Бури",ic:"🌩",c:"#7a5aff"},{k:"shadow",n:"Тени",ic:"🌑",c:"#8a5ab8"},{k:"gold",n:"Золота Эпох",ic:"👑",c:"#ffcf33"},{k:"olymp",n:"Олимпа",ic:"⚜️",c:"#ff2e63",div:1}];
-const DG_CHEST={nest:{n:"Сундук гнезда",sh:120,p:[62,28,8.5,1.4,.1,0]},royal:{n:"Королевский сундук",sh:600,p:[0,55,33,10,2,0]},
- star:{n:"Звёздный сундук",stars:99,p:[0,0,70,25,5,0],bonus:100},div:{n:"Божественный сундук",stars:499,p:[0,0,0,60,30,10],bonus:500}};
+const DG_R=[{n:"Обычное",c:"#9aa6bf",p:40,dis:5},{n:"Редкое",c:"#34c759",p:90,dis:15},{n:"Эпическое",c:"#0a84ff",p:180,dis:40},{n:"Легендарное",c:"#bf5af2",p:350,dis:100},{n:"Мифическое",c:"#ff9f0a",p:650,dis:250},{n:"Божественное",c:"#ff2e63",p:1200,dis:600},{n:"Первородное",c:"#00e5ff",p:2000,dis:1200}];
+const DG_SET=[{k:"fire",n:"Пламени",ic:"🔥",c:"#ff6a1a"},{k:"ice",n:"Льда",ic:"❄️",c:"#5ac8fa"},{k:"storm",n:"Бури",ic:"🌩",c:"#7a5aff"},{k:"shadow",n:"Тени",ic:"🌑",c:"#8a5ab8"},{k:"gold",n:"Золота Эпох",ic:"👑",c:"#ffcf33"},{k:"olymp",n:"Олимпа",ic:"⚜️",c:"#ff2e63",div:1},{k:"prime",n:"Первородного пламени",ic:"🌋",c:"#00e5ff",prime:1}];
+/* 14.12: сундуки за ⭐ сняты (off) — мифические вещи только за игру; новое «Первородное» — только в Королевском сундуке, очень редко */
+const DG_CHEST={nest:{n:"Сундук гнезда",sh:120,p:[62,28,8.5,1.4,.1,0,0]},royal:{n:"Королевский сундук",sh:600,p:[0,55,33,10,1.96,0,.04]},
+ star:{n:"Звёздный сундук",stars:99,off:1,p:[0,0,70,25,5,0,0],bonus:100},div:{n:"Божественный сундук",stars:499,off:1,p:[0,0,0,60,30,10,0],bonus:500}};
 /* ---------- 💎 гемы: вставляются в дракона, он светится их цветом и получает бонус. 3 одинаковых гема = 1 следующего уровня ---------- */
 const DG_GEM={ruby:{n:"Рубин",c:"#ff2e4d",w:25,b:[.03,.06,.10],d:"мощи"},sapph:{n:"Сапфир",c:"#2f8bff",w:25,b:[.05,.10,.15],d:"опыта"},emer:{n:"Изумруд",c:"#2fe07a",w:25,b:[.15,.25,.35],d:"сытость тает медленнее"},
  ameth:{n:"Аметист",c:"#b45aff",w:20,b:[.04,.08,.12],d:"силы на арене"},diam:{n:"Алмаз",c:"#e8fbff",w:5,b:[.02,.04,.06],d:"мощи и опыта"}},DG_GEM_G=["I","II","III"],DG_GEM_MERGE=3;
@@ -1579,7 +1580,7 @@ function dgDay(D,now){const d=mskDay(now);if(D.d!==d){D.d=d;D.tp=0;D.fd=0;D.wx=0
 function dgAddXp(st,ctx,x){const D=st.dg;if(!D||!x)return 0;if(ctx&&hhIs(ctx.now,"drag"))x*=3;if(D.evo==="storm")x=Math.ceil(x*1.2);x=Math.ceil(x*(1+dgGemB(D,"sapph")+dgGemB(D,"diam")));if(dgSat(D,ctx.now)<DG.hungry)x=Math.ceil(x/2);D.xp+=x;const lv0=D.lv;while(D.lv<DG.max&&D.xp>=dgCum(D.lv+1))D.lv++;
   if(D.lv>lv0&&ctx.events)ctx.events.push({t:"dglv",lv:D.lv,stage:dgStage(D.lv)>dgStage(lv0)?dgStage(D.lv):0});return x}
 function dgWin(st,ctx){const D=st.dg;if(!D)return null;dgDay(D,ctx.now);if((D.wx||0)>=DG.winCap)return null;D.wx=(D.wx||0)+1;D.sh=(D.sh||0)+DG.winSh;return {xp:dgAddXp(st,ctx,DG.winXp),sh:DG.winSh}}
-function dgNewItem(D,r,t,s){D.nid=(D.nid||0)+1;const sets=DG_SET.filter(x=>r===5?x.div:!x.div);return {id:D.nid,s:s||DG_SLOT[Math.floor(Math.random()*DG_SLOT.length)].k,r,t:r===5?"olymp":t||sets[Math.floor(Math.random()*sets.length)].k,lv:0}}
+function dgNewItem(D,r,t,s){D.nid=(D.nid||0)+1;const sets=DG_SET.filter(x=>r===5?x.div:!x.div&&!x.prime);return {id:D.nid,s:s||DG_SLOT[Math.floor(Math.random()*DG_SLOT.length)].k,r,t:r===6?"prime":r===5?"olymp":t||sets[Math.floor(Math.random()*sets.length)].k,lv:0}}
 function dgBreedRoll(P){return (()=>{const r=pick(P),L=DG_BREED.map((B,i)=>i).filter(i=>DG_BREED[i].r===r);return L[Math.floor(Math.random()*L.length)]})()}
 /* казино: у кого есть дракон, очень редко выпадает вещь для него или золотое яблоко */
 const DG_CAS={case:{g:.012,a:.008},slot:{g:.0025,a:.0015},hl:{g:.0025,a:.0015},p:[40,35,18,6,1,0],full:50};
@@ -2071,7 +2072,7 @@ const ACTIONS={
     if(I.gemSh){const H=st.gsh||(st.gsh={f:0,w:0,e:0,a:0}),E=["f","w","e","a"];for(let k=0;k<I.gemSh;k++){const e=E[Math.floor(Math.random()*4)];H[e]=(H[e]||0)+1}}
     if(I.gemFull){const el=GEM.el[p.el]?p.el:["f","w","e","a"][Math.floor(Math.random()*4)];gemAdd(st,el+"1");note="💎 Целый гем — в инвентаре"}
     if(I.dsp)st.dsp=(st.dsp||0)+I.dsp;
-    if(I.dgSh||I.dgItem){const D=st.dg;if(!D){earn(st,300000);note="🐉 Дракона пока нет — вместо чешуи и предмета +300 000 🪙"}else{D.sh=(D.sh||0)+(I.dgSh||0);if(I.dgItem){D.inv=D.inv||[];D.inv.push(dgNewItem(D,pick([0,0,70,25,5,0])))}}}
+    if(I.dgSh||I.dgItem){const D=st.dg;if(!D){earn(st,300000);note="🐉 Дракона пока нет — вместо чешуи и предмета +300 000 🪙"}else{D.sh=(D.sh||0)+(I.dgSh||0);if(I.dgItem){D.inv=D.inv||[];D.inv.push(dgNewItem(D,pick([0,30,70,0,0,0,0])))}}}
     if(I.towerK){const T=towerOf(st,ctx.now);T.keys=(T.keys||0)+I.towerK}
     if(I.nyb){for(let i=0;i<(I.castle||0);i++){const L=st.castle|0;if(L<CASTLE.length){const g=castleReady(st,ctx.now);if(g)earn(st,g);st.castle=L+1;st.castleAt=ctx.now}else earn(st,3e6)}
       st.frames=st.frames||[];for(const f of I.frames||[])if(!st.frames.includes(f))st.frames.push(f);
@@ -2685,7 +2686,9 @@ const KN_RAR=[
  {k:"Редкий",c:"#3a8aff",w:28,base:28,steel:12,craft:60,v:6000},
  {k:"Эпический",c:"#bf5af2",w:12.5,base:36,steel:20,craft:150,v:20000},
  {k:"Мифический",c:"#ff7a00",w:3.2,base:46,steel:32,craft:400,v:80000},
- {k:"Легендарный",c:"#ffd60a",w:.3,base:56,steel:50,craft:0,v:300000}];
+ {k:"Легендарный",c:"#ffd60a",w:.3,base:56,steel:50,craft:0,v:300000},
+ /* 14.12: выше Золотого льва — только из кузни за бесплатные ключи, за звёзды не продаётся */
+ {k:"Божественный",c:"#ff2e63",w:.05,base:74,steel:80,craft:0,v:1500000}];
 const KN_FORGE=[
  {k:"Обычная",w:89.5,cap:0,m:1,pv:1},
  {k:"Закалённая",w:8,cap:1000,m:1.06,pv:3},
@@ -2699,6 +2702,7 @@ const KN_SETS={
  emer:{n:"Изумрудный дракон",r:2,src:"forge"},viking:{n:"Варяг",r:2,src:"forge"},ruby:{n:"Рубиновый клинок",r:2,src:"forge"},frost:{n:"Морозный",r:2,src:"forge"},
  obsid:{n:"Обсидиан",r:3,src:"forge",night:1},imper:{n:"Император",r:3,src:"forge"},
  gold:{n:"Золотой лев",r:4,src:"forge"},
+ titan:{n:"Небесный титан",r:5,src:"forge"},
  /* Оружейник: за монеты, без случайности, только обычная ковка */
  samurai:{n:"Сёгунат",r:2,src:"smith"},legion:{n:"Легион",r:2,src:"smith"},bogatyr:{n:"Богатырь",r:3,src:"smith"},pharaoh:{n:"Фараон",r:3,src:"smith"},
  /* наградные сеты: не куются и не продаются у Оружейника — только за подвиги в игре (ключ награды) */
@@ -2713,7 +2717,7 @@ const knSmithPrice=(set,slot)=>Math.round(KN_SMITH.price[KN_SETS[set].r]*(slot==
 const KN_SHARP={max:10,base:100000};
 /* 💎 13.12: полный сет рыцаря за ⭐ (6 частей, обычная ковка) — только сеты Кузни и Оружейника; наградные — только за подвиги */
 const knShopForge=k=>KN_SET_STARS[KN_SETS[k].r]<=1200?3:4;
-const KN_SET_STARS=[299,599,1199,2499,4999],knSetBuyable=k=>!!KN_SETS[k]&&(KN_SETS[k].src==="forge"||KN_SETS[k].src==="smith");
+const KN_SET_STARS=[299,599,1199,2499,4999],knSetBuyable=k=>false;   /* 14.12: сеты рыцаря за ⭐ сняты с продажи — только кузня и подвиги */
 const knSharpCost=sh=>KN_SHARP.base*Math.pow(2,sh);
 const KN_ENGR=1000000;
 /* 💎 косметика рыцаря и витрины за ⭐ — только внешний вид, любую можно подарить другу */

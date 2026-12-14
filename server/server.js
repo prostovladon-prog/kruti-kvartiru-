@@ -5267,7 +5267,7 @@ async function payItem(env,uid,p,except){const item=String(p.item||""),I=SHOP[it
     if(error)fail(error);
     return {item,stars:pack.stars,title:pack.name,desc:"Все пять предметов уровня 0 · "+DG_R[pack.rarity].n.toLowerCase()+" снаряжение"+(pack.skin?" и эксклюзивный облик":""),data:{k}};
   }
-  if(item==="dg"){const k=String(p.k||""),K=DG_CHEST[k],X=DG_SHOP[k];if(!(K&&K.stars)&&!X)fail("Нет такого товара");
+  if(item==="dg"){const k=String(p.k||""),K=DG_CHEST[k],X=DG_SHOP[k];if(!(K&&K.stars&&!K.off)&&!X)fail("Этот сундук за звёзды больше не продаётся — вещи дракона добываются в игре");
     const u=await env.DB.prepare("SELECT state FROM users WHERE id=?").bind(uid).first();let st={};try{st=JSON.parse((u&&u.state)||"{}")}catch(e){}if(!st.dg)fail("Сначала нужен дракон");
     if(K&&(st.dg.inv||[]).length>=DG.invMax)fail("Сумка дракона полная. Разбери лишнее на чешую");
     const t=K?K.n:X.n;return {item,stars:K?K.stars:X.stars,title:("🐉 "+t).slice(0,32),desc:K?"Снаряжение для дракона: "+DG_R[K.p.findIndex(x=>x>0)].n.toLowerCase()+" и выше"+(k==="div"?", шанс 10% на божественное":"")+" + "+K.bonus+" чешуи":k==="apple"?"3 золотых яблока: +2 500 опыта дракону каждое":"Ритуал перерождения: новая порода дракона — редкая или выше",data:{k}}}
@@ -10628,7 +10628,7 @@ async function knView(env,uid,extra){const u=await knUser(env,uid),items=await k
  return Object.assign({keys:u.keys,next:u.keys<KN_KEYS.stock?u.kt+KN_KEYS.refill:0,steel:u.steel,pe:u.pe,pm:u.pm,sp:u.sp%KN_KEYS.perSpins,eq:eqd.eq,pow:eqd.pow,rank:knRank(eqd.pow),items,forged:u.forged,engr:u.engr||"",smith:knSmithWeek(now),
   week:knWeekSet(now),night:knNight(now)?1:0,hour:await knHour(env),now,ak:await knAk(env,uid),hon:u.hon|0},extra||{})}
 const knRareTxt=it=>{const S=KN_SETS[it.set],F=KN_FORGE[it.forge];if(it.forge>=3)return (it.forge===4?"💥 выковал ОШИБКУ КОВКИ":"🔱 выковал ЗОЛОТУЮ часть")+" · "+KN_SLOT_N[it.slot]+" «"+S.n+"» №"+it.no+(F.cap?"/"+F.cap:"");
- if(S.r===4)return "🦁 выковал ЛЕГЕНДАРНУЮ часть · "+KN_SLOT_N[it.slot]+" «"+S.n+"»";if(it.q>=99)return "⭐ выковал идеальную часть "+it.q+"% · "+KN_SLOT_N[it.slot]+" «"+S.n+"»";return ""};
+ if(S.r===5)return "🌟 выковал БОЖЕСТВЕННУЮ часть · "+KN_SLOT_N[it.slot]+" «"+S.n+"»";if(S.r===4)return "🦁 выковал ЛЕГЕНДАРНУЮ часть · "+KN_SLOT_N[it.slot]+" «"+S.n+"»";if(it.q>=99)return "⭐ выковал идеальную часть "+it.q+"% · "+KN_SLOT_N[it.slot]+" «"+S.n+"»";return ""};
 /* ключи за прокрутки карт: каждые 10 прокруток +1, редкая карта +1 сверху. Карты при этом не меняются */
 async function knOnSpins(env,uid,res){const cards=res&&(res.cards||(res.card?[res.card]:[]))||[];const n=cards.length;if(!n)return 0;
  const rare=cards.filter(c=>{const H=HEROES[c.h];return (H&&H[2]>=3)||c.f>=2}).length;

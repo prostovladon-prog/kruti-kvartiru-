@@ -27,7 +27,7 @@
       L.map(k=>k==="duo"?goldOfferHTML(k,TAG[k]).replace(/data-buy="duo"/,'data-duo="1"'):goldOfferHTML(k,TAG[k])).join("")+'</div>'}
   function dreamHTML(){if(!S.dream||S.dream<=NOW()||!SHOP.dream)return "";
     return '<div class="epbox"><div class="ep-h">🎨 КАРТОЧКА МЕЧТЫ · ПРОМОКОД «МЕЧТА»</div><div class="ep-s">Твой собственный герой и твоя подпись на карте — одна в мире, навсегда. Админ напишет тебе и вместе придумаете героя. Осталось '+Math.max(1,Math.ceil((S.dream-NOW())/6e4))+' мин.</div><button type="button" class="gem-go" data-dream="1">🎨 Купить за 2 500 ⭐</button></div>'}
-  function knHTML(){if(typeof KN_SETS==="undefined")return "";const L=Object.keys(KN_SETS).filter(knSetBuyable).sort((a,b)=>KN_SETS[a].r-KN_SETS[b].r);
+  function knHTML(){if(typeof KN_SETS==="undefined")return "";const L=Object.keys(KN_SETS).filter(knSetBuyable).sort((a,b)=>KN_SETS[a].r-KN_SETS[b].r);if(!L.length)return "";
     return '<div class="epbox"><div class="ep-h">⚔️ СЕТЫ РЫЦАРЯ</div><div class="ep-s">Все 6 частей сразу в арсенал · качество 88%. До 1 200 ⭐ включительно — золотая ковка, выше — «Ошибка ковки». Серия «Магазин» без ограничения тиража, отдельно от кузни.</div><div class="pat-kn">'+
       L.map(k=>{const S0=KN_SETS[k],Rr=KN_RAR[S0.r];return '<button type="button" class="pat-knb" data-knset="'+k+'" style="--c:'+Rr.c+'"><b>'+esc(S0.n)+'</b><small>'+Rr.k+'</small><small>'+(knShopForge(k)===3?'Золотая ковка':'Ошибка ковки')+'</small><em>⭐ '+fmtN(KN_SET_STARS[S0.r])+'</em></button>'}).join("")+'</div></div>'}
   const _rg=renderGold;renderGold=function(){_rg.apply(this,arguments);if(goldTab!=="chest"||!S)return;const B=$("gold-body");if(!B)return;

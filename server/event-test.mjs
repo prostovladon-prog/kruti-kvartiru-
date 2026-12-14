@@ -1689,12 +1689,9 @@ sec("Гарантированные сеты дракона");
     const u=71509108;
     await call(u,"sync");
     db.prepare("UPDATE users SET star_bal=25000 WHERE id=?").run(u);
-    for(const [set,forge] of [["bronze",3],["steel",3],["legion",3],["imper",4],["gold",4],["gold",4]]){
-      const r=await call(u,"pay_bal",{item:"knset",set,forge:1});
-      const ids0=r.res?.res?.ids,ids=typeof ids0==="string"?JSON.parse(ids0):(ids0||[]);
-      const row=db.prepare("SELECT count(distinct slot) n FROM kn_items WHERE owner=? AND set_id=? AND forge=? AND no<0 AND q=88 AND id IN (SELECT value FROM json_each(?))").get(u,set,forge,JSON.stringify(ids));
-      ok(row.n===6,"Сет магазина "+set+" · 6 частей ковки "+forge,r);
-    }
+    /* 14.12: сеты рыцаря за ⭐ сняты с продажи */
+    for(const set of ["bronze","gold"]){const r=await call(u,"pay_bal",{item:"knset",set,forge:1});ok(!!r.err&&/не продаётся/.test(r.err),"Сет "+set+" за звёзды больше не продаётся",r)}
+    {const r=await call(u,"pay_bal",{item:"dg",k:"div"});ok(!!r.err,"Божественный сундук дракона за звёзды больше не продаётся",r)}
   }
   const uid=71509100;
   await call(uid,"sync");
