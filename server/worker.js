@@ -6279,6 +6279,7 @@ async function promoApi(env,me,a,p){const now=Date.now();
   if(a==="promo_use"&&/^\d{6}$/.test(promoKey(p.code))){const Z=await sdClaim(env,me,promoKey(p.code));if(Z)return Z;const L=await liveClaim(env,me,promoKey(p.code));if(L)return L}
   if(a==="promo_use"&&/^СЛОТ/.test(promoKey(p.code))){const R=await rsUse(env,me,promoKey(p.code));if(R)return R}
   if(a==="promo_use"){const code=promoKey(p.code);if(!code)fail("Введи промокод");if(EV13.codes[code]){const t=(await kvGet(env,"ev1312:u:"+me.id))||0;if(t!==EV13.codes[code][0])fail("Это личный промокод для другой группы игроков — проверь сообщение от бота")}
+    if(PH14.codes[code]){const t=(await kvGet(env,"ph14:u:"+me.id))||0;if(t!==PH14.codes[code][0])fail("Это личный промокод для другой группы игроков — проверь сообщение от бота")}
     if(code===WINTER_RUSH.code)return winterRushClaim(env,me,now);
     if(code===RET11.code)return ret11Claim(env,me,now);
     if(code===RETURN30.code)return return30Claim(env,me,now);
@@ -10022,6 +10023,22 @@ const ZSP={id:"zs_1312",at:Date.UTC(2026,11,13,13,10),photo:"event-assets/star-t
    1 — заходил сегодня: ВЕЧЕР13 (40 🎴 + 15 ⭐); 2 — сегодня не заходил: СКУЧАЕМ13 (60 🎴 + 30 ⭐); 3 — не заходил больше недели: ВЕРНИСЬ13 (60 🎴 + 100 ⭐).
    Группа фиксируется в момент рассылки (kv ev1312:u:<uid>), код другой группы не сработает. Коды действуют до 14.12 23:59 Минск. */
 const EV13={at:Date.UTC(2026,11,13,17,30),until:Date.UTC(2026,11,14,20,59),codes:{"ВЕЧЕР13":[1,40,15],"СКУЧАЕМ13":[2,60,30],"ВЕРНИСЬ13":[3,60,100]}};
+/* 14.12: рассылка про Феникса + личные промокоды: заходил за 3 дня — ФЕНИКС (40 🎴 + 20 ⭐), не заходил больше 3 дней — ФЕНИКС70 (50 🎴 + 70 ⭐). Старт — сразу после обновления, коды 48 ч */
+const PH14={dl:Date.UTC(2026,11,15,6),len:48*36e5,codes:{"ФЕНИКС":[1,40,20],"ФЕНИКС70":[2,50,70]}};
+let ph14Busy=false;async function ph14Tick(env){const now=Date.now();if(ph14Busy||!env.BOT_TOKEN||(env.DEV==="1"&&!env.NOTIFY_TEST))return;let t0=(await kvGet(env,"ph14:start"))||0;
+  if(!t0){if(now>=PH14.dl||!(await kvClaim(env,"ph14:claim")))return;t0=now;await kvSet(env,"ph14:start",t0)}
+  ph14Busy=true;try{
+  if(await kvClaim(env,"ph14:promo"))for(const [c,[,sp,st]] of Object.entries(PH14.codes))
+    await env.DB.prepare("INSERT INTO promo(code,sp,cash,mx,until,created,off,x2,bon,bmin,st) VALUES(?,?,0,0,?,?,0,0,0,0,?) ON CONFLICT(code) DO UPDATE SET sp=excluded.sp,st=excluded.st,until=excluded.until,off=0").bind(promoKey(c),sp,t0+PH14.len,now,st).run();
+  const k="ph14:blast",B=(await kvGet(env,k))||{after:0,n:[0,0],done:0};if(B.done)return;const td=dayNum(t0);
+  const us=(await env.DB.prepare("SELECT u.id,(SELECT MAX(d) FROM user_days WHERE uid=u.id) AS last FROM users u WHERE u.pm=1 AND u.banned=0 AND u.id>? ORDER BY u.id LIMIT 25").bind(B.after).all()).results||[];
+  const photo="https://raw.githubusercontent.com/prostovladon-prog/kruti-kvartiru-/main/event-assets/phoenix-2026-12-14.jpg";
+  for(const u of us){const last=u.last==null?-1:u.last,t=last>=td-3?1:2;await kvSet(env,"ph14:u:"+u.id,t);
+    const code=Object.keys(PH14.codes).find(c=>PH14.codes[c][0]===t),[,sp,st]=PH14.codes[code];
+    const txt=(t===1?"🔥 В игре новый питомец — ФЕНИКС!":"🔥 Давно не виделись! В игре новый питомец — ФЕНИКС!")+"\n\nОн растёт от Птенца до Вечного феникса, носит доспехи и помогает в боях: урон по Мировому боссу, сила на Арене, возрождение в Башне.\n\n🥚 Яйцо бесплатно: 100 прокруток, или 3 удара по Мировому боссу, или 1 друг.\n\n🎁 Твой "+(t===2?"личный ":"")+"промокод "+code+": +"+sp+" прокруток и +"+st+" ⭐ на баланс — этого хватит, чтобы начать греть яйцо!\nВвод: ☰ Ещё → 🎟 Промокод. Действует 48 часов.";
+    if(await notify(env,u.id,txt,"🔥 Забрать подарок","https://t.me/VoinyEpohBot?startapp=phoenix",photo))B.n[t-1]++;B.after=u.id}
+  if(us.length<25){B.done=1;for(const a of ADMINS)await notify(env,a,"✅ Рассылка про Феникса ушла: активным (ФЕНИКС) — "+B.n[0]+", не заходили 3+ дня (ФЕНИКС70) — "+B.n[1]+".","⚔️ Открыть")}
+  await kvSet(env,k,B)}catch(e){console.error("ph14",e&&e.message)}finally{ph14Busy=false}}
 let ev13Busy=false;async function ev13Tick(env){const now=Date.now();if(ev13Busy||now<EV13.at||now>=EV13.at+3*36e5||!env.BOT_TOKEN||(env.DEV==="1"&&!env.NOTIFY_TEST))return;ev13Busy=true;try{
   if(await kvClaim(env,"ev13:promo"))for(const [c,[,sp,st]] of Object.entries(EV13.codes))
     await env.DB.prepare("INSERT INTO promo(code,sp,cash,mx,until,created,off,x2,bon,bmin,st) VALUES(?,?,0,0,?,?,0,0,0,0,?) ON CONFLICT(code) DO UPDATE SET sp=excluded.sp,st=excluded.st,until=excluded.until,off=0").bind(c,sp,EV13.until,now,st).run();
@@ -11786,7 +11803,7 @@ let qz10Busy=false;async function qz10Tick(env){const now=Date.now(),Q=QZ10;if(q
   if(W){notify(env,W.id,"🏆 Ты выиграл викторину в чате! «Ошибка печати» «"+cn+"» уже в твоей коллекции 🎉","🎴 Открыть").catch(()=>{});
    await recruitSend(env,"qz1210:res",ch,txt+"\n\n👉 @VoinyEpohBot",false)}
  }catch(e){console.error("qz1210",e&&e.message)}finally{qz10Busy=false}}
-let snowPostBusy=false;async function snowPostTick(env){const now=Date.now();if(snowPostBusy)return;snowPostBusy=true;try{await tp5Tick(env);await qz10Tick(env);await playDollar(env);await adBonusTick(env);await ttSpinTick(env);await drmTick(env);if(Date.now()<Date.UTC(2026,11,14,15))await blastRun(env,SETP);if(Date.now()<Date.UTC(2026,11,14,20,30)&&(await kvGet(env,"blast:sets_1214")||{}).ch)await blastRun(env,FXP);await zsTick(env);await wtTick(env);await towerChampFix1213(env);await wbsTick(env);await provinceTick(env);for(const P of SNOW_POSTS)if(now>=P.at&&now<P.at+P.window)await blastRun(env,P);for(const P of TITAN_POSTS)if(now>=P.at&&now<P.at+P.window)await blastRun(env,P);for(const P of NUT_POSTS)if(now>=P.at&&now<P.at+P.window)await blastRun(env,P);await snowRaffleTick(env)}catch(e){console.error("snow",e)}finally{snowPostBusy=false}}
+let snowPostBusy=false;async function snowPostTick(env){const now=Date.now();if(snowPostBusy)return;snowPostBusy=true;try{await tp5Tick(env);await qz10Tick(env);await playDollar(env);await adBonusTick(env);await ttSpinTick(env);await drmTick(env);await ph14Tick(env);if(Date.now()<Date.UTC(2026,11,14,15))await blastRun(env,SETP);if(Date.now()<Date.UTC(2026,11,14,20,30)&&(await kvGet(env,"blast:sets_1214")||{}).ch)await blastRun(env,FXP);await zsTick(env);await wtTick(env);await towerChampFix1213(env);await wbsTick(env);await provinceTick(env);for(const P of SNOW_POSTS)if(now>=P.at&&now<P.at+P.window)await blastRun(env,P);for(const P of TITAN_POSTS)if(now>=P.at&&now<P.at+P.window)await blastRun(env,P);for(const P of NUT_POSTS)if(now>=P.at&&now<P.at+P.window)await blastRun(env,P);await snowRaffleTick(env)}catch(e){console.error("snow",e)}finally{snowPostBusy=false}}
 /* 🥜 ЩЕЛКУНЧИК — «Волшебный орех»: игроки шлют орехи с желанием, хозяин каждый день до Нового года раскалывает три
    (с каждого экземпляра): игроку 30 прокруток, хозяину +10 за орех. Одному игроку — не чаще раза в 2 дня. */
 async function nutOwners(env){return (await env.DB.prepare("SELECT c.id,c.no,c.owner AS uid,COALESCE(NULLIF(u.nick,''),u.name,'Игрок') AS name FROM cards c JOIN users u ON u.id=c.owner WHERE c.h=? ORDER BY c.no").bind(NUT_H).all()).results}
@@ -11849,7 +11866,7 @@ const SETP={id:"sets_1214",photo:"event-assets/sets-titan-prime-2026-12-14.jpg",
 /* 14.12: пост о питомце Фениксе (канал + рассылка), после поста о сетах */
 const FXP={id:"phoenix_1214",photo:"event-assets/phoenix-2026-12-14.jpg",btn:"🔥 Получить Феникса",url:"https://t.me/VoinyEpohBot?startapp=phoenix",
  chan:"🔥 НОВЫЙ ПИТОМЕЦ — ФЕНИКС!\n\nОн растёт вместе с тобой: 50 уровней и 6 стадий — от Птенца до Вечного феникса. Каждые 10 уровней он меняется на глазах ✨\n\n⚔️ Чем помогает:\n🌋 урон по Мировому боссу — до +60% (+ ещё от доспехов)\n🏟 сила отряда на Арене — до +30%\n🏰 раз в день возрождает отряд в Башне\n💥 на 50 уровне — лишний удар по боссу каждый день\n\n🛡 На феникса надеваются ДОСПЕХИ — 5 сетов, от Угольного до мифического «Вечного пламени». Выпадают с Мирового босса и в Башне.\n\n🥚 Яйцо — БЕСПЛАТНО! Любое одно условие:\n• 100 прокруток\n• 3 удара по Мировому боссу (сегодня в 19:00!)\n• пригласи 1 друга\n\nГде: вкладка «Рыцарь» → 🔥 Феникс 👇",
- dm:"🔥 Новый питомец — Феникс! 6 стадий, доспехи и бонусы в боях.\n\n🥚 Яйцо бесплатно: 100 прокруток, или 3 удара по Мировому боссу (сегодня в 19:00), или 1 приглашённый друг 👇"};
+};
 const DRM={code:"МЕЧТА",dl:Date.UTC(2026,11,14,16,0),len:2*36e5};
 async function drmStart(env){return (await kvGet(env,"drm1214:start"))||0}
 async function drmState(env,uid){const t=await drmStart(env);if(!t||Date.now()>=t+DRM.len)return 0;
