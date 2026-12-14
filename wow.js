@@ -181,11 +181,11 @@ const _renderGold=renderGold;
 renderGold=function(){_renderGold();if(goldTab!=="gifts")return;const B=$("gold-body"),L=(goldData&&goldData.gleft)||{};
   const buyB=k=>{const l=goldData?L[k]:null,sold=l===0;return '<button type="button" class="pr" data-gk="'+k+'"'+(sold?" disabled":"")+'>'+(sold?"раскуплено":"⭐ "+GIFTS[k].stars)+'</button>'};
   const card=k=>giftCard(k,{left:goldData?L[k]:null,btn:buyB(k)+(CASE.p.some(x=>x[1].g===k)?'<span class="incase">🎰 и в кейсе</span>':"")});
-  B.innerHTML='<div class="gshead"><h3>🎁 Подарки Эпох</h3><p>У каждого подарка свой тираж на весь мир — номер навсегда остаётся на подарке. Ставь на витрину и дари друзьям. Подарки нельзя продать.</p><div class="row2"><button type="button" class="craftbtn" data-shelf="1">🏛 Моя витрина</button><button type="button" class="craftbtn" data-cas="1" style="background:linear-gradient(180deg,#e0c8ff,#9a5af2);color:#fff">🎰 Казино</button></div></div>'+
+  B.innerHTML='<div class="gshead"><h3>🎁 Подарки Эпох</h3><p>У каждого подарка свой тираж на весь мир — номер навсегда остаётся на подарке. Ставь на витрину и дари друзьям. Подарки нельзя продать.</p><div class="row2"><button type="button" class="craftbtn" data-shelf="1">🏛 Моя витрина</button><button type="button" class="craftbtn" data-cas="1" style="background:linear-gradient(180deg,#e0c8ff,#9a5af2);color:#fff">🎲 Таверна</button></div></div>'+
    '<div class="ghd">👑 VIP-статусы</div><div class="vipg">'+[1,2,3].map(t=>{const V=VIP_T[t],cur=vipTier(S)===t;return '<div class="vipc v'+t+(cur?" on":"")+'"><i>'+V.ic+'</i><b>'+V.n.replace("VIP ","")+'</b><small>'+V.days+' дней</small><ul><li>🎴 запас <b>'+V.sp+'</b> · таймер <b>'+(V.rf>=60?Math.floor(V.rf/60)+' ч'+(V.rf%60?' '+V.rf%60+' мин':''):V.rf+' мин')+'</b></li><li>🎁 сундук каждый день: <b>'+V.chest.sp+'</b> 🎴 + '+fmtN(V.chest.cash)+' 🪙'+(V.chest.dsp?' + '+V.chest.dsp+' 🌙':'')+'</li><li>🏰 доход замка <b>+'+Math.round(V.castle*100)+'%</b></li><li>🍀 шанс редких <b>+'+Math.round(V.rare*100)+'%</b></li><li>⚖️ комиссия рынка <b>'+Math.round(V.fee*100)+'%</b></li>'+(V.pass>1?'<li>🏛 очки Пути <b>×'+V.pass+'</b></li>':'')+'<li>💱 +'+V.ex+' обмен'+(V.ex===1?"":"а")+' рун · 📦 '+VIP_CAP+' мест</li></ul><button type="button" class="pr" data-vip="'+t+'">⭐ '+V.stars+'</button>'+(cur?'<em>активен ещё '+Math.ceil((S.vipUntil-NOW())/864e5)+' дн.</em>':"")+'</div>'}).join("")+'</div><p class="gnote">Обычно — '+SPINS_MAX+' прокруток каждые 2 часа. Купишь VIP, пока активен прошлый, — дни сложатся, а статус станет выше.</p>'+
    '<div class="ghd err">🖨 ОШИБКА ПЕЧАТИ</div><p class="gnote">Бракованный тираж: цвета сбились при печати. Только за звёзды, в кейсе не выпадают. Всего от 10 до 50 штук на весь мир.</p><div class="gg3">'+ERR_GIFTS.map(card).join("")+'</div>'+
    '<div class="ghd">⭐ Подарки Эпох</div><div class="gg3">'+STAR_GIFTS.map(card).join("")+'</div>'+
-   '<div class="ghd">🍀 Серия «Удача»</div><p class="gnote">Их можно купить за звёзды или выбить в кейсе в Казино. А ещё в кейсе (10 000 💠) иногда падают Свиток, Зелье, Топор, Самоцвет, Колесо, Око и даже Корона Эпох — 1 на 100 000.</p><div class="gg3">'+LUCK_GIFTS.map(card).join("")+'</div>'};
+   '<div class="ghd">🍀 Серия «Удача»</div><p class="gnote">Их можно купить за звёзды или выбить в сундуке Таверны. А ещё в кейсе (10 000 💠) иногда падают Свиток, Зелье, Топор, Самоцвет, Колесо, Око и даже Корона Эпох — 1 на 100 000.</p><div class="gg3">'+LUCK_GIFTS.map(card).join("")+'</div>'};
 $("gold-body").addEventListener("click",e=>{const t=e.target.closest("button");if(!t||t.disabled)return;
   if(t.dataset.vip)buyItem({item:"vip",t:+t.dataset.vip});else if(t.dataset.gk)buyItem({item:"gift",k:t.dataset.gk});else if(t.dataset.shelf)openShelf();else if(t.dataset.cas)openCas("case")});
 const _payShow=payShow;
@@ -257,9 +257,9 @@ openShowcase=function(F){_openShowcase(F);if(!F||F.shelf==null)return;shOther=F;
 
 /* ---------- казино рун ---------- */
 let csTab="rc",csBet=1000,csBusy=false;
-function openCas(t){if(!ONLINE){toast("Казино работает в игре через бота");return}if(t)csTab=t;campFlush();setTab("cas");renderCas()}
+function openCas(t){if(!ONLINE){toast("Таверна работает в игре через бота");return}if(t)csTab=t;campFlush();setTab("cas");renderCas()}
 function casK(){const K=S.cas||{};return K.d===new Date(Date.now()+3*3600e3).toISOString().slice(0,10)?K:{n:0,cs:0}}
-function csBal(){$("cs-ru").textContent=fmtN(campView().runes);const K=casK();$("cs-day").innerHTML="руны для игры<br>в казино"}
+function csBal(){$("cs-ru").textContent=fmtN(campView().runes);const K=casK();$("cs-day").innerHTML="руны для игры<br>в таверне"}
 const PRZ=CASE.p.map(([p,P])=>P.g?{g:P.g,c:GR_C[GIFTS[P.g].r],p}:P.r===0?{r:0,e:1,c:"#4a4a5a",p}:{r:P.r,c:P.r>=3e4?"#bf5af2":P.r>=15e3?"#0a84ff":P.r>=8e3?"#34c759":"#8f9bb3",p});
 const csTile=x=>x.e?'<div class="itc empty" style="--c:#4a4a5a"><span style="font-size:40px">💨</span><span class="rn">Пусто</span></div>':x.g?'<div class="itc" style="--c:'+x.c+'">'+giftSVG(x.g,64)+'<span>'+GIFTS[x.g].n+'</span></div>':'<div class="itc" style="--c:'+x.c+'"><span style="font-size:40px">💠</span><span class="rn">+'+fmtN(x.r)+'</span></div>';
 const rollPrz=()=>{let x=Math.random();for(const z of PRZ){if(x<z.p)return z;x-=z.p}return PRZ[0]};
@@ -346,7 +346,7 @@ function newsGifts(){return true;if(!S||!ONLINE||!S.shopOn||!$("modal").hidden||
   const m=$("modal"),sh=$("msheet");m.hidden=false;
   sh.innerHTML='<div class="box nickbox newsb"><h3>🔥 Крупное обновление!</h3><div style="display:flex;justify-content:center;gap:4px">'+giftSVG("crown_x",84)+giftSVG("egg",84)+giftSVG("cup",84)+'</div><ul>'+
    '<li>🎁 <b>Подарки</b> — 25 подарков, у каждого свой тираж и номер навсегда</li><li>🖨 <b>Ошибка печати</b> — бракованные подарки, всего 10–50 штук на весь мир</li>'+
-   '<li>👤 <b>Профиль</b> — твоя витрина на 9 подарков, топ витрин, дари друзьям</li><li>🎰 <b>Казино</b> — кейс как в CS:GO, слоты и «больше-меньше»</li><li>🗿 <b>Каменный голем</b> — энергии ×2 в лагере (вкладка «Бой»)</li></ul><div class="ng-teas">⚡ <b>Завтра — крупный розыгрыш!</b> Главный приз связан с игрой «Номерок» — и он в прямом смысле очень крутой 😏</div>'+
+   '<li>👤 <b>Профиль</b> — твоя витрина на 9 подарков, топ витрин, дари друзьям</li><li>🎰 <b>Таверна</b> — кейс как в CS:GO, слоты и «больше-меньше»</li><li>🗿 <b>Каменный голем</b> — энергии ×2 в лагере (вкладка «Бой»)</li></ul><div class="ng-teas">⚡ <b>Завтра — крупный розыгрыш!</b> Главный приз связан с игрой «Номерок» — и он в прямом смысле очень крутой 😏</div>'+
    '<button type="button" class="craftbtn" id="ng-go">Смотреть подарки</button><button type="button" class="ghost" id="ng-x">Позже</button></div>';
   $("ng-go").onclick=()=>{closeModal();openGold("gifts")};$("ng-x").onclick=closeModal;return true}
 {let n=0;const t=setInterval(()=>{if(++n>30||newsGifts())clearInterval(t)},4000)}
@@ -360,7 +360,7 @@ let termsOn=false;
 async function termsGate(){if(termsOn||!(termsNeed()||termsGateForce&&S&&ONLINE&&S.termsV!=null&&S.termsV<TERMS_V))return;termsGateForce=false;termsOn=true;const d=document.createElement("div");d.className="terms";
   d.innerHTML='<div class="tbox"><h3>📜 Перед игрой</h3><p class="tl">Прочитай и прими пользовательское соглашение и политику конфиденциальности. Коротко:</p><ul class="tsum">'+
    '<li>💠 Карточки, монеты 🪙, руны и подарки — игровые ценности. Их нельзя вывести или обменять на деньги</li><li>⭐ Покупки за Telegram Stars выдаются сразу и не возвращаются (кроме технической ошибки)</li>'+
-   '<li>🎰 Казино — только на руны из игры. Это развлечение, а не игра на деньги</li><li>🚫 Боты, мультиаккаунты, накрутки и баги — бан без компенсации</li><li>🎁 В розыгрышах решение администрации окончательное</li><li>🔒 Мы храним только твой Telegram ID, имя и игровые данные и никому их не продаём</li></ul>'+
+   '<li>🎲 Таверна — только на руны из игры. Это развлечение, а не игра на деньги</li><li>🚫 Боты, мультиаккаунты, накрутки и баги — бан без компенсации</li><li>🎁 В розыгрышах решение администрации окончательное</li><li>🔒 Мы храним только твой Telegram ID, имя и игровые данные и никому их не продаём</li></ul>'+
    '<div class="tdoc" id="tdoc">Загружаю текст…</div><label class="tchk"><input type="checkbox" id="t-ok"> <span>Я прочитал(а) и принимаю соглашение и политику конфиденциальности. Если мне нет 18 лет, мои родители (законные представители) согласны</span></label>'+
    '<button type="button" class="craftbtn" id="t-go" disabled>Принимаю</button><a class="tlink" href="terms.html" target="_blank" rel="noopener">Открыть полный текст отдельно</a></div>';
   document.body.append(d);
@@ -793,7 +793,7 @@ function drawStatsX(){const R=stData&&stData.x,b=$("st-body");if(!R||!b||R.err&&
     ${tile(fmtN(F.today),"слияний душ сегодня","за 7 дней "+F.week+" · закалок сегодня "+F.forge)}
     ${tile(fmtN(F.starred),"карточек со звёздами",fmtN(F.stars)+" звёзд всего")}
     ${tile(fmtN(R.wel.got),"новичков получили легендарку",R.wel.wait+" ещё не дошли до 2-й прокрутки")}</div>
-    <h4>🛡 Кланы, казино, VIP</h4><div class="stgrid">
+    <h4>🛡 Кланы, таверна, VIP</h4><div class="stgrid">
     ${tile(fmtN(K.n),"кланов",K.members+" игроков в кланах")}
     ${tile(fmtN(K.hitsToday),"ударов по боссам сегодня","за неделю урон "+fmtN(K.dmg)+" от "+K.hitters+" чел.")}
     ${tile(fmtN(T.case),"кейсов открыто сегодня","слоты "+T.slot+" · больше-меньше "+T.hl+" · обменов "+T.ex)}
@@ -951,7 +951,7 @@ async function birthdayAction(name,roll){
       await loadChal();
     }
     renderFree();
-    if(r.spins)toast("🎁 +"+fmtN(r.spins)+" прокруток"+(r.final?" · титул и две попытки в казино":""));
+    if(r.spins)toast("🎁 +"+fmtN(r.spins)+" прокруток"+(r.final?" · титул и две попытки в таверне":""));
     if(r.stars)toast("⭐ Выпало "+fmtN(r.stars)+" звёзд на игровой баланс");
   }finally{
     birthdayBusy=false;
@@ -1004,7 +1004,7 @@ function drawBirthday(C){
   if(claim)claim.onclick=()=>birthdayAction("birthday_claim");
   const progress=Math.min(100,Math.max(0,100*C.total/C.goal));
   const left=C.attempts-C.rolls.length;
-  const finalRewards=fmtN(C.finalSpins)+' прокруток, '+fmtN(C.attempts)+' попытки в казино и титул «С нами с первого месяца»';
+  const finalRewards=fmtN(C.finalSpins)+' прокруток, '+fmtN(C.attempts)+' попытки в таверне и титул «С нами с первого месяца»';
   const finalButton=C.unlocked&&!C.finalClaimed?
     '<button type="button" class="craftbtn"'+(birthdayBusy?' disabled':'')+'>🎁 Забрать общий сундук</button>':'';
   const P=C.prints,next=P?.next,results=P?.winners||[],hm=t=>new Date(t+3*36e5).toISOString().slice(11,16);
@@ -1246,7 +1246,7 @@ function qLoop(){qRaf=0;if(!qOn())return;qRaf=requestAnimationFrame(qLoop);const
   if(ship){ship.style.left=(4+X*90)+"%";ship.style.top=(94-Y*83)+"%";ship.style.transform="rotate("+(-25-Y*20)+"deg)"}
   if(p){let d="M0 178";for(let k=1;k<=20;k++){const ss=s*k/20,mm=Math.exp(RKT.k*ss);d+=" L"+(12+Math.min(1,ss/22)*270).toFixed(1)+" "+(170-Math.min(1,Math.log(mm)/Math.log(30))*150).toFixed(1)}p.setAttribute("d",d)}
   const tk=$("roc-take");if(tk&&r.my)tk.textContent="💰 ЗАБРАТЬ "+fmtN(Math.floor(r.my.b*Math.floor(m*100)/100))+" 💠"}
-async function qBet(bv){const bet=typeof bv==="number"?bv:csBet;if(qBusy)return;if(ROQ&&ROQ.ph!=="bet"&&typeof bv!=="number"){if(qNext){qNext=0;toast("Ставка на следующий раунд отменена")}else{if(campView().runes<bet){toast("💠 Не хватает рун: нужно ещё "+fmtN(bet-campView().runes));return}qNext=bet;toast("✅ Поставим "+fmtN(bet)+" 💠, как только начнётся новый раунд");hap("light")}renderCas();return}if(campView().runes<bet){toast("💠 Не хватает рун: нужно ещё "+fmtN(bet-campView().runes)+". Обменяй монеты на руны вверху казино или выбери ставку меньше");try{const x=document.querySelector("#sec-cas .cs-ex,#sec-cas [id*=ex]");x&&x.scrollIntoView({behavior:"smooth",block:"center"})}catch(e){}return}qBusy=true;
+async function qBet(bv){const bet=typeof bv==="number"?bv:csBet;if(qBusy)return;if(ROQ&&ROQ.ph!=="bet"&&typeof bv!=="number"){if(qNext){qNext=0;toast("Ставка на следующий раунд отменена")}else{if(campView().runes<bet){toast("💠 Не хватает рун: нужно ещё "+fmtN(bet-campView().runes));return}qNext=bet;toast("✅ Поставим "+fmtN(bet)+" 💠, как только начнётся новый раунд");hap("light")}renderCas();return}if(campView().runes<bet){toast("💠 Не хватает рун: нужно ещё "+fmtN(bet-campView().runes)+". Обменяй монеты на руны вверху таверны или выбери ставку меньше");try{const x=document.querySelector("#sec-cas .cs-ex,#sec-cas [id*=ex]");x&&x.scrollIntoView({behavior:"smooth",block:"center"})}catch(e){}return}qBusy=true;
   const r=await act("roc_bet",{bet,auto:qAuto});qBusy=false;if(r){ROQ=r;qOff=r.now-Date.now();hap("heavy");csBal();renderCas()}}
 async function qOut(){if(qBusy)return;qBusy=true;const b=$("roc-take");if(b)b.disabled=true;const r=await act("roc_out");qBusy=false;if(r){ROQ=r;const my=r.my;if(my&&my.out_m!=null){try{sfx.fanfare();hapN("success");if(my.out_m>=5)burst(3)}catch(e){}toast("💰 +"+fmtN(my.win)+" 💠 на "+qFmt(my.out_m))}csBal();renderCas()}else if(b)b.disabled=false}
 /* ===================== 🔥 БЕГУЩАЯ СТРОКА + 🎆 ГЛОБАЛЬНЫЕ СОБЫТИЯ: видно всем онлайн ===================== */

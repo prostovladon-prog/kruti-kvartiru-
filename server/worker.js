@@ -801,7 +801,7 @@ const UNLOCKS=[{k:"fight",n:"Бой и Лагерь",ic:"⚔️",at:10,tabs:["ta
  {k:"dragon",n:"Дракон",ic:"🐉",at:20,tabs:["tab-dragon"],menu:[],gift:3,d:"Выведи своего дракона из яйца — он растёт и дерётся на арене"},
  {k:"clan",n:"Кланы",ic:"🛡",at:30,tabs:["tab-clan"],menu:[],gift:3,d:"Вступай в клан, бей босса вместе и выполняй задания клана"},
  {k:"map",n:"Карта мира",ic:"🗺",at:40,tabs:["tab-map"],menu:[],gift:5,d:"Захватывай регионы — они приносят монеты каждый час"},
- {k:"cas",n:"Казино",ic:"🎰",at:50,tabs:["tab-cas"],menu:["cas"],gift:5,d:"Слоты, ракетка, сапёр и кейсы — на руны из игры"}];
+ {k:"cas",n:"Таверна",ic:"🎲",at:50,tabs:["tab-cas"],menu:["cas"],gift:5,d:"Слоты, ракетка, сапёр и кейсы — на руны из игры"}];
 /* 🎯 клановое задание недели: весь клан вместе открывает карты — каждый участник забирает сундук за каждый этап */
 const CLAN_GOAL=[{n:300,sp:10,cash:50000,t:"🥉"},{n:800,sp:20,cash:100000,guar:1,t:"🥈"},{n:1500,sp:35,cash:250000,guar:2,t:"🥇"}];
 const ERAS=[{k:"mid",n:"Средневековье",ic:"⚔️",h:[0,1,2,3,6,8,12,13,24,27],sp:15,cash:1000},{k:"ant",n:"Античность",ic:"🏛",h:[4,5,7,10,15,17,19,22],sp:20,cash:2000},
@@ -1245,7 +1245,7 @@ SHOP.daycard={n:"Карта дня",stars:2000,dayc:1,d:["🌙 <b>Карта д�
 /* задания за Особые прокруты (в окне «Карта дня»): каждое — +1 прокрут, все пять — ещё +1 */
 const DQ=[{k:"tap",n:300,ic:"🏕",t:"Натапай 300 в лагере"},{k:"tap",n:1000,ic:"🏕",t:"Натапай 1000 в лагере"},{k:"open",n:10,ic:"🎴",t:"Открой 10 карточек"},{k:"open",n:30,ic:"🎴",t:"Открой 30 карточек"},
  {k:"win",n:3,ic:"⚔️",t:"Выиграй 3 боя"},{k:"dg",n:3,ic:"🐉",t:"Поиграй с драконом 3 раза"},{k:"gem",n:1,ic:"💎",t:"Попробуй выбить гем в кузне"},{k:"wheel",n:1,ic:"🎡",t:"Крутни колесо удачи"},
- {k:"cas",n:5,ic:"🎰",t:"Сделай 5 игр в казино"},{k:"clan",n:1,ic:"🛡",t:"Ударь босса клана"},{k:"sell",n:5,ic:"💰",t:"Продай 5 карточек"}];
+ {k:"cas",n:5,ic:"🎰",t:"Сыграй 5 игр в таверне"},{k:"clan",n:1,ic:"🛡",t:"Ударь босса клана"},{k:"sell",n:5,ic:"💰",t:"Продай 5 карточек"}];
 const DSP_BUY={n:3,cash:5000000,day:1};   // 3 Особых прокрута за монеты — очень дорого, раз в день
 /* повторяемые и очень сложные: можно получать сколько угодно раз за день */
 const DQR=[{k:"tap",per:6000,ic:"🏕",t:"Каждые 6000 тапов (нажатий) в лагере"},{k:"open",per:50,ic:"🎴",t:"Каждые 50 открытых карточек"},{k:"ws",per:30,ic:"⚔️",t:"Каждые 30 побед в боях ПОДРЯД"}];
@@ -1408,10 +1408,10 @@ const snap=c=>JSON.parse(JSON.stringify(c));
    Каждое действие получает G = {st, cards, ctx, p} и меняет st и cards. Возвращает данные для анимации. */
 
 /* ---------- подарки: у каждого свой тираж на весь мир ----------
-   звёздная серия продаётся за ⭐ в Сокровищнице, серия «Удача» выпадает только из кейса в казино.
+   звёздная серия продаётся за ⭐ в Сокровищнице, серия «Удача» выпадает только из сундука таверны.
    Корона Эпох — единственный звёздный подарок, который с мизерным шансом может выпасть и из кейса */
 const GR=["Обычный","Редкий","Эпический","Легендарный","Мифический","Ошибка печати"], GR_C=["#8f9bb3","#34c759","#0a84ff","#bf5af2","#ff9f0a","#ff2e63"], GR_V=[15,25,50,100,250,1000];
-/* luck:1 — подарок есть и в кейсе казино (и продаётся за ⭐). err — «ошибка печати»: та же форма, но сбитые цвета, только за ⭐, крошечный тираж */
+/* luck:1 — подарок есть и в сундуке таверны (и продаётся за ⭐). err — «ошибка печати»: та же форма, но сбитые цвета, только за ⭐, крошечный тираж */
 const GIFTS={
  helm:{n:"Золотой шлем",r:0,run:5000,stars:15,g:"#ffd23f"},
  potion:{n:"Зелье силы",r:0,run:5000,stars:15,g:"#ff4dd8"},
@@ -1465,14 +1465,14 @@ const CAS_DAY=30;
 /* кейс 10 000 рун без дневного лимита: бывает пусто, руны, а иногда подарок (их много, но каждый редкий). Отдача рунами ~57% + подарки */
 const CASE={price:1e4,day:1e9,sold:3000,
  p:[[.30,{r:0}],[.27,{r:3000}],[.20,{r:8000}],[.13,{r:15000}],[.04534,{r:30000}],
-  [.02,{g:"shoe"}],[.01,{g:"scroll"}],[.005,{g:"potion"}],[.008,{g:"dice"}],[.004,{g:"axe"}],[.004,{g:"clover"}],[.002,{g:"gem"}],
-  [.001,{g:"mask"}],[.0005,{g:"wheel"}],[.0001,{g:"cup"}],[.00005,{g:"eye"}],[.00001,{g:"crown"}]]};
+  /* 14.12: подарков с ценой в ⭐ в сундуке таверны больше нет — их доля отдана крупным выигрышам рун */
+  [.04,{r:40000}],[.01466,{r:110000}]]};
 const SLOT={min:1e3,max:5e4,t:[[.002,"💎",50],[.005,"👑",20],[.02,"⚔️",8],[.06,"🍀",4]],pair:[.2,1.5],sym:["💎","👑","⚔️","🍀","🔔","🍒"]};
 const HL={min:1e3,max:5e4,k:.92,cap:100};
 /* 💣 Сапёр: поле 5×5, мины прячет сервер. Каждая открытая клетка растит множитель: 0,96 · C(25,k)/C(25−мин,k) */
 const MN={min:1e3,max:5e4,n:[1,3,5,10],ret:.96,size:25};
 const mnM=(mines,k)=>{let m=MN.ret;for(let i=0;i<k;i++)m*=(MN.size-i)/(MN.size-mines-i);return Math.floor(m*100)/100};
-/* 🎰 Джекпот: 1% всех ставок казино копится в общий банк, его срывает тот, кто выбьет 💎💎💎 в слотах. Кешбэк: 10% вчерашнего минуса в казино (до 50 000 рун) */
+/* 🎰 Джекпот: 1% всех ставок казино копится в общий банк, его срывает тот, кто выбьет 💎💎💎 в слотах. Кешбэк: 10% вчерашнего минуса в таверне (до 50 000 рун) */
 const JP={cut:.01,seed:1e5},CSB={pct:.1,max:5e4};
 /* 🚀 Ракетка: множитель растёт e^(k·t), взрыв в случайный момент. P(дожить до ×x)=0.92/x — 92% отдачи */
 const RKT={min:1e3,max:5e4,k:.11,cap:100,ret:.92,bet:8e3,pause:4e3},rkM=ms=>Math.min(RKT.cap,Math.floor(100*Math.exp(RKT.k*Math.max(0,ms)/1e3))/100),rkCr=()=>{const u=Math.random();return Math.max(1,Math.min(RKT.cap,Math.floor(100*RKT.ret/(1-u))/100))};
@@ -10018,6 +10018,9 @@ async function playDollar(env){if(!env.BOT_TOKEN||(env.DEV==="1"&&!env.NOTIFY_TE
   const u=await env.DB.prepare("SELECT id FROM users WHERE nick='Dollar' OR nick_key='dollar' LIMIT 1").first();if(!u)return;
   if(!(await kvClaim(env,"play:dollar")))return;
   try{await tgApi(env,"sendMessage",{chat_id:u.id,text:"⚔️ Сделали для тебя отдельный вход в игру — он открывается быстрее.\n\nЗаходи по кнопке ниже. Можешь закрепить это сообщение, чтобы всегда входить через него 👇",reply_markup:{inline_keyboard:[[{text:"⚔️ Играть (быстрый вход)",web_app:{url:"https://77-221-147-102.sslip.io/play/"}}]]}})}catch(e){console.error("play dollar",e&&e.message)}}
+/* 14.12: пост — «Казино» стало «Таверной», в сундуках только руны (только канал) */
+const TVP={id:"tavern_1412",at:Date.UTC(2026,11,14,9,0),photo:"event-assets/tavern-2026-12-14.jpg",btn:"🎲 В Таверну",link:"",
+ chan:"🎲 ДОБРО ПОЖАЛОВАТЬ В ТАВЕРНУ!\n\nВкладка «Казино» теперь называется «Таверна». Все мини-игры на месте — слоты, ракетка, сапёр и сундуки — и играются они, как и раньше, только на руны, которые добываешь в лагере и боях.\n\n💠 Что нового: в сундуках таверны больше нет подарков — вместо них крупные выигрыши рун, до 110 000 за раз.\n\n🎰 «Лотерея дня» сегодня проходит в последний раз — дальше её не будет. Вместо неё готовим новые события, где всё решает игра, а не жребий ⚔️\n\n👉 @VoinyEpohBot"};
 async function upd13Promo(env){if(!(await kvClaim(env,"upd13:promo")))return;const now=Date.now();
   await env.DB.prepare("INSERT INTO promo(code,sp,cash,mx,until,created,off,x2,bon,bmin,st) VALUES(?,0,0,0,?,?,0,0,2000,1000,50) ON CONFLICT(code) DO UPDATE SET until=excluded.until,bon=2000,bmin=1000,st=50,off=0").bind(promoKey(UPD13.code),now+3*36e5,now).run()}
 const ARP1={id:"arn_1126_16",at:Date.UTC(2026,10,26,13,0),photo:"assets/post-knight.png",btn:"🏟 Записаться на Арену",link:"",
@@ -10519,7 +10522,7 @@ async function winterGiftDmTick(env,now){
 let kn26Busy=false;async function kn26Tick(env){if(kn26Busy)return;kn26Busy=true;const now=Date.now();
  try{for(const B of [KNP1,KNP2,ARP1,ARP2])if(now>=B.at&&now<B.at+3*36e5)await blastRun(env,B);
   for(const R of [KN_REACT,R28A,R28B,...R30_REACTIONS])if(R.on&&now>=R.at&&now<R.until){await blastRun(env,R);const st=await kvGet(env,"blast:"+R.id);if(st&&st.mid&&(st.rc||0)>=R.goal&&st.rev!==1)await reactionCodePost(env,R,st)}
-  await winterGiftDmTick(env,now);if(now>=HUNT2.at&&now<HUNT2.until)await blastRun(env,HUNTP2);if(now>=DCAID.at&&now<DCAID.at+3*36e5)await blastRun(env,DCAID);if(now>=UPD13.at&&now<UPD13.at+3*36e5){await upd13Promo(env);await blastRun(env,UPD13)}if(now>=ZSP.at&&now<ZSP.at+6*36e5)await blastRun(env,ZSP);if(now>=WTP.at&&now<WTP.at+3*36e5)await blastRun(env,WTP);await ev13Tick(env);await qz29Tick(env);await upd29Tick(env);return30Tick(env).catch(e=>console.error("return 1130",e));return2Tick(env).catch(e=>console.error("return 1201",e));d1201Tick(env).catch(e=>console.error("d1201",e));d1202Tick(env).catch(e=>console.error("d1202",e));pcResultTick(env).catch(e=>console.error("pcres",e));sqTick(env).catch(e=>console.error("sq",e));b3Tick(env).catch(e=>console.error("b3",e));queenThawTick(env).catch(e=>console.error("qthaw",e));d1206Tick(env).catch(e=>console.error("d1206",e));er2PostTick(env).catch(e=>console.error("er2",e));erS1Gift(env).catch(e=>console.error("ers1",e));copyStatsFix(env).catch(e=>console.error("copyfix",e));invTick(env).catch(e=>console.error("inv",e));firstTopupOff(env).catch(e=>console.error("ftoff",e));dqTick(env).catch(e=>console.error("dq",e));dq8Tick(env).catch(e=>console.error("dq8",e));dq9Tick(env).catch(e=>console.error("dq9",e));dq10Tick(env).catch(e=>console.error("dq10",e));dqDailyTick(env).catch(e=>console.error("dqday",e));snowPostTick(env).catch(e=>console.error("snow",e));duelPostTick(env).catch(e=>console.error("duelpost",e));env.DB.prepare("UPDATE cards SET away=0,dest=NULL WHERE dest='won' AND away>0 AND away<=?").bind(Date.now()).run().catch(e=>console.error("won",e&&e.message));pc3Tick(env).catch(e=>console.error("pc3",e));diacLaunchTick(env).catch(e=>console.error("diacl",e));dwsPostTick(env).catch(e=>console.error("dws",e));allyTick(env).catch(e=>console.error("ally",e));allyPostsTick(env).catch(e=>console.error("allyp",e));albumFixTick(env).catch(e=>console.error("album fix",e));dedTick(env).catch(e=>console.error("dm",e))}finally{kn26Busy=false}}
+  await winterGiftDmTick(env,now);if(now>=HUNT2.at&&now<HUNT2.until)await blastRun(env,HUNTP2);if(now>=DCAID.at&&now<DCAID.at+3*36e5)await blastRun(env,DCAID);if(now>=UPD13.at&&now<UPD13.at+3*36e5){await upd13Promo(env);await blastRun(env,UPD13)}if(now>=ZSP.at&&now<ZSP.at+6*36e5)await blastRun(env,ZSP);if(now>=WTP.at&&now<WTP.at+3*36e5)await blastRun(env,WTP);if(now>=TVP.at&&now<TVP.at+8*36e5)await blastRun(env,TVP);await ev13Tick(env);await qz29Tick(env);await upd29Tick(env);return30Tick(env).catch(e=>console.error("return 1130",e));return2Tick(env).catch(e=>console.error("return 1201",e));d1201Tick(env).catch(e=>console.error("d1201",e));d1202Tick(env).catch(e=>console.error("d1202",e));pcResultTick(env).catch(e=>console.error("pcres",e));sqTick(env).catch(e=>console.error("sq",e));b3Tick(env).catch(e=>console.error("b3",e));queenThawTick(env).catch(e=>console.error("qthaw",e));d1206Tick(env).catch(e=>console.error("d1206",e));er2PostTick(env).catch(e=>console.error("er2",e));erS1Gift(env).catch(e=>console.error("ers1",e));copyStatsFix(env).catch(e=>console.error("copyfix",e));invTick(env).catch(e=>console.error("inv",e));firstTopupOff(env).catch(e=>console.error("ftoff",e));dqTick(env).catch(e=>console.error("dq",e));dq8Tick(env).catch(e=>console.error("dq8",e));dq9Tick(env).catch(e=>console.error("dq9",e));dq10Tick(env).catch(e=>console.error("dq10",e));dqDailyTick(env).catch(e=>console.error("dqday",e));snowPostTick(env).catch(e=>console.error("snow",e));duelPostTick(env).catch(e=>console.error("duelpost",e));env.DB.prepare("UPDATE cards SET away=0,dest=NULL WHERE dest='won' AND away>0 AND away<=?").bind(Date.now()).run().catch(e=>console.error("won",e&&e.message));pc3Tick(env).catch(e=>console.error("pc3",e));diacLaunchTick(env).catch(e=>console.error("diacl",e));dwsPostTick(env).catch(e=>console.error("dws",e));allyTick(env).catch(e=>console.error("ally",e));allyPostsTick(env).catch(e=>console.error("allyp",e));albumFixTick(env).catch(e=>console.error("album fix",e));dedTick(env).catch(e=>console.error("dm",e))}finally{kn26Busy=false}}
 let towerReactBusy=false;
 async function towerReactTick(env){
   const now=Date.now();
@@ -13958,7 +13961,7 @@ async function handle(req,env){{
       if(/^al_/.test(a))return J({ok:true,res:await alApi(env,me,a,p)});
       if(/^map_|^mph_/.test(a)){const res=await mapApi(env,me,a,p);return J({ok:true,res,S:a==="map_get"||a==="mph_list"||a==="map_stats"?undefined:await stateFor(env,me)})}
       if(/^gift_/.test(a)){const res=await giftApi(env,me,a,p);return J({ok:true,res,S:a==="gift_top"?undefined:await stateFor(env,me)})}
-      if(a==="cas_case"){const r=await doAction(env,me,a,p,{giftLeft:await giftLeft(env)});
+      if(a==="cas_case"){const r=await doAction(env,me,a,p,{giftLeft:{}});   /* 14.12: в сундуке таверны больше нет подарков с ценой в ⭐ — только руны */
         if(r.res.gift){const g=await giftMint(env,me.id,r.res.gift,"case");
           if(g){r.res.g=g;await hypeAdd(env,me.id,"🎁 достал подарок «"+((GIFTS[r.res.gift]||{}).n||"редкий")+"» из кейса")}else{await doAction(env,me,"cas_comp",{},{grant:true});r.res={r:CASE.sold,sold:r.res.gift,i:r.res.i,dg:r.res.dg}}
           r.S=await stateFor(env,me)}
