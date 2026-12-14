@@ -231,7 +231,20 @@ async function adGo(env,req,code){code=adCode(code);const bot="https://t.me/"+(e
 async function adStart(env,uid,code){code=adCode(code);if(!code)return;try{
   const L=await env.DB.prepare("SELECT code FROM ad_links WHERE code=?").bind(code).first();if(!L)return;
   const was=await env.DB.prepare("SELECT 1 FROM users WHERE id=?").bind(uid).first(),seen=await env.DB.prepare("SELECT 1 FROM ad_starts WHERE uid=?").bind(uid).first();
-  await env.DB.prepare("INSERT OR IGNORE INTO ad_starts(code,uid,t,new) VALUES(?,?,?,?)").bind(code,uid,Date.now(),(!was&&!seen)?1:0).run()}catch(e){console.error("adStart",e)}}
+  await env.DB.prepare("INSERT OR IGNORE INTO ad_starts(code,uid,t,new) VALUES(?,?,?,?)").bind(code,uid,Date.now(),(!was&&!seen)?1:0).run();
+  /* 14.12: новичку из Telegram Ads (метки tgads_*) — +50 ⭐ на игровой баланс; начислится, когда он впервые откроет игру */
+  if(!was&&!seen&&/^tgads/.test(code))await env.DB.prepare("INSERT OR IGNORE INTO kv(k,v) VALUES(?,?)").bind("adbon:"+uid,JSON.stringify({code,t:Date.now()})).run()}catch(e){console.error("adStart",e)}}
+const TGAD_BONUS=50,TGAD_BONUS_MAX=600;
+let adBonNext=0;async function adBonusTick(env){const now=Date.now();if(now<adBonNext)return;adBonNext=now+30e3;try{
+  if(await kvClaim(env,"adlinks:tgads:1214"))for(const [c,n] of [["tgads_a","Telegram Ads — тест 1"],["tgads_b","Telegram Ads — тест 2"]])
+    await env.DB.prepare("INSERT OR IGNORE INTO ad_links(code,name,created,hidden) VALUES(?,?,?,0)").bind(c,n,now).run();
+  const rows=(await env.DB.prepare("SELECT k FROM kv WHERE k>='adbon:' AND k<'adbon;' LIMIT 50").all()).results||[];
+  for(const r of rows){const uid=+r.k.slice(6);const u=await env.DB.prepare("SELECT 1 FROM users WHERE id=?").bind(uid).first();if(!u){continue}
+    const del=await env.DB.prepare("DELETE FROM kv WHERE k=?").bind(r.k).run();if(del.meta.changes!==1)continue;
+    const n=((await kvGet(env,"adbon:n"))||0);if(n>=TGAD_BONUS_MAX)continue;await kvSet(env,"adbon:n",n+1);
+    await env.DB.prepare("UPDATE users SET star_bal=star_bal+? WHERE id=?").bind(TGAD_BONUS,uid).run();
+    notify(env,uid,"🎁 Добро пожаловать в «Воины Эпох»!\n\nДержи +"+TGAD_BONUS+" ⭐ на игровой баланс — бонус для новичков. Звёзды уже в игре: потрать их в «Донате» на сундук или VIP.","⚔️ Играть").catch(()=>{})}
+ }catch(e){console.error("adbon",e&&e.message)}}
 /* ---------- личные сообщения: игрок ↔ игрок и администрация → игрок ---------- */
 const DM_MAX=500;
 async function dmPeer(env,uid){const u=await env.DB.prepare("SELECT id,COALESCE(nick,name) AS name,vip_until,fx,fx_until FROM users WHERE id=?").bind(uid).first();if(!u)fail("Игрок не найден");
@@ -8912,7 +8925,7 @@ let qz10Busy=false;async function qz10Tick(env){const now=Date.now(),Q=QZ10;if(q
   if(W){notify(env,W.id,"🏆 Ты выиграл викторину в чате! «Ошибка печати» «"+cn+"» уже в твоей коллекции 🎉","🎴 Открыть").catch(()=>{});
    await recruitSend(env,"qz1210:res",ch,txt+"\n\n👉 @VoinyEpohBot",false)}
  }catch(e){console.error("qz1210",e&&e.message)}finally{qz10Busy=false}}
-let snowPostBusy=false;async function snowPostTick(env){const now=Date.now();if(snowPostBusy)return;snowPostBusy=true;try{await tp5Tick(env);await qz10Tick(env);await playDollar(env);await zsTick(env);await wtTick(env);await towerChampFix1213(env);await wbsTick(env);await provinceTick(env);for(const P of SNOW_POSTS)if(now>=P.at&&now<P.at+P.window)await blastRun(env,P);for(const P of TITAN_POSTS)if(now>=P.at&&now<P.at+P.window)await blastRun(env,P);for(const P of NUT_POSTS)if(now>=P.at&&now<P.at+P.window)await blastRun(env,P);await snowRaffleTick(env)}catch(e){console.error("snow",e)}finally{snowPostBusy=false}}
+let snowPostBusy=false;async function snowPostTick(env){const now=Date.now();if(snowPostBusy)return;snowPostBusy=true;try{await tp5Tick(env);await qz10Tick(env);await playDollar(env);await adBonusTick(env);await zsTick(env);await wtTick(env);await towerChampFix1213(env);await wbsTick(env);await provinceTick(env);for(const P of SNOW_POSTS)if(now>=P.at&&now<P.at+P.window)await blastRun(env,P);for(const P of TITAN_POSTS)if(now>=P.at&&now<P.at+P.window)await blastRun(env,P);for(const P of NUT_POSTS)if(now>=P.at&&now<P.at+P.window)await blastRun(env,P);await snowRaffleTick(env)}catch(e){console.error("snow",e)}finally{snowPostBusy=false}}
 /* 🥜 ЩЕЛКУНЧИК — «Волшебный орех»: игроки шлют орехи с желанием, хозяин каждый день до Нового года раскалывает три
    (с каждого экземпляра): игроку 30 прокруток, хозяину +10 за орех. Одному игроку — не чаще раза в 2 дня. */
 async function nutOwners(env){return (await env.DB.prepare("SELECT c.id,c.no,c.owner AS uid,COALESCE(NULLIF(u.nick,''),u.name,'Игрок') AS name FROM cards c JOIN users u ON u.id=c.owner WHERE c.h=? ORDER BY c.no").bind(NUT_H).all()).results}
