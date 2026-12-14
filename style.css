@@ -4368,3 +4368,5 @@ body.pw-open .toast{z-index:2147483002}
 
 .fx-rules{text-align:left;font-size:13px}.fx-rules p{margin:4px 0}.fx-rl{padding-left:0;list-style:none;margin:4px 0}.fx-rl li{padding:5px 8px;margin:3px 0;border-radius:10px;background:#f6f0ea}
 .fx-tabs button{font-size:12px}
+
+.ch15-x{position:absolute;z-index:30;width:44px;height:44px;border:0;border-radius:50%;background:radial-gradient(circle,#fff6b0,#ffb300 60%,#ff8a00);font-size:24px;box-shadow:0 0 18px #ffd36b,0 0 4px #fff;animation:ch15p 1.4s ease-in-out infinite}@keyframes ch15p{0%,100%{transform:scale(1) rotate(-6deg)}50%{transform:scale(1.15) rotate(6deg)}}

@@ -583,6 +583,14 @@ const WORLD_THIEF_DAY={
   snBuy:["ВЭ001"],snSpin:["ВЭ002"],value:1885303.52,
   stats:[615,572,648,590,624],hue:266
 };
+/* 💰 15.12.2026: карта дня «Хранитель Сокровищ» — 18:00–23:59 по Минску, 2 «Ошибки печати» (одна за ⭐, вторая в Особом прокруте).
+   Способность «Ключи сокровищницы», пока карта у хозяина: +50 прокруток каждую неделю, 2 Мифических сундука раз в 2 недели, +200 ⭐ раз в месяц.
+   Цена на максимальной прокачке — 6 млн. Индекс постоянный. */
+const TREAS_H=HEROES.length;
+HEROES.push(["Хранитель Сокровищ","Карта дня",4,"«Ключи сокровищницы»",{day:32,don:1,own:1,sale:1,hid:1,helm:"crown",armor:"plate",cape:"#c48a12",weapon:"staff",hue:42,glow:"#ffd36b",vcap:6000000,p:[9,9,9,9,9]}]);
+const TREAS_DAY={name:"Хранитель Сокровищ",start:Date.UTC(2026,11,15,15),end:Date.UTC(2026,11,15,20,59),stars:3999,
+ snBuy:["151201"],snSpin:["151202"],value:1616000,stats:[575,560,590,570,585],hue:42};
+const TREAS_PERK={sp:50,spMs:7*864e5,myth:2,mythMs:14*864e5,st:200},TREAS_CH=.0004;
 const MYTH_WEIGHT=(()=>{const all=HEROES.filter((H,i)=>(isBase(i)||H[4].dgc)&&H[2]===4),w=H=>H[4].dgc?.5:1;return all.filter(H=>!H[4].myth26).reduce((n,H)=>n+w(H),0)/all.reduce((n,H)=>n+w(H),0)})();
 const DUO=HEROES.map((H,i)=>i).filter(i=>HEROES[i][4].duo), isDuo=h=>!!(HEROES[h]&&HEROES[h][4].duo), DUO_F=7, DUO_RUN=2;
 const ORIGINAL_DUO=DUO.filter(h=>!HEROES[h][4].diamondTwin), DIAMOND_TWINS=DUO.filter(h=>HEROES[h][4].diamondTwin);
@@ -1079,7 +1087,7 @@ function touch(st,now){refill(st,now);checkStreak(st,now);day(st,now);boss(st,no
    ctx даёт доступ к общему миру: сколько экземпляров уже выпущено и какие номера заняты.
    ctx = {now, issuedOf(h,f), nextNo(h,f), snFree(sn), takeSn(sn), newId(), events:[], test} */
 function genNumber(ctx,f,plain=false){
-  const free=n=>ctx.snFree(n)&&!SMITH_DAY.snBuy.includes(n)&&!SMITH_DAY.snSpin.includes(n)&&!GATE_DAY.snBuy.includes(n)&&!GATE_DAY.snSpin.includes(n)&&!THIEF_DAY.snBuy.includes(n)&&!THIEF_DAY.snSpin.includes(n)&&!QUEEN_DAY.snBuy.includes(n)&&!QUEEN_DAY.snSpin.includes(n)&&!SNOW_DAY.snBuy.includes(n)&&!SNOW_DAY.snSpin.includes(n)&&!NUT_DAY.snBuy.includes(n)&&!NUT_DAY.snSpin.includes(n)&&!TITAN_DAY.snBuy.includes(n)&&!TITAN_DAY.snSpin.includes(n)&&!WORLD_THIEF_DAY.snBuy.includes(n)&&!WORLD_THIEF_DAY.snSpin.includes(n);
+  const free=n=>ctx.snFree(n)&&!SMITH_DAY.snBuy.includes(n)&&!SMITH_DAY.snSpin.includes(n)&&!GATE_DAY.snBuy.includes(n)&&!GATE_DAY.snSpin.includes(n)&&!THIEF_DAY.snBuy.includes(n)&&!THIEF_DAY.snSpin.includes(n)&&!QUEEN_DAY.snBuy.includes(n)&&!QUEEN_DAY.snSpin.includes(n)&&!SNOW_DAY.snBuy.includes(n)&&!SNOW_DAY.snSpin.includes(n)&&!NUT_DAY.snBuy.includes(n)&&!NUT_DAY.snSpin.includes(n)&&!TITAN_DAY.snBuy.includes(n)&&!TITAN_DAY.snSpin.includes(n)&&!WORLD_THIEF_DAY.snBuy.includes(n)&&!WORLD_THIEF_DAY.snSpin.includes(n)&&!TREAS_DAY.snBuy.includes(n)&&!TREAS_DAY.snSpin.includes(n);
   if(!plain&&(ctx.luck||Math.random()<NICE_P[f])){
     const w=ctx.luck?NICE.map((x,i)=>i<3?8:i<6?5:1):NICE.map((x,i)=>i<3?(f>=3?6:f===2?1.5:.3):i<6?(f>=2?4:1.2):3);
     for(let t=0;t<6;t++){const c=NICE[pick(w)],opts=c.gen().filter(free);if(opts.length){const n=opts[Math.floor(Math.random()*opts.length)];ctx.takeSn(n);return n}}
@@ -1309,7 +1317,7 @@ const GATE_DAY={name:"Хранитель Северных Врат",start:Date.U
 const repeatDaySpin=edition=>edition===HADES_DAY;
 function dayEdition(h){
   const H=HEROES[h];if(!H?.[4].day)return null;
-  return h===WORLD_THIEF_H?WORLD_THIEF_DAY:h===TITAN_H?TITAN_DAY:h===NUT_H?NUT_DAY:h===SNOW_H?SNOW_DAY:h===QUEEN_H?QUEEN_DAY:h===THIEF_H?THIEF_DAY:h===GATE_H?GATE_DAY:h===SMITH_H?SMITH_DAY:H[0]===SON_SHOGUN.name?SON_SHOGUN:H[0]===DOMOVOY_DAY.name?DOMOVOY_DAY:H[0]===ZEUS_DAY.name?ZEUS_DAY:H[0]===HADES_DAY.name?HADES_DAY:null;
+  return h===TREAS_H?TREAS_DAY:h===WORLD_THIEF_H?WORLD_THIEF_DAY:h===TITAN_H?TITAN_DAY:h===NUT_H?NUT_DAY:h===SNOW_H?SNOW_DAY:h===QUEEN_H?QUEEN_DAY:h===THIEF_H?THIEF_DAY:h===GATE_H?GATE_DAY:h===SMITH_H?SMITH_DAY:H[0]===SON_SHOGUN.name?SON_SHOGUN:H[0]===DOMOVOY_DAY.name?DOMOVOY_DAY:H[0]===ZEUS_DAY.name?ZEUS_DAY:H[0]===HADES_DAY.name?HADES_DAY:null;
 }
 function dayCardMake(ctx,h,how){
   const edition=dayEdition(h),opts=HEROES[h][4];
@@ -1317,7 +1325,7 @@ function dayCardMake(ctx,h,how){
   const sn=list?list.find(n=>ctx.snFree(n)):opts[how==="dspin"?"sn2":"sn"];
   if(edition&&(!sn||!ctx.snFree(sn)))fail("Уникальный номер карты дня уже занят");
   const c=makeCard(ctx,h,4,edition?{stats:edition.stats,hue:edition.hue}:null);c.how=how;dcSn(ctx,c,sn);
-  if(edition){if(c.sn!==sn)fail("Уникальный номер карты дня уже занят");c.v=edition.value;if(edition===SMITH_DAY||edition===GATE_DAY||edition===THIEF_DAY||edition===QUEEN_DAY||edition===SNOW_DAY||edition===NUT_DAY||edition===TITAN_DAY||edition===WORLD_THIEF_DAY)c.no=how==="dspin"?2:1}
+  if(edition){if(c.sn!==sn)fail("Уникальный номер карты дня уже занят");c.v=edition.value;if(edition===SMITH_DAY||edition===GATE_DAY||edition===THIEF_DAY||edition===QUEEN_DAY||edition===SNOW_DAY||edition===NUT_DAY||edition===TITAN_DAY||edition===WORLD_THIEF_DAY||edition===TREAS_DAY)c.no=how==="dspin"?2:1}
   return c;
 }
 function xhApply(X){for(const k in X||{}){const H=HEROES[+k],x=X[k];if(!H||!H[4].day||!x)continue;H[0]=String(x.n||"Карта дня").slice(0,40);H[1]=String(x.e||"Карта дня").slice(0,40);H[3]=String(x.d||"").slice(0,200);
