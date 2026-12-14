@@ -7218,6 +7218,11 @@ async function wtApi(env,me,a,p){const now=Date.now();if(!await wtOwn(env,me.id)
 /* пост о способности Вора, 13.12 ~19:30 Минск, только канал */
 const WTP={id:"wthief_1312",at:Date.UTC(2026,11,13,16,0),photo:"event-assets/daycard-wthief-2026-12-13.jpg",btn:"🦹 Стать Вором",link:"",
  chan:"🦹 ВОР ВОИНОВ ЭПОХ — СИЛА КАРТЫ ДНЯ!\n\nТеперь у сегодняшней карты дня настоящая способность. Раз в месяц её владелец может:\n\n🏆 УКРАСТЬ 1-Е МЕСТО в идущем конкурсе «Великий призыв» — он встаёт на первое место, а все остальные сдвигаются ниже\n🃏 УКРАСТЬ ЛЮБУЮ КАРТУ у любого игрока на 7 дней — по нику, прямо из коллекции\n\nКаждая кража громко объявляется в чате 😈\n\nВсего 2 экземпляра: один за 4 499 ⭐, второй — в Особом прокруте.\n⏰ Только сегодня до 23:59 по Минску 👇"};
+/* 14.12: игроку Dollar (игра с GitHub у него открывается через раз) — личная кнопка на игру с нашего VPS (/play/). Один раз. */
+async function playDollar(env){if(!env.BOT_TOKEN||(env.DEV==="1"&&!env.NOTIFY_TEST)||Date.now()>Date.UTC(2026,11,21))return;
+  const u=await env.DB.prepare("SELECT id FROM users WHERE nick='Dollar' OR nick_key='dollar' LIMIT 1").first();if(!u)return;
+  if(!(await kvClaim(env,"play:dollar")))return;
+  try{await tgApi(env,"sendMessage",{chat_id:u.id,text:"⚔️ Сделали для тебя отдельный вход в игру — он открывается быстрее.\n\nЗаходи по кнопке ниже. Можешь закрепить это сообщение, чтобы всегда входить через него 👇",reply_markup:{inline_keyboard:[[{text:"⚔️ Играть (быстрый вход)",web_app:{url:"https://77-221-147-102.sslip.io/play/"}}]]}})}catch(e){console.error("play dollar",e&&e.message)}}
 async function upd13Promo(env){if(!(await kvClaim(env,"upd13:promo")))return;const now=Date.now();
   await env.DB.prepare("INSERT INTO promo(code,sp,cash,mx,until,created,off,x2,bon,bmin,st) VALUES(?,0,0,0,?,?,0,0,2000,1000,50) ON CONFLICT(code) DO UPDATE SET until=excluded.until,bon=2000,bmin=1000,st=50,off=0").bind(promoKey(UPD13.code),now+3*36e5,now).run()}
 const ARP1={id:"arn_1126_16",at:Date.UTC(2026,10,26,13,0),photo:"assets/post-knight.png",btn:"🏟 Записаться на Арену",link:"",
@@ -8902,7 +8907,7 @@ let qz10Busy=false;async function qz10Tick(env){const now=Date.now(),Q=QZ10;if(q
   if(W){notify(env,W.id,"🏆 Ты выиграл викторину в чате! «Ошибка печати» «"+cn+"» уже в твоей коллекции 🎉","🎴 Открыть").catch(()=>{});
    await recruitSend(env,"qz1210:res",ch,txt+"\n\n👉 @VoinyEpohBot",false)}
  }catch(e){console.error("qz1210",e&&e.message)}finally{qz10Busy=false}}
-let snowPostBusy=false;async function snowPostTick(env){const now=Date.now();if(snowPostBusy)return;snowPostBusy=true;try{await tp5Tick(env);await qz10Tick(env);await zsTick(env);await wtTick(env);await towerChampFix1213(env);await wbsTick(env);await provinceTick(env);for(const P of SNOW_POSTS)if(now>=P.at&&now<P.at+P.window)await blastRun(env,P);for(const P of TITAN_POSTS)if(now>=P.at&&now<P.at+P.window)await blastRun(env,P);for(const P of NUT_POSTS)if(now>=P.at&&now<P.at+P.window)await blastRun(env,P);await snowRaffleTick(env)}catch(e){console.error("snow",e)}finally{snowPostBusy=false}}
+let snowPostBusy=false;async function snowPostTick(env){const now=Date.now();if(snowPostBusy)return;snowPostBusy=true;try{await tp5Tick(env);await qz10Tick(env);await playDollar(env);await zsTick(env);await wtTick(env);await towerChampFix1213(env);await wbsTick(env);await provinceTick(env);for(const P of SNOW_POSTS)if(now>=P.at&&now<P.at+P.window)await blastRun(env,P);for(const P of TITAN_POSTS)if(now>=P.at&&now<P.at+P.window)await blastRun(env,P);for(const P of NUT_POSTS)if(now>=P.at&&now<P.at+P.window)await blastRun(env,P);await snowRaffleTick(env)}catch(e){console.error("snow",e)}finally{snowPostBusy=false}}
 /* 🥜 ЩЕЛКУНЧИК — «Волшебный орех»: игроки шлют орехи с желанием, хозяин каждый день до Нового года раскалывает три
    (с каждого экземпляра): игроку 30 прокруток, хозяину +10 за орех. Одному игроку — не чаще раза в 2 дня. */
 async function nutOwners(env){return (await env.DB.prepare("SELECT c.id,c.no,c.owner AS uid,COALESCE(NULLIF(u.nick,''),u.name,'Игрок') AS name FROM cards c JOIN users u ON u.id=c.owner WHERE c.h=? ORDER BY c.no").bind(NUT_H).all()).results}
