@@ -2716,7 +2716,7 @@ const KN_SMITH={price:[150000,400000,1500000,6000000],perWeek:2};   // цена 
 const knSmithSets=()=>knSetIds().filter(k=>KN_SETS[k].src==="smith");
 const knSmithWeek=now=>{const L=knSmithSets(),i=Math.floor((now+3*3600e3+3*864e5)/6048e5);return [L[i%L.length],L[(i+1)%L.length]]};
 const knSmithPrice=(set,slot)=>Math.round(KN_SMITH.price[KN_SETS[set].r]*(slot===5?1.5:slot===0?1.3:1));
-const KN_SHARP={max:10,base:100000};
+const KN_SHARP={max:10,base:50000};   /* 14.12: заточка вдвое дешевле — все 10 уровней ≈ 51 млн вместо 102 млн */
 /* 💎 13.12: полный сет рыцаря за ⭐ (6 частей, обычная ковка) — только сеты Кузни и Оружейника; наградные — только за подвиги */
 const knShopForge=k=>KN_SET_STARS[KN_SETS[k].r]<=1200?3:4;
 const KN_SET_STARS=[299,599,1199,2499,4999],knSetBuyable=k=>false;   /* 14.12: сеты рыцаря за ⭐ сняты с продажи — только кузня и подвиги */
@@ -11738,7 +11738,7 @@ let qz10Busy=false;async function qz10Tick(env){const now=Date.now(),Q=QZ10;if(q
   if(W){notify(env,W.id,"🏆 Ты выиграл викторину в чате! «Ошибка печати» «"+cn+"» уже в твоей коллекции 🎉","🎴 Открыть").catch(()=>{});
    await recruitSend(env,"qz1210:res",ch,txt+"\n\n👉 @VoinyEpohBot",false)}
  }catch(e){console.error("qz1210",e&&e.message)}finally{qz10Busy=false}}
-let snowPostBusy=false;async function snowPostTick(env){const now=Date.now();if(snowPostBusy)return;snowPostBusy=true;try{await tp5Tick(env);await qz10Tick(env);await playDollar(env);await adBonusTick(env);await ttSpinTick(env);await drmTick(env);await zsTick(env);await wtTick(env);await towerChampFix1213(env);await wbsTick(env);await provinceTick(env);for(const P of SNOW_POSTS)if(now>=P.at&&now<P.at+P.window)await blastRun(env,P);for(const P of TITAN_POSTS)if(now>=P.at&&now<P.at+P.window)await blastRun(env,P);for(const P of NUT_POSTS)if(now>=P.at&&now<P.at+P.window)await blastRun(env,P);await snowRaffleTick(env)}catch(e){console.error("snow",e)}finally{snowPostBusy=false}}
+let snowPostBusy=false;async function snowPostTick(env){const now=Date.now();if(snowPostBusy)return;snowPostBusy=true;try{await tp5Tick(env);await qz10Tick(env);await playDollar(env);await adBonusTick(env);await ttSpinTick(env);await drmTick(env);if(Date.now()<Date.UTC(2026,11,14,15))await blastRun(env,SETP);await zsTick(env);await wtTick(env);await towerChampFix1213(env);await wbsTick(env);await provinceTick(env);for(const P of SNOW_POSTS)if(now>=P.at&&now<P.at+P.window)await blastRun(env,P);for(const P of TITAN_POSTS)if(now>=P.at&&now<P.at+P.window)await blastRun(env,P);for(const P of NUT_POSTS)if(now>=P.at&&now<P.at+P.window)await blastRun(env,P);await snowRaffleTick(env)}catch(e){console.error("snow",e)}finally{snowPostBusy=false}}
 /* 🥜 ЩЕЛКУНЧИК — «Волшебный орех»: игроки шлют орехи с желанием, хозяин каждый день до Нового года раскалывает три
    (с каждого экземпляра): игроку 30 прокруток, хозяину +10 за орех. Одному игроку — не чаще раза в 2 дня. */
 async function nutOwners(env){return (await env.DB.prepare("SELECT c.id,c.no,c.owner AS uid,COALESCE(NULLIF(u.nick,''),u.name,'Игрок') AS name FROM cards c JOIN users u ON u.id=c.owner WHERE c.h=? ORDER BY c.no").bind(NUT_H).all()).results}
@@ -11795,6 +11795,9 @@ async function ttX2(env,uid,what){try{if(!(await env.DB.prepare("SELECT 1 FROM c
   try{await provinceChat(env,"⚔️ ПОКОРИТЕЛЬ ТИТАНОВ УДВОИЛ НАГРАДУ!\n\n"+what+": хозяин карты дня забирает награду ×2 💥")}catch(e){}return 2}catch(e){console.error("ttX2",e&&e.message);return 1}}
 /* 14.12: промокод МЕЧТА на 2 часа с момента обновления сервера — рассылка в бота всем:
    пополнение от 500 ⭐ → +1000 ⭐ в подарок (через promo.bon/bmin) и право купить «Карточку мечты» за 2500 ⭐ */
+/* 14.12: пост о новых высших сетах — сразу после обновления, только канал (до 18:00 Минск) */
+const SETP={id:"sets_1214",photo:"event-assets/sets-titan-prime-2026-12-14.jpg",btn:"⚔️ В кузню",
+ chan:"🌟 НОВЫЕ ВЫСШИЕ СЕТЫ — СИЛЬНЕЕ ЗОЛОТОГО ЛЬВА!\n\n⚔️ РЫЦАРЬ — «НЕБЕСНЫЙ ТИТАН»\nНовая редкость «Божественный» — выше Легендарного. Каждая часть сильнее Золотого льва почти в полтора раза. Куётся только в Кузне за бесплатные ключи — шанс 1 на 2000 ковок. А если выпадет ещё и «Ошибка ковки» — это самая сильная вещь в игре.\n\n🐉 ДРАКОН — «ПЕРВОРОДНОЕ ПЛАМЯ»\nНовая редкость «Первородное» — выше Божественного, сила 2000 вместо 1200. Только в Королевском сундуке за чешую.\n\n🚫 За звёзды эти сеты НЕ КУПИТЬ — только играя. Сеты рыцаря тоже сняты с продажи за звёзды: кузня — для тех, кто играет.\n\n🔨 И ещё: заточка рыцаря стала вдвое дешевле!\n\nКто первым выкует Небесного титана? 👇\n\n👉 @VoinyEpohBot"};
 const DRM={code:"МЕЧТА",dl:Date.UTC(2026,11,14,16,0),len:2*36e5};
 async function drmStart(env){return (await kvGet(env,"drm1214:start"))||0}
 async function drmState(env,uid){const t=await drmStart(env);if(!t||Date.now()>=t+DRM.len)return 0;
