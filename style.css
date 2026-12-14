@@ -4365,3 +4365,6 @@ body.pw-open .toast{z-index:2147483002}
 .fx-bgs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.fx-bgb,.fx-skb{position:relative;aspect-ratio:3/4;border:0;border-radius:12px;background-size:cover;background-position:center;overflow:hidden;padding:0;box-shadow:inset 0 0 0 2px #0002;background-color:#2a1a10}.fx-bgb.on,.fx-skb.on{box-shadow:inset 0 0 0 3px #ff8a3c}
 .fx-skb img{width:100%;height:70%;object-fit:contain}.fx-bgb span,.fx-skb span{position:absolute;left:0;right:0;bottom:0;background:#000a;color:#fff;font-size:10px;font-weight:700;padding:3px 2px;line-height:1.2}
 .fx-bgs{grid-template-columns:repeat(3,1fr)}
+
+.fx-rules{text-align:left;font-size:13px}.fx-rules p{margin:4px 0}.fx-rl{padding-left:0;list-style:none;margin:4px 0}.fx-rl li{padding:5px 8px;margin:3px 0;border-radius:10px;background:#f6f0ea}
+.fx-tabs button{font-size:12px}

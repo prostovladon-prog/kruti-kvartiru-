@@ -525,6 +525,10 @@ const FX_EGG={sp:100,bh:3,ref:1,refSp:20};
 const FX_SLOT=[{k:"head",n:"Шлем",ic:"⛑"},{k:"body",n:"Нагрудник",ic:"🛡"},{k:"wings",n:"Накрылья",ic:"🪽"},{k:"claws",n:"Когти",ic:"🗡"},{k:"amul",n:"Амулет",ic:"🔮"}];
 const FX_SET=[{k:"coal",n:"Угольный",r:"Обычный",c:"#9aa6bf",b:1,dis:30},{k:"dawn",n:"Рассветный",r:"Редкий",c:"#34c759",b:2,dis:60},{k:"moon",n:"Лунный",r:"Эпический",c:"#0a84ff",b:4,dis:120},{k:"sun",n:"Солнечный император",r:"Легендарный",c:"#ffb800",b:6,dis:250},{k:"eternal",n:"Вечное пламя",r:"Мифический",c:"#ff2e63",b:9,dis:500}];
 const FX_DROP={boss:.06,tower:.04,w:[60,28,9,2.7,.3]};
+/* поход: 8 ч, приносит перья 🪶 (валюта сундуков гнезда, как чешуя у дракона) и иногда доспех; подарки за стадии */
+const FX_TRIP={ms:8*36e5,fe:lv=>40+2*lv,item:.15};
+const FX_NEST={nest:{n:"Сундук гнезда",fe:150,p:[62,28,8.5,1.4,.1]},royal:{n:"Королевский сундук гнезда",fe:600,p:[0,55,33,10,2]}};
+const FX_GIFT={10:1,20:2,30:3,40:3,50:4};
 const FX_CHEST={fire:{n:"Огненный сундук",stars:199,p:[0,0,70,25,5]},eternal:{n:"Сундук Вечного пламени",stars:599,p:[0,0,30,55,15]}};
 const FX_SHOP={embers:{n:"Угольки ×3",stars:99,d:"+3 кормления сегодня сверх лимита, без монет"}};
 const FX_BG={nest:{n:"Гнездо на скале",stars:0},volcano:{n:"Вулкан",stars:399},temple:{n:"Небесный храм",stars:599}};
@@ -535,7 +539,7 @@ const fxBoss=st=>st&&st.fx?1+.012*st.fx.lv+fxGear(st.fx)/100:1,fxArena=(lv,g)=>1
 function fxPick(w){const t=w.reduce((a,b)=>a+b,0);let r=Math.random()*t;for(let i=0;i<w.length;i++){r-=w[i];if(r<0)return i}return w.length-1}
 function fxNewItem(F,r){F.nid=(F.nid||0)+1;F.inv=F.inv||[];const it={id:F.nid,s:FX_SLOT[Math.floor(Math.random()*5)].k,r};F.inv.push(it);if(F.inv.length>FX.invMax)F.inv.shift();return it}
 function fxDrop(st,ch){if(!st.fx||Math.random()>=ch)return null;return fxNewItem(st.fx,fxPick(FX_DROP.w))}
-function fxXp(st,n){const F=st.fx;if(!F)return 0;let up=0;F.xp=(F.xp||0)+n;while(F.lv<FX.max&&F.xp>=fxNeed(F.lv)){F.xp-=fxNeed(F.lv);F.lv++;up++}if(F.lv>=FX.max)F.xp=0;return up}
+function fxXp(st,n){const F=st.fx;if(!F)return 0;let up=0;F.xp=(F.xp||0)+n;while(F.lv<FX.max&&F.xp>=fxNeed(F.lv)){F.xp-=fxNeed(F.lv);F.lv++;up++;if(FX_GIFT[F.lv]!=null&&typeof fxNewItem==='function'){const it=fxNewItem(F,FX_GIFT[F.lv]);it.gift=F.lv}}if(F.lv>=FX.max)F.xp=0;return up}
 /* 🏛 13.12: серия «Хранители Пути» — 9 «Ошибок печати» 1/1 только за уровни 10…90 Пути Покровителя (нигде больше не выпадают). Индексы постоянные. */
 const PG_LIST=[["Страж Первого Шага","Первый шаг","kettle","mail","#5a8aff","spear",210],["Хранитель Медного Ключа","Медный ключ","galea","lorica","#c86a2a","sword",25],
  ["Привратник Звёздных Врат","Звёздные врата","corinth","plate","#7a4aff","harpe",265],["Кузнец Обетов","Слово кузнеца","viking","scale","#ff7a2a","axe",18],
@@ -2159,13 +2163,17 @@ const ACTIONS={
   fx_feed(G){const {st,ctx}=G,F=st.fx;if(!F)fail("Сначала выведи феникса");const d=today(ctx.now+3*36e5);if(F.fd!==d){F.fd=d;F.fn=0}
     if(F.lv>=FX.max)fail("Феникс уже максимального уровня");let cost=0;if(F.fn>=FX.feeds){if(!(F.emb>0))fail("Феникс сыт — завтра можно снова (или угольки ×3)");F.emb--}else{cost=fxFeedCost(F.lv);pay(st,cost);F.fn++}
     const up=fxXp(st,FX.feedXp);return {cost,up,fx:F}},
+  fx_trip(G){const {st,ctx}=G,F=st.fx;if(!F)fail("Сначала выведи феникса");
+    if(F.trip){if(ctx.now<F.trip)fail("Феникс ещё в полёте");const fe=FX_TRIP.fe(F.lv);F.fe=(F.fe||0)+fe;const it=Math.random()<FX_TRIP.item?fxNewItem(F,fxPick(FX_DROP.w)):null;F.trip=0;const up=fxXp(st,30);return {back:1,fe,item:it,up,fx:F}}
+    F.trip=ctx.now+FX_TRIP.ms;return {sent:1,fx:F}},
+  fx_nest(G){const F=G.st.fx;if(!F)fail("Сначала выведи феникса");const K=FX_NEST[G.p.k];if(!K)fail("Нет такого сундука");if((F.fe|0)<K.fe)fail("Не хватает перьев: нужно "+K.fe+" 🪶");F.fe-=K.fe;const it=fxNewItem(F,fxPick(K.p));return {item:it,fx:F}},
   fx_equip(G){const F=G.st.fx;if(!F)fail("Сначала выведи феникса");const it=(F.inv||[]).find(x=>x.id===(G.p.id|0));if(!it)fail("Вещь не найдена");F.eq=F.eq||{};if(F.eq[it.s]===it.id)delete F.eq[it.s];else F.eq[it.s]=it.id;return {fx:F}},
   fx_burn(G){const F=G.st.fx;if(!F)fail("Сначала выведи феникса");const i=(F.inv||[]).findIndex(x=>x.id===(G.p.id|0));if(i<0)fail("Вещь не найдена");const it=F.inv[i];
     if(Object.values(F.eq||{}).includes(it.id))fail("Сначала сними вещь");F.inv.splice(i,1);const xp=FX_SET[it.r].dis;const up=fxXp(G.st,xp);return {xp,up,fx:F}},
   fx_look(G){const F=G.st.fx;if(!F)fail("Сначала выведи феникса");const {bg,skin}=G.p;if(bg!=null){if(!FX_BG[bg])fail("Нет такого фона");if(FX_BG[bg].stars&&!(F.bgs||[]).includes(bg))fail("Этот фон нужно купить");F.bg=bg}
     if(skin!=null){if(skin===""){F.skin=""}else{if(!FX_SKIN[skin])fail("Нет такого облика");if(!(F.skins||[]).includes(skin))fail("Этот облик нужно купить");F.skin=skin}}return {fx:F}},
   fx_grant(G){if(!G.ctx.grant)fail("Неизвестное действие");const {st,p}=G,F=st.fx;if(!F)fail("Сначала выведи феникса");st.pays=st.pays||[];if(p.pid&&st.pays.includes(p.pid))return {dup:1};if(p.pid)st.pays.push(p.pid);
-    const k=p.k;if(FX_CHEST[k]){const it=fxNewItem(F,fxPick(FX_CHEST[k].p));return {item:it}}if(k==="embers"){F.emb=(F.emb||0)+3;return {emb:F.emb}}
+    const k=p.k;if(k.startsWith("item:")){const it=fxNewItem(F,Math.max(0,Math.min(4,+k.slice(5)|0)));it.why=p.why||"";return {item:it}}if(FX_CHEST[k]){const it=fxNewItem(F,fxPick(FX_CHEST[k].p));return {item:it}}if(k==="embers"){F.emb=(F.emb||0)+3;return {emb:F.emb}}
     if(FX_BG[k]){F.bgs=F.bgs||[];if(!F.bgs.includes(k))F.bgs.push(k);F.bg=k;return {bg:k}}if(FX_SKIN[k.slice(5)]&&k.startsWith("skin:")){const s=k.slice(5);F.skins=F.skins||[];if(!F.skins.includes(s))F.skins.push(s);F.skin=s;return {skin:s}}fail("Нет такого товара")},
   fx_name(G){const F=G.st.fx;if(!F)fail("Сначала выведи феникса");const n=String(G.p.name||"").replace(/\s+/g," ").trim().slice(0,16);if(n.length<2)fail("Имя от 2 до 16 символов");F.name=n;return {fx:F}},
   vip_daily(G){const {st,ctx}=G;if(!vipOn(st))fail("Ежедневный сундук — только для VIP");const d=today(ctx.now+3*36e5);if(st.vipD===d)fail("VIP-сундук уже забран — новый завтра");

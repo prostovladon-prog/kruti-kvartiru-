@@ -823,6 +823,7 @@ function arnPlayer(A,uid){return (A.players||[]).find(x=>x.uid===uid)||null}
 function arnPow(p){return p?Math.round(towerSquadPow(p.squad||[])*fxArena(p.fx,p.fg)):0}
 async function fxGearOf(env,uid){try{const r=await env.DB.prepare("SELECT json_extract(state,'$.fx') AS f FROM users WHERE id=?").bind(uid).first();return fxGear(r&&r.f?JSON.parse(r.f):null)}catch(e){return 0}}
 async function fxRefN(env,uid){try{const r=await env.DB.prepare("SELECT COUNT(*) AS n FROM users WHERE ref=? AND id<>ref AND COALESCE(json_extract(state,'$.nOp'),0)>=?").bind(uid,FX_EGG.refSp).first();return (r&&r.n)|0}catch(e){return 0}}
+async function fxPrize(env,uid,name,r,why){try{const res=(await doAction(env,{id:uid,name:name||"Игрок"},"fx_grant",{k:"item:"+r,why},{grant:true})).res;if(res&&res.item)notify(env,uid,"🔥 Награда для твоего Феникса: "+FX_SET[res.item.r].r.toLowerCase()+" доспех «"+FX_SET[res.item.r].n+"» — "+why+"!","🔥 Открыть").catch(()=>{})}catch(e){}}
 async function fxLv(env,uid){try{const r=await env.DB.prepare("SELECT json_extract(state,'$.fx.lv') AS lv FROM users WHERE id=?").bind(uid).first();return (r&&r.lv)|0}catch(e){return 0}}
 function arnSnap(c){return c?JSON.parse(JSON.stringify(c)):null}
 function arnPuzzle(A){const i=(A.puz||0)%ARN_PUZZLES.length;A.puz=(A.puz||0)+1;return i}
@@ -1075,7 +1076,7 @@ async function arnFinish(env,A){
   await kvSet(env,arnKey(),A);
   for(const p of A.players||[]){
     const place=places[p.uid]||9,rewardPlace=place<=8?place:0;
-    const k2=place<=3?await ttX2(env,p.uid,"Арена, "+place+" место"):1;
+    const k2=place<=3?await ttX2(env,p.uid,"Арена, "+place+" место"):1;if(place<=3)await fxPrize(env,p.uid,p.name,[4,3,2][place-1],"Арена, "+place+" место");
     const stars=(place===1?200:place===2?100:place===3?50:0)*k2;
     const vip=(place===1?7:place===2?3:0)*k2;
     try{if(stars)await env.DB.prepare("UPDATE users SET star_bal=star_bal+? WHERE id=?").bind(stars,p.uid).run()}catch(e){console.error("arn stars",p.uid,e&&e.message)}
@@ -2472,7 +2473,7 @@ async function invPay(env,now){const k=INV.id+":paid";if(await kvGet(env,k))retu
   const T=await invTable(env,INV.end+1),R=T.top,W=R.slice(0,3),snap=(await kvGet(env,INV.id+":clans"))||{},rep=[];
   const star=async(uid,amt,note)=>{await env.DB.prepare("UPDATE users SET star_bal=COALESCE(star_bal,0)+? WHERE id=?").bind(amt,uid).run();try{await env.DB.prepare("INSERT INTO star_grants(uid,amt,note,t,by) VALUES(?,?,?,?,0)").bind(uid,amt,note,now).run()}catch(e){}};
   const chest=(uid,name,item,pid,src)=>doAction(env,{id:uid,name:name||"Игрок"},"prize_add",{item,pid,src},{grant:true}).catch(e=>console.error("inv chest",uid,e&&e.message));
-  for(let i=0;i<W.length;i++){const x=W[i],P=INV.top[i],k2=await ttX2(env,x.uid,"«Великий призыв» "+INV.dl+", "+(i+1)+" место");await star(x.uid,P.st*k2,"Великий призыв "+INV.dl+" — "+(i+1)+" место"+(k2>1?" ×2 Титан":""));await chest(x.uid,x.name,P.ch,INV.id+":top","👥 Великий призыв — "+(i+1)+" место");
+  for(let i=0;i<W.length;i++){const x=W[i],P=INV.top[i],k2=await ttX2(env,x.uid,"«Великий призыв» "+INV.dl+", "+(i+1)+" место");await fxPrize(env,x.uid,x.name,[4,3,2][i],"«Великий призыв», "+(i+1)+" место");await star(x.uid,P.st*k2,"Великий призыв "+INV.dl+" — "+(i+1)+" место"+(k2>1?" ×2 Титан":""));await chest(x.uid,x.name,P.ch,INV.id+":top","👥 Великий призыв — "+(i+1)+" место");
     notify(env,x.uid,INV_MED[i]+" Ты — "+(i+1)+" место в «Великом призыве»! Друзей: "+x.n+".\n\n⭐ "+P.st+" уже на игровом балансе, 🎁 "+SHOP[P.ch].n+" ждёт тебя в игре — открой сам!","🎁 Открыть").catch(()=>{})}
   /* розыгрыш по билетам (без тройки топа), победители разные */
   let pool=R.slice(3).map(r=>({...r})),lw=[];for(let j=0;j<INV.lot.n&&pool.length;j++){const tot=pool.reduce((a,r)=>a+r.n,0);let x=Math.random()*tot,ix=0;for(;ix<pool.length-1;ix++){x-=pool[ix].n;if(x<0)break}
