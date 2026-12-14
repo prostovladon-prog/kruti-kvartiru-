@@ -4,7 +4,8 @@
      BOT_TOKEN — токен бота, ADMINS — id админов через запятую, DB_PATH — файл базы, PORT — порт (по умолчанию 8787) */
 import http from "node:http";
 import { DatabaseSync } from "node:sqlite";
-import { readFileSync } from "node:fs";
+import { readFileSync, statSync } from "node:fs";
+import zlib from "node:zlib";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 
@@ -46,7 +47,27 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.a
   if (!env.BOT_TOKEN) console.warn("⚠️  BOT_TOKEN не задан: вход из Telegram работать не будет");
   const worker = await loadWorker();
   const port = +process.env.PORT || 8787;
+  /* 14.12: клиент игры отдаётся и с VPS (/play/…): у части игроков GitHub Pages открывается через раз.
+     Файлы берутся прямо из git-клона (/opt/voiny), сжимаются gzip и кешируются в памяти. */
+  const ROOT = path.resolve(dir, ".."), MIME = { html: "text/html; charset=utf-8", js: "text/javascript; charset=utf-8", css: "text/css; charset=utf-8", json: "application/json", png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", webp: "image/webp", svg: "image/svg+xml", gif: "image/gif", mp3: "audio/mpeg", mp4: "video/mp4", woff2: "font/woff2", ico: "image/x-icon", webmanifest: "application/manifest+json" };
+  const SC = new Map();
+  const serveStatic = (req, res) => {
+    const u = new URL(req.url, "http://x"); let rel = decodeURIComponent(u.pathname.slice(6)); if (!rel || rel.endsWith("/")) rel += "index.html";
+    if (rel.includes("..") || rel.startsWith("server/") || rel.startsWith(".") || rel.startsWith("tools/")) { res.writeHead(404); return res.end() }
+    const ext = (rel.split(".").pop() || "").toLowerCase(), type = MIME[ext]; if (!type) { res.writeHead(404); return res.end() }
+    const file = path.join(ROOT, rel); let st; try { st = statSync(file) } catch (e) { res.writeHead(404); return res.end() }
+    const key = file + ":" + st.mtimeMs; let c = SC.get(file);
+    if (!c || c.key !== key) { const raw = readFileSync(file); const zip = /^(html|js|css|json|svg|webmanifest)$/.test(ext); c = { key, raw, gz: zip ? zlib.gzipSync(raw, { level: 8 }) : null }; SC.set(file, c) }
+    const cache = ext === "html" || rel === "version.json" ? "no-cache" : u.searchParams.has("v") ? "public, max-age=31536000, immutable" : "public, max-age=3600";
+    const gz = c.gz && /gzip/.test(req.headers["accept-encoding"] || "");
+    res.writeHead(200, { "Content-Type": type, "Cache-Control": cache, ...(gz ? { "Content-Encoding": "gzip", "Vary": "Accept-Encoding" } : {}) });
+    res.end(gz ? c.gz : c.raw);
+  };
   http.createServer(async (req, res) => {
+    if ((req.method === "GET" || req.method === "HEAD") && (req.url === "/play" || req.url.startsWith("/play/"))) {
+      if (req.url === "/play") { res.writeHead(301, { Location: "/play/" }); return res.end() }
+      try { return serveStatic(req, res) } catch (e) { console.error("static", e); res.writeHead(500); return res.end() }
+    }
     try {
       const chunks = []; for await (const c of req) chunks.push(c);
       const body = chunks.length ? Buffer.concat(chunks) : undefined;
