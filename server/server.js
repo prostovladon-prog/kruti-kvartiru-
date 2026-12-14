@@ -7219,7 +7219,7 @@ const WT_COMP=300;
 async function wtComp(env,uid,cid){if(!(await kvClaim(env,"wt:comp:"+cid+":"+uid)))return false;
   await env.DB.prepare("UPDATE users SET star_bal=COALESCE(star_bal,0)+? WHERE id=?").bind(WT_COMP,uid).run();
   try{await env.DB.prepare("INSERT INTO star_grants(uid,amt,note,t,by) VALUES(?,?,?,?,0)").bind(uid,WT_COMP,"Компенсация: карту украл Вор",Date.now()).run()}catch(e){}return true}
-async function wtCompOld(env){if(await kvGet(env,"wt:compold"))return;await kvSet(env,"wt:compold",1);const L=(await kvGet(env,"wt:loans"))||[];
+async function wtCompOld(env){if(await kvGet(env,"wt:compold"))return;await kvSet(env,"wt:compold",1);const L=(await kvGet(env,"wt:loans"))||[];for(const x of L){const V=(await kvGet(env,"wt:vict:"+x.to))||[];if(!V.includes(x.from)){V.push(x.from);await kvSet(env,"wt:vict:"+x.to,V)}}
   for(const x of L)if(await wtComp(env,x.from,x.cid))notify(env,x.from,"🦹 Прости за кражу! Вор Воинов Эпох забрал у тебя «"+x.nm+"» на неделю — в утешение игра начислила тебе +"+WT_COMP+" ⭐ на игровой баланс. Карта вернётся сама через 7 дней.","⚔️ В игру").catch(()=>{})}
 async function wtOwn(env,uid){return !!(await env.DB.prepare("SELECT 1 FROM cards WHERE h=? AND owner=? LIMIT 1").bind(WORLD_THIEF_H,uid).first())}
 async function wtState(env,uid){if(!await wtOwn(env,uid))return null;const now=Date.now(),a=(await kvGet(env,"wt:card:"+uid))||0,b=(await kvGet(env,"wt:top:"+uid))||0;
@@ -7230,16 +7230,16 @@ async function wtApi(env,me,a,p){const now=Date.now();if(!await wtOwn(env,me.id)
     const ins=await env.DB.prepare("INSERT OR IGNORE INTO kv(k,v) VALUES(?,?)").bind(INV.id+":steal",JSON.stringify({uid:me.id,name:me.name||"Вор",t:now})).run();if(!ins.meta.changes)fail("Первое место в этом конкурсе уже украдено");
     await kvSet(env,"wt:top:"+me.id,now);try{await provinceChat(env,"🦹 ВОР ВОИНОВ ЭПОХ НАНЁС УДАР!\n\n"+(me.name||"Вор")+" украл первое место в «Великом призыве» "+INV.dl+". Теперь он — №1, а все остальные сдвинулись на место ниже 😱")}catch(e){}
     return {ok:1}}
-  if(a==="wt_look"){const nk=String(p.nick||"").trim().replace(/^@/,"");if(!nk)fail("Напиши ник игрока");const u=await env.DB.prepare("SELECT id,COALESCE(nick,name) AS n FROM users WHERE nick_key=?").bind(nickKey(nk)).first();if(!u)fail("Игрок с таким ником не найден");if(u.id===me.id)fail("У себя красть нельзя");
+  if(a==="wt_look"){const nk=String(p.nick||"").trim().replace(/^@/,"");if(!nk)fail("Напиши ник игрока");const u=await env.DB.prepare("SELECT id,COALESCE(nick,name) AS n FROM users WHERE nick_key=?").bind(nickKey(nk)).first();if(!u)fail("Игрок с таким ником не найден");if(u.id===me.id)fail("У себя красть нельзя");if(((await kvGet(env,"wt:vict:"+me.id))||[]).includes(u.id))fail("У этого игрока ты уже крал — у одного и того же второй раз нельзя");
     const rows=(await env.DB.prepare("SELECT * FROM cards WHERE owner=? AND list_price IS NULL AND room_id IS NULL AND COALESCE(away,0)=0 AND COALESCE(part,0)=0 ORDER BY v DESC LIMIT 80").bind(u.id).all()).results||[];
-    return {uid:u.id,n:u.n,cards:rows.map(rowToCard).filter(c=>!noTrade(c)&&c.h!==WORLD_THIEF_H).slice(0,60)}}
+    return {uid:u.id,n:u.n,cards:rows.map(rowToCard).filter(c=>!noTrade(c)&&c.h!==WORLD_THIEF_H&&!c.part).slice(0,60)}}
   if(a==="wt_steal"){const last=(await kvGet(env,"wt:card:"+me.id))||0;if(now<last+WT_CD)fail("Кража карты уже была — следующая через "+Math.ceil((last+WT_CD-now)/864e5)+" дн.");
     const vid=Math.floor(+p.uid||0),cid=Math.floor(+p.cid||0);const row=await env.DB.prepare("SELECT * FROM cards WHERE id=? AND owner=?").bind(cid,vid).first();if(!row||vid===me.id)fail("Карта не найдена — возможно, её уже продали");
-    const c=rowToCard(row);if(noTrade(c)||c.h===WORLD_THIEF_H)fail("Эту карту украсть нельзя");
+    const c=rowToCard(row);if(noTrade(c)||c.h===WORLD_THIEF_H)fail("Эту карту украсть нельзя");if(c.part||row.part)fail("Половинки воинов красть нельзя");const VL=(await kvGet(env,"wt:vict:"+me.id))||[];if(VL.includes(vid))fail("У этого игрока ты уже крал — у одного и того же второй раз нельзя");
     const claim=await env.DB.prepare("INSERT OR IGNORE INTO kv(k,v) VALUES(?,?)").bind("wt:card:"+me.id+":"+Math.floor(now/WT_CD),String(cid)).run();if(!claim.meta.changes)fail("Кража уже выполняется");
     const mv=await env.DB.prepare("UPDATE cards SET owner=?,room_id=? WHERE id=? AND owner=? AND list_price IS NULL AND room_id IS NULL AND COALESCE(away,0)=0").bind(me.id,WT_LOCK,cid,vid).run();
     if(mv.meta.changes!==1){await env.DB.prepare("DELETE FROM kv WHERE k=?").bind("wt:card:"+me.id+":"+Math.floor(now/WT_CD)).run();fail("Не получилось — карту только что выставили или отправили в бой")}
-    await kvSet(env,"wt:card:"+me.id,now);const nm=HEROES[c.h]?HEROES[c.h][0]:"карту";const L=(await kvGet(env,"wt:loans"))||[];L.push({cid,from:vid,to:me.id,until:now+WT_LOAN,nm});await kvSet(env,"wt:loans",L);
+    await kvSet(env,"wt:card:"+me.id,now);VL.push(vid);await kvSet(env,"wt:vict:"+me.id,VL);const nm=HEROES[c.h]?HEROES[c.h][0]:"карту";const L=(await kvGet(env,"wt:loans"))||[];L.push({cid,from:vid,to:me.id,until:now+WT_LOAN,nm});await kvSet(env,"wt:loans",L);
     await wtComp(env,vid,cid);
     notify(env,vid,"🦹 Тебя обокрал Вор Воинов Эпох!\n\n"+(me.name||"Вор")+" украл у тебя «"+nm+"» № "+c.sn+" на 7 дней. Через неделю карта сама вернётся к тебе.\n\n⭐ В утешение игра начислила тебе +"+WT_COMP+" звёзд на игровой баланс.","⚔️ В игру").catch(()=>{});
     try{await provinceChat(env,"🦹 ВОР ВОИНОВ ЭПОХ НАНЁС УДАР!\n\n"+(me.name||"Вор")+" украл карту «"+nm+"» на 7 дней! Через неделю она вернётся хозяину. Береги свои карты 😈")}catch(e){}
