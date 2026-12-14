@@ -522,6 +522,8 @@ const TITAN_PERK={dmg:2,hits:3,end:Date.UTC(2026,11,31,21)},TITAN_CH=.0004;
 const FX={max:50,feeds:3,feedXp:60,bossXp:20,towerXp:15,reb:5,invMax:40,stages:[[1,"Птенец"],[10,"Юный феникс"],[20,"Взрослый феникс"],[30,"Огненный феникс"],[40,"Солнечный феникс"],[50,"Вечный феникс"]]};
 const fxNeed=lv=>80+lv*30,fxFeedCost=lv=>2000*lv,fxStage=lv=>Math.min(5,Math.floor((lv|0)/10));
 /* доспехи феникса: 5 сетов = 5 редкостей; каждая надетая вещь даёт % к урону по боссу (на Арене вдвое меньше); полный сет +10% */
+/* яйцо: любое одно условие */
+const FX_EGG={sp:100,bh:3,ref:1,refSp:20};
 const FX_SLOT=[{k:"head",n:"Шлем",ic:"⛑"},{k:"body",n:"Нагрудник",ic:"🛡"},{k:"wings",n:"Накрылья",ic:"🪽"},{k:"claws",n:"Когти",ic:"🗡"},{k:"amul",n:"Амулет",ic:"🔮"}];
 const FX_SET=[{k:"coal",n:"Угольный",r:"Обычный",c:"#9aa6bf",b:1,dis:30},{k:"dawn",n:"Рассветный",r:"Редкий",c:"#34c759",b:2,dis:60},{k:"moon",n:"Лунный",r:"Эпический",c:"#0a84ff",b:4,dis:120},{k:"sun",n:"Солнечный император",r:"Легендарный",c:"#ffb800",b:6,dis:250},{k:"eternal",n:"Вечное пламя",r:"Мифический",c:"#ff2e63",b:9,dis:500}];
 const FX_DROP={boss:.06,tower:.04,w:[60,28,9,2.7,.3]};
@@ -1743,7 +1745,7 @@ const ACTIONS={
   live_roll(G){if(!G.ctx.grant||!G.ctx.admin)fail("Неизвестное действие");const {ctx}=G;ctx.luck=false;let c=null;
     if(Math.random()<SPIN_P.one)try{c=rollOne(ctx)}catch(e){}
     if(!c)c=rollCard(ctx,false);c.how="live";G.cards.push(c);return {card:c}},
-  open(G){const {st,ctx}=G;refill(st,ctx.now);ctx.vipRare=vipOn(st)?VIP_T[vipTier(st)].rare:0;
+  open(G){const {st,ctx}=G;refill(st,ctx.now);if(!st.fx)st.fxSp=(st.fxSp||0)+1;ctx.vipRare=vipOn(st)?VIP_T[vipTier(st)].rare:0;
     if(st.spins<=0)fail("Прокрутки закончились");
     if(G.cards.length>=capOf(st))fail("Коллекция заполнена ("+capOf(st)+"). Продай лишнее или расширь место");
     st.spins--;if(st.spins<spinCap(st)&&!st.refillAt)st.refillAt=ctx.now+refillMs(st);if(st.dg)dgAddXp(st,ctx,DG.spinXp);
@@ -2154,8 +2156,8 @@ const ACTIONS={
   /* 🌋 Мировой босс: удар тремя сильнейшими по атаке свободными воинами (сервер сам списывает HP и считает удары) */
   wb_dmg(G){if(!G.ctx.wb)fail("Неизвестное действие");const team=G.cards.filter(c=>!away(c)&&!c.part).sort((a,b)=>eff(b,0)-eff(a,0)).slice(0,3);
     if(!team.length)fail("Нужен хотя бы один свободный воин");const base=team.reduce((a,c)=>a+eff(c,0),0);let dmg=base*(1.6+Math.random()*.8)*(G.ctx.titan?TITAN_PERK.dmg:1);const crit=Math.random()<.15;if(crit)dmg*=2.5;
-    dmg*=fxBoss(G.st);const fxUp=fxXp(G.st,FX.bossXp),fxIt=fxDrop(G.st,FX_DROP.boss);team.forEach(c=>addXp(G.ctx,c,10));return {fxUp,fxIt,dmg:Math.round(dmg),crit,base,team:team.map(c=>({id:c.id,h:c.h,f:c.f}))}},
-  fx_hatch(G){const {st,ctx}=G;if(st.fx)fail("Феникс уже вылупился");st.fx={lv:1,xp:0,born:ctx.now,name:"",fd:"",fn:0,rb:""};return {fx:st.fx}},
+    dmg*=fxBoss(G.st);if(!G.st.fx)G.st.fxBh=(G.st.fxBh||0)+1;const fxUp=fxXp(G.st,FX.bossXp),fxIt=fxDrop(G.st,FX_DROP.boss);team.forEach(c=>addXp(G.ctx,c,10));return {fxUp,fxIt,dmg:Math.round(dmg),crit,base,team:team.map(c=>({id:c.id,h:c.h,f:c.f}))}},
+  fx_hatch(G){const {st,ctx}=G;if(st.fx)fail("Феникс уже вылупился");if(!((st.fxSp|0)>=FX_EGG.sp||(st.fxBh|0)>=FX_EGG.bh||(ctx.fxRef|0)>=FX_EGG.ref))fail("Яйцо ещё не согрелось: сделай "+FX_EGG.sp+" прокруток, или "+FX_EGG.bh+" удара по Мировому боссу, или пригласи 1 друга");st.fx={lv:1,xp:0,born:ctx.now,name:"",fd:"",fn:0,rb:""};return {fx:st.fx}},
   fx_feed(G){const {st,ctx}=G,F=st.fx;if(!F)fail("Сначала выведи феникса");const d=today(ctx.now+3*36e5);if(F.fd!==d){F.fd=d;F.fn=0}
     if(F.lv>=FX.max)fail("Феникс уже максимального уровня");let cost=0;if(F.fn>=FX.feeds){if(!(F.emb>0))fail("Феникс сыт — завтра можно снова (или угольки ×3)");F.emb--}else{cost=fxFeedCost(F.lv);pay(st,cost);F.fn++}
     const up=fxXp(st,FX.feedXp);return {cost,up,fx:F}},
@@ -3392,6 +3394,7 @@ async function stateFor(env,me){
   /* проигранные боту карты (реванш 24 ч) */
   try{S.wthief=await wtState(env,me.id)}catch(e){S.wthief=null}
   try{S.dream=(await drmState(env,me.id))||0}catch(e){S.dream=0}
+  try{if(!S.fx)S.fxRef=await fxRefN(env,me.id)}catch(e){}
   try{const pts=await passPts(env,me.id);S.patron={pts,lv:passLevel(pts),got:(S.passGot||[])}}catch(e){S.patron=null}
   try{S.botLosses=(await env.DB.prepare("SELECT k,v FROM kv WHERE k>=? AND k<? ORDER BY k DESC LIMIT 6").bind("botrv:"+me.id+":"+(Date.now()-3*864e5),"botrv:"+me.id+";").all()).results.map(x=>{const R=JSON.parse(x.v);
     return {k:x.k,t:R.t,h:R.card.h,f:R.card.f,oh:R.opp.h,rvSum:R.sum,rvLeft:Math.max(0,RV_TRIES-(R.tries||0)),rvUntil:R.t+RV_WIN,done:R.done?1:0}})}catch(e){S.botLosses=[]}
@@ -3653,6 +3656,7 @@ function arnName(A,uid){const p=(A.players||[]).find(x=>x.uid===uid);return p?p.
 function arnPlayer(A,uid){return (A.players||[]).find(x=>x.uid===uid)||null}
 function arnPow(p){return p?Math.round(towerSquadPow(p.squad||[])*fxArena(p.fx,p.fg)):0}
 async function fxGearOf(env,uid){try{const r=await env.DB.prepare("SELECT json_extract(state,'$.fx') AS f FROM users WHERE id=?").bind(uid).first();return fxGear(r&&r.f?JSON.parse(r.f):null)}catch(e){return 0}}
+async function fxRefN(env,uid){try{const r=await env.DB.prepare("SELECT COUNT(*) AS n FROM users WHERE ref=? AND id<>ref AND COALESCE(json_extract(state,'$.nOp'),0)>=?").bind(uid,FX_EGG.refSp).first();return (r&&r.n)|0}catch(e){return 0}}
 async function fxLv(env,uid){try{const r=await env.DB.prepare("SELECT json_extract(state,'$.fx.lv') AS lv FROM users WHERE id=?").bind(uid).first();return (r&&r.lv)|0}catch(e){return 0}}
 function arnSnap(c){return c?JSON.parse(JSON.stringify(c)):null}
 function arnPuzzle(A){const i=(A.puz||0)%ARN_PUZZLES.length;A.puz=(A.puz||0)+1;return i}
@@ -11782,7 +11786,7 @@ let qz10Busy=false;async function qz10Tick(env){const now=Date.now(),Q=QZ10;if(q
   if(W){notify(env,W.id,"🏆 Ты выиграл викторину в чате! «Ошибка печати» «"+cn+"» уже в твоей коллекции 🎉","🎴 Открыть").catch(()=>{});
    await recruitSend(env,"qz1210:res",ch,txt+"\n\n👉 @VoinyEpohBot",false)}
  }catch(e){console.error("qz1210",e&&e.message)}finally{qz10Busy=false}}
-let snowPostBusy=false;async function snowPostTick(env){const now=Date.now();if(snowPostBusy)return;snowPostBusy=true;try{await tp5Tick(env);await qz10Tick(env);await playDollar(env);await adBonusTick(env);await ttSpinTick(env);await drmTick(env);if(Date.now()<Date.UTC(2026,11,14,15))await blastRun(env,SETP);await zsTick(env);await wtTick(env);await towerChampFix1213(env);await wbsTick(env);await provinceTick(env);for(const P of SNOW_POSTS)if(now>=P.at&&now<P.at+P.window)await blastRun(env,P);for(const P of TITAN_POSTS)if(now>=P.at&&now<P.at+P.window)await blastRun(env,P);for(const P of NUT_POSTS)if(now>=P.at&&now<P.at+P.window)await blastRun(env,P);await snowRaffleTick(env)}catch(e){console.error("snow",e)}finally{snowPostBusy=false}}
+let snowPostBusy=false;async function snowPostTick(env){const now=Date.now();if(snowPostBusy)return;snowPostBusy=true;try{await tp5Tick(env);await qz10Tick(env);await playDollar(env);await adBonusTick(env);await ttSpinTick(env);await drmTick(env);if(Date.now()<Date.UTC(2026,11,14,15))await blastRun(env,SETP);if(Date.now()<Date.UTC(2026,11,14,20,30)&&(await kvGet(env,"blast:sets_1214")||{}).ch)await blastRun(env,FXP);await zsTick(env);await wtTick(env);await towerChampFix1213(env);await wbsTick(env);await provinceTick(env);for(const P of SNOW_POSTS)if(now>=P.at&&now<P.at+P.window)await blastRun(env,P);for(const P of TITAN_POSTS)if(now>=P.at&&now<P.at+P.window)await blastRun(env,P);for(const P of NUT_POSTS)if(now>=P.at&&now<P.at+P.window)await blastRun(env,P);await snowRaffleTick(env)}catch(e){console.error("snow",e)}finally{snowPostBusy=false}}
 /* 🥜 ЩЕЛКУНЧИК — «Волшебный орех»: игроки шлют орехи с желанием, хозяин каждый день до Нового года раскалывает три
    (с каждого экземпляра): игроку 30 прокруток, хозяину +10 за орех. Одному игроку — не чаще раза в 2 дня. */
 async function nutOwners(env){return (await env.DB.prepare("SELECT c.id,c.no,c.owner AS uid,COALESCE(NULLIF(u.nick,''),u.name,'Игрок') AS name FROM cards c JOIN users u ON u.id=c.owner WHERE c.h=? ORDER BY c.no").bind(NUT_H).all()).results}
@@ -11842,6 +11846,10 @@ async function ttX2(env,uid,what){try{if(!(await env.DB.prepare("SELECT 1 FROM c
 /* 14.12: пост о новых высших сетах — сразу после обновления, только канал (до 18:00 Минск) */
 const SETP={id:"sets_1214",photo:"event-assets/sets-titan-prime-2026-12-14.jpg",btn:"⚔️ В кузню",
  chan:"🌟 НОВЫЕ ВЫСШИЕ СЕТЫ — СИЛЬНЕЕ ЗОЛОТОГО ЛЬВА!\n\n⚔️ РЫЦАРЬ — «НЕБЕСНЫЙ ТИТАН»\nНовая редкость «Божественный» — выше Легендарного. Каждая часть сильнее Золотого льва почти в полтора раза. Куётся только в Кузне за бесплатные ключи — шанс 1 на 2000 ковок. А если выпадет ещё и «Ошибка ковки» — это самая сильная вещь в игре.\n\n🐉 ДРАКОН — «ПЕРВОРОДНОЕ ПЛАМЯ»\nНовая редкость «Первородное» — выше Божественного, сила 2000 вместо 1200. Только в Королевском сундуке за чешую.\n\n🚫 За звёзды эти сеты НЕ КУПИТЬ — только играя. Сеты рыцаря тоже сняты с продажи за звёзды: кузня — для тех, кто играет.\n\n🔨 И ещё: заточка рыцаря стала вдвое дешевле!\n\nКто первым выкует Небесного титана? 👇\n\n👉 @VoinyEpohBot"};
+/* 14.12: пост о питомце Фениксе (канал + рассылка), после поста о сетах */
+const FXP={id:"phoenix_1214",photo:"event-assets/phoenix-2026-12-14.jpg",btn:"🔥 Получить Феникса",url:"https://t.me/VoinyEpohBot?startapp=phoenix",
+ chan:"🔥 НОВЫЙ ПИТОМЕЦ — ФЕНИКС!\n\nОн растёт вместе с тобой: 50 уровней и 6 стадий — от Птенца до Вечного феникса. Каждые 10 уровней он меняется на глазах ✨\n\n⚔️ Чем помогает:\n🌋 урон по Мировому боссу — до +60% за уровень\n🏟 сила отряда на Арене — до +30%\n🏰 раз в день возрождает отряд в Башне\n💥 на 50 уровне — лишний удар по боссу каждый день\n\n🛡 На феникса надеваются ДОСПЕХИ — 5 сетов, от Угольного до мифического «Вечного пламени». Выпадают с Мирового босса и в Башне.\n\n🥚 Яйцо — БЕСПЛАТНО! Любое одно условие:\n• 100 прокруток\n• 3 удара по Мировому боссу (сегодня в 19:00!)\n• пригласи 1 друга\n\nГде: вкладка «Рыцарь» → 🔥 Феникс 👇",
+ dm:"🔥 Новый питомец — Феникс! 6 стадий, доспехи и бонусы в боях.\n\n🥚 Яйцо бесплатно: 100 прокруток, или 3 удара по Мировому боссу (сегодня в 19:00), или 1 приглашённый друг 👇"};
 const DRM={code:"МЕЧТА",dl:Date.UTC(2026,11,14,16,0),len:2*36e5};
 async function drmStart(env){return (await kvGet(env,"drm1214:start"))||0}
 async function drmState(env,uid){const t=await drmStart(env);if(!t||Date.now()>=t+DRM.len)return 0;
@@ -13918,6 +13926,7 @@ async function handle(req,env){{
       if(a==="queen_status")return J({ok:true,res:await queenStatus(env,me.id)});
       if(/^snow_(state|wish|gift)$/.test(a))return J({ok:true,res:await snowApi(env,me,a,p),S:await stateFor(env,me)});
       if(/^wt_(top|look|steal)$/.test(a)){const res=await wtApi(env,me,a,p);return J({ok:true,res,S:await stateFor(env,me)})}
+      if(a==="fx_hatch"){const res=(await doAction(env,me,"fx_hatch",{},{fxRef:await fxRefN(env,me.id)})).res;return J({ok:true,res,S:await stateFor(env,me)})}
       if(a==="wb_state"||a==="adm_wb")return J({ok:true,res:await wbsApi(env,me,a,p)});if(a==="wb_hit"){const res=await wbsApi(env,me,a,p);return J({ok:true,res,S:await stateFor(env,me)})}
       if(a==="patron_claim"){const r=await doAction(env,me,a,p,{passPts:await passPts(env,me.id)});const S2=await stateFor(env,me);return J({ok:true,res:r.res,S:S2})}
       if(/^nut_(state|wish|gift)$/.test(a))return J({ok:true,res:await nutApi(env,me,a,p),S:await stateFor(env,me)});

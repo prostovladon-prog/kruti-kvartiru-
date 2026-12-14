@@ -520,6 +520,8 @@ const TITAN_PERK={dmg:2,hits:3,end:Date.UTC(2026,11,31,21)},TITAN_CH=.0004;
 const FX={max:50,feeds:3,feedXp:60,bossXp:20,towerXp:15,reb:5,invMax:40,stages:[[1,"Птенец"],[10,"Юный феникс"],[20,"Взрослый феникс"],[30,"Огненный феникс"],[40,"Солнечный феникс"],[50,"Вечный феникс"]]};
 const fxNeed=lv=>80+lv*30,fxFeedCost=lv=>2000*lv,fxStage=lv=>Math.min(5,Math.floor((lv|0)/10));
 /* доспехи феникса: 5 сетов = 5 редкостей; каждая надетая вещь даёт % к урону по боссу (на Арене вдвое меньше); полный сет +10% */
+/* яйцо: любое одно условие */
+const FX_EGG={sp:100,bh:3,ref:1,refSp:20};
 const FX_SLOT=[{k:"head",n:"Шлем",ic:"⛑"},{k:"body",n:"Нагрудник",ic:"🛡"},{k:"wings",n:"Накрылья",ic:"🪽"},{k:"claws",n:"Когти",ic:"🗡"},{k:"amul",n:"Амулет",ic:"🔮"}];
 const FX_SET=[{k:"coal",n:"Угольный",r:"Обычный",c:"#9aa6bf",b:1,dis:30},{k:"dawn",n:"Рассветный",r:"Редкий",c:"#34c759",b:2,dis:60},{k:"moon",n:"Лунный",r:"Эпический",c:"#0a84ff",b:4,dis:120},{k:"sun",n:"Солнечный император",r:"Легендарный",c:"#ffb800",b:6,dis:250},{k:"eternal",n:"Вечное пламя",r:"Мифический",c:"#ff2e63",b:9,dis:500}];
 const FX_DROP={boss:.06,tower:.04,w:[60,28,9,2.7,.3]};
@@ -1741,7 +1743,7 @@ const ACTIONS={
   live_roll(G){if(!G.ctx.grant||!G.ctx.admin)fail("Неизвестное действие");const {ctx}=G;ctx.luck=false;let c=null;
     if(Math.random()<SPIN_P.one)try{c=rollOne(ctx)}catch(e){}
     if(!c)c=rollCard(ctx,false);c.how="live";G.cards.push(c);return {card:c}},
-  open(G){const {st,ctx}=G;refill(st,ctx.now);ctx.vipRare=vipOn(st)?VIP_T[vipTier(st)].rare:0;
+  open(G){const {st,ctx}=G;refill(st,ctx.now);if(!st.fx)st.fxSp=(st.fxSp||0)+1;ctx.vipRare=vipOn(st)?VIP_T[vipTier(st)].rare:0;
     if(st.spins<=0)fail("Прокрутки закончились");
     if(G.cards.length>=capOf(st))fail("Коллекция заполнена ("+capOf(st)+"). Продай лишнее или расширь место");
     st.spins--;if(st.spins<spinCap(st)&&!st.refillAt)st.refillAt=ctx.now+refillMs(st);if(st.dg)dgAddXp(st,ctx,DG.spinXp);
@@ -2152,8 +2154,8 @@ const ACTIONS={
   /* 🌋 Мировой босс: удар тремя сильнейшими по атаке свободными воинами (сервер сам списывает HP и считает удары) */
   wb_dmg(G){if(!G.ctx.wb)fail("Неизвестное действие");const team=G.cards.filter(c=>!away(c)&&!c.part).sort((a,b)=>eff(b,0)-eff(a,0)).slice(0,3);
     if(!team.length)fail("Нужен хотя бы один свободный воин");const base=team.reduce((a,c)=>a+eff(c,0),0);let dmg=base*(1.6+Math.random()*.8)*(G.ctx.titan?TITAN_PERK.dmg:1);const crit=Math.random()<.15;if(crit)dmg*=2.5;
-    dmg*=fxBoss(G.st);const fxUp=fxXp(G.st,FX.bossXp),fxIt=fxDrop(G.st,FX_DROP.boss);team.forEach(c=>addXp(G.ctx,c,10));return {fxUp,fxIt,dmg:Math.round(dmg),crit,base,team:team.map(c=>({id:c.id,h:c.h,f:c.f}))}},
-  fx_hatch(G){const {st,ctx}=G;if(st.fx)fail("Феникс уже вылупился");st.fx={lv:1,xp:0,born:ctx.now,name:"",fd:"",fn:0,rb:""};return {fx:st.fx}},
+    dmg*=fxBoss(G.st);if(!G.st.fx)G.st.fxBh=(G.st.fxBh||0)+1;const fxUp=fxXp(G.st,FX.bossXp),fxIt=fxDrop(G.st,FX_DROP.boss);team.forEach(c=>addXp(G.ctx,c,10));return {fxUp,fxIt,dmg:Math.round(dmg),crit,base,team:team.map(c=>({id:c.id,h:c.h,f:c.f}))}},
+  fx_hatch(G){const {st,ctx}=G;if(st.fx)fail("Феникс уже вылупился");if(!((st.fxSp|0)>=FX_EGG.sp||(st.fxBh|0)>=FX_EGG.bh||(ctx.fxRef|0)>=FX_EGG.ref))fail("Яйцо ещё не согрелось: сделай "+FX_EGG.sp+" прокруток, или "+FX_EGG.bh+" удара по Мировому боссу, или пригласи 1 друга");st.fx={lv:1,xp:0,born:ctx.now,name:"",fd:"",fn:0,rb:""};return {fx:st.fx}},
   fx_feed(G){const {st,ctx}=G,F=st.fx;if(!F)fail("Сначала выведи феникса");const d=today(ctx.now+3*36e5);if(F.fd!==d){F.fd=d;F.fn=0}
     if(F.lv>=FX.max)fail("Феникс уже максимального уровня");let cost=0;if(F.fn>=FX.feeds){if(!(F.emb>0))fail("Феникс сыт — завтра можно снова (или угольки ×3)");F.emb--}else{cost=fxFeedCost(F.lv);pay(st,cost);F.fn++}
     const up=fxXp(st,FX.feedXp);return {cost,up,fx:F}},

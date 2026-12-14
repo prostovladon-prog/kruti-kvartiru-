@@ -38,7 +38,10 @@ function shopTab(F){const own=(a,k)=>(a||[]).includes(k);
   return h}
 function draw(){const m=$("modal"),sh=$("msheet");m.hidden=false;const F=S&&S.fx;
   let h='<div class="box fxbox"><small class="tk-k">🔥 ПИТОМЕЦ · ФЕНИКС</small>';
-  if(!F)h+=scene(null,1)+'<h3>Яйцо Феникса</h3><p class="fx-s">Бесплатно для всех. Феникс растёт вместе с тобой, меняется каждые 10 уровней и помогает в боях:</p>'+perks(null)+'<button type="button" class="gem-go" id="fx-hatch">🥚 Вывести феникса</button>';
+  if(!F){const sp=S.fxSp|0,bh=S.fxBh|0,rf=S.fxRef|0,ok=sp>=FX_EGG.sp||bh>=FX_EGG.bh||rf>=FX_EGG.ref,row=(ic,t,v,n)=>'<li'+(v>=n?' class="on"':'')+'>'+ic+' '+t+' <b>'+Math.min(v,n)+' / '+n+'</b>'+(v>=n?' ✓':'')+'</li>';
+    h+=scene(null,1)+'<h3>Яйцо Феникса</h3><p class="fx-s">Феникс растёт вместе с тобой, меняется каждые 10 уровней и помогает в боях. Чтобы яйцо согрелось, выполни <b>любое одно</b> условие:</p>'+
+     '<ul class="fx-p">'+row("🎴","Прокрутки карточек",sp,FX_EGG.sp)+row("🌋","Удары по Мировому боссу (19:00–23:00)",bh,FX_EGG.bh)+row("👥","Друг пришёл по твоей ссылке и сделал "+FX_EGG.refSp+" прокруток",rf,FX_EGG.ref)+'</ul>'+perks(null)+
+     '<button type="button" class="gem-go" id="fx-hatch"'+(ok?'':' disabled')+'>'+(ok?'🥚 Вывести феникса':'🥚 Яйцо ещё греется')+'</button>'}
   else{h+=scene(F,1)+'<div class="fx-tabs">'+[["pet","🔥 Феникс"],["gear","🛡 Доспехи"],["shop","⭐ Магазин"]].map(([k,n])=>'<button type="button" data-tab="'+k+'" class="'+(tab===k?"on":"")+'">'+n+'</button>').join("")+'</div>'+
     (tab==="gear"?gearTab(F):tab==="shop"?shopTab(F):petTab(F))}
   sh.innerHTML=h+'<button type="button" class="mini2" id="fx-x">Закрыть</button></div>';
@@ -55,6 +58,16 @@ function draw(){const m=$("modal"),sh=$("msheet");m.hidden=false;const F=S&&S.fx
   sh.querySelectorAll("[data-fxb]").forEach(b=>b.onclick=()=>{try{hap("light")}catch(e){}buyItem({item:"fx",k:b.dataset.fxb})});
 }
 window.fxOpen=draw;
+/* слайд в «горящей строке», пока у игрока нет феникса; диплинк startapp=phoenix */
+function bar(){const sp=$("sec-spin");if(!sp||typeof S==="undefined"||!S)return;let b=$("fx-slide");
+  if(S.fx){if(b){b.remove();try{const i=EVENT_BARS.indexOf("fx-slide");if(i>=0)EVENT_BARS.splice(i,1);evCar()}catch(e){}}return}
+  if(!b){try{if(typeof EVENT_BARS!=="undefined"&&!EVENT_BARS.includes("fx-slide"))EVENT_BARS.unshift("fx-slide")}catch(e){}
+    b=document.createElement("button");b.type="button";b.id="fx-slide";b.className="lot-bar wb-bar";b.onclick=()=>draw();sp.appendChild(b);if(typeof evCar==="function")evCar()}
+  const ok=(S.fxSp|0)>=FX_EGG.sp||(S.fxBh|0)>=FX_EGG.bh||(S.fxRef|0)>=FX_EGG.ref;
+  const html='<i aria-hidden="true">🔥</i><span>'+(ok?'<b>Яйцо Феникса согрелось!</b><small>выведи своего питомца — он поможет в боях</small>':'<b>Новый питомец — Феникс!</b><small>яйцо за '+FX_EGG.sp+' прокруток, '+FX_EGG.bh+' удара по боссу или 1 друга</small>')+'</span><em aria-hidden="true">›</em>';if(b.innerHTML!==html)b.innerHTML=html}
+setInterval(bar,3000);
+{const q=(()=>{try{return new URLSearchParams(location.search).get("startapp")||(tg&&tg.initDataUnsafe&&tg.initDataUnsafe.start_param)||""}catch(e){return ""}})();
+ if(q==="phoenix"){const tm=setInterval(()=>{if(typeof S==="undefined"||!S||$("boot"))return;clearInterval(tm);draw()},500)}}
 /* после оплаты — обновить окно и показать находку */
 if(typeof payShow==="function"){const _ps=payShow;payShow=function(r){if(r&&r.status==="done"&&r.item==="fx"){const R=r.res||{};if(R.item)toast("🔥 Выпало: "+FX_SET[R.item.r].r.toLowerCase()+" «"+itName(R.item)+"»");try{renderAll()}catch(e){}setTimeout(draw,300);return}return _ps.apply(this,arguments)}}
 })();
