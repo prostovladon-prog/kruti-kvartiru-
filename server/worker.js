@@ -3412,6 +3412,7 @@ async function stateFor(env,me){
   try{S.dream=(await drmState(env,me.id))||0}catch(e){S.dream=0}
   try{if(!S.fx)S.fxRef=await fxRefN(env,me.id)}catch(e){}
   try{S.ch15=await ch15State(env,me.id)}catch(e){}
+  try{const b=await kvGet(env,"cwar:best");S.cwBest=b&&b.until>Date.now()?b:null}catch(e){}
   try{const pts=await passPts(env,me.id);S.patron={pts,lv:passLevel(pts),got:(S.passGot||[])}}catch(e){S.patron=null}
   try{S.botLosses=(await env.DB.prepare("SELECT k,v FROM kv WHERE k>=? AND k<? ORDER BY k DESC LIMIT 6").bind("botrv:"+me.id+":"+(Date.now()-3*864e5),"botrv:"+me.id+";").all()).results.map(x=>{const R=JSON.parse(x.v);
     return {k:x.k,t:R.t,h:R.card.h,f:R.card.f,oh:R.opp.h,rvSum:R.sum,rvLeft:Math.max(0,RV_TRIES-(R.tries||0)),rvUntil:R.t+RV_WIN,done:R.done?1:0}})}catch(e){S.botLosses=[]}
@@ -11837,7 +11838,7 @@ let qz10Busy=false;async function qz10Tick(env){const now=Date.now(),Q=QZ10;if(q
   if(W){notify(env,W.id,"🏆 Ты выиграл викторину в чате! «Ошибка печати» «"+cn+"» уже в твоей коллекции 🎉","🎴 Открыть").catch(()=>{});
    await recruitSend(env,"qz1210:res",ch,txt+"\n\n👉 @VoinyEpohBot",false)}
  }catch(e){console.error("qz1210",e&&e.message)}finally{qz10Busy=false}}
-let snowPostBusy=false;async function snowPostTick(env){const now=Date.now();if(snowPostBusy)return;snowPostBusy=true;try{await tp5Tick(env);await qz10Tick(env);await playDollar(env);await adBonusTick(env);await ttSpinTick(env);await treasTick(env);await drmTick(env);await ph14Tick(env);if(Date.now()<Date.UTC(2026,11,14,15))await blastRun(env,SETP);if(Date.now()<Date.UTC(2026,11,14,20,30)&&(await kvGet(env,"blast:sets_1214")||{}).ch)await blastRun(env,FXP);await zsTick(env);await wtTick(env);await towerChampFix1213(env);await wbsTick(env);await provinceTick(env);for(const P of SNOW_POSTS)if(now>=P.at&&now<P.at+P.window)await blastRun(env,P);for(const P of TITAN_POSTS)if(now>=P.at&&now<P.at+P.window)await blastRun(env,P);for(const P of TREAS_POSTS)if(now>=P.at&&now<P.at+P.window)await blastRun(env,P);for(const P of CQ15_POSTS)if(now>=P.at&&now<P.at+P.window)await blastRun(env,P);await cq15Tick(env);await dec15Posts(env);await rt15Tick(env);for(const P of NUT_POSTS)if(now>=P.at&&now<P.at+P.window)await blastRun(env,P);await snowRaffleTick(env)}catch(e){console.error("snow",e)}finally{snowPostBusy=false}}
+let snowPostBusy=false;async function snowPostTick(env){const now=Date.now();if(snowPostBusy)return;snowPostBusy=true;try{await tp5Tick(env);await qz10Tick(env);await playDollar(env);await adBonusTick(env);await ttSpinTick(env);await treasTick(env);await drmTick(env);await ph14Tick(env);if(Date.now()<Date.UTC(2026,11,14,15))await blastRun(env,SETP);if(Date.now()<Date.UTC(2026,11,14,20,30)&&(await kvGet(env,"blast:sets_1214")||{}).ch)await blastRun(env,FXP);await zsTick(env);await wtTick(env);await towerChampFix1213(env);await wbsTick(env);await provinceTick(env);for(const P of SNOW_POSTS)if(now>=P.at&&now<P.at+P.window)await blastRun(env,P);for(const P of TITAN_POSTS)if(now>=P.at&&now<P.at+P.window)await blastRun(env,P);for(const P of TREAS_POSTS)if(now>=P.at&&now<P.at+P.window)await blastRun(env,P);for(const P of CQ15_POSTS)if(now>=P.at&&now<P.at+P.window)await blastRun(env,P);await cq15Tick(env);await cwarTick(env);await dec15Posts(env);await rt15Tick(env);for(const P of NUT_POSTS)if(now>=P.at&&now<P.at+P.window)await blastRun(env,P);await snowRaffleTick(env)}catch(e){console.error("snow",e)}finally{snowPostBusy=false}}
 /* 🥜 ЩЕЛКУНЧИК — «Волшебный орех»: игроки шлют орехи с желанием, хозяин каждый день до Нового года раскалывает три
    (с каждого экземпляра): игроку 30 прокруток, хозяину +10 за орех. Одному игроку — не чаще раза в 2 дня. */
 async function nutOwners(env){return (await env.DB.prepare("SELECT c.id,c.no,c.owner AS uid,COALESCE(NULLIF(u.nick,''),u.name,'Игрок') AS name FROM cards c JOIN users u ON u.id=c.owner WHERE c.h=? ORDER BY c.no").bind(NUT_H).all()).results}
@@ -12059,6 +12060,89 @@ const CQ15_POSTS=[{id:"cq15-start",at:CQ15.from,window:20*36e5,photo:"event-asse
  dm:"🏰 Битва кланов началась — до 23:59 по Минску!\n\nВ зачёт идут 5 лучших игроков клана, так что шанс есть у любого клана. Прокрутки, удары по Мировому боссу и победы в Башне дают очки. Награды до 50 прокруток и 30 ⭐ каждому участнику 👇"},
  {id:"cq15-eve",at:Date.UTC(2026,11,15,17),window:50*60e3,photo:"event-assets/clan-quest-2026-12-15.jpg",photoOnly:true,btn:"🏰 Смотреть таблицу",url:"https://t.me/VoinyEpohBot?startapp=cq15",
  chan:"🏰 БИТВА КЛАНОВ: ПОСЛЕДНИЕ 4 ЧАСА!\n\nВ 19:00 просыпается Мировой босс — каждый удар даёт клану 5 очков. Считаются 5 лучших бойцов каждого клана.\n\nИтоги — в полночь по Минску 👇\n\n👉 @VoinyEpohBot"}];
+/* ⚔️ 16.12: ВОЙНА КЛАНОВ 3×3 — 20:00 по Минску. Каждый клан выставляет 3 бойцов (запись до 19:55; кто не записался — игра берёт 3 сильнейших).
+   Сетка на выбывание. Бой клан на клан = 3 раунда: 🃏 карты (3 лучшие у каждого), 🐉 драконы, 🛡 рыцари + 🔥 фениксы.
+   Перед каждым раундом загадка на 8 секунд: первый правильный ответ среди 6 бойцов даёт своему клану +20% силы в раунде.
+   Победитель — «Лучший клан недели» (плашка во вкладке Кланы на 7 дней) и всему клану по 30 ⭐. */
+const CWAR={id:"cw20261216",regTo:Date.UTC(2026,11,16,16,55),start:Date.UTC(2026,11,16,17,0),q:8e3,rd:15e3,gap:10e3,bonus:.2,prize:30,bestMs:7*864e5,
+  postAt:Date.UTC(2026,11,16,7,0),remAt:Date.UTC(2026,11,16,16,30)};
+const cwarK=k=>CWAR.id+":"+k;
+async function cwarFighterPow(env,uid){const u=await env.DB.prepare("SELECT state FROM users WHERE id=?").bind(uid).first();let st={};try{st=JSON.parse((u&&u.state)||"{}")}catch(e){}
+  const cards=(await arnCards(env,{id:uid})).slice(0,3).reduce((a,x)=>a+x.pow,0);let dg=0;try{dg=dgPower(st.dg)}catch(e){}
+  const kn=(await env.DB.prepare("SELECT pow FROM kn_users WHERE uid=?").bind(uid).first()||{}).pow||0;let fx=1;try{fx=fxBoss(st)}catch(e){}
+  return {c:Math.round(cards),d:Math.round(dg),k:Math.round(kn*fx)}}
+async function cwarBuild(env){const now=Date.now();
+  const C=(await env.DB.prepare("SELECT c.id,c.name,COUNT(u.id) AS n FROM clans c JOIN users u ON u.clan=c.id AND u.banned=0 GROUP BY c.id HAVING n>=1").all()).results||[];
+  const clans=[];
+  for(const c of C){const reg=((await kvGet(env,cwarK("reg:"+c.id)))||[]).slice(0,3);
+    const mem=(await env.DB.prepare("SELECT id,COALESCE(nick,name) AS n FROM users WHERE clan=? AND banned=0").bind(c.id).all()).results||[];
+    const P={};for(const m of mem)P[m.id]=await cwarFighterPow(env,m.id);
+    const tot=id=>{const x=P[id]||{c:0,d:0,k:0};return x.c+x.d*3+x.k*3};
+    const f=reg.filter(id=>P[id]);for(const m of mem.slice().sort((a,b)=>tot(b.id)-tot(a.id)))if(f.length<3&&!f.includes(m.id))f.push(m.id);
+    const fighters=f.map(id=>({uid:id,name:(mem.find(m=>m.id===id)||{}).n||"Боец",reg:reg.includes(id)?1:0,...P[id]}));
+    clans.push({id:c.id,name:c.name,fighters,score:fighters.reduce((a,x)=>a+tot(x.uid),0)})}
+  clans.sort((a,b)=>b.score-a.score);
+  let size=1;while(size<clans.length)size*=2;const slots=Array(size).fill(null);
+  /* посев: сильные разводятся по сетке */
+  const order=[0];while(order.length<size){const n=order.length*2;const nx=[];for(const x of order){nx.push(x);nx.push(n-1-x)}order.splice(0,order.length,...nx)}
+  clans.forEach((c,i)=>{slots[order.indexOf(i)]=c.id});
+  const W={clans,rounds:[],t:now,champ:null};cwarRound(W,slots,CWAR.start);return W}
+function cwarRound(W,ids,t){const R=[];for(let i=0;i<ids.length;i+=2){const a=ids[i],b=ids[i+1];
+    R.push({a,b,t,w:(a!=null&&b==null)?a:(a==null&&b!=null)?b:null,bye:(a==null||b==null)?1:0,r:[],q:[]})}
+  R.forEach((m,i)=>{if(!m.bye)m.q=[0,1,2].map(k=>arnHash(W.t+":"+W.rounds.length+":"+i+":"+k)%ARN_PUZZLES.length)});W.rounds.push(R)}
+const cwarClan=(W,id)=>W.clans.find(c=>c.id===id);
+function cwarSide(W,id,k){const c=cwarClan(W,id);return c?c.fighters.reduce((a,f)=>a+(f[k]||0),0):0}
+async function cwarStep(env,W,now){const R=W.rounds[W.rounds.length-1];let changed=false;
+  R.forEach((m,mi)=>{if(m.bye||m.w!=null)return;
+    for(let r=m.r.length;r<3;r++){const end=m.t+r*CWAR.rd+CWAR.q;if(now<end)break;
+      const key=["c","d","k"][r];let A=cwarSide(W,m.a,key),B=cwarSide(W,m.b,key);const rnd=arnRnd(arnHash(W.t+":"+mi+":"+r+":"+W.rounds.length));
+      m.r.push({A,B,ans:null,_k:cwarK("ans:"+(W.rounds.length-1)+":"+mi+":"+r)});changed=true}});
+  for(const m of R)for(const x of m.r)if(x._k){const a=await kvGet(env,x._k+":who");x.ans=a||null;delete x._k;
+    const mi=R.indexOf(m),r=m.r.indexOf(x),rnd=arnRnd(arnHash(W.t+":"+mi+":"+r+":"+W.rounds.length));
+    let A=x.A*(.88+.24*rnd()),B=x.B*(.88+.24*rnd());if(a&&a.clan===m.a)A*=1+CWAR.bonus;if(a&&a.clan===m.b)B*=1+CWAR.bonus;x.A=Math.round(A);x.B=Math.round(B);x.win=A>=B?m.a:m.b}
+  for(const m of R)if(m.w==null&&m.r.length===3){const wa=m.r.filter(x=>x.win===m.a).length;m.w=wa>=2?m.a:m.b;changed=true}
+  if(R.every(m=>m.w!=null)){const win=R.map(m=>m.w);if(win.length===1){if(!W.champ){W.champ=win[0];changed=true;await cwarFinish(env,W)}}
+    else{const last=Math.max(...R.map(m=>m.bye?m.t:m.t+3*CWAR.rd));cwarRound(W,win,Math.max(now,last)+CWAR.gap);changed=true}}
+  return changed}
+async function cwarFinish(env,W){if(!(await kvClaim(env,cwarK("paid"))))return;const c=cwarClan(W,W.champ),now=Date.now();if(!c)return;
+  await kvSet(env,"cwar:best",{clan:c.id,name:c.name,until:now+CWAR.bestMs,at:now});
+  const mem=(await env.DB.prepare("SELECT id FROM users WHERE clan=? AND banned=0").bind(c.id).all()).results||[];
+  for(const m of mem){await env.DB.prepare("UPDATE users SET star_bal=COALESCE(star_bal,0)+? WHERE id=?").bind(CWAR.prize,m.id).run();
+    try{await env.DB.prepare("INSERT INTO star_grants(uid,amt,note,t,by) VALUES(?,?,?,?,0)").bind(m.id,CWAR.prize,"Война кланов 16.12 — победа",now).run()}catch(e){}
+    notify(env,m.id,"🏆 Твой клан «"+c.name+"» выиграл Войну кланов и стал Лучшим кланом недели! Тебе +"+CWAR.prize+" ⭐.","🏰 В игру").catch(()=>{})}
+  const fin=W.rounds[W.rounds.length-1][0],other=cwarClan(W,fin.a===c.id?fin.b:fin.a);
+  if(env.BOT_TOKEN&&!(env.DEV==="1"&&!env.NOTIFY_TEST))await recruitSend(env,"cw-res",env.CHANNEL||CHANNEL,("🏆 ВОЙНА КЛАНОВ — ПОБЕДИТЕЛЬ!\n\n👑 «"+c.name+"» — Лучший клан недели!\nБойцы: "+c.fighters.map(f=>f.name).join(", ")+(other?"\n\nВ финале обыграли «"+other.name+"»":"")+".\n\n🎁 Каждый в клане получил по "+CWAR.prize+" ⭐, а во вкладке «Кланы» неделю висит их плашка.\n\nСледующая война — через неделю. Готовьте тройки! 👇\n\n👉 @VoinyEpohBot").slice(0,1024),
+    "https://raw.githubusercontent.com/prostovladon-prog/kruti-kvartiru-/main/event-assets/clan-war-2026-12-16.jpg",{inline_keyboard:[[{text:"🏰 Кланы",url:"https://t.me/VoinyEpohBot?startapp=cwar"}]]},"post:20261216:cw-res")}
+let cwarBusy=false;async function cwarTick(env){const now=Date.now();
+  if(env.BOT_TOKEN&&!(env.DEV==="1"&&!env.NOTIFY_TEST))for(const P of CW_POSTS)if(now>=P.at&&now<P.at+P.window)await blastRun(env,P);
+  if(cwarBusy||now<CWAR.start||now>CWAR.start+3*36e5)return;cwarBusy=true;try{
+  let W=await kvGet(env,cwarK("w"));if(!W){if(!(await kvClaim(env,cwarK("build"))))return;W=await cwarBuild(env);await kvSet(env,cwarK("w"),W);
+    for(const c of W.clans)for(const f of c.fighters)notify(env,f.uid,"⚔️ Война кланов началась! Ты в тройке клана «"+c.name+"». Заходи — перед каждым раундом загадка на 8 секунд: ответишь первым — +20% силы клану!","⚔️ В бой","https://t.me/VoinyEpohBot?startapp=cwar").catch(()=>{});return}
+  if(W.champ)return;if(await cwarStep(env,W,now))await kvSet(env,cwarK("w"),W)}catch(e){console.error("cw",e&&e.message)}finally{cwarBusy=false}}
+async function cwarApi(env,me,a,p){const now=Date.now(),u=await env.DB.prepare("SELECT clan FROM users WHERE id=?").bind(me.id).first(),my=(u&&u.clan)||0;
+  if(a==="cwar_reg"||a==="cwar_unreg"){if(!my)fail("Сначала вступи в клан");if(now>=CWAR.regTo)fail("Запись закрыта — бой в 20:00");
+    const L=(await kvGet(env,cwarK("reg:"+my)))||[];if(a==="cwar_reg"){if(L.includes(me.id))fail("Ты уже в тройке");if(L.length>=3)fail("Тройка клана уже собрана");L.push(me.id)}else{const i=L.indexOf(me.id);if(i<0)fail("Тебя нет в тройке");L.splice(i,1)}
+    await kvSet(env,cwarK("reg:"+my),L)}
+  if(a==="cwar_ans"){const W=await kvGet(env,cwarK("w"));if(!W||W.champ)fail("Сейчас загадок нет");const ri=W.rounds.length-1,R=W.rounds[ri];
+    const mi=R.findIndex(m=>!m.bye&&m.w==null&&[m.a,m.b].includes(my));if(mi<0)fail("Твой клан сейчас не в бою");const m=R[mi];
+    if(!cwarClan(W,my).fighters.some(f=>f.uid===me.id))fail("Отвечают только бойцы тройки");
+    const r=Math.floor((now-m.t)/CWAR.rd);if(r<0||r>2||now>m.t+r*CWAR.rd+CWAR.q)fail("Время на ответ вышло");
+    const kk=cwarK("ans:"+ri+":"+mi+":"+r);if(!(await kvClaim(env,kk+":u:"+me.id)))fail("Ты уже ответил");
+    const Q=ARN_PUZZLES[m.q[r]];if((p.o|0)!==Q.a)return {ok:0,right:Q.a};
+    const first=await kvClaim(env,kk+":first");if(first)await kvSet(env,kk+":who",{uid:me.id,clan:my,name:me.name||"Боец"});return {ok:1,first:first?1:0}}
+  const W=await kvGet(env,cwarK("w")),reg=my?(await kvGet(env,cwarK("reg:"+my)))||[]:[];const names={};
+  for(const id of reg){const r=await env.DB.prepare("SELECT COALESCE(nick,name) AS n FROM users WHERE id=?").bind(id).first();names[id]=(r&&r.n)||"Боец"}
+  let live=null;if(W&&!W.champ){const ri=W.rounds.length-1,R=W.rounds[ri],mi=R.findIndex(m=>!m.bye&&m.w==null&&[m.a,m.b].includes(my));
+    if(mi>=0){const m=R[mi],r=Math.max(0,Math.min(2,Math.floor((now-m.t)/CWAR.rd))),qOpen=now>=m.t+r*CWAR.rd&&now<m.t+r*CWAR.rd+CWAR.q,Q=ARN_PUZZLES[m.q[r]];
+      live={a:m.a,b:m.b,t:m.t,r,res:m.r.map(x=>({A:x.A,B:x.B,win:x.win,ans:x.ans&&x.ans.name})),q:qOpen?{q:Q.q,o:Q.o,until:m.t+r*CWAR.rd+CWAR.q}:null,next:m.t+(r+(qOpen?0:1))*CWAR.rd,
+        fighter:!!cwarClan(W,my).fighters.some(f=>f.uid===me.id)}}}
+  return {now,regTo:CWAR.regTo,start:CWAR.start,my,reg:reg.map(id=>({uid:id,n:names[id]})),inReg:reg.includes(me.id),best:await kvGet(env,"cwar:best"),live,
+    w:W?{champ:W.champ,clans:W.clans.map(c=>({id:c.id,name:c.name,f:c.fighters.map(f=>f.name)})),rounds:W.rounds.map(R=>R.map(m=>({a:m.a,b:m.b,w:m.w,bye:m.bye,t:m.t,r:m.r.map(x=>({win:x.win}))})))}:null}}
+const CW_POSTS=[{id:"cw-ann",at:CWAR.postAt,window:4*36e5,photo:"event-assets/clan-war-2026-12-16.jpg",photoOnly:true,btn:"⚔️ Записаться в тройку",url:"https://t.me/VoinyEpohBot?startapp=cwar",
+  chan:"⚔️ ВОЙНА КЛАНОВ 3×3 — СЕГОДНЯ В 20:00!\n\nКаждый клан выставляет 3 бойцов. Запись до 19:55 во вкладке «Кланы» → «Война кланов». Не записались — игра сама возьмёт 3 сильнейших, так что в бою будут ВСЕ кланы.\n\n⚔️ Бой клан на клан — 3 раунда:\n🃏 карты · 🐉 драконы · 🛡 рыцари + 🔥 фениксы\n\n🧠 Перед каждым раундом — загадка на 8 секунд. Кто из 6 бойцов ответит первым, даёт своему клану +20% силы!\n\n🏆 Победитель сетки — «Лучший клан недели» с плашкой во вкладке Кланы, и КАЖДОМУ в клане по 30 ⭐.\n\n👉 @VoinyEpohBot",
+  dm:"⚔️ Сегодня в 20:00 по Минску — Война кланов 3×3! Запишись в тройку своего клана до 19:55: карты, драконы, рыцари и фениксы, а перед каждым раундом — загадка на 8 секунд. Победителю — «Лучший клан недели» и по 30 ⭐ всему клану 👇"},
+ {id:"cw-rem",at:CWAR.remAt,window:25*60e3,photo:"event-assets/clan-war-2026-12-16.jpg",photoOnly:true,btn:"⚔️ В бой",url:"https://t.me/VoinyEpohBot?startapp=cwar",
+  chan:"⏰ ВОЙНА КЛАНОВ ЧЕРЕЗ 30 МИНУТ!\n\nЗапись в тройки — до 19:55. Бойцам: заходите в 20:00, загадки отвечают только те, кто в игре. Каждая секунда решает!\n\n👉 @VoinyEpohBot"}];
 const NUT_POSTS=[
  {id:"nut1210",at:NUT_DAY.start,window:3*36e5,photo:"event-assets/nut-2026-12-10.jpg",anim:"event-assets/nut-2026-12-10.mp4",btn:"🥜 Забрать Щелкунчика",url:"https://t.me/VoinyEpohBot?startapp=dayzeus",
   chan:"🥜 ЩЕЛКУНЧИК — КАРТА ДНЯ!\n\nМифическая «Ошибка печати» — новый герой, которого ещё не было в игре. Всего 2 экземпляра:\n⭐ первый — за 3 999 ⭐\n🎰 второй — в Особом прокруте\n\n🥜 Его сила — «Волшебный орех», до самого Нового года:\n• игроки шлют Щелкунчику орехи с желанием\n• каждый день хозяин раскалывает ТРИ ореха — каждому игроку по 30 прокруток\n• а сам хозяин за каждый орех получает +10 прокруток — это +30 каждый день до 31 декабря!\n\nТолько сегодня до 23:59 по Минску 👇\n\n👉 @VoinyEpohBot",
@@ -14064,6 +14148,7 @@ async function handle(req,env){{
       if(a==="queen_status")return J({ok:true,res:await queenStatus(env,me.id)});
       if(/^snow_(state|wish|gift)$/.test(a))return J({ok:true,res:await snowApi(env,me,a,p),S:await stateFor(env,me)});
       if(/^wt_(top|look|steal)$/.test(a)){const res=await wtApi(env,me,a,p);return J({ok:true,res,S:await stateFor(env,me)})}
+      if(a==="cwar_get"||a==="cwar_reg"||a==="cwar_unreg"||a==="cwar_ans"){return J({ok:true,res:await cwarApi(env,me,a,p||{})})}
       if(a==="cq15_get"){return J({ok:true,res:await cq15Api(env,me)})}
       if(a==="ch15_get"){const res=await ch15Api(env,me,p||{});return J({ok:true,res,S:await stateFor(env,me)})}
       if(a==="fx_hatch"){const res=(await doAction(env,me,"fx_hatch",{},{fxRef:await fxRefN(env,me.id)})).res;return J({ok:true,res,S:await stateFor(env,me)})}
