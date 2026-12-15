@@ -763,6 +763,8 @@ const STAR_MAX=5, STAR_LVL=[2,4,6,8,10], STAR_V=1.3;
    Взамен — вечная звезда сброса (+10% к характеристикам, +30% к оценке). До 5 сбросов = 10 звёзд. После каждого сброса прокачка дороже: ×2, ×2,25, ×2,5, ×2,75, ×3 */
 /* 16.12: прокачка дороже для всех ×1,5 (по просьбе игроков — чтобы новичок с донатом не обгонял старичков за день); после сбросов — ×2…×3 от этого */
 const PRES={wait:7*864e5,max:5,mul:[1.5,3,3.375,3.75,4.125,4.5]},prMul=c=>PRES.mul[Math.min(PRES.max,c.pr|0)]||1;
+const resetDay16=now=>now>=Date.UTC(2026,11,15,21)&&now<Date.UTC(2026,11,16,21);
+const resetWait=(c,now)=>resetDay16(now)||!c.pt?0:Math.max(0,c.pt+PRES.wait-now);
 const forgeCost=c=>Math.round((40*Math.pow(2.2,c.stars||0)+c.v*.3)*prMul(c));
 /* сколько золота, вероятно, ушло в карту до 15.12 (тогда ещё не считали). Не больше, чем оценка карты потеряет при сбросе */
 function presPre(c){const s=c.stars||0;let t=0;const x={xp:0,h:c.h};while(x.xp<Math.min(c.xp||0,25*(LMAX-1)*(LMAX-1))){t+=Math.round(40*Math.pow(lvl(x),1.6));x.xp+=50}
@@ -1968,8 +1970,8 @@ const ACTIONS={
     const to=Math.min(LMAX,G.p.to|0);let n=1;while(to&&lvl(c)<to&&n<500&&G.st.cash>=trainCost(c)){const k=trainCost(c);pay(G.st,k);presTrack(c,k);addXp(G.ctx,c,50);n++}return {n,lv:lvl(c)}},
   /* сброс карты: нужна ★5 и 10 уровень. Золото за прокачку — обратно, звезда сброса — навсегда */
   card_reset(G){const {st}=G,c=notHalf(own(G,G.p.id));if(c.listed)fail("Карточка на рынке");if(c.away)fail("Карточка в походе или заблокирована");if(FIN[c.f]&&FIN[c.f].excl||c.f===9||isCollab(c))fail("Эту карточку сбросить нельзя");
-    if((c.pr|0)>=PRES.max)fail("Уже 10 звёзд — это максимум");
-    if(c.pt&&G.ctx.now-c.pt<PRES.wait){const d=Math.ceil((c.pt+PRES.wait-G.ctx.now)/864e5);fail("Сбросить эту карту можно раз в неделю. Следующий сброс — через "+d+" "+(d===1?"день":d<5?"дня":"дней"))}if((c.stars||0)<STAR_MAX||lvl(c)<LMAX)fail("Сброс доступен для карты ★5 и 10 уровня");
+    if((c.pr|0)>=PRES.max)fail("Уже 5 сбросов — это максимум");
+    if(resetWait(c,G.ctx.now)>0){const d=Math.ceil((c.pt+PRES.wait-G.ctx.now)/864e5);fail("Сбросить эту карту можно раз в неделю. Следующий сброс — через "+d+" "+(d===1?"день":d<5?"дня":"дней"))}if((c.stars||0)<STAR_MAX||lvl(c)<LMAX)fail("Сброс доступен для карты ★5 и 10 уровня");
     if(!(c.gs>0)&&!(c.pr>0))c.gs=presPre(c);const back=Math.round(c.gs||0);earn(st,back);
     c.vs=Math.round(sysV(c)/Math.pow(STAR_V,STAR_MAX)*STAR_V*100)/100;c.stars=0;c.xp=0;c.pr=(c.pr|0)+1;c.gs=0;c.pt=G.ctx.now;st.achPres=Math.max(st.achPres|0,c.pr);
     return {back,pr:c.pr,v:c.v,mul:prMul(c)}},
@@ -11006,6 +11008,7 @@ async function winterGiftDmTick(env,now){
 let kn26Busy=false;async function kn26Tick(env){if(kn26Busy)return;kn26Busy=true;const now=Date.now();
  try{for(const B of [KNP1,KNP2,ARP1,ARP2])if(now>=B.at&&now<B.at+3*36e5)await blastRun(env,B);
   for(const R of [KN_REACT,R28A,R28B,...R30_REACTIONS])if(R.on&&now>=R.at&&now<R.until){await blastRun(env,R);const st=await kvGet(env,"blast:"+R.id);if(st&&st.mid&&(st.rc||0)>=R.goal&&st.rev!==1)await reactionCodePost(env,R,st)}
+  if(resetDay16(now))await resetBlast16(env);
   await winterGiftDmTick(env,now);if(now>=HUNT2.at&&now<HUNT2.until)await blastRun(env,HUNTP2);if(now>=DCAID.at&&now<DCAID.at+3*36e5)await blastRun(env,DCAID);if(now>=UPD13.at&&now<UPD13.at+3*36e5){await upd13Promo(env);await blastRun(env,UPD13)}if(now>=ZSP.at&&now<ZSP.at+6*36e5)await blastRun(env,ZSP);if(now>=WTP.at&&now<WTP.at+3*36e5)await blastRun(env,WTP);if(now>=TVP.at&&now<TVP.at+8*36e5)await blastRun(env,TVP);await ev13Tick(env);await qz29Tick(env);await upd29Tick(env);return30Tick(env).catch(e=>console.error("return 1130",e));return2Tick(env).catch(e=>console.error("return 1201",e));d1201Tick(env).catch(e=>console.error("d1201",e));d1202Tick(env).catch(e=>console.error("d1202",e));pcResultTick(env).catch(e=>console.error("pcres",e));sqTick(env).catch(e=>console.error("sq",e));b3Tick(env).catch(e=>console.error("b3",e));queenThawTick(env).catch(e=>console.error("qthaw",e));d1206Tick(env).catch(e=>console.error("d1206",e));er2PostTick(env).catch(e=>console.error("er2",e));erS1Gift(env).catch(e=>console.error("ers1",e));copyStatsFix(env).catch(e=>console.error("copyfix",e));invTick(env).catch(e=>console.error("inv",e));firstTopupOff(env).catch(e=>console.error("ftoff",e));dqTick(env).catch(e=>console.error("dq",e));dq8Tick(env).catch(e=>console.error("dq8",e));dq9Tick(env).catch(e=>console.error("dq9",e));dq10Tick(env).catch(e=>console.error("dq10",e));dqDailyTick(env).catch(e=>console.error("dqday",e));snowPostTick(env).catch(e=>console.error("snow",e));duelPostTick(env).catch(e=>console.error("duelpost",e));env.DB.prepare("UPDATE cards SET away=0,dest=NULL WHERE dest='won' AND away>0 AND away<=?").bind(Date.now()).run().catch(e=>console.error("won",e&&e.message));pc3Tick(env).catch(e=>console.error("pc3",e));diacLaunchTick(env).catch(e=>console.error("diacl",e));dwsPostTick(env).catch(e=>console.error("dws",e));allyTick(env).catch(e=>console.error("ally",e));allyPostsTick(env).catch(e=>console.error("allyp",e));albumFixTick(env).catch(e=>console.error("album fix",e));dedTick(env).catch(e=>console.error("dm",e))}finally{kn26Busy=false}}
 let towerReactBusy=false;
 async function towerReactTick(env){
@@ -11154,6 +11157,14 @@ async function pcResultOne(env,C){const now=Date.now();if(pcResBusy||now<C.end||
   await blastRun(env,{id:rid,chan:T.chan,dm:T.dm,photo:img,btn:"⚔️ Открыть игру",url:"https://t.me/VoinyEpohBot"});
   await recruitSend(env,rid+":chat",env.CHAT||CHAT,T.chan,"https://raw.githubusercontent.com/prostovladon-prog/kruti-kvartiru-/main/"+img);
  }finally{pcResBusy=0}}
+const resetText16="🔥 СБРОС КАРТ БЕЗ ОЖИДАНИЯ!\n\nСегодня, 16 декабря, до 23:59 по Минску можно сбросить карту, даже если с прошлого сброса не прошло 7 дней.\n\n🎴 Открой «Карты» и выбери воина с ★5 и уровнем 10.\n🔁 После сброса карта вернётся на уровень 1 с нулём обычных звёзд. Ты получишь постоянную звезду сброса и золото, указанное на кнопке.\n\nЧтобы повторить, снова прокачай карту до ★5 и уровня 10. Каждая следующая прокачка дороже. Лимит — 5 сбросов за всё время на карту, включая прежние.\n\n⏰ С полуночи снова действует пауза 7 дней от последнего сброса.";
+let resetBusy16=false;
+async function resetBlast16(env){
+  if(resetBusy16||!resetDay16(Date.now()))return;
+  resetBusy16=true;
+  try{await blastRun(env,{id:"card_reset_20261216",photo:"assets/welcome-v2.png",photoOnly:true,btn:"🎴 Открыть игру",url:"https://t.me/VoinyEpohBot",chan:resetText16,dm:resetText16,untilReset16:true})}
+  finally{resetBusy16=false}
+}
 async function blastRun(env,BLAST2){const channel=env.CHANNEL||CHANNEL;if(!env.BOT_TOKEN||env.DEV==="1"&&!env.NOTIFY_TEST)return;const now=Date.now();
   try{const k="blast:"+BLAST2.id,st=(await kvGet(env,k))||{ch:0,chn:0,cht:0,after:0,done:0,n:0};if(!BLAST2.chan)st.ch=1;if(!BLAST2.dm)st.done=1;if(st.done&&st.ch)return;
     if(!st.ch&&st.chn<20&&now-st.cht>30e3){st.chn++;st.cht=now;await kvSet(env,k,st);const kb={inline_keyboard:[[{text:BLAST2.btn,url:BLAST2.url||"https://t.me/VoinyEpohBot"}]]};
@@ -11163,7 +11174,7 @@ async function blastRun(env,BLAST2){const channel=env.CHANNEL||CHANNEL;if(!env.B
       if(r.ok){st.ch=1;st.mid=r.result&&r.result.message_id;await kvSet(env,k,st)}else console.error("blast2 chan",st.chn,r.description)}
     if(st.done)return;const photo=BLAST2.photo?"https://raw.githubusercontent.com/prostovladon-prog/kruti-kvartiru-/main/"+BLAST2.photo:null;
     const us=(await env.DB.prepare("SELECT id FROM users WHERE pm=1 AND id>? ORDER BY id LIMIT 25").bind(st.after).all()).results;
-    for(const u of us){if(await notify(env,u.id,BLAST2.dm,BLAST2.btn,BLAST2.url||PAGE+BLAST2.link,photo))st.n++;st.after=u.id}
+    for(const u of us){if(BLAST2.untilReset16&&!resetDay16(Date.now()))return;if(await notify(env,u.id,BLAST2.dm,BLAST2.btn,BLAST2.url||PAGE+BLAST2.link,photo))st.n++;st.after=u.id}
     if(us.length<25){st.done=1;for(const a of ADMINS)await notify(env,a,"✅ Рассылка «"+BLAST2.id+"» ушла "+st.n+" игрокам"+(BLAST2.chan?(st.ch?", пост в канале вышел":", пост в канал пока не вышел — пробую ещё"):"")+".","⚔️ Открыть")}
     await kvSet(env,k,st)}catch(e){console.error("blast",BLAST2.id,e)}}
 async function p200Tick(env){const now=Date.now();if(now>=P200.until)return;if(!(await cached("p200c",60e3,()=>kvGet(env,"p200code")))){
