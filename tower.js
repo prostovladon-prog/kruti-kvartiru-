@@ -255,20 +255,22 @@
   }
 
   function twRun(T) {
-    const r = T.run, n = r.n | 0, F = T.floors[n - 1] || T.floors[0];
+    const r = T.run, n = r.n | 0, F = T.floors[n - 1] || T.floors[0], OM = (T.omens || []).find(o => o.k === r.om) || null, em = OM ? OM.em : 1;
     const floors = T.floors.map(f => '<div class="tw-fl ' + (f.n < n ? "done" : f.n === n ? "cur" : "") + '"><i></i>' + f.n + '</div>').join("");
     const sq = (r.squad || []).map(c => '<div>' + miniSlot(c) + '<div class="tw-pw">' + towerCardPow(c) + '</div></div>').join("");
-    const calm = Math.round(1000 * r.power / (r.power + F.e)) / 10;
-    const risk = F.er ? Math.round(1000 * (r.power / (r.power + F.er)) * .92) / 10 : 0;
+    const fog = OM && OM.fog;
+    const calm = Math.round(1000 * r.power / (r.power + F.e * em)) / 10;
+    const risk = F.er ? Math.round(1000 * (r.power / (r.power + F.er * em)) * .92) / 10 : 0;
     let html = '<div class="tw-floors">' + floors + '</div>' +
-      '<div class="tw-note">Этаж <b>' + n + '/5</b> · ' + esc(F.name) + '</div>' +
+      '<div class="tw-note">Этаж <b>' + n + '/' + T.floors.length + '</b> · ' + esc(F.name) + (n > 5 ? ' · ☁️ Небесный ярус' : '') + '</div>' +
+      (OM ? '<div class="tw-omen"><b>' + esc(OM.n) + '</b> — ' + esc(OM.d) + '</div>' : '') +
       '<div class="tw-sq">' + sq + '</div>' +
       '<div class="tw-enemy"><div>⚔️ Страж: <b>' + esc(F.name) + '</b></div><div style="font-size:12px;color:#aeb8e0">Сила стража: <b style="color:#ff8a9a">' + F.e + '</b>' +
       (F.er ? ' · риск: <b style="color:#ff8a9a">' + F.er + '</b>' : "") + '</div>' +
-      '<div class="tw-chance">' + calm + '% <small>шанс победы</small></div></div>';
+      '<div class="tw-chance">' + (fog ? '??' : calm + '%') + ' <small>шанс победы</small></div></div>';
     if (!twRes) {
-      html += '<button type="button" class="tw-btn blue" id="tw-calm">🛡 Спокойно · шанс ' + calm + '%</button>' +
-        (F.er ? '<button type="button" class="tw-btn red" id="tw-risk">🔥 Риск · шанс ' + risk + '% · награда ×1,5</button>' : "") +
+      html += '<button type="button" class="tw-btn blue" id="tw-calm">🛡 Спокойно · шанс ' + (fog ? '??' : calm + '%') + '</button>' +
+        (F.er ? '<button type="button" class="tw-btn red" id="tw-risk">🔥 Риск · шанс ' + (fog ? '??' : risk + '%') + ' · награда ×1,5</button>' : "") +
         '<div class="tw-note">Победа открывает следующий этаж. Поражение заканчивает забег, награды пройденных этажей остаются.</div>';
     } else {
       const R = twRes, g = R.got || {};

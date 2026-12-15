@@ -2494,7 +2494,7 @@ function evKvorumOk(n){return (n||0)>=EV.kvorum}
 function evNodeReward(n){return EV.rewards.chest.includes(n)?"chest":EV.rewards.epic.includes(n)?"epic":n===EV.rewards.final?"card":null}
 
 /* ===================== 🏰 БАШНЯ ИСПЫТАНИЙ =====================
-   Забег на 5 этажей, отряд из 3 настоящих карт. Карты не теряются, монет нет.
+   Забег на 10 этажей (с 15.12), отряд из 3 настоящих карт. Карты не теряются, монет нет.
    Состояние живёт в st.tower, поэтому отдельная таблица не нужна. */
 const TOWER={
   ver:1,
@@ -2504,15 +2504,28 @@ const TOWER={
     {n:"Стража",e:2550},
     {n:"Печать",e:3150,er:6500},
     {n:"Бездна",e:3500},
-    {n:"Владыка",e:4250,er:9000}
+    {n:"Владыка",e:4250,er:9000},
+    /* 15.12: Небесный ярус — этажи 6–10 */
+    {n:"Облачный страж",e:5000},
+    {n:"Громовой чертог",e:6000},
+    {n:"Звёздный мост",e:7200,er:12500},
+    {n:"Трон бурь",e:8600},
+    {n:"Вершина Эпох",e:10500,er:17000}
   ],
   rew:[
     {sh:5,xp:10},
     {sh:8,xp:15},
     {sh:8,sp:1,xp:20,risk:{sh:12,sp:2,xp:30}},
     {sh:14,xp:25},
-    {sh:20,sp:4,xp:40,sig:1,card:.35,risk:{sh:30,sp:6,xp:50,sig:2,card:.55}}
+    {sh:20,sp:4,xp:40,sig:1,card:.35,risk:{sh:30,sp:6,xp:50,sig:2,card:.55}},
+    {sh:22,sp:3,xp:45},
+    {sh:26,sp:4,xp:50,sig:1},
+    {sh:30,sp:5,xp:55,sig:1,risk:{sh:45,sp:8,xp:70,sig:2}},
+    {sh:36,sp:6,xp:60,sig:1,card:.25},
+    {sh:50,sp:10,xp:80,sig:3,card:.6,risk:{sh:75,sp:15,xp:100,sig:4,card:.85}}
   ],
+  /* 15.12: «Знамения» — у каждого этажа случайный модификатор, виден до боя */
+  omens:[null,null,null,null,{k:"rage",n:"🔥 Ярость",d:"страж сильнее на 20%, зато награда ×2",em:1.2,rm:2},{k:"bless",n:"✨ Благословение",d:"страж слабее на 15%",em:.85,rm:1},{k:"mimic",n:"🎁 Сундук-мимик",d:"победа — ещё +5 прокруток",em:1,rm:1,sp:5},{k:"fog",n:"🌫 Туман",d:"шанс победы скрыт до боя",em:1,rm:1,fog:1}],
   shop:{
     keeper:{n:"Хранитель Башни",ic:"🛡",cost:6,d:"легендарная карта"},
     frame:{n:"Рамка «Башня»",ic:"🖼",cost:5,d:"рамка профиля"},
@@ -2575,13 +2588,15 @@ function towerShards(st,ctx,n){
   }
   return got;
 }
+function towerOmen(){const o=TOWER.omens[Math.floor(Math.random()*TOWER.omens.length)];return o?o.k:""}
+const towerOm=k=>TOWER.omens.find(o=>o&&o.k===k)||null;
 function towerView(st,now){
   const t=towerOf(st,now);
   return {
     on:1,wk:t.wk,day:t.d,free:t.free|0,paid:t.paid|0,paidMax:TOWER.paidMax,
     keys:t.keys|0,sig:t.sig|0,pass:(t.passUntil||0)>now?1:0,passUntil:t.passUntil||0,
     wBest:t.wBest|0,wSig:t.wSig|0,wRuns:t.wRuns|0,wAt:t.wAt||0,
-    run:t.run?{n:t.run.n|0,power:t.run.power|0,squad:t.run.squad,got:t.run.got||{}}:null,
+    run:t.run?{n:t.run.n|0,power:t.run.power|0,squad:t.run.squad,got:t.run.got||{},om:t.run.om||""}:null,omens:TOWER.omens.filter(Boolean),
     shop:t.shop,tour:t.tour||null,
     shopDef:Object.keys(TOWER.shop).map(k=>Object.assign({k},TOWER.shop[k])),
     floors:TOWER.floors.map((f,i)=>({n:i+1,name:f.n,e:f.e,er:f.er||0}))
@@ -2601,21 +2616,21 @@ ACTIONS.tower_start=function(G){
   else if(t.paid<TOWER.paidMax)fail("Попытки на сегодня закончились. Купи Ключ Башни");
   else fail("На сегодня всё: 3 платных забега уже использованы");
   t.wRuns=(t.wRuns||0)+1;
-  t.run={n:1,squad,power,got:{sh:0,sp:0,xp:0,sig:0,card:0},started:ctx.now,tk:tkFree};
+  t.run={n:1,squad,power,got:{sh:0,sp:0,xp:0,sig:0,card:0},started:ctx.now,tk:tkFree,om:towerOmen()};
   return {run:towerView(st,ctx.now).run,free:t.free,paid:t.paid,keys:t.keys};
 };
 ACTIONS.tower_fight=function(G){
   const {st,ctx,p}=G,t=towerOf(st,ctx.now),r=t.run;
   if(!r)fail("Нет активного забега");
-  const n=r.n|0;if(n<1||n>5)fail("Этаж уже пройден");
+  const N=TOWER.floors.length,n=r.n|0;if(n<1||n>N)fail("Этаж уже пройден");
   const risk=!!p.risk;
-  if(risk&&n!==3&&n!==5)fail("Рисковый путь есть только на 3 и 5 этаже");
-  const F=TOWER.floors[n-1],enemy=Math.round(risk?F.er:F.e);
+  if(risk&&!TOWER.floors[n-1].er)fail("Рисковый путь есть только на этажах 3, 5, 8 и 10");
+  const OM=towerOm(r.om),F=TOWER.floors[n-1],enemy=Math.round((risk?F.er:F.e)*(OM?OM.em:1));
   const base=r.power/(r.power+enemy);
   const chance=Math.max(.08,Math.min(.94,risk?base*.92:base));
   const win=Math.random()<chance;
-  const R=TOWER.rew[n-1],rr=risk?R.risk:R;
-  const out={n,win,chance:Math.round(chance*1000)/1000,enemy,risk,got:{},tkFree:r.tk?1:0};
+  const R=TOWER.rew[n-1],rr0=risk?R.risk:R,rm=OM?OM.rm:1,rr=rm===1?rr0:Object.fromEntries(Object.entries(rr0).map(([k,v])=>[k,k==="card"?v:Math.round(v*rm)]));
+  const out={om:r.om||"",n,win,chance:Math.round(chance*1000)/1000,enemy,risk,got:{},tkFree:r.tk?1:0};
   if(win){
     const sh=towerShards(st,ctx,rr.sh);out.got.sh=sh;r.got.sh=(r.got.sh||0)+sh;
     if(rr.sp){st.spins=(st.spins||0)+rr.sp;out.got.sp=rr.sp;r.got.sp=(r.got.sp||0)+rr.sp}
@@ -2628,10 +2643,11 @@ ACTIONS.tower_fight=function(G){
         catch(e){st.spins=(st.spins||0)+5;out.note="Коллекция полна — вместо карты 5 прокруток"}
       }
     }
+    if(OM&&OM.sp){st.spins=(st.spins||0)+OM.sp;out.got.sp=(out.got.sp||0)+OM.sp;r.got.sp=(r.got.sp||0)+OM.sp}
     if(st.fx){out.fxUp=fxXp(st,FX.towerXp);out.fxIt=fxDrop(st,FX_DROP.tower)}
     if(n>t.wBest){t.wBest=n;t.wAt=ctx.now;t.lastSquad=snap(r.squad)}
-    if(n>=5){t.run=null;out.done=1;out.end={win:1,best:5}}
-    else r.n=n+1;
+    if(n>=N){t.run=null;out.done=1;out.end={win:1,best:N}}
+    else{r.n=n+1;r.om=towerOmen()}
   }else if(st.fx&&st.fx.lv>=FX.reb&&st.fx.rb!==today(ctx.now+3*36e5)){st.fx.rb=today(ctx.now+3*36e5);out.phoenix=1;   /* 🔥 Феникс возродил отряд: этаж можно пройти ещё раз */
   }else{
     if(n-1>(t.wBest||0)){t.wBest=n-1;t.wAt=ctx.now;t.lastSquad=snap(r.squad)}
@@ -3660,7 +3676,7 @@ const ARN_PUZZLES=[
   {q:"Продолжи ряд: 1, 1, 2, 3, 5, 8, …",o:["10","11","13","15"],a:2},
   {q:"Сколько матчей нужно провести в турнире на 16 игроков на вылет?",o:["8","12","15","16"],a:2},
   {q:"Сколько печатей Башни стоит Хранитель?",o:["4","6","8","10"],a:1},
-  {q:"Сколько этажей в Башне испытаний?",o:["3","4","5","6"],a:2},
+  {q:"Сколько этажей в Башне испытаний?",o:["5","6","8","10"],a:3},
   {q:"Что нельзя делать с картой чемпиона Башни?",o:["Играть ею","Продавать её","Ставить в отряд","Показывать в профиле"],a:1},
   {q:"Что даёт Пропуск Башни на 7 дней?",o:["+1 бесплатный забег в день","+100% силы карт","Бесконечные ключи","Второй отряд"],a:0},
   {q:"Сколько стоит Ключ Башни?",o:["99 ⭐","149 ⭐","199 ⭐","299 ⭐"],a:2},
@@ -12264,8 +12280,8 @@ const TOWER_LAUNCH={
   photo:"event-assets/tower-launch-2026-11-25.png",
   btn:"🏰 Открыть Башню",
   url:PAGE+"?tower=1",
-  chan:"🏰 БАШНЯ ИСПЫТАНИЙ ОТКРЫТА!\n\nСобери отряд из 3 настоящих карт и пройди 5 этажей. Каждый день — 2 бесплатных забега; VIP/Пропуск даёт третий.\n\n🛡 Карты не теряются. 🎴 Прокрутки не тратятся. 💠 Монет в Башне нет — только осколки, прокрутки, опыт и печати.\n\nНа 5-м этаже — печати и шанс получить карту. 6 печатей можно обменять на легендарного «Хранителя Башни».\n\n🏆 По воскресеньям топ-6 сражается в живом турнире. Победитель получает уникальную карту «Ошибка печати».\n\nЗайди в игру → «Ещё» → «Башня». Полные правила и ответы — внутри режима.\n\n⚔️ Башня ждёт!",
-  dm:"🏰 Башня испытаний открыта!\n\nСобери отряд из 3 настоящих карт и пройди 5 этажей. У тебя 2 бесплатных забега каждый день (3 с VIP/Пропуском). Карты не теряются, прокрутки не тратятся.\n\nПо воскресеньям — живой турнир топ-6, зрители и уникальная карта чемпиона.\n\nОткрой «Ещё» → «Башня» — правила и ответы уже внутри."
+  chan:"🏰 БАШНЯ ИСПЫТАНИЙ ОТКРЫТА!\n\nСобери отряд из 3 настоящих карт и пройди 10 этажей. Каждый день — 2 бесплатных забега; VIP/Пропуск даёт третий.\n\n🛡 Карты не теряются. 🎴 Прокрутки не тратятся. 💠 Монет в Башне нет — только осколки, прокрутки, опыт и печати.\n\nНа 5-м этаже — печати и шанс получить карту. 6 печатей можно обменять на легендарного «Хранителя Башни».\n\n🏆 По воскресеньям топ-6 сражается в живом турнире. Победитель получает уникальную карту «Ошибка печати».\n\nЗайди в игру → «Ещё» → «Башня». Полные правила и ответы — внутри режима.\n\n⚔️ Башня ждёт!",
+  dm:"🏰 Башня испытаний открыта!\n\nСобери отряд из 3 настоящих карт и пройди 10 этажей. У тебя 2 бесплатных забега каждый день (3 с VIP/Пропуском). Карты не теряются, прокрутки не тратятся.\n\nПо воскресеньям — живой турнир топ-6, зрители и уникальная карта чемпиона.\n\nОткрой «Ещё» → «Башня» — правила и ответы уже внутри."
 };
 let towerLaunchBusy=false;
 async function towerLaunchTick(env){
