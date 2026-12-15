@@ -2941,6 +2941,9 @@ const KN_COS={
 const KN_GCOLS=["#ff3b6b","#ff8a00","#39ff9a","#2ee6ff","#b45aff","#fff04a","#ffffff"];
 const KN_STATUES=3,KN_WALL=6;
 const KN_PITY={e:40,m:160};
+/* 🕯 16.12: КАТАКОМБЫ РЫЦАРЯ — 8 шагов, на каждом три закрытые двери: бой, сундук, ловушка или торговец. 1 спуск в день (VIP +1). Уровень рыцаря: +1% к силе за уровень (до 50) */
+const KNC={steps:8,hp:3,day:1,vip:1,w:[40,25,20,15],key:150000,enemy:s=>Math.round(90*Math.pow(1.22,s)),lvMax:50};
+const knLv=xp=>Math.min(KNC.lvMax,Math.floor(Math.sqrt((xp|0)/100)));
 const KN_KEYS={start:10,refill:4*3600e3,stock:3,perSpins:10};
 const KN_SET_BONUS=[[6,.15],[4,.08],[2,.03]];
 const KN_RANKS=[[420,"Легенда"],[320,"Гранд-мастер"],[230,"Паладин"],[150,"Рыцарь"],[0,"Оруженосец"]];
