@@ -797,7 +797,12 @@ function trainPlan(c,to){const x={xp:c.xp||0,h:c.h,stars:c.stars,pr:c.pr};let n=
 /* 16.12: «день» в игре — по Минску: всё ежедневное (задания, колесо, арена дракона, попытки) сбрасывается в 00:00 Минск, а не в 03:00 */
 function today(now){return new Date(now+3*36e5).toISOString().slice(0,10)}
 function yday(now){return today(now-864e5)}
-function weekKey(now){const d=new Date(now+3*36e5),y=d.getUTCFullYear(),s=new Date(Date.UTC(y,0,1));return y+"-"+Math.ceil(((d-s)/864e5+s.getUTCDay()+1)/7)}
+function weekKey(now){
+  // Keep the active legacy key through Sunday. First new week: 21 Dec 00:00 Minsk.
+  if(now>=Date.UTC(2026,11,20,21))return mskWeek(now);
+  const d=new Date(Math.min(now,Date.UTC(2026,11,18,20,59,59,999))+3*36e5),y=d.getUTCFullYear(),s=new Date(Date.UTC(y,0,1));
+  return y+"-"+Math.ceil(((d-s)/864e5+s.getUTCDay()+1)/7)
+}
 
 /* ---------- справочники ---------- */
 const TASKS=[{k:"opened",n:3,t:"Открой 3 карточки",r:1,c:500},{k:"wins",n:3,t:"Выиграй 3 боя",r:2,c:1500},{k:"crafts",n:1,t:"Сделай крафт",r:1,c:800},{k:"opened",n:15,t:"Открой 15 карточек",r:2,c:2000},{k:"wins",n:8,t:"Выиграй 8 боёв",r:3,c:4000}];
@@ -3936,15 +3941,14 @@ async function dgmApi(env,me,a,p){const uid=me.id;
     try{await notify(env,X.a,"🔄 Обмен состоялся! Ты отдал «"+dgItemName(it)+"» и получил «"+dgItemName(mine)+"»")}catch(e){}return {ok:1}}
   if(a==="dgm_list"){const price=Math.floor(+p.price||0);if(price<DGM.min||price>DGM.max)fail("Цена от "+DGM.min+" до "+DGM.max.toLocaleString("ru")+" 🪙");
     const n=((await env.DB.prepare("SELECT COUNT(*) AS n FROM dg_lots WHERE seller=?").bind(uid).first())||{}).n|0;if(n>=DGM.lots)fail("Можно выставить не больше "+DGM.lots+" вещей");
-    const it=(await doAction(env,me,"dg_take",{id:p.id|0},{grant:true})).res.item;
-    await env.DB.prepare("INSERT INTO dg_lots(seller,item,price,created) VALUES(?,?,?,?)").bind(uid,JSON.stringify(it),price,Date.now()).run();return {ok:1}}
-  if(a==="dgm_cancel"){const L=await env.DB.prepare("SELECT * FROM dg_lots WHERE id=? AND seller=?").bind(p.lot|0,uid).first();if(!L)fail("Лот не найден");
-    const d=await env.DB.prepare("DELETE FROM dg_lots WHERE id=? AND seller=?").bind(L.id,uid).run();if(d.meta.changes!==1)fail("Лот уже продан");
-    try{await doAction(env,me,"dg_put",{item:JSON.parse(L.item)},{grant:true})}catch(e){await env.DB.prepare("INSERT INTO dg_lots(id,seller,item,price,created) VALUES(?,?,?,?,?)").bind(L.id,L.seller,L.item,L.price,L.created).run();throw e}return {ok:1}}
-  if(a==="dgm_buy"){const L=await env.DB.prepare("SELECT * FROM dg_lots WHERE id=?").bind(p.lot|0).first();if(!L)fail("Лот уже продан");if(L.seller===uid)fail("Это твой лот — его можно снять");
-    const d=await env.DB.prepare("DELETE FROM dg_lots WHERE id=?").bind(L.id).run();if(d.meta.changes!==1)fail("Лот уже продан");
-    try{await doAction(env,me,"dg_put",{item:JSON.parse(L.item),price:L.price},{grant:true})}catch(e){await env.DB.prepare("INSERT INTO dg_lots(id,seller,item,price,created) VALUES(?,?,?,?,?)").bind(L.id,L.seller,L.item,L.price,L.created).run();throw e}
-    const got=Math.round(L.price*(1-DGM.fee));await env.DB.prepare("UPDATE users SET cash=cash+? WHERE id=?").bind(got,L.seller).run();
+    await doAction(env,me,"dg_take",{id:p.id|0},{grant:true,market:{price}});return {ok:1}}
+  if(a==="dgm_cancel"||a==="dgm_buy"){
+    const buy=a==="dgm_buy",L=await env.DB.prepare("SELECT * FROM dg_lots WHERE id=?").bind(p.lot|0).first();
+    if(!L||(!buy&&L.seller!==uid))fail("Лот не найден");
+    if(buy&&L.seller===uid)fail("Это твой лот — его можно снять");
+    const got=buy?Math.round(L.price*(1-DGM.fee)):0;
+    await doAction(env,me,"dg_put",{item:JSON.parse(L.item),price:buy?L.price:0},{grant:true,market:{L,got}});
+    if(!buy)return {ok:1};
     try{const it=JSON.parse(L.item);await notify(env,L.seller,"🐉 Твою вещь дракона «"+dgItemName(it)+"» купили на рынке: +"+got.toLocaleString("ru")+" 🪙")}catch(e){}return {ok:1}}
   if(a==="dgm_gift"){let to=Math.floor(+p.to||0);if(!to&&p.nick){const r=await env.DB.prepare("SELECT id FROM users WHERE nick_key=?").bind(nickKey(String(p.nick).trim().replace(/^@/,""))).first();if(!r)fail("Игрок с таким ником не найден");to=r.id}
     if(!to||to===uid)fail("Выбери другого игрока");const tu=await env.DB.prepare("SELECT id,COALESCE(nick,name) AS name,json_extract(state,'$.dg.b') AS b FROM users WHERE id=?").bind(to).first();if(!tu)fail("Игрок не найден");if(tu.b==null)fail("У этого игрока ещё нет дракона");
@@ -4548,7 +4552,18 @@ async function doAction0(env,me,name,p,extra){try{await xhLoad(env)}catch(e){}le
     const own=take?" AND changes()=1 AND (SELECT owner FROM cards WHERE id="+Math.floor(+ctx.takeCard)+")="+Math.floor(+me.id):"";   // id в Telegram больше 32 бит: без |0
     if(["duel","fduel","open","open_multi","assemble","camp_tap","exp_claim","dga_apply","dg_exp_end","tower_fight","conq_fight"].includes(name))
       imprintRecord(name,out.res,p,ctx,st,await imprintStart(env),await imprintRevision(env));
-    const stm=[env.DB.prepare("UPDATE users SET state=?,cash=cash+?,gift_spins=gift_spins-?,ver=?,name=?,updated=?,refill_at=?,camp_at=?,camp_dk=?,camp_dr=?,camp_wk=?,camp_wr=?,dg_pow=?,dg_exp=? WHERE id=? AND ver=?"+own+stakeGuard).bind(JSON.stringify(st),delta,gift,nv,me.name,ctx.now,st.refillAt||0,(st.camp&&st.camp.fullAt)||0,(st.camp&&st.camp.dK)||null,(st.camp&&st.camp.dR)||0,(st.camp&&st.camp.wK)||null,(st.camp&&st.camp.wR)||0,st.dg?dgPower(st.dg):0,st.dg&&st.dg.exp?st.dg.exp.end:0,me.id,u.ver)];
+    // Internal market context only. Commit the lot and payment with the inventory CAS.
+    const market=extra?.market,L=market?.L;
+    const marketWhere=!market?"":L?" AND EXISTS(SELECT 1 FROM dg_lots WHERE id=? AND seller=? AND price=? AND item=?) AND EXISTS(SELECT 1 FROM users WHERE id=?) AND cash>=?":" AND (SELECT COUNT(*) FROM dg_lots WHERE seller=?)<?";
+    const marketArgs=!market?[]:L?[L.id,L.seller,L.price,L.item,L.seller,market.got?L.price:0]:[me.id,DGM.lots];
+    const stm=[env.DB.prepare("UPDATE users SET state=?,cash=cash+?,gift_spins=gift_spins-?,ver=?,name=?,updated=?,refill_at=?,camp_at=?,camp_dk=?,camp_dr=?,camp_wk=?,camp_wr=?,dg_pow=?,dg_exp=? WHERE id=? AND ver=?"+own+stakeGuard+marketWhere).bind(JSON.stringify(st),delta,gift,nv,me.name,ctx.now,st.refillAt||0,(st.camp&&st.camp.fullAt)||0,(st.camp&&st.camp.dK)||null,(st.camp&&st.camp.dR)||0,(st.camp&&st.camp.wK)||null,(st.camp&&st.camp.wR)||0,st.dg?dgPower(st.dg):0,st.dg&&st.dg.exp?st.dg.exp.end:0,me.id,u.ver,...marketArgs)];
+    if(market){
+      if(!L)stm.push(env.DB.prepare("INSERT INTO dg_lots(seller,item,price,created) SELECT ?,?,?,? WHERE changes()=1").bind(me.id,JSON.stringify(out.res.item),market.price,ctx.now));
+      else{
+        stm.push(env.DB.prepare("DELETE FROM dg_lots WHERE id=? AND changes()=1").bind(L.id));
+        if(market.got)stm.push(env.DB.prepare("UPDATE users SET cash=cash+? WHERE id=? AND changes()=1").bind(market.got,L.seller));
+      }
+    }
     if((name==="duel"||name==="fduel")&&!ctx.recovery&&!p.mode&&out.res.w>out.res.l)
       stm.push(...gateWinSql(env,me.id,ctx.now,"duel",ctx.oppUid,nv));
     if(ctx.now>=CQ15.from&&ctx.now<CQ15.to){const pts=(name==="open"||name==="open_multi")?(out.res.cards?.length||(out.res.card?1:0)):name==="wb_dmg"?CQ15.boss:(name==="tower_fight"&&out.res.win)?CQ15.tower:0;if(pts>0)stm.push(cq15Add(env,me.id,pts))}
@@ -4623,6 +4638,7 @@ async function doAction0(env,me,name,p,extra){try{await xhLoad(env)}catch(e){}le
     if(ctx.recovery&&take)stm.push(env.DB.prepare(`INSERT INTO kv(k,v) SELECT ?,? WHERE ${guard}`).bind(ctx.recovery,JSON.stringify({t:ctx.now}),me.id,nv));
     if(take)stm.unshift(take);
     let rs;try{rs=await env.DB.batch(stm)}catch(e){if(/UNIQUE/i.test(String(e&&e.message||e)))continue;throw e}
+    if(market&&rs[0].meta.changes!==1)fail("Лот, баланс или инвентарь изменились. Обнови рынок");
     if(take&&rs[0].meta.changes!==1)fail("Карта или настройки соперника изменились. Бой отменён");
     if(stakeGuard&&!take&&rs[0].meta.changes!==1)fail("Настройки ставок изменились. Бой отменён");
     if(rs[take?1:0].meta.changes!==1){if(take)await env.DB.prepare("UPDATE cards SET owner=? WHERE id=? AND owner=?").bind(ctx.oppUid,ctx.takeCard,me.id).run();continue}
@@ -9484,10 +9500,10 @@ async function trStats(env,now){const all=async(q,...x)=>(await env.DB.prepare(q
 /* 🏰 ЦИТАДЕЛЬ */
 async function citRow(env,cid){let r=await env.DB.prepare("SELECT * FROM cit WHERE clan=?").bind(cid).first();if(!r){await env.DB.prepare("INSERT OR IGNORE INTO cit(clan) VALUES(?)").bind(cid).run();r=await env.DB.prepare("SELECT * FROM cit WHERE clan=?").bind(cid).first()}
   const b=JSON.parse(r.b||"{}"),eng=JSON.parse(r.eng||"{}"),d=mskDay(Date.now()),wk=mskWeek(Date.now());
-  if(r.hpd!==d){r.hp=citWall(b.wall|0);r.hpd=d;await env.DB.prepare("UPDATE cit SET hp=?,hpd=? WHERE clan=?").bind(r.hp,d,cid).run()}
+  if(r.hpd!==d){r.hp=citWall(b.wall|0);r.hpd=d;if(!(await env.DB.prepare("UPDATE cit SET hp=?,hpd=? WHERE clan=? AND hpd IS NOT ? AND b=?").bind(r.hp,d,cid,d,r.b).run()).meta.changes)return citRow(env,cid)}
   if(r.wk!==wk){if(r.wk&&r.pts>0)await env.DB.prepare("INSERT OR IGNORE INTO cit_score(wk,clan,pts) VALUES(?,?,?)").bind(r.wk,cid,r.pts).run();   /* очки прошлой недели сохраняются для лиги */
-    r.pts=0;r.wk=wk;await env.DB.prepare("UPDATE cit SET pts=0,wk=? WHERE clan=?").bind(wk,cid).run()}
-  return {...r,b,eng}}
+    r.pts=0;r.wk=wk;if(!(await env.DB.prepare("UPDATE cit SET pts=0,wk=? WHERE clan=? AND wk IS NOT ?").bind(wk,cid,wk).run()).meta.changes)return citRow(env,cid)}
+  return {...r,b,eng,rawB:r.b,rawEng:r.eng}}
 async function clanMaxOf(env,cid){try{const r=await env.DB.prepare("SELECT b FROM cit WHERE clan=?").bind(cid).first();return CLAN.max+2*((JSON.parse((r&&r.b)||"{}").house)|0)}catch(e){return CLAN.max}}
 async function citPow(env,uid,breath){const st=JSON.parse(((await env.DB.prepare("SELECT state FROM users WHERE id=?").bind(uid).first())||{}).state||"{}");
   const cards=((await env.DB.prepare("SELECT * FROM cards WHERE owner=? AND list_price IS NULL").bind(uid).all()).results||[]).map(rowToCard);gemAnn(st,cards);dunAnn(st,cards);return Math.round(dunPow(st,cards)*(breath?1+dgBreathX(st.dg):1))}
@@ -9505,19 +9521,24 @@ async function citApi(env,me,a,p){const now=Date.now(),day=mskDay(now),wk=mskWee
   if(a==="cit_give"){const n=Math.floor(+p.n||0);if(n<CIT.minGive)fail("Взнос от "+CIT.minGive.toLocaleString("ru")+" 🪙");await doAction(env,me,"cit_pay",{n},{grant:true});
     await env.DB.prepare("UPDATE cit SET fund=fund+? WHERE clan=?").bind(n,C.id).run();await kvSet(env,"citg:"+C.id+":"+uid,((await kvGet(env,"citg:"+C.id+":"+uid))||0)+n);return {ok:1}}
   if(a==="cit_build"){if(!lead)fail("Строить могут глава и заместитель");const B=CIT.B.find(x=>x.k===p.k);if(!B)fail("Нет такого здания");const l=R.b[B.k]|0;if(l>=CIT.max)fail("Максимальный уровень");
-    const c=CIT.cost(l);const r=await env.DB.prepare("UPDATE cit SET fund=fund-? WHERE clan=? AND fund>=?").bind(c,C.id,c).run();if(r.meta.changes!==1)fail("В казне не хватает: нужно "+c.toLocaleString("ru")+" 🪙");
-    R.b[B.k]=l+1;await env.DB.prepare("UPDATE cit SET b=? WHERE clan=?").bind(JSON.stringify(R.b),C.id).run();
-    if(B.k==="wall")await env.DB.prepare("UPDATE cit SET hp=hp+? WHERE clan=?").bind(citWall(l+1)-citWall(l),C.id).run();return {k:B.k,l:l+1}}
+    if(p.level!==l)fail("Обнови Цитадель и проверь уровень здания");
+    const c=CIT.cost(l),hp=B.k==="wall"?citWall(l+1)-citWall(l):0;
+    const r=await env.DB.prepare("UPDATE cit SET fund=fund-?,b=?,hp=hp+? WHERE clan=? AND fund>=? AND b=?")
+      .bind(c,JSON.stringify({...R.b,[B.k]:l+1}),hp,C.id,c,R.rawB).run();
+    if(r.meta.changes!==1)fail("Здание или казна изменились. Обнови Цитадель");
+    return {k:B.k,l:l+1}}
   if(a==="cit_eng"){if(!lead)fail("Покупать осадные машины могут глава и заместитель");const E=CIT.eng[p.k];if(!E)fail("Нет такой машины");
-    const r=await env.DB.prepare("UPDATE cit SET fund=fund-? WHERE clan=? AND fund>=?").bind(E.cost,C.id,E.cost).run();if(r.meta.changes!==1)fail("В казне не хватает: нужно "+E.cost.toLocaleString("ru")+" 🪙");
-    R.eng[p.k]=(R.eng[p.k]|0)+E.uses;await env.DB.prepare("UPDATE cit SET eng=? WHERE clan=?").bind(JSON.stringify(R.eng),C.id).run();return {ok:1}}
+    R.eng[p.k]=(R.eng[p.k]|0)+E.uses;
+    const r=await env.DB.prepare("UPDATE cit SET fund=fund-?,eng=? WHERE clan=? AND fund>=? AND eng=?").bind(E.cost,JSON.stringify(R.eng),C.id,E.cost,R.rawEng).run();
+    if(r.meta.changes!==1)fail("Казна или машины изменились. Обнови Цитадель");
+    return {ok:1}}
   if(a==="cit_daily"){const b=R.b,cash=(b.bank|0)*10000,sp=Math.ceil((b.temple|0)/2);if(!cash&&!sp)fail("Постройте Казначейство или Храм — они дают награду каждый день");
     return (await doAction(env,me,"cit_get",{cash,sp},{grant:true})).res}
   if(a==="cit_hit"){const tid=p.clan|0;if(tid===C.id)fail("Свой клан не осаждают");const T=await env.DB.prepare("SELECT id,name FROM clans WHERE id=?").bind(tid).first();if(!T)fail("Клан не найден");
     const tn=((await env.DB.prepare("SELECT COUNT(*) AS n FROM users WHERE clan=?").bind(tid).first())||{}).n|0;if(tn<3)fail("В этом клане меньше 3 человек — его не осаждают");
     const D=await citRow(env,tid);if(D.shield>now)fail("🛡 У клана щит после прорыва — до "+new Date(D.shield+3*36e5).toISOString().slice(11,16)+" по Минску");
     const h=await env.DB.prepare("INSERT INTO cit_hits(uid,d,n) VALUES(?,?,1) ON CONFLICT(uid,d) DO UPDATE SET n=n+1 WHERE n<?").bind(uid,day,CIT.hits).run();if(h.meta.changes!==1)fail("Сегодня все "+CIT.hits+" атаки уже сделаны");
-    let x=1;for(const k of ["cat","ram"])if((R.eng[k]|0)>0){x=CIT.eng[k].x;R.eng[k]--;await env.DB.prepare("UPDATE cit SET eng=? WHERE clan=?").bind(JSON.stringify(R.eng),C.id).run();break}
+    let x=1;for(const k of ["cat","ram"])if((R.eng[k]|0)>0){x=CIT.eng[k].x;R.eng[k]--;if(!(await env.DB.prepare("UPDATE cit SET eng=? WHERE clan=? AND eng=?").bind(JSON.stringify(R.eng),C.id,R.rawEng).run()).meta.changes)x=1;break}
     const pow=await citPow(env,uid,1),dmg=Math.max(1,Math.round(pow*(omenIs(now,"siege")?1.25:1)*(1+.04*(R.b.forge|0))*x*(1-citTower(D.b.tower|0))*(.9+Math.random()*.2)));
     const r=await env.DB.prepare("UPDATE cit SET hp=MAX(0,hp-?) WHERE clan=? AND hpd=? RETURNING hp").bind(dmg,tid,day).first();const left=r?r.hp:0;
     let breach=0,loot=0;if(left<=0&&await kvClaim(env,"citbr:"+tid+":"+day)){breach=1;loot=Math.min(CIT.breach.lootMax,Math.floor(D.fund*CIT.breach.loot));
@@ -12354,8 +12375,8 @@ let rt15Busy=false;async function rt15Tick(env){const now=Date.now();if(rt15Busy
     await kvSet(env,k,B)}}catch(e){console.error("rt15",e&&e.message)}finally{rt15Busy=false}}
 /* 💎 16.12: конкурс «Покоритель глубин» — кто глубже всех в Подземелье к 22:00 Минск. Ничья — кто раньше дошёл. Топ-5: 700/300/200/100/100 ⭐ */
 const DUNC={post:Date.UTC(2026,11,16,6,30),end:Date.UTC(2026,11,16,19),prizes:[700,300,200,100,100]};
-async function duncTop(env,n){return ((await env.DB.prepare("SELECT id,COALESCE(nick,name) AS name,json_extract(state,'$.dun.max') AS d,COALESCE(json_extract(state,'$.dun.mt'),0) AS t FROM users WHERE banned=0 AND json_extract(state,'$.dun.max')>0 ORDER BY d DESC,t ASC LIMIT ?").bind(n).all()).results)||[]}
-async function duncApi(env,me){const now=Date.now(),top=await duncTop(env,10);let me2=null;const i=top.findIndex(x=>x.id===me.id);if(i>=0)me2={place:i+1,d:top[i].d};
+async function duncTop(env,n){return ((await env.DB.prepare("SELECT id,COALESCE(nick,name) AS name,json_extract(state,'$.dun.max') AS d,COALESCE(json_extract(state,'$.dun.mt'),0) AS t FROM users WHERE banned=0 AND json_extract(state,'$.dun.max')>0 ORDER BY d DESC,t ASC,id ASC LIMIT ?").bind(n).all()).results)||[]}
+async function duncApi(env,me){const now=Date.now(),top=await cached("duncTop10",10000,()=>duncTop(env,10));let me2=null;const i=top.findIndex(x=>x.id===me.id);if(i>=0)me2={place:i+1,d:top[i].d};
   return {on:now<DUNC.end,end:DUNC.end,prizes:DUNC.prizes,top:top.map((x,k)=>({place:k+1,name:x.name||"Игрок",d:x.d,me:x.id===me.id?1:0})),me:me2,res:await kvGet(env,"dunc:res")}}
 let duncBusy=false;async function duncTick(env){const now=Date.now();if(duncBusy||now<DUNC.post||now>DUNC.end+6*36e5||!env.BOT_TOKEN||(env.DEV==="1"&&!env.NOTIFY_TEST))return;duncBusy=true;try{
   if(now<DUNC.end)await blastRun(env,{id:"dunc_1216",photo:"event-assets/dun-contest-2026-12-16.jpg",photoOnly:true,btn:"💎 В Подземелье",url:"https://t.me/VoinyEpohBot",
@@ -12553,16 +12574,18 @@ async function upd1215Tick(env){const now=Date.now();if(now>=Date.UTC(2026,11,16
   await blastRun(env,{id:"upd_1215",photo:"event-assets/update-2026-12-15.jpg",photoOnly:true,btn:"🎮 Проверить обновление",url:"https://t.me/VoinyEpohBot",
     chan:"🛠 БОЛЬШОЕ ОБНОВЛЕНИЕ: ВАШ СПИСОК ВЫПОЛНЕН\n\nВы собрали правки — мы сделали все:\n🔥 Феникс убран — золото и ⭐ за него вернули всем\n🪙 Больше золота: Зал славы ×2, Замок +50%, бои ×2, золото за бои на карту\n🎲 Лагерь и Таверна на золото — руны перешли в золото 1:1\n🔁 Сброс карты до 10★ — золото за прокачку возвращается, оценка не падает\n⚔️ Бой на карту со ставками — только живые игроки, видно, сколько ждут, 1 реванш\n📈 Ползунок прокачки до нужного уровня\n🐉 Дракон: сила Феникса, рынок вещей, сброс уровня, больше чешуи\n💎 Подземелье: снаряжение для карт, гемы ведут глубже\n🧹 Меню «Ещё» стало чище, 🔨 ошибки ковки — 50% оценки\n\n⚠️ Изменений очень много, поэтому первые дни возможны баги. Нашли ошибку — напишите в @voinyepohchat: что делали и скрин. Чиним быстро, а если из-за бага что-то пропадёт — вернём.\n\n👉 @VoinyEpohBot"})}
 /* 15.12: Феникс убран. Каждому, у кого он был: возврат золота за кормление (fx_off) и всех ⭐ за покупки для феникса на игровой баланс. По 25 игроков за тик */
-let fxOffBusy=false;async function fxOffTick(env){if(fxOffBusy)return;fxOffBusy=true;try{
+const fxNextCheck=new WeakMap();
+let fxOffBusy=false;async function fxOffTick(env){if(fxOffBusy||Date.now()<(fxNextCheck.get(env.DB)||0))return;fxOffBusy=true;try{
   const pays=(await env.DB.prepare("SELECT id,uid,stars FROM payments WHERE item='fx' AND status='paid' AND json_extract(p,'$.k') IS NOT NULL LIMIT 50").all()).results||[];
   for(const P of pays){   /* статус и зачисление — одной транзакцией */
     const [r]=await env.DB.batch([env.DB.prepare("UPDATE payments SET status='fx_refund' WHERE id=? AND status='paid'").bind(P.id),env.DB.prepare("UPDATE users SET star_bal=star_bal+? WHERE id=? AND changes()=1").bind(P.stars|0,P.uid)]);
     if(r.meta&&r.meta.changes)await kvSet(env,"fxoff:st:"+P.uid,((await kvGet(env,"fxoff:st:"+P.uid))||0)+(P.stars|0))}
   if(pays.length)return;
   const us=(await env.DB.prepare("SELECT id,name FROM users WHERE json_extract(state,'$.fx') IS NOT NULL LIMIT 25").all()).results||[];
+  if(!us.length)fxNextCheck.set(env.DB,Date.now()+15*60000);
   for(const u of us){let res={g:0,lv:0};try{res=(await doAction(env,{id:u.id,name:u.name||"Игрок"},"fx_off",{},{grant:true})).res||res}catch(e){continue}
     const st=(await kvGet(env,"fxoff:st:"+u.id))||0;
-    if(await kvClaim(env,"fxoff:n:"+u.id))await notify(env,u.id,"🔥 Феникс ушёл из игры — так решили по просьбе игроков. Ничего не пропадает:\n"+(res.g?"🪙 +"+Math.round(res.g).toLocaleString("ru")+" золота — всё, что ушло на кормление\n":"")+(st?"⭐ +"+st+" звёзд на игровой баланс — всё, что ты потратил на феникса\n":"")+"🐉 Его сила скоро перейдёт к дракону.","🎮 Открыть игру")}
+    if(await kvClaim(env,"fxoff:n:"+u.id))await notify(env,u.id,"🔥 Феникс ушёл из игры — так решили по просьбе игроков. Ничего не пропадает:\n"+(res.g?"🪙 +"+Math.round(res.g).toLocaleString("ru")+" золота — компенсация за пройденные уровни\n":"")+(st?"⭐ +"+st+" звёзд на игровой баланс — всё, что ты потратил на феникса\n":"")+"🐉 Его сила скоро перейдёт к дракону.","🎮 Открыть игру")}
 }catch(e){}finally{fxOffBusy=false}}
 async function s2PollTick(env){const now=Date.now();if(now>=Date.UTC(2026,11,15,20)||!env.BOT_TOKEN||(env.DEV==="1"&&!env.NOTIFY_TEST))return;
   if(!(await kvClaim(env,"post:20261215:s2poll")))return;const ch=env.CHANNEL||CHANNEL;

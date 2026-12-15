@@ -11,7 +11,7 @@ function html(){if(!D)return '<p class="cln">Загружаю цитадель�
    '<div class="cit-act"><button type="button" class="mini2" data-give="1">➕ Внести золото</button>'+(D.daily&&((b.bank|0)||(b.temple|0))?'<button type="button" class="craftbtn" data-daily="1">🎁 Награда цитадели</button>':'')+'</div></div>'+
    '<div class="cs-seg cit-tabs">'+[["b","🏗 Стройка"],["s","⚔️ Осада"],["l","🏆 Лига"]].map(([k,n])=>'<button type="button" data-tab="'+k+'" aria-pressed="'+(tab===k)+'">'+n+'</button>').join("")+'</div>';
   if(tab==="b"){h+='<div class="box">'+CIT.B.map(B=>{const l=b[B.k]|0,c=CIT.cost(l);return '<div class="cit-r"><span class="cit-ic">'+B.ic+'</span><div><b>'+B.n+' · ур. '+l+'/'+CIT.max+'</b><small>'+B.d(l)+(l<CIT.max?' → '+B.d(l+1):'')+'</small></div>'+
-      (l<CIT.max&&D.lead?'<button type="button" class="mini2" data-build="'+B.k+'"'+(D.fund<c?' disabled':'')+'>'+nf(c)+' 🪙</button>':'')+'</div>'}).join("")+
+      (l<CIT.max&&D.lead?'<button type="button" class="mini2" data-level="'+l+'" data-build="'+B.k+'"'+(D.fund<c?' disabled':'')+'>'+nf(c)+' 🪙</button>':'')+'</div>'}).join("")+
     '<h4>Осадные машины</h4>'+Object.entries(CIT.eng).map(([k,E])=>'<div class="cit-r"><span class="cit-ic">'+E.ic+'</span><div><b>'+E.n+(D.eng[k]?' · осталось '+D.eng[k]:'')+'</b><small>'+E.d+'</small></div>'+(D.lead?'<button type="button" class="mini2" data-eng="'+k+'"'+(D.fund<E.cost?' disabled':'')+'>'+nf(E.cost)+' 🪙</button>':'')+'</div>').join("")+
     (D.lead?'':'<p class="cln">Строят глава и заместитель. Ты можешь пополнять казну.</p>')+'</div>'}
   if(tab==="s"){h+='<div class="box"><p class="cit-s">Твоя сила в осаде: <b>'+nf(Math.round(D.pow*(1+.04*(b.forge|0))))+'</b>'+(D.breath?' · 🐉 Дыхание дракона +'+D.breath+'%':'')+' · атак сегодня: <b>'+Math.max(0,D.hits)+'</b> из '+CIT.hits+'</p>'+
@@ -28,7 +28,7 @@ async function click(e){const t=e.target.closest("button");if(!t||t.disabled)ret
   if(t.dataset.give){const v=prompt("Сколько золота внести в казну клана? (от "+nf(CIT.minGive)+")","");if(v==null)return;const n=Math.floor(+String(v).replace(/\s/g,"")||0);if(n<CIT.minGive){toast("Взнос от "+nf(CIT.minGive)+" 🪙");return}
     const r=await act("cit_give",{n});if(r){sfx.coin&&sfx.coin();toast("💰 +"+nf(n)+" 🪙 в казну клана");updCash&&updCash();load()}return}
   if(t.dataset.daily){t.disabled=true;const r=await act("cit_daily");if(r){sfx.coin&&sfx.coin();toast("🎁 Цитадель: "+(r.cash?"+"+nf(r.cash)+" 🪙 ":"")+(r.sp?"+"+r.sp+" 🎴":""));updCash&&updCash();load()}else t.disabled=false;return}
-  if(t.dataset.build){t.disabled=true;const r=await act("cit_build",{k:t.dataset.build});if(r){sfx.fanfare&&sfx.fanfare();toast("🏗 Построено: уровень "+r.l)}load();return}
+  if(t.dataset.build){t.disabled=true;const r=await act("cit_build",{k:t.dataset.build,level:Number(t.dataset.level)});if(r){sfx.fanfare&&sfx.fanfare();toast("🏗 Построено: уровень "+r.l)}load();return}
   if(t.dataset.eng){t.disabled=true;const r=await act("cit_eng",{k:t.dataset.eng});if(r)toast("🪵 Осадная машина готова");load();return}
   if(t.dataset.hit){t.disabled=true;const r=await act("cit_hit",{clan:+t.dataset.hit});if(r){last=r;if(r.breach){sfx.fanfare&&sfx.fanfare();burst&&burst(3)}else hap&&hap("medium")}load();return}}
 function open(){if(!S)return;if(!ONLINE){toast("Цитадель работает в игре через Telegram");return}if(!S.clan&&!(S.clanId)){/* сервер всё равно проверит */}

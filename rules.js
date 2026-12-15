@@ -795,7 +795,12 @@ function trainPlan(c,to){const x={xp:c.xp||0,h:c.h,stars:c.stars,pr:c.pr};let n=
 /* 16.12: «день» в игре — по Минску: всё ежедневное (задания, колесо, арена дракона, попытки) сбрасывается в 00:00 Минск, а не в 03:00 */
 function today(now){return new Date(now+3*36e5).toISOString().slice(0,10)}
 function yday(now){return today(now-864e5)}
-function weekKey(now){const d=new Date(now+3*36e5),y=d.getUTCFullYear(),s=new Date(Date.UTC(y,0,1));return y+"-"+Math.ceil(((d-s)/864e5+s.getUTCDay()+1)/7)}
+function weekKey(now){
+  // Keep the active legacy key through Sunday. First new week: 21 Dec 00:00 Minsk.
+  if(now>=Date.UTC(2026,11,20,21))return mskWeek(now);
+  const d=new Date(Math.min(now,Date.UTC(2026,11,18,20,59,59,999))+3*36e5),y=d.getUTCFullYear(),s=new Date(Date.UTC(y,0,1));
+  return y+"-"+Math.ceil(((d-s)/864e5+s.getUTCDay()+1)/7)
+}
 
 /* ---------- справочники ---------- */
 const TASKS=[{k:"opened",n:3,t:"Открой 3 карточки",r:1,c:500},{k:"wins",n:3,t:"Выиграй 3 боя",r:2,c:1500},{k:"crafts",n:1,t:"Сделай крафт",r:1,c:800},{k:"opened",n:15,t:"Открой 15 карточек",r:2,c:2000},{k:"wins",n:8,t:"Выиграй 8 боёв",r:3,c:4000}];
