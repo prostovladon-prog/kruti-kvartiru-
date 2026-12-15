@@ -51,7 +51,7 @@ const DG_EYE={fire:["#fff3a0","#ff9f0a","#a34a00"],ice:["#d8f6ff","#3fb8ff","#0a
 function dgMix(a,b,t){const A=parseInt(a.slice(1),16),Bn=parseInt(b.slice(1),16),m=(x,y)=>Math.round(x+(y-x)*t);return "#"+[m(A>>16,Bn>>16),m(A>>8&255,Bn>>8&255),m(A&255,Bn&255)].map(v=>v.toString(16).padStart(2,"0")).join("")}
 function dgLook(D){const B=dgBr(D),K=D.skin&&DG_SKIN[D.skin];if(K)return {...B,c:K.c,k:K.eye||B.k,acc:K.acc};
   const E=D.evo&&DG_EVO[D.evo];if(E)return {...B,c:[dgMix(B.c[0],E.c,.45),dgMix(B.c[1],E.c,.2),dgMix(B.c[2],E.c,.35)],k:D.evo==="storm"?"storm":D.evo,acc:null};return {...B,acc:null}}
-function dgParts(D,o){o=o||{};const u="dg"+(++dgUid),s=dgStage(D.lv),B=dgLook(D),[c0r,c1,c2r]=B.c,EY=DG_EYE[B.k]||DG_EYE.fire;
+function dgParts(D,o){o=o||{};const u="dg"+(++dgUid),s=dgStage(dgLvS(D)),B=dgLook(D),[c0r,c1,c2r]=B.c,EY=DG_EYE[B.k]||DG_EYE.fire;
   const c0=s<=2?c0r:shade(c0r,-.07*(s-2)),c2=s<=2?c2r:shade(c2r,-.08*(s-2)),cute=s<=2,fierce=s>=3,deadly=s>=5;
   const st=`stroke="${DG_INK}" stroke-linejoin="round" stroke-linecap="round"`;
   const E={};dgEq(D).forEach(it=>E[it.s]=it);const sb=dgSetBonus(dgEq(D));
@@ -209,7 +209,7 @@ function dgEggHTML(){const fr=dgFr(),ready=fr>=DG.fr||(S&&S.admin)||!!(S&&S.dgSt
     <button type="button" class="craftbtn dgs-ok" id="dgs-ok">✅ Я выложил историю</button></div>`}
    <div class="dge-tz"><div><i>⚔️</i><b>???</b><small>изменит твои бои</small></div><div><i>🎴</i><b>???</b><small>каждый день</small></div><div><i>👑</i><b>???</b><small>чем будут хвастаться</small></div><div><i>🌱</i><b>???</b><small>растёт вместе с тобой</small></div></div></div>`}
 /* ---------- главный экран дракона ---------- */
-function dgInfo(D){const now=NOW(),s=dgStage(D.lv),sat=dgSat(D,now),pw=dgPower(D),bon=dgBonus(S,now),g=DG_STAGE[s].gift;dgDay(D,now);
+function dgInfo(D){const now=NOW(),s=dgStage(dgLvS(D)),sat=dgSat(D,now),pw=dgPower(D),bon=dgBonus(S,now),g=DG_STAGE[s].gift;dgDay(D,now);
   return {s,sat,pw,bon,g,giftOk:g>0&&!D.gift&&sat>=DG.hungry,nestOk:!D.nest&&D.fd>=1&&(D.tp||0)>=DG.nestTaps,hungry:sat<DG.hungry,cur:dgCum(D.lv),next:dgCum(D.lv+1)}}
 function dgTile(){if(!S)return null;const D=dgOf();if(!D){const fr=dgFr(),r=fr>=DG.fr||!!S.dgStory;return {ic:"🥚",n:"Тайное яйцо",s:r?"оно треснуло! загляни":"разбуди его: "+fr+"/"+DG.fr+" друзей",dot:r?1:0,c:["#2a1a5a","#7a5ad8"],cls:"egg"}}
   const I=dgInfo(D);return {ic:"🐉",n:D.name||dgBr(D).n+" дракон",s:I.hungry?"🍖 голоден — покорми!":I.giftOk?"🎁 принёс "+I.g+" 🎴":I.nestOk?"🪺 в гнезде чешуя":"ур. "+D.lv+" · мощь "+dgFmt(I.pw),dot:I.hungry||I.giftOk||I.nestOk?1:0,c:[dgBr(D).c[2],dgBr(D).c[0]]}}
@@ -224,7 +224,7 @@ function renderDragon(){const R=$("dg-root");if(!R||!S)return;dgNav();if($("sec-
     <div class="dgsat"><div><span>🍖 Сытость</span><b id="dg-satn"></b></div><div class="dgbar sat"><i id="dg-sat"></i></div><div><span>💜 Ласка сегодня</span><b id="dg-tp"></b></div></div>
     <div class="dgact"><button type="button" id="dg-feed"><i>🍖</i><b>Покормить</b><small id="dg-feed-t"></small></button><button type="button" id="dg-gift"><i>🎁</i><b>Дар дракона</b><small id="dg-gift-t"></small></button><button type="button" id="dg-nest"><i>🪺</i><b>Гнездо</b><small id="dg-nest-t"></small></button></div>
     <div class="dgbuff" id="dg-buff"></div>
-    <div id="dg-evo"></div><div class="dgseg six" id="dg-seg"><button type="button" data-d="arena">⚔️ Арена</button><button type="button" data-d="gear">🛡 Вещи</button><button type="button" data-d="gem">💎 Гемы</button><button type="button" data-d="skin">🎨 Облики</button><button type="button" data-d="bg">🏞 Фоны</button><button type="button" data-d="breeds">🐉 Породы</button><button type="button" data-d="chest">🎁 Сундуки</button><button type="button" data-d="top">🏆 Топ</button><button type="button" data-d="how">📜 Рост</button></div>
+    <div id="dg-evo"></div><div class="dgseg six" id="dg-seg"><button type="button" data-d="arena">⚔️ Арена</button><button type="button" data-d="gear">🛡 Вещи</button><button type="button" data-d="gem">💎 Гемы</button><button type="button" data-d="skin">🎨 Облики</button><button type="button" data-d="bg">🏞 Фоны</button><button type="button" data-d="breeds">🐉 Породы</button><button type="button" data-d="chest">🎁 Сундуки</button><button type="button" data-d="mkt">🛒 Рынок</button><button type="button" data-d="top">🏆 Топ</button><button type="button" data-d="how">📜 Рост</button></div>
     <div id="dg-sub"></div>
     <button type="button" class="craftbtn dgbrag" id="dg-brag">📣 Похвастаться драконом</button></div>`;
     $("dg-stage").onclick=dgPet;$("dg-name").onclick=dgRename;$("dg-feed").onclick=dgFeedSheet;$("dg-gift").onclick=dgGift;$("dg-nest").onclick=dgNest;$("dg-brag").onclick=dgBrag;
@@ -266,10 +266,21 @@ async function dgNest(){const D=dgOf();if(!D)return;if(D.nest){toast("Гнезд
 function dgFly(t){const st=$("dg-stage");if(!st)return;const h=document.createElement("span");h.className="dgfly";h.innerHTML=t;st.appendChild(h);setTimeout(()=>h.remove(),1400)}
 /* ---------- вкладки: снаряжение, сундуки, топ, рост ---------- */
 let dgInvSort="r";
+/* 15.12: рынок вещей дракона и сброс уровня */
+let dgmD=null;async function dgmLoad(){const r=await act("dgm_get");if(r){dgmD=r;if(dgSub==="mkt")dgSubDraw()}}
+function dgmHTML(D){if(!ONLINE)return '<p class="cln">Рынок работает в игре через Telegram</p>';if(!dgmD){dgmLoad();return '<p class="cln">Загружаю рынок…</p>'}
+  const L=dgmD.lots||[],mine=L.filter(x=>x.mine),other=L.filter(x=>!x.mine);
+  const row=x=>'<div class="dgm-r"><div class="dgm-i">'+dgItemTile(Object.assign({},x.item,{id:-1}))+'</div><div class="dgm-t"><b style="color:'+DG_R[x.item.r].c+'">'+dgItemName(x.item)+(x.item.lv?' +'+x.item.lv:'')+'</b><small>'+DG_R[x.item.r].n+' · мощь '+dgFmt(dgItemPow(x.item))+' · '+(x.mine?'твой лот':dgEsc(x.name))+'</small></div>'+
+    (x.mine?'<button type="button" class="mini2" data-mcan="'+x.id+'">Снять</button>':'<button type="button" class="craftbtn" data-mbuy="'+x.id+'"'+((S.cash||0)<x.price?' disabled':'')+'>'+fmtN(x.price)+' 🪙</button>')+'</div>';
+  return '<p class="cln">Продавай, покупай и дари вещи дракона. Выставить вещь — открой её в «Вещах». Комиссия рынка 8%, до 5 лотов.</p>'+(mine.length?'<h4>Мои лоты</h4>'+mine.map(row).join(""):'')+'<h4>На продаже</h4>'+(other.length?other.map(row).join(""):'<p class="cln">Пока пусто — стань первым продавцом!</p>')+'<button type="button" class="mini2" data-mref="1">🔄 Обновить</button>'}
+const dgEsc=t=>String(t==null?"":t).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function dgRbHTML(D){const rb=D.rb|0;if(rb>=DG_RB.max)return '<div class="dgrb"><b>🔁 Сбросов: '+rb+' из '+DG_RB.max+'</b> · +'+rb*DG_RB.add+' уровней силы навсегда</div>';
+  return '<div class="dgrb"><b>🔁 Сброс уровня'+(rb?' · сбросов '+rb+' из '+DG_RB.max:'')+'</b><small>На '+DG_RB.need+' уровне дракона можно сбросить уровень до 1 и качать заново. Вещи, гемы, порода и облик остаются, а сила навсегда +'+DG_RB.add+' уровней за каждый сброс'+(rb?' (сейчас +'+rb*DG_RB.add+')':'')+'.</small>'+((D.lv|0)>=DG_RB.need?'<button type="button" class="craftbtn" data-dgrb="1">🔁 Сбросить уровень</button>':'')+'</div>'}
 function dgSubDraw(){const el=$("dg-sub"),D=dgOf();if(!el||!D)return;document.querySelectorAll("#dg-seg [data-d]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.d===dgSub));
+  if(dgSub==="mkt"){el.innerHTML=dgmHTML(D);return}
   if(dgSub==="gear"){const eq=dgEq(D),sb=dgSetBonus(eq),inv=(D.inv||[]).slice().sort((a,b)=>dgInvSort==="r"?(b.r-a.r||b.lv-a.lv||dgItemPow(b)-dgItemPow(a)):(a.s<b.s?-1:a.s>b.s?1:b.r-a.r));
     const low=inv.filter(it=>it.r<=1&&!Object.values(D.eq||{}).includes(it.id));
-    el.innerHTML='<div class="dgslots">'+DG_SLOT.map(S2=>{const it=eq.find(x=>x.s===S2.k);return '<div class="dgsl">'+(it?dgItemTile(it):'<div class="dgi empty"><i>'+S2.ic+'</i></div>')+'<small>'+S2.n+'</small></div>'}).join("")+'</div>'+
+    el.innerHTML=dgRbHTML(D)+'<div class="dgslots">'+DG_SLOT.map(S2=>{const it=eq.find(x=>x.s===S2.k);return '<div class="dgsl">'+(it?dgItemTile(it):'<div class="dgi empty"><i>'+S2.ic+'</i></div>')+'<small>'+S2.n+'</small></div>'}).join("")+'</div>'+
      '<div class="dgset'+(sb.b?" on":"")+'">'+(sb.k?dgSetOf(sb.k).ic+' Комплект '+dgSetOf(sb.k).n+': <b>'+sb.n+'/5</b> · '+(sb.n>=5?'<b>+25% мощи и сияние!</b>':sb.n>=3?'<b>+10% мощи</b> (5/5 — +25% и сияние)':'3 предмета — +10%, 5 — +25% и сияние'):'Надень 3 предмета одного комплекта — +10% мощи, 5 — +25% и сияние')+'</div>'+
      '<div class="dginvh"><b>Сумка '+inv.length+'/'+DG.invMax+'</b><span>'+DG_SCI+' '+dgFmt(D.sh||0)+'</span><button type="button" class="mini2" data-sort="1">'+(dgInvSort==="r"?"по редкости":"по слоту")+'</button></div>'+
      (inv.length?'<div class="dginv">'+inv.map(it=>dgItemTile(it)).join("")+'</div>':'')+'<button type="button" class="craftbtn dggo" data-goch="1">🎁 Где взять вещи? Открыть сундуки'+((D.sh||0)>=DG_CHEST.nest.sh?' · хватает '+DG_SCI+' на сундук!':'')+'</button>'+
@@ -287,7 +298,7 @@ function dgSubDraw(){const el=$("dg-sub"),D=dgOf();if(!el||!D)return;document.qu
   else if(dgSub==="gem"){el.innerHTML=dgGemHTML()}
   else if(dgSub==="arena"){el.innerHTML='<div id="dga-root">'+(dgaD?dgaHTML():'<p class="cln">Загружаю арену…</p>')+'</div>';dgaLoad()}
   else if(dgSub==="top"){el.innerHTML='<div class="dgtop" id="dg-top">'+(dgTopD?dgTopHTML():'<p class="cln">Загружаю…</p>')+'</div>';if(ONLINE)act("dg_top").then(r=>{if(!r)return;dgTopD=r;const t=$("dg-top");if(t&&dgSub==="top"){t.innerHTML=dgTopHTML();hydrateDgTop()}});else{dgTopD={list:[{uid:S.uid,name:S.name,pow:dgPower(D),lv:D.lv,b:D.b,dn:D.name,me:1,eq:[]}],place:1,total:1};el.querySelector("#dg-top").innerHTML=dgTopHTML()}}
-  else{el.innerHTML='<div class="dghow"><h4>Стадии</h4>'+DG_STAGE.map((T,i)=>'<div class="dgstg'+(dgStage(D.lv)>=i?" on":"")+'"><b>'+T.n+'</b><span>с '+T.lv+' ур.</span><em>'+(T.gift?"🎴 +"+T.gift+" в день":"—")+'</em></div>').join("")+
+  else{el.innerHTML='<div class="dghow"><h4>Стадии</h4>'+DG_STAGE.map((T,i)=>'<div class="dgstg'+(dgStage(dgLvS(D))>=i?" on":"")+'"><b>'+T.n+'</b><span>с '+T.lv+' ур.</span><em>'+(T.gift?"🎴 +"+T.gift+" в день":"—")+'</em></div>').join("")+
     '<h4>Откуда опыт</h4><ul><li>💜 Ласка: +1 за каждое касание (до '+DG.tapCap+' в день)</li><li>🍖 Кормление: +60 (до '+DG.feedMax+' раз в день), 🍏 золотое яблоко: +2 500</li><li>⚔️ Победа в бою: +'+DG.winXp+' и +'+DG.winSh+' '+DG_SCI+' (до '+DG.winCap+' побед в день)</li><li>🗺 Новая точка завоевания: +'+DG.conqXp+' и +'+DG.conqSh+' '+DG_SCI+'</li><li>✅ Задание дня: +'+DG.taskXp+'</li><li>🎴 Каждая прокрутка: +'+DG.spinXp+'</li><li>🎲 Таверна: с маленьким шансом выпадает вещь для дракона или золотое яблоко</li></ul>'+
     '<h4>Что даёт дракон</h4><ul><li>⚔️ Сила в боях и завоевании: до +20% (растёт с мощью)</li><li>🛡 Бьёт кланового босса вместе с тобой</li><li>🎴 С 10 уровня каждый день приносит прокрутки</li><li>👑 Порода, снаряжение и сияние — видно в топе драконов</li></ul><p class="cln">Голодный дракон (сытость ниже '+DG.hungry+'%) отдаёт только половину силы и опыта. Сытость падает на '+DG.satH+'% в час.</p></div>'}}
 function dgTopHTML(){const T=dgTopD;if(!T||!T.list.length)return '<p class="cln">Пока ни у кого нет дракона. Ты можешь стать первым!</p>';
@@ -295,6 +306,9 @@ function dgTopHTML(){const T=dgTopD;if(!T||!T.list.length)return '<p class="cln"
 function hydrateDgTop(){const T=dgTopD;if(!T)return;document.querySelectorAll("#dg-top [data-mini]").forEach(e=>{const i=+e.dataset.mini;if(i>14){e.textContent="🐉";return}const r=T.list[i];const D={b:r.b,lv:r.lv,skin:r.skin||null,evo:r.evo||null,inv:(r.eq||[]).map((x,j)=>({id:j+1,s:x.s,r:x.r,t:x.t,lv:0})),eq:{}};D.inv.forEach(x=>D.eq[x.s]=x.id);e.innerHTML=dgMini(D)})}
 async function dgSubClick(e){const D=dgOf();if(!D)return;const t=e.target.closest("button");if(!t||t.disabled)return;
   if(t.dataset.sort){dgInvSort=dgInvSort==="r"?"s":"r";dgSubDraw();return}
+  if(t.dataset.mref){dgmD=null;dgSubDraw();return}
+  if(t.dataset.mbuy||t.dataset.mcan){t.disabled=true;const r=await act(t.dataset.mbuy?"dgm_buy":"dgm_cancel",{lot:+(t.dataset.mbuy||t.dataset.mcan)});if(r){sfx.coin();toast(t.dataset.mbuy?"🐉 Вещь уже в сумке дракона!":"Лот снят — вещь вернулась в сумку");updCash()}dgmD=null;dgKey="";renderAll();return}
+  if(t.dataset.dgrb){if(!confirm("Сбросить уровень дракона до 1? Вещи, гемы, порода и облик останутся, сила навсегда +"+DG_RB.add+" уровней."))return;t.disabled=true;const r=await act("dg_reset");if(r){sfx.fanfare();toast("🔁 Дракон начинает путь заново! Сила: уровень "+r.lvE);dgKey="";renderAll()}else t.disabled=false;return}
   if(t.dataset.goch){dgSub="chest";dgSubDraw();const g=$("dg-seg");if(g)g.scrollIntoView({behavior:"smooth",block:"start"});return}
   if(t.dataset.it)return dgItemSheet(+t.dataset.it);
   if(t.dataset.disall){const eqs=new Set(Object.values(D.eq||{})),ids=(D.inv||[]).filter(it=>it.r<=1&&!eqs.has(it.id)).map(it=>it.id);if(!ids.length)return;t.disabled=true;const r=await act("dg_dis",{ids});if(!r){t.disabled=false;return}sfx.coin();toast("♻️ Разобрано "+r.n+" → +"+r.sh+" чешуи");dgKey="";renderAll();return}
@@ -317,9 +331,13 @@ async function dgSubClick(e){const D=dgOf();if(!D)return;const t=e.target.closes
 function dgItemSheet(id){const D=dgOf(),it=D&&(D.inv||[]).find(x=>x.id===id);if(!it)return;const m=$("modal"),sh=$("msheet"),on=D.eq&&D.eq[it.s]===it.id,cost=dgUpCost(it);m.hidden=false;
   sh.innerHTML='<div class="box nickbox dgis" style="--rc:'+DG_R[it.r].c+'"><div class="dgis-i r'+it.r+'">'+dgItemArt(it)+'</div><h3>'+dgItemName(it)+(it.lv?' +'+it.lv:'')+'</h3><p class="dgis-r"><b style="color:'+DG_R[it.r].c+'">'+DG_R[it.r].n+'</b> · '+dgSetOf(it.t).ic+' комплект '+dgSetOf(it.t).n+' · '+dgSlotOf(it.s).n+'</p><div class="dgis-p">Мощь <b>'+dgFmt(dgItemPow(it))+'</b>'+(it.lv<DG.upMax?' → '+dgFmt(dgItemPow(Object.assign({},it,{lv:it.lv+1}))):'')+'</div>'+
    '<button type="button" class="craftbtn" id="dgis-eq">'+(on?"Снять":"Надеть")+'</button>'+(it.lv<DG.upMax?'<button type="button" class="craftbtn" id="dgis-up"'+((D.sh||0)<cost?" disabled":"")+'>⬆️ Улучшить до +'+(it.lv+1)+' · '+DG_SCI+' '+dgFmt(cost)+'</button>':'<p class="cln">Улучшено до максимума</p>')+
-   (on?'':'<button type="button" class="craftbtn ghost" id="dgis-dis">♻️ Разобрать → '+DG_SCI+' '+dgFmt(Math.round(DG_R[it.r].dis*(1+.5*(it.lv||0))))+'</button>')+'<button type="button" class="ghost" id="dgis-x">Закрыть</button></div>';
+   (on?'':'<div class="dgm-b"><button type="button" class="mini2" id="dgis-sell">🛒 На рынок</button><button type="button" class="mini2" id="dgis-gift">🎁 Подарить</button></div><button type="button" class="craftbtn ghost" id="dgis-dis">♻️ Разобрать → '+DG_SCI+' '+dgFmt(Math.round(DG_R[it.r].dis*(1+.5*(it.lv||0))))+'</button>')+'<button type="button" class="ghost" id="dgis-x">Закрыть</button></div>';
   $("dgis-eq").onclick=async()=>{const r=await act("dg_equip",{id});if(!r)return;hap("medium");closeModal();dgKey="";renderAll();toast((on?"Снято":"Надето")+" · мощь "+dgFmt(r.pow))};
   if($("dgis-up"))$("dgis-up").onclick=async()=>{const r=await act("dg_up",{id});if(!r)return;sfx.coin();hapN("success");dgKey="";renderAll();dgItemSheet(id)};
+  if($("dgis-sell"))$("dgis-sell").onclick=async()=>{if(!ONLINE){toast("Рынок работает в игре через Telegram");return}const v=prompt("Цена в золоте 🪙 (комиссия рынка 8%)","");if(v==null)return;const price=Math.floor(+String(v).replace(/\s/g,"")||0);if(price<100){toast("Цена от 100 🪙");return}
+    const r=await act("dgm_list",{id,price});if(!r)return;closeModal();toast("🛒 Вещь выставлена за "+fmtN(price)+" 🪙");dgmD=null;dgKey="";renderAll()};
+  if($("dgis-gift"))$("dgis-gift").onclick=async()=>{if(!ONLINE){toast("Подарки работают в игре через Telegram");return}const n=prompt("Ник игрока, которому подарить вещь","");if(!n||!n.trim())return;
+    const r=await act("dgm_gift",{id,nick:n.trim()});if(!r)return;closeModal();sfx.fanfare&&sfx.fanfare();toast("🎁 Вещь подарена: "+(r.to||n));dgKey="";renderAll()};
   if($("dgis-dis"))$("dgis-dis").onclick=async()=>{const r=await act("dg_dis",{ids:[id]});if(!r)return;closeModal();sfx.coin();toast("♻️ +"+r.sh+" чешуи");dgKey="";renderAll()};
   $("dgis-x").onclick=closeModal}
 function dgReveal(it,title,k){const m=$("modal"),sh=$("msheet");m.hidden=false;
@@ -334,7 +352,7 @@ function dgRename(){const D=dgOf();if(!D)return;dgNameSheet(D.name||"","Как �
 function dgNameSheet(v,title){const m=$("modal"),sh=$("msheet");m.hidden=false;sh.innerHTML='<div class="box nickbox"><h3>'+title+'</h3><input type="text" id="dgn-i" maxlength="'+DG.nameMax+'" placeholder="Например, Искра" value="'+escH(v)+'"><button type="button" class="craftbtn" id="dgn-ok">Сохранить</button><button type="button" class="ghost" id="dgn-x">Позже</button></div>';
   $("dgn-ok").onclick=async()=>{const r=await act("dg_name",{name:$("dgn-i").value});if(!r)return;closeModal();dgKey="";renderAll();toast("🐉 Теперь его зовут "+r.name+"!")};$("dgn-x").onclick=closeModal;setTimeout(()=>{try{$("dgn-i").focus()}catch(e){}},200)}
 function dgBrag(){const D=dgOf();if(!D)return;const B=dgBr(D);if(!ONLINE){toast("Поделиться можно в игре через бота");return}
-  sendLink("🐉 Мой дракон «"+(D.name||B.n)+"» — "+DG_STAGE[dgStage(D.lv)].n.toLowerCase()+" "+D.lv+" уровня, порода "+B.n.toLowerCase()+" ("+DG_BR_R[B.r].toLowerCase()+"), мощь "+dgFmt(dgPower(D))+"! А у тебя есть дракон? Залетай в «Воины Эпох»",linkFor("r_"+S.uid))}
+  sendLink("🐉 Мой дракон «"+(D.name||B.n)+"» — "+DG_STAGE[dgStage(dgLvS(D))].n.toLowerCase()+" "+D.lv+" уровня, порода "+B.n.toLowerCase()+" ("+DG_BR_R[B.r].toLowerCase()+"), мощь "+dgFmt(dgPower(D))+"! А у тебя есть дракон? Залетай в «Воины Эпох»",linkFor("r_"+S.uid))}
 /* ---------- яйцо: позвать друзей или разбить ---------- */
 function dgStoryBind(){if(!$("dgs-ok"))return;const link=ONLINE?"https://t.me/VoinyEpohBot?startapp=r_"+S.uid:"https://t.me/VoinyEpohBot",url=location.origin+location.pathname.replace(/[^/]*$/,"")+"assets/story-contest.jpg?v=2";
   $("dgs-link").textContent=link;

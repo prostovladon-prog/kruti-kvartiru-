@@ -300,7 +300,7 @@
   async function twFight(risk) {
     if (twBusy) return;
     twBusy = true;
-    try { const out = await act("tower_fight", { risk: !!risk }); if (out) { twRes = out; try { hapN(out.win ? "success" : "error"); } catch (e) {} if (out.phoenix) toast("🔥 Феникс возродил отряд! Этаж можно пройти ещё раз"); twRender(); } }
+    try { const out = await act("tower_fight", { risk: !!risk }); if (out) { twRes = out; try { hapN(out.win ? "success" : "error"); } catch (e) {} if (out.phoenix) toast("🐉 Дракон возродил отряд! Этаж можно пройти ещё раз"); twRender(); } }
     catch (e) { toast(e.message || "Бой не получился"); }
     finally { twBusy = false; }
   }

@@ -29,9 +29,12 @@ async function checkInit(initData,token){
 let schemaOk=false;
 /* Миграции базы. На бесплатном тарифе Cloudflare одно обращение может сделать не больше 50 запросов к базе,
    поэтому сначала смотрим, что уже есть (2 запроса), и выполняем только недостающее. Номер версии хранится в kv. */
-const SCHEMA_V=104;const NEWB_MS=3*864e5;
+const SCHEMA_V=105;const NEWB_MS=3*864e5;
 const MIGRATIONS=[
     /* 15.12: сброс карты (престиж): pr — сколько раз сброшена (0–5), gs — золото, вложенное в прокачку с прошлого сброса (возвращается при сбросе) */
+    /* 15.12: рынок вещей дракона */
+    "CREATE TABLE IF NOT EXISTS dg_lots (id INTEGER PRIMARY KEY AUTOINCREMENT, seller INTEGER NOT NULL, item TEXT NOT NULL, price INTEGER NOT NULL, created INTEGER NOT NULL)",
+    "CREATE INDEX IF NOT EXISTS dg_lots_s ON dg_lots(seller)",
     "ALTER TABLE cards ADD COLUMN pr INTEGER NOT NULL DEFAULT 0","ALTER TABLE cards ADD COLUMN gs REAL NOT NULL DEFAULT 0",
     /* 08.12: в бою на карточку под удар идёт только та карта, с которой игрок сам дрался на карточку (24 ч) */
     "ALTER TABLE cards ADD COLUMN stk_t INTEGER NOT NULL DEFAULT 0",
@@ -836,7 +839,31 @@ async function fxGearOf(env,uid){try{const r=await env.DB.prepare("SELECT json_e
 async function fxRefN(env,uid){try{const r=await env.DB.prepare("SELECT COUNT(*) AS n FROM users WHERE ref=? AND id<>ref AND COALESCE(json_extract(state,'$.nOp'),0)>=?").bind(uid,FX_EGG.refSp).first();return (r&&r.n)|0}catch(e){return 0}}
 async function fxPrize(env,uid,name,r,why){return;   /* 15.12: феникс убран — призов для него больше нет */
 try{const res=(await doAction(env,{id:uid,name:name||"Игрок"},"fx_grant",{k:"item:"+r,why},{grant:true})).res;if(res&&res.item)notify(env,uid,"🔥 Награда для твоего Феникса: "+FX_SET[res.item.r].r.toLowerCase()+" доспех «"+FX_SET[res.item.r].n+"» — "+why+"!","🔥 Открыть").catch(()=>{})}catch(e){}}
-async function fxLv(env,uid){try{const r=await env.DB.prepare("SELECT json_extract(state,'$.fx.lv') AS lv FROM users WHERE id=?").bind(uid).first();return (r&&r.lv)|0}catch(e){return 0}}
+/* 15.12: феникса нет — «уровень феникса» для Арены и Мирового босса теперь считается от дракона (уровень с учётом сбросов / 2,2, до 50) */
+async function fxLv(env,uid){try{const r=await env.DB.prepare("SELECT json_extract(state,'$.dg.lv') AS lv,json_extract(state,'$.dg.rb') AS rb FROM users WHERE id=?").bind(uid).first();return r&&r.lv?Math.min(FX.max,Math.round(dgLvE({lv:r.lv,rb:r.rb})/2.2)):0}catch(e){return 0}}
+/* 🛒 рынок дракона: выставить, купить, снять, подарить. Комиссия 8%, до 5 лотов на игрока */
+const DGM={fee:.08,lots:5,min:100,max:1e9};
+async function dgmApi(env,me,a,p){const uid=me.id;
+  const lotOut=r=>({id:r.id,seller:r.seller,name:r.name||"Игрок",price:r.price,item:JSON.parse(r.item),mine:r.seller===uid?1:0});
+  if(a==="dgm_get"){const L=(await env.DB.prepare("SELECT l.*,COALESCE(u.nick,u.name) AS name FROM dg_lots l JOIN users u ON u.id=l.seller ORDER BY l.id DESC LIMIT 150").all()).results||[];return {lots:L.map(lotOut)}}
+  if(a==="dgm_list"){const price=Math.floor(+p.price||0);if(price<DGM.min||price>DGM.max)fail("Цена от "+DGM.min+" до "+DGM.max.toLocaleString("ru")+" 🪙");
+    const n=((await env.DB.prepare("SELECT COUNT(*) AS n FROM dg_lots WHERE seller=?").bind(uid).first())||{}).n|0;if(n>=DGM.lots)fail("Можно выставить не больше "+DGM.lots+" вещей");
+    const it=(await doAction(env,me,"dg_take",{id:p.id|0},{grant:true})).res.item;
+    await env.DB.prepare("INSERT INTO dg_lots(seller,item,price,created) VALUES(?,?,?,?)").bind(uid,JSON.stringify(it),price,Date.now()).run();return {ok:1}}
+  if(a==="dgm_cancel"){const L=await env.DB.prepare("SELECT * FROM dg_lots WHERE id=? AND seller=?").bind(p.lot|0,uid).first();if(!L)fail("Лот не найден");
+    const d=await env.DB.prepare("DELETE FROM dg_lots WHERE id=? AND seller=?").bind(L.id,uid).run();if(d.meta.changes!==1)fail("Лот уже продан");
+    try{await doAction(env,me,"dg_put",{item:JSON.parse(L.item)},{grant:true})}catch(e){await env.DB.prepare("INSERT INTO dg_lots(id,seller,item,price,created) VALUES(?,?,?,?,?)").bind(L.id,L.seller,L.item,L.price,L.created).run();throw e}return {ok:1}}
+  if(a==="dgm_buy"){const L=await env.DB.prepare("SELECT * FROM dg_lots WHERE id=?").bind(p.lot|0).first();if(!L)fail("Лот уже продан");if(L.seller===uid)fail("Это твой лот — его можно снять");
+    const d=await env.DB.prepare("DELETE FROM dg_lots WHERE id=?").bind(L.id).run();if(d.meta.changes!==1)fail("Лот уже продан");
+    try{await doAction(env,me,"dg_put",{item:JSON.parse(L.item),price:L.price},{grant:true})}catch(e){await env.DB.prepare("INSERT INTO dg_lots(id,seller,item,price,created) VALUES(?,?,?,?,?)").bind(L.id,L.seller,L.item,L.price,L.created).run();throw e}
+    const got=Math.round(L.price*(1-DGM.fee));await env.DB.prepare("UPDATE users SET cash=cash+? WHERE id=?").bind(got,L.seller).run();
+    try{const it=JSON.parse(L.item);await notify(env,L.seller,"🐉 Твою вещь дракона «"+dgItemName(it)+"» купили на рынке: +"+got.toLocaleString("ru")+" 🪙")}catch(e){}return {ok:1}}
+  if(a==="dgm_gift"){let to=Math.floor(+p.to||0);if(!to&&p.nick){const r=await env.DB.prepare("SELECT id FROM users WHERE nick_key=?").bind(nickKey(String(p.nick).trim().replace(/^@/,""))).first();if(!r)fail("Игрок с таким ником не найден");to=r.id}
+    if(!to||to===uid)fail("Выбери другого игрока");const tu=await env.DB.prepare("SELECT id,COALESCE(nick,name) AS name,json_extract(state,'$.dg.b') AS b FROM users WHERE id=?").bind(to).first();if(!tu)fail("Игрок не найден");if(tu.b==null)fail("У этого игрока ещё нет дракона");
+    const it=(await doAction(env,me,"dg_take",{id:p.id|0},{grant:true})).res.item;
+    try{await doAction(env,{id:to,name:tu.name||"Игрок"},"dg_put",{item:it},{grant:true})}catch(e){await doAction(env,me,"dg_put",{item:it},{grant:true});throw e}
+    try{await notify(env,to,"🎁 "+(me.nick||me.name||"Игрок")+" подарил твоему дракону вещь «"+dgItemName(it)+"»!")}catch(e){}return {ok:1,to:tu.name}}
+  fail("Неизвестное действие")}
 function arnSnap(c){return c?JSON.parse(JSON.stringify(c)):null}
 function arnPuzzle(A){const i=(A.puz||0)%ARN_PUZZLES.length;A.puz=(A.puz||0)+1;return i}
 function arnStanceWin(a,b){
@@ -1824,7 +1851,7 @@ async function adminStatsX(env,now,t0,D,days,by){const one=async(q,...a)=>(await
   /* дракон: яйца, вылупившиеся, породы, стадии, снаряжение, казино, звёзды */
   const dg={n:0,today:0,week:0,br:DG_BREED.map(()=>0),stg:DG_STAGE.map(()=>0),lv:0,maxLv:0,pow:0,maxPow:0,items:DG_R.map(()=>0),eq:0,set5:0,set3:0,named:0,hungry:0,sh:0,ap:0,casG:0,casA:0,casItems:0,up:0};
   for(const r of await all("SELECT state FROM users WHERE dg_pow>0")){let D=null;try{D=JSON.parse(r.state||"{}").dg}catch(e){}if(!D)continue;
-    dg.n++;if((D.t||0)>=t0)dg.today++;if((D.t||0)>=t0-6*864e5)dg.week++;dg.br[D.b]=(dg.br[D.b]||0)+1;dg.stg[dgStage(D.lv)]++;dg.lv+=D.lv;dg.maxLv=Math.max(dg.maxLv,D.lv);
+    dg.n++;if((D.t||0)>=t0)dg.today++;if((D.t||0)>=t0-6*864e5)dg.week++;dg.br[D.b]=(dg.br[D.b]||0)+1;dg.stg[dgStage(dgLvS(D))]++;dg.lv+=D.lv;dg.maxLv=Math.max(dg.maxLv,D.lv);
     const p=dgPower(D);dg.pow+=p;dg.maxPow=Math.max(dg.maxPow,p);(D.inv||[]).forEach(it=>{dg.items[it.r]++;if(it.c==="cas")dg.casItems++;dg.up+=it.lv||0});dg.eq+=dgEq(D).length;
     const sb=dgSetBonus(dgEq(D));if(sb.n>=5)dg.set5++;else if(sb.n>=3)dg.set3++;if(D.name)dg.named++;if(dgSat(D,now)<DG.hungry)dg.hungry++;dg.sh+=D.sh||0;dg.ap+=D.ap||0;dg.casG+=D.cg||0;dg.casA+=D.ca||0}
   const fr=await all("SELECT ref,COUNT(*) AS n FROM users WHERE ref IS NOT NULL AND ref>0 AND created>=? AND COALESCE(json_extract(state,'$.nOp'),0)>=? GROUP BY ref",DG.since,DG.frSpins);
@@ -4637,7 +4664,7 @@ async function mapApi(env,me,a,p){const now=Date.now();await mapSeason(env,now);
     for(const r of mine){const h=Math.min(MAP.capH,(now-(r.claim_at||r.since))/36e5),I=mapInc(r.id);cash+=Math.floor(I.c*h);runes+=Math.floor(I.r*h)}
     const ph=await env.DB.prepare("SELECT st FROM map_photo WHERE uid=?").bind(me.id).first();
     return {now,dgp:st.dg?{pow:mapDgPow(st.dg),el:dgEl(st.dg)}:null,regs:R.map(r=>({id:r.id,owner:r.owner,oname:r.oname,owner2:r.owner2||0,oname2:r.oname2||"",flag:r.flag||"",ph:r.ph===1?1:0,card:cards[r.card]||null,dg:mapDgLook(r.dgj),shield:r.shield>now?r.shield:0,def_n:r.def_n,statue:r.statue?1:0,since:r.since})),
-      att:{left:MAP.att+A.extra+EMP.att[await empR(env,me.id)]-A.used,packs:A.packs},regMax:EMP.reg[await empR(env,me.id)],inc:{cash,runes},z1:(st.nOp||0)>=MAP.z1Spins,z2:!!(st.dg&&dgStage(st.dg.lv)>=MAP.z2Stage),ph:ph?ph.st:-1}}
+      att:{left:MAP.att+A.extra+EMP.att[await empR(env,me.id)]-A.used,packs:A.packs},regMax:EMP.reg[await empR(env,me.id)],inc:{cash,runes},z1:(st.nOp||0)>=MAP.z1Spins,z2:!!(st.dg&&dgStage(dgLvS(st.dg))>=MAP.z2Stage),ph:ph?ph.st:-1}}
   if(a==="map_claim"){const mine=(await env.DB.prepare("SELECT * FROM map_reg WHERE owner=? OR owner2=?").bind(me.id,me.id).all()).results;let cash=0,runes=0,n=0;
     for(const r of mine){const two=r.owner!==me.id,ca=two?(r.claim2_at||r.since):(r.claim_at||r.since),h=Math.min(MAP.capH,(now-ca)/36e5),I=mapInc(r.id),half=MAP_Z(r.id)===4?.5:1;const c=Math.floor(I.c*h*half),q=Math.floor(I.r*h*half);if(c<=0)continue;
       const u=await env.DB.prepare(two?"UPDATE map_reg SET claim2_at=? WHERE id=? AND owner2=? AND COALESCE(claim2_at,since)=?":"UPDATE map_reg SET claim_at=? WHERE id=? AND owner=? AND COALESCE(claim_at,since)=?").bind(now,r.id,me.id,ca).run();if(u.meta.changes===1){cash+=c;runes+=q;if(h>=1)n++}}
@@ -4645,7 +4672,7 @@ async function mapApi(env,me,a,p){const now=Date.now();await mapSeason(env,now);
   if(a==="map_leave"){const rid=p.rid|0,r=await env.DB.prepare("SELECT * FROM map_reg WHERE id=? AND (owner=? OR owner2=?)").bind(rid,me.id,me.id).first();if(!r)fail("Это не твой регион");
     await env.DB.prepare("DELETE FROM map_reg WHERE id=?").bind(rid).run();await env.DB.prepare("UPDATE cards SET away=0,dest=NULL WHERE id=? AND owner=?").bind(r.card,me.id).run();return {rid}}
   if(a==="map_attack"){const rid=p.rid|0;if(rid<0||rid>=MAP_R.length)fail("Нет такого региона");const z=MAP_Z(rid),st=await U();if(z===3)return mapDgAttack(env,me,rid,st,p,now);if(z===4)return mapAlAttack(env,me,rid,now);
-    if(z===1&&(st.nOp||0)<MAP.z1Spins)fail("«Земли эпох» откроются после "+MAP.z1Spins+" прокруток");if(z===2&&!(st.dg&&dgStage(st.dg.lv)>=MAP.z2Stage))fail("«Сердце мира» откроется, когда дракон дорастёт до 3-й стадии");
+    if(z===1&&(st.nOp||0)<MAP.z1Spins)fail("«Земли эпох» откроются после "+MAP.z1Spins+" прокруток");if(z===2&&!(st.dg&&dgStage(dgLvS(st.dg))>=MAP.z2Stage))fail("«Сердце мира» откроется, когда дракон дорастёт до 3-й стадии");
     const c=await env.DB.prepare("SELECT * FROM cards WHERE id=? AND owner=?").bind(p.id|0,me.id).first();if(!c)fail("Выбери свою карточку");
     if(c.away||c.list_price!=null||c.room_id||c.part||FIN[c.f].excl)fail("Эта карточка сейчас недоступна для боя");if(z===0&&HEROES[c.h][2]>1)fail("На «Окраины» можно только обычных и редких воинов — дай шанс новичкам");
     const R=await env.DB.prepare("SELECT * FROM map_reg WHERE id=?").bind(rid).first();if(R&&R.owner===me.id)fail("Это уже твой регион");
@@ -11492,6 +11519,7 @@ async function handle(req,env){{
       if(a==="dg_looks")return J({ok:true,res:await dgLooks(env,p.uids)});
       if(/^st_(find|give|log)$/.test(a))return J({ok:true,res:await starApi(env,me,a,p)});
       if(a==="dg_view")return J({ok:true,res:await dgViewOf(env,Math.floor(+p.uid||0))});
+      if(/^dgm_(get|list|cancel|buy|gift)$/.test(a))return J({ok:true,res:await dgmApi(env,me,a,p),S:a==="dgm_get"?undefined:await stateFor(env,me)});
       if(a==="dg_grant")fail("Неизвестное действие");
       if(a==="trader")return J({ok:true,res:await traderInfo(env,me)});
       if(a==="auc")return J({ok:true,res:aucView(await aucCur(env),me)});

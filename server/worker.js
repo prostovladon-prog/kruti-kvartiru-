@@ -537,7 +537,8 @@ const FX_BG={nest:{n:"Гнездо на скале",stars:0},volcano:{n:"Вул�
 const FX_SKIN={ice:{n:"Ледяной",stars:999,f:"hue-rotate(180deg) saturate(1.2)"},shadow:{n:"Теневой",stars:1199,f:"hue-rotate(250deg) saturate(.9) brightness(.85)"},gold:{n:"Золотой",stars:1399,f:"sepia(.55) saturate(1.8) brightness(1.08)"}};
 function fxEq(F){return FX_SLOT.map(S=>(F.inv||[]).find(it=>it.id===(F.eq||{})[S.k])).filter(Boolean)}
 function fxGear(F){if(!F)return 0;const eq=fxEq(F);let b=eq.reduce((a,it)=>a+FX_SET[it.r].b,0);if(eq.length===5&&eq.every(it=>it.r===eq[0].r))b+=10;return b}
-const fxBoss=st=>st&&st.fx?1+.012*st.fx.lv+fxGear(st.fx)/100:1,fxArena=(lv,g)=>1+.006*(lv|0)+(g|0)/200;
+/* 15.12: сила Феникса перешла к дракону: урон по боссу +0,5% за каждый уровень дракона (с учётом сбросов, до +55%) */
+const fxBoss=st=>st&&st.dg?1+.005*Math.min(110,dgLvE(st.dg)):1,fxArena=(lv,g)=>1+.006*(lv|0)+(g|0)/200;
 function fxPick(w){const t=w.reduce((a,b)=>a+b,0);let r=Math.random()*t;for(let i=0;i<w.length;i++){r-=w[i];if(r<0)return i}return w.length-1}
 function fxNewItem(F,r){F.nid=(F.nid||0)+1;F.inv=F.inv||[];const it={id:F.nid,s:FX_SLOT[Math.floor(Math.random()*5)].k,r};F.inv.push(it);if(F.inv.length>FX.invMax)F.inv.shift();return it}
 function fxDrop(st,ch){if(!st.fx||Math.random()>=ch)return null;return fxNewItem(st.fx,fxPick(FX_DROP.w))}
@@ -1567,9 +1568,11 @@ const conqPow=(c,weak)=>Math.round(cpow(c)*(ERA_OF[c.h]===weak?CONQ.bonus:1));
    Тайное яйцо открывается, когда 3 приглашённых друга сделали хотя бы по 5 прокруток.
    Дракон растёт 60 уровней (7 стадий), его надо кормить и гладить. Снаряжение 5 слотов, 6 редкостей, комплекты дают бонус.
    Сила дракона помогает в боях, завоевании и клановом боссе, а взрослый дракон каждый день приносит прокрутки. */
-const DG_PLAY=5,DG={fr:0,frSpins:5,since:Date.UTC(2026,9,28,17,0),max:60,satH:4,tapCap:200,feedMax:6,winXp:10,winSh:2,winCap:15,spinXp:2,taskXp:50,conqXp:40,conqSh:10,nestTaps:50,invMax:60,upMax:10,nameMax:16,hungry:20};
+const DG_PLAY=5,DG={fr:0,frSpins:5,since:Date.UTC(2026,9,28,17,0),max:60,satH:4,tapCap:200,feedMax:6,winXp:10,winSh:4,winCap:15,spinXp:2,taskXp:50,conqXp:40,conqSh:10,nestTaps:50,invMax:60,upMax:10,nameMax:16,hungry:20};
 const DG_STAGE=[{n:"Детёныш",lv:1,gift:0},{n:"Юный дракон",lv:10,gift:1},{n:"Взрослый дракон",lv:20,gift:2},{n:"Старший дракон",lv:30,gift:3},{n:"Древний дракон",lv:40,gift:4},{n:"Владыка эпох",lv:50,gift:5},{n:"Легенда эпох",lv:60,gift:7}];
 const dgStage=lv=>{let i=0;DG_STAGE.forEach((S,k)=>{if(lv>=S.lv)i=k});return i};
+/* 15.12: сброс уровня дракона. После сброса облик остаётся взрослым (dgLvS), а каждый сброс навсегда даёт +10 уровней к силе (dgLvE). До 5 сбросов */
+const DG_RB={max:5,add:10,need:60},dgLvS=D=>D&&D.rb>0?DG.max:(D&&D.lv)||1,dgLvE=D=>D?(D.lv|0)+DG_RB.add*(D.rb|0):0;
 const dgCum=L=>Math.round(250000*Math.pow(Math.max(0,L-1)/59,2.1));   // сколько опыта нужно всего, чтобы дойти до уровня L
 const DG_BREED=[
  {k:"fire",n:"Огненный",r:0,c:["#ff6a1a","#ffd27a","#a3260a"],m:1},{k:"ice",n:"Ледяной",r:0,c:["#4fb8f0","#e9f6ff","#1f5fa8"],m:1},{k:"swamp",n:"Болотный",r:0,c:["#4fb84a","#d6f5a0","#1f5a2a"],m:1},
@@ -1586,7 +1589,7 @@ const DG_CHEST={nest:{n:"Сундук гнезда",sh:120,p:[62,28,8.5,1.4,.1,0
 /* ---------- 💎 гемы: вставляются в дракона, он светится их цветом и получает бонус. 3 одинаковых гема = 1 следующего уровня ---------- */
 const DG_GEM={ruby:{n:"Рубин",c:"#ff2e4d",w:25,b:[.03,.06,.10],d:"мощи"},sapph:{n:"Сапфир",c:"#2f8bff",w:25,b:[.05,.10,.15],d:"опыта"},emer:{n:"Изумруд",c:"#2fe07a",w:25,b:[.15,.25,.35],d:"сытость тает медленнее"},
  ameth:{n:"Аметист",c:"#b45aff",w:20,b:[.04,.08,.12],d:"силы на арене"},diam:{n:"Алмаз",c:"#e8fbff",w:5,b:[.02,.04,.06],d:"мощи и опыта"}},DG_GEM_G=["I","II","III"],DG_GEM_MERGE=3;
-const dgSockN=D=>1+(dgStage(D.lv)>=2?1:0)+(dgStage(D.lv)>=4?1:0);
+const dgSockN=D=>1+(dgStage(dgLvS(D))>=2?1:0)+(dgStage(dgLvS(D))>=4?1:0);
 function dgGemB(D,k){let b=0;(D.sock||[]).forEach(g=>{if(!g)return;const m=/^([a-z]+)(\d)$/.exec(g);if(m&&m[1]===k)b+=DG_GEM[k].b[m[2]-1]});return b}
 function dgGemRoll(up){let r=Math.random()*100,k="ruby";for(const x in DG_GEM){r-=DG_GEM[x].w;if(r<=0){k=x;break}}const q=Math.random();const g=q<.03+up*.07?3:q<.2+up*.2?2:1;return k+g}
 function dgGemAdd(D,g){D.gems=D.gems||{};D.gems[g]=(D.gems[g]||0)+1}
@@ -1620,12 +1623,12 @@ const dgUpCost=it=>20*(it.r+1)*((it.lv||0)+1);
 function dgEq(D){return DG_SLOT.map(S=>(D.inv||[]).find(it=>it.id===(D.eq||{})[S.k])).filter(Boolean)}
 function dgSetBonus(eq){const n={};eq.forEach(it=>n[it.t]=(n[it.t]||0)+1);let best=null;for(const k in n)if(!best||n[k]>n[best])best=k;const c=best?n[best]:0;return {k:best,n:c,b:c>=5?.25:c>=3?.1:0}}
 const dgCardB=D=>{const n=(D&&D.dcn)|0;return n*.03+(n>=7?.09:0)};
-function dgPower(D){if(!D)return 0;const B=DG_BREED[D.b]||DG_BREED[0],eq=dgEq(D),g=eq.reduce((a,it)=>a+dgItemPow(it),0),sb=dgSetBonus(eq);return Math.round(((100+D.lv*45)*B.m+g)*(1+sb.b)*(D.evo==="fire"?1.1:1)*(1+dgGemB(D,"ruby")+dgGemB(D,"diam"))*(1+dgCardB(D)))}
+function dgPower(D){if(!D)return 0;const B=DG_BREED[D.b]||DG_BREED[0],eq=dgEq(D),g=eq.reduce((a,it)=>a+dgItemPow(it),0),sb=dgSetBonus(eq);return Math.round(((100+dgLvE(D)*45)*B.m+g)*(1+sb.b)*(D.evo==="fire"?1.1:1)*(1+dgGemB(D,"ruby")+dgGemB(D,"diam"))*(1+dgCardB(D)))}
 const dgSat=(D,now)=>Math.max(0,Math.min(100,(D.sat||0)-(now-(D.satAt||now))/3600e3*DG.satH*(D.evo==="ice"?.6:1)*(1-Math.min(.6,dgGemB(D,"emer")))));
 function dgBonus(st,now){const D=st&&st.dg;if(!D)return 0;let b=Math.min(.2,.02+dgPower(D)/40000);if(dgSat(D,now)<DG.hungry)b/=2;return Math.round(b*1000)/1000}
 function dgDay(D,now){const d=mskDay(now);if(D.d!==d){D.d=d;D.tp=0;D.fd=0;D.wx=0;D.nest=0;D.gift=0}return D}
 function dgAddXp(st,ctx,x){const D=st.dg;if(!D||!x)return 0;if(ctx&&hhIs(ctx.now,"drag"))x*=3;if(D.evo==="storm")x=Math.ceil(x*1.2);x=Math.ceil(x*(1+dgGemB(D,"sapph")+dgGemB(D,"diam")));if(dgSat(D,ctx.now)<DG.hungry)x=Math.ceil(x/2);D.xp+=x;const lv0=D.lv;while(D.lv<DG.max&&D.xp>=dgCum(D.lv+1))D.lv++;
-  if(D.lv>lv0&&ctx.events)ctx.events.push({t:"dglv",lv:D.lv,stage:dgStage(D.lv)>dgStage(lv0)?dgStage(D.lv):0});return x}
+  if(D.lv>lv0&&ctx.events)ctx.events.push({t:"dglv",lv:D.lv,stage:dgStage(dgLvS(D))>dgStage(D.rb?DG.max:lv0)?dgStage(dgLvS(D)):0});return x}
 function dgWin(st,ctx){const D=st.dg;if(!D)return null;dgDay(D,ctx.now);if((D.wx||0)>=DG.winCap)return null;D.wx=(D.wx||0)+1;D.sh=(D.sh||0)+DG.winSh;return {xp:dgAddXp(st,ctx,DG.winXp),sh:DG.winSh}}
 function dgNewItem(D,r,t,s){D.nid=(D.nid||0)+1;const sets=DG_SET.filter(x=>r===5?x.div:!x.div&&!x.prime);return {id:D.nid,s:s||DG_SLOT[Math.floor(Math.random()*DG_SLOT.length)].k,r,t:r===6?"prime":r===5?"olymp":t||sets[Math.floor(Math.random()*sets.length)].k,lv:0}}
 function dgBreedRoll(P){return (()=>{const r=pick(P),L=DG_BREED.map((B,i)=>i).filter(i=>DG_BREED[i].r===r);return L[Math.floor(Math.random()*L.length)]})()}
@@ -1634,7 +1637,7 @@ const DG_CAS={case:{g:.012,a:.008},slot:{g:.0025,a:.0015},hl:{g:.0025,a:.0015},p
 function dgCasDrop(st,ctx,k){const D=st.dg,P=DG_CAS[k];if(!D||!P||ctx.noRare)return null;const x=Math.random();
   if(x<P.g){D.cg=(D.cg||0)+1;if((D.inv||[]).length>=DG.invMax){D.sh=(D.sh||0)+DG_CAS.full;return {sh:DG_CAS.full}}const it=dgNewItem(D,pick(DG_CAS.p));it.c="cas";D.inv.push(it);return {item:it}}
   if(x<P.g+P.a){D.ap=(D.ap||0)+1;D.ca=(D.ca||0)+1;return {ap:1}}return null}
-const dgView=(D,now)=>D?{b:D.b,name:D.name||"",lv:D.lv,xp:D.xp,pow:dgPower(D),stage:dgStage(D.lv),eq:dgEq(D).map(it=>({s:it.s,r:it.r,t:it.t,lv:it.lv})),set:dgSetBonus(dgEq(D)),sat:Math.round(dgSat(D,now||Date.now()))}:null;
+const dgView=(D,now)=>D?{b:D.b,name:D.name||"",lv:D.lv,xp:D.xp,pow:dgPower(D),stage:dgStage(dgLvS(D)),eq:dgEq(D).map(it=>({s:it.s,r:it.r,t:it.t,lv:it.lv})),set:dgSetBonus(dgEq(D)),sat:Math.round(dgSat(D,now||Date.now()))}:null;
 
 /* ===================== СЕЗОН И БОЕВОЙ ПРОПУСК =====================
    Сезон — 4 недели, у каждого своя эпоха. Опыт за задания дня и за игру. 30 уровней, у каждого бесплатная награда и награда пропуска (за звёзды). */
@@ -2311,8 +2314,8 @@ const ACTIONS={
     D.sat=Math.min(100,sat+F.sat);D.satAt=ctx.now;return {xp:dgAddXp(st,ctx,F.xp),sat:Math.round(D.sat),fd:D.fd}},
   dg_nest(G){const {st,ctx}=G;const D=st.dg;if(!D)fail("Сначала нужен дракон");dgDay(D,ctx.now);if(D.nest)fail("Гнездо уже собрано сегодня");
     if(!(D.fd>=1)||(D.tp||0)<DG.nestTaps)fail("Покорми дракона и погладь его "+DG.nestTaps+" раз — тогда в гнезде появится чешуя");
-    const n=20+dgStage(D.lv)*6+(DG_BREED[D.b].r)*5;D.nest=1;D.sh=(D.sh||0)+n;return {sh:n}},
-  dg_gift(G){const {st,ctx}=G;const D=st.dg;if(!D)fail("Сначала нужен дракон");dgDay(D,ctx.now);const g=DG_STAGE[dgStage(D.lv)].gift;
+    const n=Math.round((20+dgStage(dgLvS(D))*6+(DG_BREED[D.b].r)*5)*1.5);D.nest=1;D.sh=(D.sh||0)+n;return {sh:n}},
+  dg_gift(G){const {st,ctx}=G;const D=st.dg;if(!D)fail("Сначала нужен дракон");dgDay(D,ctx.now);const g=DG_STAGE[dgStage(dgLvS(D))].gift;
     if(!g)fail("Дракон начнёт приносить прокрутки, когда станет юным (10 уровень)");if(D.gift)fail("Дар уже получен сегодня");if(dgSat(D,ctx.now)<DG.hungry)fail("Голодный дракон ничего не приносит. Покорми его");
     D.gift=1;st.spins+=g;return {sp:g}},
   dg_open(G){const {st,ctx}=G;const D=st.dg;if(!D)fail("Сначала нужен дракон");const K=DG_CHEST[G.p.k];if(!K||!K.sh)fail("Такого сундука нет");
@@ -2322,7 +2325,7 @@ const ACTIONS={
     const E=DG_EXP.find(x=>x.k===G.p.k);if(!E)fail("Нет такого похода");if(dgSat(D,ctx.now)<DG.hungry)fail("Голодный дракон в поход не пойдёт — сначала покорми");
     D.exp={k:E.k,at:ctx.now,end:ctx.now+E.h*3600e3};return {exp:D.exp}},
   dg_exp_end(G){const {st,ctx}=G,D=st.dg;if(!D||!D.exp)fail("Дракон не в походе");if(ctx.now<D.exp.end)fail("Дракон ещё в пути");const E=DG_EXP.find(x=>x.k===D.exp.k)||DG_EXP[0];D.exp=null;
-    const sc=1+dgStage(D.lv)*.15,out={k:E.k,sh:Math.round((E.sh[0]+Math.random()*(E.sh[1]-E.sh[0]))*sc),xp:0,gems:[],item:null,apple:0,sp:E.sp};D.sh=(D.sh||0)+out.sh;out.xp=dgAddXp(st,ctx,E.xp)||E.xp;
+    const sc=(1+dgStage(dgLvS(D))*.15)*1.5,out={k:E.k,sh:Math.round((E.sh[0]+Math.random()*(E.sh[1]-E.sh[0]))*sc),xp:0,gems:[],item:null,apple:0,sp:E.sp};D.sh=(D.sh||0)+out.sh;out.xp=dgAddXp(st,ctx,E.xp)||E.xp;
     if(Math.random()<E.gem){const g=dgGemRoll(E.up);dgGemAdd(D,g);out.gems.push(g)}if(E.h>=8&&Math.random()<.25){const g=dgGemRoll(E.up);dgGemAdd(D,g);out.gems.push(g)}
     if(Math.random()<E.item&&(D.inv||[]).length<DG.invMax){const r=Math.random()<.1?3:Math.random()<.35?2:1,it=dgNewItem(D,r);D.inv.push(it);out.item=it}
     if(Math.random()<E.apple){D.ap=(D.ap||0)+1;out.apple=1}if(E.sp)st.spins+=E.sp;return out},
@@ -2353,6 +2356,14 @@ const ACTIONS={
     if(D.eq[it.s]===it.id)delete D.eq[it.s];else D.eq[it.s]=it.id;return {pow:dgPower(D)}},
   dg_up(G){const D=G.st.dg;if(!D)fail("Сначала нужен дракон");const it=(D.inv||[]).find(x=>x.id===(G.p.id|0));if(!it)fail("Предмет не найден");if((it.lv||0)>=DG.upMax)fail("Предмет уже улучшен до +"+DG.upMax);
     const c=dgUpCost(it);if((D.sh||0)<c)fail("Не хватает чешуи: нужно "+c);D.sh-=c;it.lv=(it.lv||0)+1;return {lv:it.lv,pow:dgPower(D)}},
+  /* сброс уровня: дракон 60 уровня → 1 уровень, +10 уровней силы навсегда. Вещи, гемы, порода, облик — остаются */
+  dg_reset(G){const D=G.st.dg;if(!D)fail("Сначала нужен дракон");if(dgAway(D,G.ctx.now))fail("Дракон в походе");if((D.rb|0)>=DG_RB.max)fail("Уже "+DG_RB.max+" сбросов — это максимум");
+    if((D.lv|0)<DG_RB.need)fail("Сброс доступен с "+DG_RB.need+" уровня");D.lv=1;D.xp=0;D.rb=(D.rb|0)+1;return {rb:D.rb,lvE:dgLvE(D)}},
+  /* рынок дракона (только с сервера): забрать вещь из сумки и положить вещь в сумку */
+  dg_take(G){if(!G.ctx.grant)fail("Неизвестное действие");const D=G.st.dg;if(!D)fail("Сначала нужен дракон");const i=(D.inv||[]).findIndex(x=>x.id===(G.p.id|0));if(i<0)fail("Вещь не найдена");
+    if(Object.values(D.eq||{}).includes(D.inv[i].id))fail("Сначала сними вещь");const it=D.inv.splice(i,1)[0];return {item:it}},
+  dg_put(G){if(!G.ctx.grant)fail("Неизвестное действие");const {st,p}=G,D=st.dg;if(!D)fail("У игрока нет дракона");if((D.inv||[]).length>=DG.invMax)fail("Сумка дракона полная");
+    if(p.price){pay(st,p.price|0)}D.nid=(D.nid||0)+1;const it={...p.item,id:D.nid};(D.inv=D.inv||[]).push(it);return {item:it}},
   dg_dis(G){const D=G.st.dg;if(!D)fail("Сначала нужен дракон");const ids=new Set((G.p.ids||[]).map(x=>x|0));const eqIds=new Set(Object.values(D.eq||{}));let got=0,n=0;
     D.inv=(D.inv||[]).filter(it=>{if(!ids.has(it.id)||eqIds.has(it.id))return true;got+=Math.round(DG_R[it.r].dis*(1+.5*(it.lv||0)));n++;return false});if(!n)fail("Выбери предметы (надетые разбирать нельзя)");
     D.sh=(D.sh||0)+got;return {sh:got,n}},
@@ -2371,7 +2382,7 @@ const ACTIONS={
 /* выполнить действие: проверки времени, затем само действие */
 /* ---------- 🐉 желания дракона: каждый день он просит 3 вещи. Выполнил — опыт и чешуя, все три — бонус ---------- */
 const DG_WISH={tap:{n:"Погладь меня 30 раз",ic:"💜",need:30},feed:{n:"Покорми меня",ic:"🍖",need:1},fight:{n:"Сразись на арене",ic:"⚔️",need:1},spin:{n:"Открой 5 карточек",ic:"🎴",need:5},exp:{n:"Своди меня в поход",ic:"🎒",need:1},play:{n:"Поиграй со мной в мячик",ic:"🎾",need:1}};
-const DG_WISH_R={xp:150,sh:5},DG_WISH_ALL={sp:2,xp:300};
+const DG_WISH_R={xp:150,sh:15},DG_WISH_ALL={sp:2,xp:300};
 function dgWishes(D,now){const d=today(now);if(!D.wish||D.wish.d!==d){let h=7;for(const ch of d+(D.name||"дракон"))h=(h*31+ch.charCodeAt(0))>>>0;const ks=Object.keys(DG_WISH),L=[];
     while(L.length<3){h=(Math.imul(h,1103515245)+12345)>>>0;const k=ks[(h>>>8)%ks.length];if(!L.includes(k))L.push(k)}D.wish={d,l:L,p:{},got:[],all:0}}return D.wish}
 function dgWishAdd(st,now,k,n){const D=st.dg;if(!D||!n)return;const W=dgWishes(D,now);if(!W.l.includes(k)||W.got.includes(k))return;W.p[k]=Math.min(DG_WISH[k].need,(W.p[k]||0)+n)}
@@ -2678,7 +2689,7 @@ ACTIONS.tower_fight=function(G){
     if(n>t.wBest){t.wBest=n;t.wAt=ctx.now;t.lastSquad=snap(r.squad)}
     if(n>=N){t.run=null;out.done=1;out.end={win:1,best:N}}
     else{r.n=n+1;r.om=towerOmen()}
-  }else if(st.fx&&st.fx.lv>=FX.reb&&st.fx.rb!==today(ctx.now+3*36e5)){st.fx.rb=today(ctx.now+3*36e5);out.phoenix=1;   /* 🔥 Феникс возродил отряд: этаж можно пройти ещё раз */
+  }else if(st.dg&&dgLvE(st.dg)>=20&&st.dgRev!==today(ctx.now+3*36e5)){st.dgRev=today(ctx.now+3*36e5);   /* 15.12: возрождение в Башне теперь даёт дракон (уровень 20+) */out.phoenix=1;   /* 🔥 Феникс возродил отряд: этаж можно пройти ещё раз */
   }else{
     if(n-1>(t.wBest||0)){t.wBest=n-1;t.wAt=ctx.now;t.lastSquad=snap(r.squad)}
     t.run=null;out.done=1;out.lost=1;out.end={win:0,best:Math.max(0,n-1)};
@@ -2925,9 +2936,12 @@ async function checkInit(initData,token){
 let schemaOk=false;
 /* Миграции базы. На бесплатном тарифе Cloudflare одно обращение может сделать не больше 50 запросов к базе,
    поэтому сначала смотрим, что уже есть (2 запроса), и выполняем только недостающее. Номер версии хранится в kv. */
-const SCHEMA_V=104;const NEWB_MS=3*864e5;
+const SCHEMA_V=105;const NEWB_MS=3*864e5;
 const MIGRATIONS=[
     /* 15.12: сброс карты (престиж): pr — сколько раз сброшена (0–5), gs — золото, вложенное в прокачку с прошлого сброса (возвращается при сбросе) */
+    /* 15.12: рынок вещей дракона */
+    "CREATE TABLE IF NOT EXISTS dg_lots (id INTEGER PRIMARY KEY AUTOINCREMENT, seller INTEGER NOT NULL, item TEXT NOT NULL, price INTEGER NOT NULL, created INTEGER NOT NULL)",
+    "CREATE INDEX IF NOT EXISTS dg_lots_s ON dg_lots(seller)",
     "ALTER TABLE cards ADD COLUMN pr INTEGER NOT NULL DEFAULT 0","ALTER TABLE cards ADD COLUMN gs REAL NOT NULL DEFAULT 0",
     /* 08.12: в бою на карточку под удар идёт только та карта, с которой игрок сам дрался на карточку (24 ч) */
     "ALTER TABLE cards ADD COLUMN stk_t INTEGER NOT NULL DEFAULT 0",
@@ -3732,7 +3746,31 @@ async function fxGearOf(env,uid){try{const r=await env.DB.prepare("SELECT json_e
 async function fxRefN(env,uid){try{const r=await env.DB.prepare("SELECT COUNT(*) AS n FROM users WHERE ref=? AND id<>ref AND COALESCE(json_extract(state,'$.nOp'),0)>=?").bind(uid,FX_EGG.refSp).first();return (r&&r.n)|0}catch(e){return 0}}
 async function fxPrize(env,uid,name,r,why){return;   /* 15.12: феникс убран — призов для него больше нет */
 try{const res=(await doAction(env,{id:uid,name:name||"Игрок"},"fx_grant",{k:"item:"+r,why},{grant:true})).res;if(res&&res.item)notify(env,uid,"🔥 Награда для твоего Феникса: "+FX_SET[res.item.r].r.toLowerCase()+" доспех «"+FX_SET[res.item.r].n+"» — "+why+"!","🔥 Открыть").catch(()=>{})}catch(e){}}
-async function fxLv(env,uid){try{const r=await env.DB.prepare("SELECT json_extract(state,'$.fx.lv') AS lv FROM users WHERE id=?").bind(uid).first();return (r&&r.lv)|0}catch(e){return 0}}
+/* 15.12: феникса нет — «уровень феникса» для Арены и Мирового босса теперь считается от дракона (уровень с учётом сбросов / 2,2, до 50) */
+async function fxLv(env,uid){try{const r=await env.DB.prepare("SELECT json_extract(state,'$.dg.lv') AS lv,json_extract(state,'$.dg.rb') AS rb FROM users WHERE id=?").bind(uid).first();return r&&r.lv?Math.min(FX.max,Math.round(dgLvE({lv:r.lv,rb:r.rb})/2.2)):0}catch(e){return 0}}
+/* 🛒 рынок дракона: выставить, купить, снять, подарить. Комиссия 8%, до 5 лотов на игрока */
+const DGM={fee:.08,lots:5,min:100,max:1e9};
+async function dgmApi(env,me,a,p){const uid=me.id;
+  const lotOut=r=>({id:r.id,seller:r.seller,name:r.name||"Игрок",price:r.price,item:JSON.parse(r.item),mine:r.seller===uid?1:0});
+  if(a==="dgm_get"){const L=(await env.DB.prepare("SELECT l.*,COALESCE(u.nick,u.name) AS name FROM dg_lots l JOIN users u ON u.id=l.seller ORDER BY l.id DESC LIMIT 150").all()).results||[];return {lots:L.map(lotOut)}}
+  if(a==="dgm_list"){const price=Math.floor(+p.price||0);if(price<DGM.min||price>DGM.max)fail("Цена от "+DGM.min+" до "+DGM.max.toLocaleString("ru")+" 🪙");
+    const n=((await env.DB.prepare("SELECT COUNT(*) AS n FROM dg_lots WHERE seller=?").bind(uid).first())||{}).n|0;if(n>=DGM.lots)fail("Можно выставить не больше "+DGM.lots+" вещей");
+    const it=(await doAction(env,me,"dg_take",{id:p.id|0},{grant:true})).res.item;
+    await env.DB.prepare("INSERT INTO dg_lots(seller,item,price,created) VALUES(?,?,?,?)").bind(uid,JSON.stringify(it),price,Date.now()).run();return {ok:1}}
+  if(a==="dgm_cancel"){const L=await env.DB.prepare("SELECT * FROM dg_lots WHERE id=? AND seller=?").bind(p.lot|0,uid).first();if(!L)fail("Лот не найден");
+    const d=await env.DB.prepare("DELETE FROM dg_lots WHERE id=? AND seller=?").bind(L.id,uid).run();if(d.meta.changes!==1)fail("Лот уже продан");
+    try{await doAction(env,me,"dg_put",{item:JSON.parse(L.item)},{grant:true})}catch(e){await env.DB.prepare("INSERT INTO dg_lots(id,seller,item,price,created) VALUES(?,?,?,?,?)").bind(L.id,L.seller,L.item,L.price,L.created).run();throw e}return {ok:1}}
+  if(a==="dgm_buy"){const L=await env.DB.prepare("SELECT * FROM dg_lots WHERE id=?").bind(p.lot|0).first();if(!L)fail("Лот уже продан");if(L.seller===uid)fail("Это твой лот — его можно снять");
+    const d=await env.DB.prepare("DELETE FROM dg_lots WHERE id=?").bind(L.id).run();if(d.meta.changes!==1)fail("Лот уже продан");
+    try{await doAction(env,me,"dg_put",{item:JSON.parse(L.item),price:L.price},{grant:true})}catch(e){await env.DB.prepare("INSERT INTO dg_lots(id,seller,item,price,created) VALUES(?,?,?,?,?)").bind(L.id,L.seller,L.item,L.price,L.created).run();throw e}
+    const got=Math.round(L.price*(1-DGM.fee));await env.DB.prepare("UPDATE users SET cash=cash+? WHERE id=?").bind(got,L.seller).run();
+    try{const it=JSON.parse(L.item);await notify(env,L.seller,"🐉 Твою вещь дракона «"+dgItemName(it)+"» купили на рынке: +"+got.toLocaleString("ru")+" 🪙")}catch(e){}return {ok:1}}
+  if(a==="dgm_gift"){let to=Math.floor(+p.to||0);if(!to&&p.nick){const r=await env.DB.prepare("SELECT id FROM users WHERE nick_key=?").bind(nickKey(String(p.nick).trim().replace(/^@/,""))).first();if(!r)fail("Игрок с таким ником не найден");to=r.id}
+    if(!to||to===uid)fail("Выбери другого игрока");const tu=await env.DB.prepare("SELECT id,COALESCE(nick,name) AS name,json_extract(state,'$.dg.b') AS b FROM users WHERE id=?").bind(to).first();if(!tu)fail("Игрок не найден");if(tu.b==null)fail("У этого игрока ещё нет дракона");
+    const it=(await doAction(env,me,"dg_take",{id:p.id|0},{grant:true})).res.item;
+    try{await doAction(env,{id:to,name:tu.name||"Игрок"},"dg_put",{item:it},{grant:true})}catch(e){await doAction(env,me,"dg_put",{item:it},{grant:true});throw e}
+    try{await notify(env,to,"🎁 "+(me.nick||me.name||"Игрок")+" подарил твоему дракону вещь «"+dgItemName(it)+"»!")}catch(e){}return {ok:1,to:tu.name}}
+  fail("Неизвестное действие")}
 function arnSnap(c){return c?JSON.parse(JSON.stringify(c)):null}
 function arnPuzzle(A){const i=(A.puz||0)%ARN_PUZZLES.length;A.puz=(A.puz||0)+1;return i}
 function arnStanceWin(a,b){
@@ -4720,7 +4758,7 @@ async function adminStatsX(env,now,t0,D,days,by){const one=async(q,...a)=>(await
   /* дракон: яйца, вылупившиеся, породы, стадии, снаряжение, казино, звёзды */
   const dg={n:0,today:0,week:0,br:DG_BREED.map(()=>0),stg:DG_STAGE.map(()=>0),lv:0,maxLv:0,pow:0,maxPow:0,items:DG_R.map(()=>0),eq:0,set5:0,set3:0,named:0,hungry:0,sh:0,ap:0,casG:0,casA:0,casItems:0,up:0};
   for(const r of await all("SELECT state FROM users WHERE dg_pow>0")){let D=null;try{D=JSON.parse(r.state||"{}").dg}catch(e){}if(!D)continue;
-    dg.n++;if((D.t||0)>=t0)dg.today++;if((D.t||0)>=t0-6*864e5)dg.week++;dg.br[D.b]=(dg.br[D.b]||0)+1;dg.stg[dgStage(D.lv)]++;dg.lv+=D.lv;dg.maxLv=Math.max(dg.maxLv,D.lv);
+    dg.n++;if((D.t||0)>=t0)dg.today++;if((D.t||0)>=t0-6*864e5)dg.week++;dg.br[D.b]=(dg.br[D.b]||0)+1;dg.stg[dgStage(dgLvS(D))]++;dg.lv+=D.lv;dg.maxLv=Math.max(dg.maxLv,D.lv);
     const p=dgPower(D);dg.pow+=p;dg.maxPow=Math.max(dg.maxPow,p);(D.inv||[]).forEach(it=>{dg.items[it.r]++;if(it.c==="cas")dg.casItems++;dg.up+=it.lv||0});dg.eq+=dgEq(D).length;
     const sb=dgSetBonus(dgEq(D));if(sb.n>=5)dg.set5++;else if(sb.n>=3)dg.set3++;if(D.name)dg.named++;if(dgSat(D,now)<DG.hungry)dg.hungry++;dg.sh+=D.sh||0;dg.ap+=D.ap||0;dg.casG+=D.cg||0;dg.casA+=D.ca||0}
   const fr=await all("SELECT ref,COUNT(*) AS n FROM users WHERE ref IS NOT NULL AND ref>0 AND created>=? AND COALESCE(json_extract(state,'$.nOp'),0)>=? GROUP BY ref",DG.since,DG.frSpins);
@@ -7533,7 +7571,7 @@ async function mapApi(env,me,a,p){const now=Date.now();await mapSeason(env,now);
     for(const r of mine){const h=Math.min(MAP.capH,(now-(r.claim_at||r.since))/36e5),I=mapInc(r.id);cash+=Math.floor(I.c*h);runes+=Math.floor(I.r*h)}
     const ph=await env.DB.prepare("SELECT st FROM map_photo WHERE uid=?").bind(me.id).first();
     return {now,dgp:st.dg?{pow:mapDgPow(st.dg),el:dgEl(st.dg)}:null,regs:R.map(r=>({id:r.id,owner:r.owner,oname:r.oname,owner2:r.owner2||0,oname2:r.oname2||"",flag:r.flag||"",ph:r.ph===1?1:0,card:cards[r.card]||null,dg:mapDgLook(r.dgj),shield:r.shield>now?r.shield:0,def_n:r.def_n,statue:r.statue?1:0,since:r.since})),
-      att:{left:MAP.att+A.extra+EMP.att[await empR(env,me.id)]-A.used,packs:A.packs},regMax:EMP.reg[await empR(env,me.id)],inc:{cash,runes},z1:(st.nOp||0)>=MAP.z1Spins,z2:!!(st.dg&&dgStage(st.dg.lv)>=MAP.z2Stage),ph:ph?ph.st:-1}}
+      att:{left:MAP.att+A.extra+EMP.att[await empR(env,me.id)]-A.used,packs:A.packs},regMax:EMP.reg[await empR(env,me.id)],inc:{cash,runes},z1:(st.nOp||0)>=MAP.z1Spins,z2:!!(st.dg&&dgStage(dgLvS(st.dg))>=MAP.z2Stage),ph:ph?ph.st:-1}}
   if(a==="map_claim"){const mine=(await env.DB.prepare("SELECT * FROM map_reg WHERE owner=? OR owner2=?").bind(me.id,me.id).all()).results;let cash=0,runes=0,n=0;
     for(const r of mine){const two=r.owner!==me.id,ca=two?(r.claim2_at||r.since):(r.claim_at||r.since),h=Math.min(MAP.capH,(now-ca)/36e5),I=mapInc(r.id),half=MAP_Z(r.id)===4?.5:1;const c=Math.floor(I.c*h*half),q=Math.floor(I.r*h*half);if(c<=0)continue;
       const u=await env.DB.prepare(two?"UPDATE map_reg SET claim2_at=? WHERE id=? AND owner2=? AND COALESCE(claim2_at,since)=?":"UPDATE map_reg SET claim_at=? WHERE id=? AND owner=? AND COALESCE(claim_at,since)=?").bind(now,r.id,me.id,ca).run();if(u.meta.changes===1){cash+=c;runes+=q;if(h>=1)n++}}
@@ -7541,7 +7579,7 @@ async function mapApi(env,me,a,p){const now=Date.now();await mapSeason(env,now);
   if(a==="map_leave"){const rid=p.rid|0,r=await env.DB.prepare("SELECT * FROM map_reg WHERE id=? AND (owner=? OR owner2=?)").bind(rid,me.id,me.id).first();if(!r)fail("Это не твой регион");
     await env.DB.prepare("DELETE FROM map_reg WHERE id=?").bind(rid).run();await env.DB.prepare("UPDATE cards SET away=0,dest=NULL WHERE id=? AND owner=?").bind(r.card,me.id).run();return {rid}}
   if(a==="map_attack"){const rid=p.rid|0;if(rid<0||rid>=MAP_R.length)fail("Нет такого региона");const z=MAP_Z(rid),st=await U();if(z===3)return mapDgAttack(env,me,rid,st,p,now);if(z===4)return mapAlAttack(env,me,rid,now);
-    if(z===1&&(st.nOp||0)<MAP.z1Spins)fail("«Земли эпох» откроются после "+MAP.z1Spins+" прокруток");if(z===2&&!(st.dg&&dgStage(st.dg.lv)>=MAP.z2Stage))fail("«Сердце мира» откроется, когда дракон дорастёт до 3-й стадии");
+    if(z===1&&(st.nOp||0)<MAP.z1Spins)fail("«Земли эпох» откроются после "+MAP.z1Spins+" прокруток");if(z===2&&!(st.dg&&dgStage(dgLvS(st.dg))>=MAP.z2Stage))fail("«Сердце мира» откроется, когда дракон дорастёт до 3-й стадии");
     const c=await env.DB.prepare("SELECT * FROM cards WHERE id=? AND owner=?").bind(p.id|0,me.id).first();if(!c)fail("Выбери свою карточку");
     if(c.away||c.list_price!=null||c.room_id||c.part||FIN[c.f].excl)fail("Эта карточка сейчас недоступна для боя");if(z===0&&HEROES[c.h][2]>1)fail("На «Окраины» можно только обычных и редких воинов — дай шанс новичкам");
     const R=await env.DB.prepare("SELECT * FROM map_reg WHERE id=?").bind(rid).first();if(R&&R.owner===me.id)fail("Это уже твой регион");
@@ -14388,6 +14426,7 @@ async function handle(req,env){{
       if(a==="dg_looks")return J({ok:true,res:await dgLooks(env,p.uids)});
       if(/^st_(find|give|log)$/.test(a))return J({ok:true,res:await starApi(env,me,a,p)});
       if(a==="dg_view")return J({ok:true,res:await dgViewOf(env,Math.floor(+p.uid||0))});
+      if(/^dgm_(get|list|cancel|buy|gift)$/.test(a))return J({ok:true,res:await dgmApi(env,me,a,p),S:a==="dgm_get"?undefined:await stateFor(env,me)});
       if(a==="dg_grant")fail("Неизвестное действие");
       if(a==="trader")return J({ok:true,res:await traderInfo(env,me)});
       if(a==="auc")return J({ok:true,res:aucView(await aucCur(env),me)});
