@@ -260,8 +260,8 @@ let csTab="rc",csBet=1000,csBusy=false;
 function openCas(t){if(!ONLINE){toast("Таверна работает в игре через бота");return}if(t)csTab=t;campFlush();setTab("cas");renderCas()}
 function casK(){const K=S.cas||{};return K.d===new Date(Date.now()+3*3600e3).toISOString().slice(0,10)?K:{n:0,cs:0}}
 function csBal(){$("cs-ru").textContent=fmtN(campView().runes);const K=casK();$("cs-day").innerHTML="золото для игры<br>в таверне"}
-const PRZ=CASE.p.map(([p,P])=>P.g?{g:P.g,c:GR_C[GIFTS[P.g].r],p}:P.r===0?{r:0,e:1,c:"#4a4a5a",p}:{r:P.r,c:P.r>=3e4?"#bf5af2":P.r>=15e3?"#0a84ff":P.r>=8e3?"#34c759":"#8f9bb3",p});
-const csTile=x=>x.e?'<div class="itc empty" style="--c:#4a4a5a"><span style="font-size:40px">💨</span><span class="rn">Пусто</span></div>':x.g?'<div class="itc" style="--c:'+x.c+'">'+giftSVG(x.g,64)+'<span>'+GIFTS[x.g].n+'</span></div>':'<div class="itc" style="--c:'+x.c+'"><span style="font-size:40px">🪙</span><span class="rn">+'+fmtN(x.r)+'</span></div>';
+const PRZ=CASE.p.map(([p,P])=>P.sp?{sp:P.sp,c:P.sp>=10?"#ffd60a":P.sp>=3?"#ff9f0a":"#34c759",p}:P.g?{g:P.g,c:GR_C[GIFTS[P.g].r],p}:P.r===0?{r:0,e:1,c:"#4a4a5a",p}:{r:P.r,c:P.r>=3e4?"#bf5af2":P.r>=15e3?"#0a84ff":P.r>=8e3?"#34c759":"#8f9bb3",p});
+const csTile=x=>x.sp?'<div class="itc" style="--c:'+x.c+'"><span style="font-size:40px">🎴</span><span class="rn">+'+x.sp+' прокр.</span></div>':x.e?'<div class="itc empty" style="--c:#4a4a5a"><span style="font-size:40px">💨</span><span class="rn">Пусто</span></div>':x.g?'<div class="itc" style="--c:'+x.c+'">'+giftSVG(x.g,64)+'<span>'+GIFTS[x.g].n+'</span></div>':'<div class="itc" style="--c:'+x.c+'"><span style="font-size:40px">🪙</span><span class="rn">+'+fmtN(x.r)+'</span></div>';
 const rollPrz=()=>{let x=Math.random();for(const z of PRZ){if(x<z.p)return z;x-=z.p}return PRZ[0]};
 function renderCas(){if(!S||$("sec-cas").hidden)return;csBal();document.querySelectorAll("#cs-seg button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.c===csTab));const B=$("cs-body"),K=casK();
   renderBirthdayCasino();renderComebackCasino();
@@ -270,7 +270,7 @@ function renderCas(){if(!S||$("sec-cas").hidden)return;csBal();document.querySel
     B.innerHTML='<div class="cs-box"><h3>📦 КЕЙС «УДАЧА»</h3><div class="sub">Золото до 30 000, редкие подарки с тиражом, а бывает и пусто. Самый мизерный шанс — Корона Эпох</div><div class="cs-chest">'+chestSVG("legend",150)+'</div>'+
       '<div class="cs-strip" id="cs-strip"><div class="tr" id="cs-tr">'+prev.map(csTile).join("")+'</div><div class="vig"></div><div class="cs-ptr"></div></div>'+
       '<button type="button" class="cs-go" id="cs-open"'+((K.cs||0)>=CASE.day?" disabled":"")+'>'+((K.cs||0)>=CASE.day?"НА СЕГОДНЯ ВСЁ":"ОТКРЫТЬ · "+fmtN(CASE.price)+" 🪙")+'</button>'+
-      '<details class="cs-odds"><summary>Шансы — всё честно</summary><table>'+PRZ.map(z=>'<tr><td>'+(z.e?"💨 Пусто":z.g?"🎁 "+GIFTS[z.g].n+" ("+GR[GIFTS[z.g].r].toLowerCase()+", тираж "+GIFTS[z.g].run+")":"🪙 +"+fmtN(z.r)+" золота")+'</td><td>'+(z.p*100).toLocaleString("ru",{maximumFractionDigits:3})+'%</td></tr>').join("")+'</table><p>Если тираж подарка закончился, вместо него +'+fmtN(CASE.sold)+' золота.</p></details></div>';
+      '<details class="cs-odds"><summary>Шансы — всё честно</summary><table>'+PRZ.map(z=>'<tr><td>'+(z.sp?"🎴 +"+z.sp+" прокрутк"+(z.sp===1?"а":z.sp<5?"и":"ок"):z.e?"💨 Пусто":z.g?"🎁 "+GIFTS[z.g].n+" ("+GR[GIFTS[z.g].r].toLowerCase()+", тираж "+GIFTS[z.g].run+")":"🪙 +"+fmtN(z.r)+" золота")+'</td><td>'+(z.p*100).toLocaleString("ru",{maximumFractionDigits:3})+'%</td></tr>').join("")+'</table><p>Если тираж подарка закончился, вместо него +'+fmtN(CASE.sold)+' золота.</p></details></div>';
     $("cs-open").onclick=caseOpen}
   if(csTab==="slot"){B.innerHTML='<div class="cs-box"><h3>🎰 СЛОТЫ ЭПОХ</h3><div class="sub">Три в ряд — большой выигрыш. Пара — ×'+String(SLOT.pair[1]).replace(".",",")+'</div>'+
       '<div class="slm">'+[0,1,2].map(i=>'<div class="slr" id="sl'+i+'"><div class="st"><div>'+["💎","👑","⚔️"][i]+'</div></div></div>').join("")+'</div><div class="slres" id="sl-res"></div>'+bets+
@@ -293,12 +293,13 @@ $("cs-seg").onclick=e=>{const b=e.target.closest("[data-c]");if(!b||csBusy)retur
 $("cs-back").onclick=()=>{if(!csBusy)openCamp()};$("cs-entry").onclick=()=>openCas();
 async function caseOpen(){if(csBusy)return;if(campView().runes<CASE.price){toast("Нужно ещё "+fmtN(CASE.price-campView().runes)+" золота — потренируйся в лагере");return}
   csBusy=true;$("cs-open").disabled=true;const r=await act("cas_case");if(!r){csBusy=false;renderCas();return}csHide=r.r||0;updCash();csBal();
-  const won=r.g?PRZ.find(z=>z.g===r.g.k):r.sold?(PRZ.find(z=>z.r===CASE.sold)||PRZ[1]):PRZ.find(z=>!z.g&&z.r===r.r)||PRZ[0];const N=48,W=42,items=[];for(let i=0;i<N;i++)items.push(i===W?won:rollPrz());
+  const won=r.sp?PRZ.find(z=>z.sp===r.sp):r.g?PRZ.find(z=>z.g===r.g.k):r.sold?(PRZ.find(z=>z.r===CASE.sold)||PRZ[1]):PRZ.find(z=>!z.g&&z.r===r.r)||PRZ[0];const N=48,W=42,items=[];for(let i=0;i<N;i++)items.push(i===W?won:rollPrz());
   const tr=$("cs-tr"),st=$("cs-strip");tr.style.transition="none";tr.style.transform="translateX(0)";tr.innerHTML=items.map(csTile).join("");void tr.offsetWidth;
   const sw=st.getBoundingClientRect().width,tw=106,target=W*tw+50-sw/2+Math.round((Math.random()-.5)*60);
   tr.style.transition="transform 5.6s cubic-bezier(.08,.6,.12,1)";tr.style.transform="translateX(-"+target+"px)";csLast={html:tr.innerHTML,x:"translateX(-"+target+"px)",w:W};let last=-1;
   const tick=()=>{if(!csBusy)return;const m=new DOMMatrix(getComputedStyle(tr).transform),i=Math.floor((-m.m41+sw/2)/tw);if(i!==last){last=i;tone(900+Math.random()*200,.025,"square",.03);hap("light")}requestAnimationFrame(tick)};tick();
   setTimeout(()=>{csBusy=false;csHide=0;updCash();if(r.g){wReveal(r.g,"🎁 "+GIFTS[r.g.k].n,GIFTS[r.g.k].r>=4?"НЕВЕРОЯТНО! Из кейса!":"Выпал из кейса «Удача»!",'<button type="button" class="craftbtn" data-put="'+r.g.id+'">🏛 Поставить на витрину</button>')}
+    else if(r.sp){sfx.coin();hapN("success");toast("🎴 +"+r.sp+" прокрут"+(r.sp===1?"ка":r.sp<5?"ки":"ок")+" из кейса!")}
     else if(!r.r){hap("light");toast("💨 Пусто. Повезёт в следующий раз!")}
     else{sfx.coin();hapN("success");toast((r.sold?"Тираж «"+GIFTS[r.sold].n+"» закончился — ":"")+"+"+fmtN(r.r)+" золота 🪙");const R=st.getBoundingClientRect();boom(R.left+R.width/2,R.top+R.height/2,won.c)}renderCas()},5900)}
 let boomFx=null;function boom(x,y,c){if(!boomFx){const cv=document.createElement("canvas");cv.style.cssText="position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:250";document.body.append(cv);boomFx=wFx(cv)}boomFx.fit();boomFx.burst(x,y,60,[c,"#fff","#ffd23f","#7fe7ff"],8,.15,70,5)}
@@ -479,7 +480,7 @@ setInterval(()=>{try{pmBonusAsk()}catch(e){}},4000);
 
 /* ---------- обмен монет на золото: пакет 10 000 🪙, цена — процент от твоих монет ---------- */
 function exK(){const E=S.ex||{};return E.d===new Date(Date.now()+3*3600e3).toISOString().slice(0,10)?E.k||0:0}
-function drawEx(){const b=$("cs-ex");if(!b||!S)return;const k=exK(),left=EX.day-k,pr=exPrice(S.cash,k),pct=Math.round((EX.base+EX.step*k)*100);
+function drawEx(){const b=$("cs-ex");if(!b||!S)return;b.hidden=true;b.innerHTML="";return;   /* 16.12: руны = золото, обмен не нужен */const k=exK(),left=EX.day-k,pr=exPrice(S.cash,k),pct=Math.round((EX.base+EX.step*k)*100);
   b.innerHTML='<div class="exh"><b>💱 Обмен монет на золото</b><small>пакетов сегодня: '+k+' из '+EX.day+'</small></div>'+
    (left<=0?'<p class="exn">На сегодня обмен закончился — завтра снова</p>':
    '<p class="exn">Цена — '+pct+'% от твоих монет (не меньше '+fmtN(EX.min)+' <i class="gc1"></i>). Каждый следующий пакет за день на 1% дороже</p>'+

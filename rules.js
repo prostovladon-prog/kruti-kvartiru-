@@ -759,7 +759,8 @@ function csum(c){let s=0;for(let i=0;i<5;i++)s+=eff(c,i)||0;return s}
 const STAR_MAX=5, STAR_LVL=[2,4,6,8,10], STAR_V=1.3;
 /* 15.12: сброс карты (престиж). Карта ★5 и 10 уровня сбрасывается в 1 уровень и 0 звёзд, всё золото, вложенное в прокачку, возвращается.
    Взамен — вечная звезда сброса (+10% к характеристикам, +30% к оценке). До 5 сбросов = 10 звёзд. После каждого сброса прокачка дороже: ×2, ×2,25, ×2,5, ×2,75, ×3 */
-const PRES={max:5,mul:[1,2,2.25,2.5,2.75,3]},prMul=c=>PRES.mul[Math.min(PRES.max,c.pr|0)]||1;
+/* 16.12: прокачка дороже для всех ×1,5 (по просьбе игроков — чтобы новичок с донатом не обгонял старичков за день); после сбросов — ×2…×3 от этого */
+const PRES={max:5,mul:[1.5,3,3.375,3.75,4.125,4.5]},prMul=c=>PRES.mul[Math.min(PRES.max,c.pr|0)]||1;
 const forgeCost=c=>Math.round((40*Math.pow(2.2,c.stars||0)+c.v*.3)*prMul(c));
 /* сколько золота, вероятно, ушло в карту до 15.12 (тогда ещё не считали). Не больше, чем оценка карты потеряет при сбросе */
 function presPre(c){const s=c.stars||0;let t=0;const x={xp:0,h:c.h};while(x.xp<Math.min(c.xp||0,25*(LMAX-1)*(LMAX-1))){t+=Math.round(40*Math.pow(lvl(x),1.6));x.xp+=50}
@@ -916,8 +917,9 @@ function checkNick(n){n=String(n||"").trim().replace(/\s+/g,"_");
   return n}
 
 /* ---------- колесо фортуны: одно бесплатное вращение в день ---------- */
-const WHEEL=[{t:"+1",s:"прокрутка",w:31,sp:1,c:"#34c759"},{t:"50",s:"🪙",w:23,cash:50,c:"#0a84ff"},{t:"+2",s:"прокрутки",w:15,sp:2,c:"#ff9f0a"},{t:"200",s:"🪙",w:12.5,cash:200,c:"#bf5af2"},
-  {t:"+3",s:"прокрутки",w:9,sp:3,c:"#ff3b30"},{t:"ЭПИК",s:"гарантия",w:3,guar:1,c:"#5ac8fa"},{t:"1000",s:"🪙",w:6,cash:1000,c:"#ffd60a"},{t:"ЛЕГЕНДА",s:"карточка",w:0.5,leg:1,c:"#0d1030"}];
+/* 16.12: колесо переработано по просьбе игроков — было 50–1000 монет, стало до 250 000 и до 10 прокруток */
+const WHEEL=[{t:"+3",s:"прокрутки",w:30,sp:3,c:"#34c759"},{t:"20К",s:"🪙",w:22,cash:20000,c:"#0a84ff"},{t:"+5",s:"прокруток",w:15,sp:5,c:"#ff9f0a"},{t:"75К",s:"🪙",w:12,cash:75000,c:"#bf5af2"},
+  {t:"+10",s:"прокруток",w:9,sp:10,c:"#ff3b30"},{t:"ЭПИК",s:"гарантия",w:6,guar:1,c:"#5ac8fa"},{t:"250К",s:"🪙",w:5,cash:250000,c:"#ffd60a"},{t:"ЛЕГЕНДА",s:"карточка",w:1,leg:1,c:"#0d1030"}];
 
 /* ---------- Тренировочный лагерь: тапалка, золото и прокачка ----------
    Энергия тратится на удары по мишени, за удары дают золото. Золото идут на прокачку и на прокрутки
@@ -1512,7 +1514,7 @@ const giftVal=k=>GIFTS[k]?GIFTS[k].stars||GR_V[GIFTS[k].r]:0, SHELF_N=9;
 const CAS_DAY=30;
 /* кейс 10 000 золота без дневного лимита: бывает пусто, золото, а иногда подарок (их много, но каждый редкий). Отдача золотом ~57% + подарки */
 const CASE={price:1e4,day:1e9,sold:3000,
- p:[[.30,{r:0}],[.27,{r:3000}],[.20,{r:8000}],[.13,{r:15000}],[.04534,{r:30000}],
+ p:[[.20,{r:0}],[.07,{sp:1}],[.025,{sp:3}],[.005,{sp:10}],[.27,{r:3000}],   /* 16.12: в кейсе таверны появились прокрутки (вместо части «пусто») */[.20,{r:8000}],[.13,{r:15000}],[.04534,{r:30000}],
   /* 14.12: подарков с ценой в ⭐ в сундуке таверны больше нет — их доля отдана крупным выигрышам золота */
   [.04,{r:40000}],[.01466,{r:110000}]]};
 const SLOT={min:1e3,max:5e4,t:[[.002,"💎",50],[.005,"👑",20],[.02,"⚔️",8],[.06,"🍀",4]],pair:[.2,1.5],sym:["💎","👑","⚔️","🍀","🔔","🍒"]};
@@ -2002,6 +2004,7 @@ const ACTIONS={
     C.runes-=CASE.price;K.cs++;const L=ctx.giftLeft||{},P=CASE.p[pick(CASE.p.map(x=>x[0]))][1];
     const dg=dgCasDrop(st,ctx,"case");
     if(P.g&&(L[P.g]||0)>0){ctx.giftWin=P.g;return {gift:P.g,i:CASE.p.findIndex(x=>x[1]===P),dg}}
+    if(P.sp){st.spins+=P.sp;return {r:0,sp:P.sp,i:CASE.p.findIndex(x=>x[1]===P),dg}}
     const r=P.g?CASE.sold:P.r;C.runes+=r;return {r,sold:P.g||null,i:CASE.p.findIndex(x=>x[1]===P),dg}},
   cas_comp(G){if(!G.ctx.grant)fail("Неизвестное действие");const C=camp(G.st,G.ctx.now);C.runes+=CASE.sold;return {r:CASE.sold}},
   ex_runes(G){fail("Золото теперь — это золото: обмен больше не нужен");const {st,ctx}=G;const C=camp(st,ctx.now),E=exDay(st,ctx.now);if(E.k>=exMax(st))fail("Сегодня уже обменяно "+exMax(st)+" пакетов. Завтра лимит обновится");
@@ -2037,7 +2040,7 @@ const ACTIONS={
   wheel(G){const {st,ctx}=G;if(st.wheelDay===today(ctx.now))fail("Колесо уже крутилось сегодня. Приходи завтра");
     st.wheelDay=today(ctx.now);const i=pick(WHEEL.map(x=>x.w)),W=WHEEL[i];let card=null;
     if(W.sp)st.spins+=W.sp;if(W.cash)earn(st,W.cash);if(W.guar)st.guar=(st.guar||0)+1;
-    if(W.leg){if(G.cards.length<capOf(st)){const pool=HEROES.map((H,k)=>k).filter(k=>HEROES[k][2]===3);card=makeCard(ctx,pool[Math.floor(Math.random()*pool.length)],0);addCard(G,card)}else{st.guar=(st.guar||0)+1;earn(st,1000)}}
+    if(W.leg){if(G.cards.length<capOf(st)){const pool=HEROES.map((H,k)=>k).filter(k=>HEROES[k][2]===3);card=makeCard(ctx,pool[Math.floor(Math.random()*pool.length)],0);addCard(G,card)}else{st.guar=(st.guar||0)+1;earn(st,250000)}}
     return {i,card}},
   /* призы турнира: только сервер */
   tour_prize(G){if(!G.ctx.tour)fail("Неизвестное действие");const {st,p}=G;if(p.cash)earn(st,p.cash);if(p.sp)st.spins+=p.sp;if(p.ink)st.ink=(st.ink||0)+p.ink;if(p.guar)st.guar=(st.guar||0)+p.guar;return {}},

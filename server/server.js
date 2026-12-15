@@ -29,12 +29,14 @@ async function checkInit(initData,token){
 let schemaOk=false;
 /* Миграции базы. На бесплатном тарифе Cloudflare одно обращение может сделать не больше 50 запросов к базе,
    поэтому сначала смотрим, что уже есть (2 запроса), и выполняем только недостающее. Номер версии хранится в kv. */
-const SCHEMA_V=106;const NEWB_MS=3*864e5;
+const SCHEMA_V=107;const NEWB_MS=3*864e5;
 const MIGRATIONS=[
     /* 15.12: сброс карты (престиж): pr — сколько раз сброшена (0–5), gs — золото, вложенное в прокачку с прошлого сброса (возвращается при сбросе) */
     /* 15.12: рынок вещей дракона */
     "CREATE TABLE IF NOT EXISTS dg_lots (id INTEGER PRIMARY KEY AUTOINCREMENT, seller INTEGER NOT NULL, item TEXT NOT NULL, price INTEGER NOT NULL, created INTEGER NOT NULL)",
     "CREATE INDEX IF NOT EXISTS dg_lots_s ON dg_lots(seller)",
+    "CREATE TABLE IF NOT EXISTS dg_swaps (id INTEGER PRIMARY KEY AUTOINCREMENT, a INTEGER NOT NULL, b INTEGER NOT NULL, item TEXT NOT NULL, created INTEGER NOT NULL)",
+    "CREATE INDEX IF NOT EXISTS dg_swaps_b ON dg_swaps(b)",
     "ALTER TABLE cards ADD COLUMN pr INTEGER NOT NULL DEFAULT 0","ALTER TABLE cards ADD COLUMN vs REAL NOT NULL DEFAULT 0",   /* vs — «системная» оценка после сброса (0 — как обычная) */
 "ALTER TABLE cards ADD COLUMN gs REAL NOT NULL DEFAULT 0",
     /* 08.12: в бою на карточку под удар идёт только та карта, с которой игрок сам дрался на карточку (24 ч) */
@@ -846,7 +848,24 @@ async function fxLv(env,uid){try{const r=await env.DB.prepare("SELECT json_extra
 const DGM={fee:.08,lots:5,min:100,max:1e9};
 async function dgmApi(env,me,a,p){const uid=me.id;
   const lotOut=r=>({id:r.id,seller:r.seller,name:r.name||"Игрок",price:r.price,item:JSON.parse(r.item),mine:r.seller===uid?1:0});
-  if(a==="dgm_get"){const L=(await env.DB.prepare("SELECT l.*,COALESCE(u.nick,u.name) AS name FROM dg_lots l JOIN users u ON u.id=l.seller ORDER BY l.id DESC LIMIT 150").all()).results||[];return {lots:L.map(lotOut)}}
+  if(a==="dgm_get"){const L=(await env.DB.prepare("SELECT l.*,COALESCE(u.nick,u.name) AS name FROM dg_lots l JOIN users u ON u.id=l.seller ORDER BY l.id DESC LIMIT 150").all()).results||[];
+    const sw=(await env.DB.prepare("SELECT s.*,COALESCE(ua.nick,ua.name) AS an,COALESCE(ub.nick,ub.name) AS bn FROM dg_swaps s JOIN users ua ON ua.id=s.a JOIN users ub ON ub.id=s.b WHERE s.a=? OR s.b=? ORDER BY s.id DESC LIMIT 30").bind(uid,uid).all()).results||[];
+    return {lots:L.map(lotOut),swaps:sw.map(x=>({id:x.id,item:JSON.parse(x.item),from:x.an||"Игрок",to:x.bn||"Игрок",mine:x.a===uid?1:0}))}}
+  /* 🔄 обмен: A предлагает вещь игроку B (вещь ждёт в обмене), B отвечает своей вещью — вещи меняются местами; B отказывается или A отменяет — вещь возвращается */
+  if(a==="dgm_swap"){let to=0;if(p.nick){const r=await env.DB.prepare("SELECT id FROM users WHERE nick_key=?").bind(nickKey(String(p.nick).trim().replace(/^@/,""))).first();if(!r)fail("Игрок с таким ником не найден");to=r.id}
+    if(!to||to===uid)fail("Выбери другого игрока");const tu=await env.DB.prepare("SELECT json_extract(state,'$.dg.b') AS b FROM users WHERE id=?").bind(to).first();if(!tu||tu.b==null)fail("У этого игрока ещё нет дракона");
+    const n=((await env.DB.prepare("SELECT COUNT(*) AS n FROM dg_swaps WHERE a=?").bind(uid).first())||{}).n|0;if(n>=5)fail("Не больше 5 предложений обмена сразу");
+    const it=(await doAction(env,me,"dg_take",{id:p.id|0},{grant:true})).res.item;await env.DB.prepare("INSERT INTO dg_swaps(a,b,item,created) VALUES(?,?,?,?)").bind(uid,to,JSON.stringify(it),Date.now()).run();
+    try{await notify(env,to,"🔄 "+(me.nick||me.name||"Игрок")+" предлагает обмен: «"+dgItemName(it)+"» ("+DG_R[it.r].n.toLowerCase()+"). Ответ — в Драконе → 🛒 Рынок","🐉 Посмотреть")}catch(e){}return {ok:1}}
+  if(a==="dgm_swap_ok"||a==="dgm_swap_no"){const X=await env.DB.prepare("SELECT * FROM dg_swaps WHERE id=? AND (b=? OR a=?)").bind(p.sw|0,uid,uid).first();if(!X)fail("Обмен не найден");
+    if(a==="dgm_swap_ok"&&X.b!==uid)fail("Принять может только тот, кому предложили");
+    const d=await env.DB.prepare("DELETE FROM dg_swaps WHERE id=?").bind(X.id).run();if(d.meta.changes!==1)fail("Обмен уже закрыт");const it=JSON.parse(X.item);
+    const back=async()=>{await env.DB.prepare("INSERT INTO dg_swaps(id,a,b,item,created) VALUES(?,?,?,?,?)").bind(X.id,X.a,X.b,X.item,X.created).run()};
+    if(a==="dgm_swap_no"){try{await doAction(env,{id:X.a,name:"Игрок"},"dg_put",{item:it},{grant:true})}catch(e){await back();throw e}if(X.b===uid)try{await notify(env,X.a,"🔄 Обмен «"+dgItemName(it)+"» отклонён — вещь вернулась в сумку дракона")}catch(e){}return {ok:1}}
+    let mine;try{mine=(await doAction(env,me,"dg_take",{id:p.id|0},{grant:true})).res.item}catch(e){await back();throw e}
+    try{await doAction(env,me,"dg_put",{item:it},{grant:true})}catch(e){await doAction(env,me,"dg_put",{item:mine},{grant:true});await back();throw e}
+    try{await doAction(env,{id:X.a,name:"Игрок"},"dg_put",{item:mine},{grant:true})}catch(e){await kvSet(env,"dgswap:lost:"+X.id,{a:X.a,item:mine});console.error("dgswap put",e&&e.message)}
+    try{await notify(env,X.a,"🔄 Обмен состоялся! Ты отдал «"+dgItemName(it)+"» и получил «"+dgItemName(mine)+"»")}catch(e){}return {ok:1}}
   if(a==="dgm_list"){const price=Math.floor(+p.price||0);if(price<DGM.min||price>DGM.max)fail("Цена от "+DGM.min+" до "+DGM.max.toLocaleString("ru")+" 🪙");
     const n=((await env.DB.prepare("SELECT COUNT(*) AS n FROM dg_lots WHERE seller=?").bind(uid).first())||{}).n|0;if(n>=DGM.lots)fail("Можно выставить не больше "+DGM.lots+" вещей");
     const it=(await doAction(env,me,"dg_take",{id:p.id|0},{grant:true})).res.item;
@@ -11561,7 +11580,7 @@ async function handle(req,env){{
       if(/^st_(find|give|log)$/.test(a))return J({ok:true,res:await starApi(env,me,a,p)});
       if(a==="dg_view")return J({ok:true,res:await dgViewOf(env,Math.floor(+p.uid||0))});
       if(a==="dunc_get")return J({ok:true,res:await duncApi(env,me)});
-      if(/^dgm_(get|list|cancel|buy|gift)$/.test(a))return J({ok:true,res:await dgmApi(env,me,a,p),S:a==="dgm_get"?undefined:await stateFor(env,me)});
+      if(/^dgm_(get|list|cancel|buy|gift|swap|swap_ok|swap_no)$/.test(a))return J({ok:true,res:await dgmApi(env,me,a,p),S:a==="dgm_get"?undefined:await stateFor(env,me)});
       if(a==="dg_grant")fail("Неизвестное действие");
       if(a==="trader")return J({ok:true,res:await traderInfo(env,me)});
       if(a==="auc")return J({ok:true,res:aucView(await aucCur(env),me)});

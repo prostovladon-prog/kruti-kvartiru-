@@ -761,7 +761,8 @@ function csum(c){let s=0;for(let i=0;i<5;i++)s+=eff(c,i)||0;return s}
 const STAR_MAX=5, STAR_LVL=[2,4,6,8,10], STAR_V=1.3;
 /* 15.12: сброс карты (престиж). Карта ★5 и 10 уровня сбрасывается в 1 уровень и 0 звёзд, всё золото, вложенное в прокачку, возвращается.
    Взамен — вечная звезда сброса (+10% к характеристикам, +30% к оценке). До 5 сбросов = 10 звёзд. После каждого сброса прокачка дороже: ×2, ×2,25, ×2,5, ×2,75, ×3 */
-const PRES={max:5,mul:[1,2,2.25,2.5,2.75,3]},prMul=c=>PRES.mul[Math.min(PRES.max,c.pr|0)]||1;
+/* 16.12: прокачка дороже для всех ×1,5 (по просьбе игроков — чтобы новичок с донатом не обгонял старичков за день); после сбросов — ×2…×3 от этого */
+const PRES={max:5,mul:[1.5,3,3.375,3.75,4.125,4.5]},prMul=c=>PRES.mul[Math.min(PRES.max,c.pr|0)]||1;
 const forgeCost=c=>Math.round((40*Math.pow(2.2,c.stars||0)+c.v*.3)*prMul(c));
 /* сколько золота, вероятно, ушло в карту до 15.12 (тогда ещё не считали). Не больше, чем оценка карты потеряет при сбросе */
 function presPre(c){const s=c.stars||0;let t=0;const x={xp:0,h:c.h};while(x.xp<Math.min(c.xp||0,25*(LMAX-1)*(LMAX-1))){t+=Math.round(40*Math.pow(lvl(x),1.6));x.xp+=50}
@@ -918,8 +919,9 @@ function checkNick(n){n=String(n||"").trim().replace(/\s+/g,"_");
   return n}
 
 /* ---------- колесо фортуны: одно бесплатное вращение в день ---------- */
-const WHEEL=[{t:"+1",s:"прокрутка",w:31,sp:1,c:"#34c759"},{t:"50",s:"🪙",w:23,cash:50,c:"#0a84ff"},{t:"+2",s:"прокрутки",w:15,sp:2,c:"#ff9f0a"},{t:"200",s:"🪙",w:12.5,cash:200,c:"#bf5af2"},
-  {t:"+3",s:"прокрутки",w:9,sp:3,c:"#ff3b30"},{t:"ЭПИК",s:"гарантия",w:3,guar:1,c:"#5ac8fa"},{t:"1000",s:"🪙",w:6,cash:1000,c:"#ffd60a"},{t:"ЛЕГЕНДА",s:"карточка",w:0.5,leg:1,c:"#0d1030"}];
+/* 16.12: колесо переработано по просьбе игроков — было 50–1000 монет, стало до 250 000 и до 10 прокруток */
+const WHEEL=[{t:"+3",s:"прокрутки",w:30,sp:3,c:"#34c759"},{t:"20К",s:"🪙",w:22,cash:20000,c:"#0a84ff"},{t:"+5",s:"прокруток",w:15,sp:5,c:"#ff9f0a"},{t:"75К",s:"🪙",w:12,cash:75000,c:"#bf5af2"},
+  {t:"+10",s:"прокруток",w:9,sp:10,c:"#ff3b30"},{t:"ЭПИК",s:"гарантия",w:6,guar:1,c:"#5ac8fa"},{t:"250К",s:"🪙",w:5,cash:250000,c:"#ffd60a"},{t:"ЛЕГЕНДА",s:"карточка",w:1,leg:1,c:"#0d1030"}];
 
 /* ---------- Тренировочный лагерь: тапалка, золото и прокачка ----------
    Энергия тратится на удары по мишени, за удары дают золото. Золото идут на прокачку и на прокрутки
@@ -1514,7 +1516,7 @@ const giftVal=k=>GIFTS[k]?GIFTS[k].stars||GR_V[GIFTS[k].r]:0, SHELF_N=9;
 const CAS_DAY=30;
 /* кейс 10 000 золота без дневного лимита: бывает пусто, золото, а иногда подарок (их много, но каждый редкий). Отдача золотом ~57% + подарки */
 const CASE={price:1e4,day:1e9,sold:3000,
- p:[[.30,{r:0}],[.27,{r:3000}],[.20,{r:8000}],[.13,{r:15000}],[.04534,{r:30000}],
+ p:[[.20,{r:0}],[.07,{sp:1}],[.025,{sp:3}],[.005,{sp:10}],[.27,{r:3000}],   /* 16.12: в кейсе таверны появились прокрутки (вместо части «пусто») */[.20,{r:8000}],[.13,{r:15000}],[.04534,{r:30000}],
   /* 14.12: подарков с ценой в ⭐ в сундуке таверны больше нет — их доля отдана крупным выигрышам золота */
   [.04,{r:40000}],[.01466,{r:110000}]]};
 const SLOT={min:1e3,max:5e4,t:[[.002,"💎",50],[.005,"👑",20],[.02,"⚔️",8],[.06,"🍀",4]],pair:[.2,1.5],sym:["💎","👑","⚔️","🍀","🔔","🍒"]};
@@ -2004,6 +2006,7 @@ const ACTIONS={
     C.runes-=CASE.price;K.cs++;const L=ctx.giftLeft||{},P=CASE.p[pick(CASE.p.map(x=>x[0]))][1];
     const dg=dgCasDrop(st,ctx,"case");
     if(P.g&&(L[P.g]||0)>0){ctx.giftWin=P.g;return {gift:P.g,i:CASE.p.findIndex(x=>x[1]===P),dg}}
+    if(P.sp){st.spins+=P.sp;return {r:0,sp:P.sp,i:CASE.p.findIndex(x=>x[1]===P),dg}}
     const r=P.g?CASE.sold:P.r;C.runes+=r;return {r,sold:P.g||null,i:CASE.p.findIndex(x=>x[1]===P),dg}},
   cas_comp(G){if(!G.ctx.grant)fail("Неизвестное действие");const C=camp(G.st,G.ctx.now);C.runes+=CASE.sold;return {r:CASE.sold}},
   ex_runes(G){fail("Золото теперь — это золото: обмен больше не нужен");const {st,ctx}=G;const C=camp(st,ctx.now),E=exDay(st,ctx.now);if(E.k>=exMax(st))fail("Сегодня уже обменяно "+exMax(st)+" пакетов. Завтра лимит обновится");
@@ -2039,7 +2042,7 @@ const ACTIONS={
   wheel(G){const {st,ctx}=G;if(st.wheelDay===today(ctx.now))fail("Колесо уже крутилось сегодня. Приходи завтра");
     st.wheelDay=today(ctx.now);const i=pick(WHEEL.map(x=>x.w)),W=WHEEL[i];let card=null;
     if(W.sp)st.spins+=W.sp;if(W.cash)earn(st,W.cash);if(W.guar)st.guar=(st.guar||0)+1;
-    if(W.leg){if(G.cards.length<capOf(st)){const pool=HEROES.map((H,k)=>k).filter(k=>HEROES[k][2]===3);card=makeCard(ctx,pool[Math.floor(Math.random()*pool.length)],0);addCard(G,card)}else{st.guar=(st.guar||0)+1;earn(st,1000)}}
+    if(W.leg){if(G.cards.length<capOf(st)){const pool=HEROES.map((H,k)=>k).filter(k=>HEROES[k][2]===3);card=makeCard(ctx,pool[Math.floor(Math.random()*pool.length)],0);addCard(G,card)}else{st.guar=(st.guar||0)+1;earn(st,250000)}}
     return {i,card}},
   /* призы турнира: только сервер */
   tour_prize(G){if(!G.ctx.tour)fail("Неизвестное действие");const {st,p}=G;if(p.cash)earn(st,p.cash);if(p.sp)st.spins+=p.sp;if(p.ink)st.ink=(st.ink||0)+p.ink;if(p.guar)st.guar=(st.guar||0)+p.guar;return {}},
@@ -2968,12 +2971,14 @@ async function checkInit(initData,token){
 let schemaOk=false;
 /* Миграции базы. На бесплатном тарифе Cloudflare одно обращение может сделать не больше 50 запросов к базе,
    поэтому сначала смотрим, что уже есть (2 запроса), и выполняем только недостающее. Номер версии хранится в kv. */
-const SCHEMA_V=106;const NEWB_MS=3*864e5;
+const SCHEMA_V=107;const NEWB_MS=3*864e5;
 const MIGRATIONS=[
     /* 15.12: сброс карты (престиж): pr — сколько раз сброшена (0–5), gs — золото, вложенное в прокачку с прошлого сброса (возвращается при сбросе) */
     /* 15.12: рынок вещей дракона */
     "CREATE TABLE IF NOT EXISTS dg_lots (id INTEGER PRIMARY KEY AUTOINCREMENT, seller INTEGER NOT NULL, item TEXT NOT NULL, price INTEGER NOT NULL, created INTEGER NOT NULL)",
     "CREATE INDEX IF NOT EXISTS dg_lots_s ON dg_lots(seller)",
+    "CREATE TABLE IF NOT EXISTS dg_swaps (id INTEGER PRIMARY KEY AUTOINCREMENT, a INTEGER NOT NULL, b INTEGER NOT NULL, item TEXT NOT NULL, created INTEGER NOT NULL)",
+    "CREATE INDEX IF NOT EXISTS dg_swaps_b ON dg_swaps(b)",
     "ALTER TABLE cards ADD COLUMN pr INTEGER NOT NULL DEFAULT 0","ALTER TABLE cards ADD COLUMN vs REAL NOT NULL DEFAULT 0",   /* vs — «системная» оценка после сброса (0 — как обычная) */
 "ALTER TABLE cards ADD COLUMN gs REAL NOT NULL DEFAULT 0",
     /* 08.12: в бою на карточку под удар идёт только та карта, с которой игрок сам дрался на карточку (24 ч) */
@@ -3785,7 +3790,24 @@ async function fxLv(env,uid){try{const r=await env.DB.prepare("SELECT json_extra
 const DGM={fee:.08,lots:5,min:100,max:1e9};
 async function dgmApi(env,me,a,p){const uid=me.id;
   const lotOut=r=>({id:r.id,seller:r.seller,name:r.name||"Игрок",price:r.price,item:JSON.parse(r.item),mine:r.seller===uid?1:0});
-  if(a==="dgm_get"){const L=(await env.DB.prepare("SELECT l.*,COALESCE(u.nick,u.name) AS name FROM dg_lots l JOIN users u ON u.id=l.seller ORDER BY l.id DESC LIMIT 150").all()).results||[];return {lots:L.map(lotOut)}}
+  if(a==="dgm_get"){const L=(await env.DB.prepare("SELECT l.*,COALESCE(u.nick,u.name) AS name FROM dg_lots l JOIN users u ON u.id=l.seller ORDER BY l.id DESC LIMIT 150").all()).results||[];
+    const sw=(await env.DB.prepare("SELECT s.*,COALESCE(ua.nick,ua.name) AS an,COALESCE(ub.nick,ub.name) AS bn FROM dg_swaps s JOIN users ua ON ua.id=s.a JOIN users ub ON ub.id=s.b WHERE s.a=? OR s.b=? ORDER BY s.id DESC LIMIT 30").bind(uid,uid).all()).results||[];
+    return {lots:L.map(lotOut),swaps:sw.map(x=>({id:x.id,item:JSON.parse(x.item),from:x.an||"Игрок",to:x.bn||"Игрок",mine:x.a===uid?1:0}))}}
+  /* 🔄 обмен: A предлагает вещь игроку B (вещь ждёт в обмене), B отвечает своей вещью — вещи меняются местами; B отказывается или A отменяет — вещь возвращается */
+  if(a==="dgm_swap"){let to=0;if(p.nick){const r=await env.DB.prepare("SELECT id FROM users WHERE nick_key=?").bind(nickKey(String(p.nick).trim().replace(/^@/,""))).first();if(!r)fail("Игрок с таким ником не найден");to=r.id}
+    if(!to||to===uid)fail("Выбери другого игрока");const tu=await env.DB.prepare("SELECT json_extract(state,'$.dg.b') AS b FROM users WHERE id=?").bind(to).first();if(!tu||tu.b==null)fail("У этого игрока ещё нет дракона");
+    const n=((await env.DB.prepare("SELECT COUNT(*) AS n FROM dg_swaps WHERE a=?").bind(uid).first())||{}).n|0;if(n>=5)fail("Не больше 5 предложений обмена сразу");
+    const it=(await doAction(env,me,"dg_take",{id:p.id|0},{grant:true})).res.item;await env.DB.prepare("INSERT INTO dg_swaps(a,b,item,created) VALUES(?,?,?,?)").bind(uid,to,JSON.stringify(it),Date.now()).run();
+    try{await notify(env,to,"🔄 "+(me.nick||me.name||"Игрок")+" предлагает обмен: «"+dgItemName(it)+"» ("+DG_R[it.r].n.toLowerCase()+"). Ответ — в Драконе → 🛒 Рынок","🐉 Посмотреть")}catch(e){}return {ok:1}}
+  if(a==="dgm_swap_ok"||a==="dgm_swap_no"){const X=await env.DB.prepare("SELECT * FROM dg_swaps WHERE id=? AND (b=? OR a=?)").bind(p.sw|0,uid,uid).first();if(!X)fail("Обмен не найден");
+    if(a==="dgm_swap_ok"&&X.b!==uid)fail("Принять может только тот, кому предложили");
+    const d=await env.DB.prepare("DELETE FROM dg_swaps WHERE id=?").bind(X.id).run();if(d.meta.changes!==1)fail("Обмен уже закрыт");const it=JSON.parse(X.item);
+    const back=async()=>{await env.DB.prepare("INSERT INTO dg_swaps(id,a,b,item,created) VALUES(?,?,?,?,?)").bind(X.id,X.a,X.b,X.item,X.created).run()};
+    if(a==="dgm_swap_no"){try{await doAction(env,{id:X.a,name:"Игрок"},"dg_put",{item:it},{grant:true})}catch(e){await back();throw e}if(X.b===uid)try{await notify(env,X.a,"🔄 Обмен «"+dgItemName(it)+"» отклонён — вещь вернулась в сумку дракона")}catch(e){}return {ok:1}}
+    let mine;try{mine=(await doAction(env,me,"dg_take",{id:p.id|0},{grant:true})).res.item}catch(e){await back();throw e}
+    try{await doAction(env,me,"dg_put",{item:it},{grant:true})}catch(e){await doAction(env,me,"dg_put",{item:mine},{grant:true});await back();throw e}
+    try{await doAction(env,{id:X.a,name:"Игрок"},"dg_put",{item:mine},{grant:true})}catch(e){await kvSet(env,"dgswap:lost:"+X.id,{a:X.a,item:mine});console.error("dgswap put",e&&e.message)}
+    try{await notify(env,X.a,"🔄 Обмен состоялся! Ты отдал «"+dgItemName(it)+"» и получил «"+dgItemName(mine)+"»")}catch(e){}return {ok:1}}
   if(a==="dgm_list"){const price=Math.floor(+p.price||0);if(price<DGM.min||price>DGM.max)fail("Цена от "+DGM.min+" до "+DGM.max.toLocaleString("ru")+" 🪙");
     const n=((await env.DB.prepare("SELECT COUNT(*) AS n FROM dg_lots WHERE seller=?").bind(uid).first())||{}).n|0;if(n>=DGM.lots)fail("Можно выставить не больше "+DGM.lots+" вещей");
     const it=(await doAction(env,me,"dg_take",{id:p.id|0},{grant:true})).res.item;
@@ -14500,7 +14522,7 @@ async function handle(req,env){{
       if(/^st_(find|give|log)$/.test(a))return J({ok:true,res:await starApi(env,me,a,p)});
       if(a==="dg_view")return J({ok:true,res:await dgViewOf(env,Math.floor(+p.uid||0))});
       if(a==="dunc_get")return J({ok:true,res:await duncApi(env,me)});
-      if(/^dgm_(get|list|cancel|buy|gift)$/.test(a))return J({ok:true,res:await dgmApi(env,me,a,p),S:a==="dgm_get"?undefined:await stateFor(env,me)});
+      if(/^dgm_(get|list|cancel|buy|gift|swap|swap_ok|swap_no)$/.test(a))return J({ok:true,res:await dgmApi(env,me,a,p),S:a==="dgm_get"?undefined:await stateFor(env,me)});
       if(a==="dg_grant")fail("Неизвестное действие");
       if(a==="trader")return J({ok:true,res:await traderInfo(env,me)});
       if(a==="auc")return J({ok:true,res:aucView(await aucCur(env),me)});

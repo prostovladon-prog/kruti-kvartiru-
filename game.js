@@ -52,8 +52,9 @@ function localCtx(){S.issued=S.issued||{};S.used=S.used||{};
 function issuedOfUI(h,f){if(FIN[f].run===Infinity)return 0;return ONLINE?((S.prints||{})[h+"-"+f]||0):localCtx().issuedOf(h,f)}
 
 /* ---------- действие игрока: локально или через сервер ---------- */
+let ACT_ERR="",ACT_QUIET=null;   /* 16.12: последняя ошибка и «тихий» режим для поиска соперника */
 async function act(name,p,timeoutMs){
-  let timer=0,abort=null;
+  let timer=0,abort=null;ACT_ERR="";
   try{let out;
     if(ONLINE){
       if(timeoutMs){abort=new AbortController();timer=setTimeout(()=>abort.abort(),timeoutMs)}
@@ -69,7 +70,7 @@ async function act(name,p,timeoutMs){
     (out.events||[]).forEach(e=>{if(e.t==="lvl")toast(HEROES[e.h][0]+" достиг уровня "+e.lv+"!"+(STAR_LVL.includes(e.lv)?" Его можно закалить ★"+(STAR_LVL.indexOf(e.lv)+1)+" во вкладке «Мои»":""))});
     if(name==="open")setTimeout(()=>{if(S&&S.spins<=0)askPm()},4500);
     news();fightNews();chatDot();showNotice();return out;
-  }catch(e){if(!(e instanceof GameError)&&!(abort&&abort.signal.aborted))console.error(e);toast(e instanceof GameError?e.message:abort&&abort.signal.aborted?"Сервер долго не отвечает. Попробуй ещё раз":"Нет связи с сервером. Попробуй ещё раз");
+  }catch(e){ACT_ERR=e&&e.message||"";if(ACT_QUIET&&ACT_QUIET.test(ACT_ERR))return null;if(!(e instanceof GameError)&&!(abort&&abort.signal.aborted))console.error(e);toast(e instanceof GameError?e.message:abort&&abort.signal.aborted?"Сервер долго не отвечает. Попробуй ещё раз":"Нет связи с сервером. Попробуй ещё раз");
     if(e instanceof GameError&&/^Сначала подтверди подписки/.test(e.message)&&typeof communityShow==="function")communityShow(true);
     if(e instanceof GameError&&/^Коллекция заполнена|^У тебя полная коллекция/.test(e.message)&&typeof openCap==="function")setTimeout(()=>{if($("modal").hidden)openCap()},700);return null}finally{if(timer)clearTimeout(timer)}
 }
@@ -2035,7 +2036,8 @@ function startRecovery(id){
 }
 let duRematch=null;
 let duAgainRv=null;
-$("du-again").onclick=()=>{if(duBusy)return;if(duAgainRv){const k=duAgainRv;duAgainRv=null;$("du-again").hidden=true;startRecovery(k);return}if(!duRematch)return;$("du-go").click()};
+let duWaitStop=false,duAgainStop=false;
+$("du-again").onclick=()=>{if(duAgainStop){duWaitStop=true;return}if(duBusy)return;if(duAgainRv){const k=duAgainRv;duAgainRv=null;$("du-again").hidden=true;startRecovery(k);return}if(!duRematch)return;$("du-go").click()};
 $("du-go").onclick=async()=>{
   const me=S.cards.find(c=>c.id===duMine);if(!me||duBusy)return;duBusy=true;ac();$("du-again").hidden=true;
   const rem=duMode?null:duRematch;duRematch=null;
@@ -2043,7 +2045,13 @@ $("du-go").onclick=async()=>{
   $("du-go").disabled=true;mel.classList.remove("win","lose");
   op.classList.add("back");op.innerHTML="<span>СОПЕР<br>НИК</span>";
   if(!reduce){op.style.animation="shake .11s linear infinite";whoosh()}
-  const r=await act("duel",{id:me.id,stat:duStat,mode:duMode,rematch:rem||undefined,recovery:typeof duRecovery==="number"?duRecovery:undefined,botRv:typeof duRecovery==="string"?duRecovery:undefined});
+  const dp={id:me.id,stat:duStat,mode:duMode,rematch:rem||undefined,recovery:typeof duRecovery==="number"?duRecovery:undefined,botRv:typeof duRecovery==="string"?duRecovery:undefined};
+  /* 16.12: со ставками — настоящее ожидание: ищем живого соперника до ~60 с, показываем, сколько ждут; «Отмена» — кнопкой «Ещё раз» */
+  let r=null;if(duMode&&S.stake&&dp.recovery==null&&!dp.botRv){ACT_QUIET=/Ждут боя/;duWaitStop=false;const agT=$("du-again").textContent;
+    for(let k=0;k<12&&!duWaitStop;k++){r=await act("duel",dp);if(r||!/Ждут боя/.test(ACT_ERR))break;const m=/Ждут боя на карту: (\d+)[^,]*, из них в сети (\d+)/.exec(ACT_ERR);
+      res.textContent="⏳ Ищем живого соперника твоей силы… "+(m?"ждут "+m[1]+", в сети "+m[2]:"")+" · "+(12-k)*5+" с";$("du-again").hidden=false;$("du-again").textContent="✕ Отменить поиск";duAgainStop=true;await new Promise(z=>setTimeout(z,5000))}
+    ACT_QUIET=null;duAgainStop=false;$("du-again").textContent=agT;$("du-again").hidden=true;if(!r&&/Ждут боя/.test(ACT_ERR))toast(duWaitStop?"Поиск отменён. Твоя карта остаётся в ожидании — тебя могут вызвать":"Соперник не нашёлся. Твоя карта в ожидании — тебя могут вызвать, попробуй позже")}
+  else r=await act("duel",dp);
   if(!r){op.style.animation="";duBusy=false;res.textContent="";renderDuel();return}
   const recovery=duRecovery;if(recovery&&r.gotCard)duRecovery=null;
   if(r.real)bot=r.oppName;res.textContent="Соперник: "+bot+(r.real?" (игрок)":"");
