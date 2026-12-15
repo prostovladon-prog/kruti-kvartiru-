@@ -754,7 +754,7 @@ function eff(c,i){return Math.round((c.stats||[])[i]*(1+.04*(lvl(c)-1))*(1+.1*((
 /* ⚔️ БОИ НА КАРТОЧКУ (08.12, правила от игроков): соперник подбирается по сумме характеристик (с уровнем, звёздами и гемами) ±STK_D;
    реванш — 24 ч, своей картой с суммой ±STK_D от проигранной, до RV_TRIES попыток; выигранная у игрока карта 24 ч заблокирована (WON_LOCK) */
 const BOT_D=[22,27];   /* 10.12: бот на карточку — сумма от −22 до +5 к твоей (было ±50) */
-const STK_D=50,RV_WIN=24*36e5,RV_TRIES=3,WON_LOCK=24*36e5;
+const STK_D=50,RV_WIN=24*36e5,RV_TRIES=1,   /* 15.12: по просьбе игроков реванш один */WON_LOCK=24*36e5;
 function csum(c){let s=0;for(let i=0;i<5;i++)s+=eff(c,i)||0;return s}
 /* ---------- закалка: звёзды ★1–★5. Карточка становится сильнее, дороже и меняется внешне ---------- */
 const STAR_MAX=5, STAR_LVL=[2,4,6,8,10], STAR_V=1.3;
@@ -3460,7 +3460,8 @@ async function stateFor(env,me){
   try{S.dream=(await drmState(env,me.id))||0}catch(e){S.dream=0}
   try{S.ch15=await ch15State(env,me.id)}catch(e){}
   try{const b=await kvGet(env,"cwar:best");S.cwBest=b&&b.until>Date.now()?b:null}catch(e){}
-  try{if(S.camp)S.camp.runes=Math.floor(S.cash||0)}catch(e){}   /* 15.12: руны = золото, для экрана Лагеря и Таверны */
+  try{if(S.camp)S.camp.runes=Math.floor(S.cash||0)}catch(e){}
+  try{S.stakeN=await stakeWaiting(env)}catch(e){}   /* 15.12: руны = золото, для экрана Лагеря и Таверны */
   try{const pts=await passPts(env,me.id);S.patron={pts,lv:passLevel(pts),got:(S.passGot||[])}}catch(e){S.patron=null}
   try{S.botLosses=(await env.DB.prepare("SELECT k,v FROM kv WHERE k>=? AND k<? ORDER BY k DESC LIMIT 6").bind("botrv:"+me.id+":"+(Date.now()-3*864e5),"botrv:"+me.id+";").all()).results.map(x=>{const R=JSON.parse(x.v);
     return {k:x.k,t:R.t,h:R.card.h,f:R.card.f,oh:R.opp.h,rvSum:R.sum,rvLeft:Math.max(0,RV_TRIES-(R.tries||0)),rvUntil:R.t+RV_WIN,done:R.done?1:0}})}catch(e){S.botLosses=[]}
@@ -4758,6 +4759,8 @@ async function recoveryOpponent(env,me,id,myId){
 }
 /* карта с гемами владельца (гемы лежат в state.gsock) */
 async function cardG(env,row){const c=rowToCard(row);try{const u=await env.DB.prepare("SELECT json_extract(state,'$.gsock') AS g FROM users WHERE id=?").bind(row.owner).first();const g=u&&u.g?(JSON.parse(u.g)[c.id]||[]):[];if(g.length)c.gm=g}catch(e){}return c}
+/* сколько игроков ждут боя на карту: ставки включены и карта выбрана; «в сети» — заходили за 10 минут */
+async function stakeWaiting(env){return cached("stakeN",30e3,async()=>{const now=Date.now();const r=await env.DB.prepare("SELECT COUNT(DISTINCT c.owner) AS a,COUNT(DISTINCT CASE WHEN u.seen>? THEN c.owner END) AS o FROM cards c JOIN users u ON u.id=c.owner WHERE u.stake=1 AND c.stk_u>0 AND c.stk_u=c.owner AND c.stk_t>0 AND c.list_price IS NULL AND c.away=0").bind(now-6e5).first()||{};return {all:r.a|0,on:r.o|0}})}
 async function pickOpponent(env,me,p,stake){
   const row=async(sql,...a)=>env.DB.prepare(sql).bind(...a).first();
   const mineRow=await row("SELECT * FROM cards WHERE id=? AND owner=?",p.id|0,me.id);if(!mineRow)return null;const mine=mineRow;
@@ -4791,7 +4794,7 @@ async function logFight(env,me,myCardId,opp,res,stake){
     if(d.meta.changes===1){const H=HEROES[opp.card.h][0],att=(u&&u.n)||me.name,took=stake&&(res.gotCard||res.lostCard);
       const txt=res.w>res.l?(took?"⚔️ "+att+" победил твоего воина «"+H+"» в бою на карточку и забрал его!":"⚔️ "+att+" напал на твоего воина «"+H+"» и победил "+res.w+":"+res.l+"!")
         :res.w<res.l?(took?"🛡 Твой «"+H+"» отбился от "+att+" и забрал его карточку!":"🛡 Твой «"+H+"» отбился от "+att+" "+res.l+":"+res.w+"!"):"⚔️ Ничья с "+att+": твой «"+H+"» устоял";
-      await notify(env,opp.owner,txt+(took&&res.w>res.l?"\n\nВерни её реваншем: 24 часа, до "+RV_TRIES+" попыток, своей картой с суммой характеристик ±"+STK_D+" от проигранной. Пока срок не вышел, соперник не может её продать, подарить или обменять 👇":"\n\nОтветь реваншем 👇"),"⚔️ Реванш",PAGE+"?startapp="+(stake&&res.gotCard&&fight?.id?"rv_"+fight.id:"c_"+(myCardId|0)))}
+      await notify(env,opp.owner,txt+(took&&res.w>res.l?"\n\nВерни её реваншем: один реванш в течение 24 часов, своей картой с суммой характеристик ±"+STK_D+" от проигранной. Пока срок не вышел, соперник не может её продать, подарить или обменять 👇":"\n\nОтветь реваншем 👇"),"⚔️ Реванш",PAGE+"?startapp="+(stake&&res.gotCard&&fight?.id?"rv_"+fight.id:"c_"+(myCardId|0)))}
   }catch(e){console.error("fight",e)}
 }
 
@@ -5544,7 +5547,7 @@ let duelPostBusy=false;async function duelPostTick(env){const now=Date.now();if(
       "3️⃣ Три раунда: первую характеристику выбираешь ты, вторую — соперник, третья случайная. Повторов нет.\n\n"+
       "🛡 В бою участвует ТОЛЬКО выбранная тобой карта. Пока бои на карточку включены, другие игроки могут вызвать только её — остальные твои карты в полной безопасности.\n\n"+
       "🔒 Выигранную карту 24 часа нельзя продать, подарить, обменять, отправить в поход или в другие бои.\n\n"+
-      "🔁 Реванш: 24 часа с момента потери, до "+RV_TRIES+" попыток, своей картой с суммой характеристик ±"+STK_D+" от проигранной. Проиграл реванш — твоя карта остаётся у тебя.\n\n"+
+      "🔁 Реванш: один, в течение 24 часов с момента потери, своей картой с суммой характеристик ±"+STK_D+" от проигранной. Проиграл реванш — твоя карта остаётся у тебя.\n\n"+
       "Включить бои на карточку — вкладка «Бой» 👇\n\n👉 @VoinyEpohBot"})
  }catch(e){console.error("duelpost",e)}finally{duelPostBusy=false}}
 /* посты «Испытаний дня» 08.12: утром (после Арены и конкурса) и вечером */
@@ -14303,6 +14306,11 @@ async function handle(req,env){{
           return J({ok:true,...r,S:await stateFor(env,me)})}
         const o=p.recovery!=null?await recoveryOpponent(env,me,p.recovery,p.id):
           cardMode&&!liveStake?null:await pickOpponent(env,me,p,liveStake);
+        /* 15.12: со ставками включёнными — только живые игроки, никаких ботов */
+        if(liveStake&&!o){   /* карта всё равно становится выбранной — игрок встаёт в ожидание, и его могут вызвать */
+          try{if(await env.DB.prepare("SELECT 1 FROM cards WHERE id=? AND owner=? AND list_price IS NULL AND away=0 AND part=0").bind(p.id|0,me.id).first())await env.DB.batch([env.DB.prepare("UPDATE cards SET stk_t=0,stk_u=0 WHERE owner=? AND stk_u=? AND id<>?").bind(me.id,me.id,p.id|0),
+            env.DB.prepare("UPDATE cards SET stk_t=?,stk_u=? WHERE id=? AND owner=?").bind(Date.now(),me.id,p.id|0,me.id)])}catch(e){}
+          const N=await stakeWaiting(env);fail("⏳ Сейчас нет соперника твоей силы (сумма ±"+STK_D+"). Ждут боя на карту: "+N.all+" "+(N.all%10===1&&N.all%100!==11?"игрок":"игроков")+", из них в сети "+N.on+". Эта карта теперь твоя карта для боёв — тебя тоже могут вызвать. Попробуй чуть позже")}
         if(o&&o.card)try{const ou=await env.DB.prepare("SELECT state FROM users WHERE id=?").bind(o.owner).first();const g=(JSON.parse((ou&&ou.state)||"{}").gsock||{})[o.card.id];if(g&&g.length)o.card.gm=g}catch(e){}
         const r=await doAction(env,me,"duel",{...p,mode:cardMode},o?{oppCard:o.card,oppName:o.name,oppUid:o.owner,recovery:o.recovery}:null);
         if(o&&!o.recovery)await logFight(env,me,p.id,o,r.res,liveStake);await dtopAdd(env,"fight",me.id,1);

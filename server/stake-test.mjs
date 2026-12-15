@@ -87,7 +87,11 @@ if (card) {
   ok((db.prepare("SELECT stake FROM users WHERE id=?").get(uid)?.stake || 0) === 0,
     "фарм с ботом доступен без включения ставок для реальных игроков");
   await call(uid, "stake_set", { on: 1 });
-  await winVsBot("ставки включены, живых соперников нет");
+  /* 15.12: со ставками — только живые игроки: без соперника бой не начинается, бота нет, а карта встаёт в ожидание */
+  {const o = await call(uid, "open"); const c = o.res?.card || db.prepare("SELECT id FROM cards WHERE owner=? LIMIT 1").get(uid);
+   const d = await call(uid, "duel", { id: c.id, stat: 0, mode: 1 });
+   ok(!d.ok && /Ждут боя/.test(d.err), "ставки включены, живых соперников нет: бота нет, пишет, сколько ждут", d.err);
+   ok(db.prepare("SELECT stk_u FROM cards WHERE id=?").get(c.id)?.stk_u === uid, "карта встала в ожидание боя на карту")}
 }
 
 if (process.exitCode) console.log("\n❌ ПРОВЕРКА БОЯ НА КАРТОЧКУ НЕ ПРОЙДЕНА");

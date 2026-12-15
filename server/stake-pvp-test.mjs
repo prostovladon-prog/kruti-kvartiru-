@@ -111,11 +111,8 @@ ok(!(await call(C, "duel", { id: c1, stat: 0, mode: 1 })).res?.opp || card(x).ow
 /* 4. реванш B: только своей картой ±50, до 3 попыток, проигрыш ничего не стоит */
 const f = db.prepare("SELECT id FROM fights WHERE def=? AND took=1 ORDER BY id DESC").get(B);
 let st = await call(B, "sync"); const ff = st.S.fights.find(q => q.id === f.id);
-ok(ff && ff.lost && ff.rvLeft === 3 && ff.rvSum === 500 && ff.rvUntil > Date.now(), "в списке «Нападения и реванш»: сумма цели 500, 3 попытки", ff);
+ok(ff && ff.lost && ff.rvLeft === 1 && ff.rvSum === 500 && ff.rvUntil > Date.now(), "в списке «Нападения и реванш»: сумма цели 500, 1 попытка", ff);
 /* 10.12: реванш — любой своей картой (ограничение ±50 снято) */
-setS(y, 91, B); r = await call(B, "duel", { id: y, stat: 0, mode: 0, recovery: f.id });
-ok(r.ok && r.res.w < r.res.l && card(y).owner === B && card(x).owner === A, "проиграл реванш — свою карту не потерял, цель у соперника", r.err || r.res);
-st = await call(B, "sync"); ok(st.S.fights.find(q => q.id === f.id).rvLeft === 2, "попыток осталось 2");
 setS(y, 109, B); r = await call(B, "duel", { id: y, stat: 0, mode: 0, recovery: f.id });
 ok(r.ok && r.res.gotCard && card(x).owner === B && !card(x).away && card(x).dest == null, "выиграл реванш — карта вернулась без блокировки", card(x));
 r = await call(B, "duel", { id: y, stat: 0, mode: 0, recovery: f.id }); ok(!r.ok, "второй раз по тому же бою реванша нет", r.err);
@@ -125,10 +122,12 @@ db.prepare("DELETE FROM fights").run(); setS(x, 109, B); pick(B, x);
 let lose = null; for (let i = 0; i < 5 && !lose; i++) { setS(a2, 100, A); setS(x, 109, B); pick(B, x); const d = await call(A, "duel", { id: a2, stat: 0, mode: 1 }); if (d.ok && d.res.real && d.res.lostCard) lose = d }
 ok(!!lose && card(a2).owner === B && card(a2).dest === "won", "нападающий проиграл — его карта у защитника и заблокирована", card(a2));
 st = await call(A, "sync"); const fa = st.S.fights.find(q => q.att === A && q.lost);
-ok(fa && fa.rvLeft === 3 && fa.rvSum === 500, "у нападающего тоже есть реванш", fa);
-for (let i = 0; i < 3; i++) { setS(a3, 91, A); await call(A, "duel", { id: a3, stat: 0, mode: 0, recovery: fa.id }) }
+ok(fa && fa.rvLeft === 1 && fa.rvSum === 500, "у нападающего тоже есть реванш (один)", fa);
+setS(a3, 91, A); r = await call(A, "duel", { id: a3, stat: 0, mode: 0, recovery: fa.id });
+ok(r.ok && r.res.w < r.res.l && card(a3).owner === A && card(a2).owner === B, "проиграл реванш — вторую карту не забрали, цель у соперника", r.err || r.res);
+for (let i = 0; i < 0; i++) { setS(a3, 91, A); await call(A, "duel", { id: a3, stat: 0, mode: 0, recovery: fa.id }) }
 setS(a3, 109, A); r = await call(A, "duel", { id: a3, stat: 0, mode: 0, recovery: fa.id });
-ok(!r.ok && /Попытки/.test(r.err), "после 3 неудачных попыток реванш закрыт", r.err);
+ok(!r.ok && /Попытки/.test(r.err), "после неудачного реванша второго нет", r.err);
 
 /* 6. через 24 ч: реванша нет, блокировка снимается */
 db.prepare("DELETE FROM kv WHERE k LIKE 'fight:rv%'").run();
@@ -139,7 +138,7 @@ await worker.tick(env); ok(card(a2).away === 0 && card(a2).dest == null, "чер
 /* 7. выключил ставки — выбранная карта выходит из боёв */
 SHIFT = 0; setS(x, 100, B); pick(B, x); await call(B, "stake_set", { on: 0 });
 ok(card(x).stk_u === 0, "выключил ставки — карта вышла из боёв на карточку");
-setS(a1, 109, A); r = await call(A, "duel", { id: a1, stat: 0, mode: 1 }); ok(r.ok && !r.res.real, "соперника без ставок не вызывают");
+setS(a1, 109, A); r = await call(A, "duel", { id: a1, stat: 0, mode: 1 }); ok(!r.ok && /Ждут боя/.test(r.err), "соперника без ставок не вызывают, и бота вместо него нет", r.err);
 
 if (process.exitCode) console.log("\n❌ ПРОВЕРКА БОЁВ НА КАРТОЧКУ МЕЖДУ ИГРОКАМИ НЕ ПРОЙДЕНА");
 else console.log("\n✅ БОИ НА КАРТОЧКУ МЕЖДУ ИГРОКАМИ РАБОТАЮТ");
