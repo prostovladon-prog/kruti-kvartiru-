@@ -1576,7 +1576,7 @@ function openCardView(c,o){o=o||{};const m=$("modal"),sh=$("msheet");sh.innerHTM
     trainer.hidden=!o.mine||!!cur.part||!!FIN[cur.f].excl||cur.f===9;
     if(!trainer.hidden){
       const next=lvlNext(cur),cost=trainCost(cur),xp=cur.xp||0,ready=next!==null&&!cur.listed&&(S.cash||0)>=cost;
-      trainer.innerHTML='<h3>Уровень '+lvl(cur)+'</h3><p>'+(next===null?'Максимальный уровень':'До уровня '+(lvl(cur)+1)+' осталось '+fmtN(next-xp)+' опыта')+'</p>'+
+      trainer.innerHTML='<h3>Уровень '+lvl(cur)+(cur.pr?' · 🔁 сбросов '+cur.pr+' (+'+cur.pr+' ★)':'')+'</h3><p>'+(next===null?'Максимальный уровень':'До уровня '+(lvl(cur)+1)+' осталось '+fmtN(next-xp)+' опыта')+'</p>'+
         (next===null?'':(lvl(cur)<LMAX-1?'<div class="trsl"><label>Прокачать до уровня <b class="trto">'+(lvl(cur)+1)+'</b></label><input type="range" class="trr" min="'+(lvl(cur)+1)+'" max="'+LMAX+'" value="'+(lvl(cur)+1)+'"><small class="trinfo"></small></div>':'')+'<button type="button" class="craftbtn">Тренировать за '+fmt(cost)+'</button><small>+50 опыта'+(cur.listed?' · Карта выставлена на рынке':!ready?' · Не хватает монет':'')+'</small>');
       const train=trainer.querySelector("button"),rng=trainer.querySelector(".trr");let to=0;
       if(rng){const upd=()=>{to=+rng.value;const P=trainPlan(cur,to);trainer.querySelector(".trto").textContent=to;trainer.querySelector(".trinfo").textContent=P.n+" "+plural(P.n,"тренировка","тренировки","тренировок")+" · "+fmtN(P.cost)+" 🪙"+((S.cash||0)<P.cost?" · хватит не на все — прокачаю, сколько хватит":"");
@@ -1594,7 +1594,11 @@ function openCardView(c,o){o=o||{};const m=$("modal"),sh=$("msheet");sh.innerHTM
     else if(FIN[cur.f].excl){fb.hidden=false;fb.innerHTML='<h3>🏆 Трофей</h3><p>Карточка «Основатель» существует в единственном экземпляре. Она для коллекции и понтов: в боях не участвует, продать системе её нельзя, а выставить на рынок можно.</p>';return}
     if(!o.mine){fb.hidden=true;return}
     fb.hidden=false;const s=cur.stars||0;
-    if(s>=STAR_MAX){fb.innerHTML='<h3>Закалка ★5: максимум</h3><p>Этот воин вознесён. Сильнее карточку уже не сделать.</p>';return}
+    if(s>=STAR_MAX){const pr=cur.pr|0;
+      if(pr>=PRES.max){fb.innerHTML='<h3>🔁 10 звёзд: максимум</h3><p>Этот воин прошёл все 5 сбросов. Сильнее карточку уже не сделать.</p>';return}
+      const okR=lvl(cur)>=LMAX,back=cur.gs>0||pr>0?Math.round(cur.gs||0):presPre(cur);
+      fb.innerHTML='<h3>🔁 Сброс карты '+(pr?'· сбросов '+pr+' из '+PRES.max:'')+'</h3><p>Карта вернётся в 1 уровень и 0 звёзд, а всё золото, вложенное в её прокачку, вернётся тебе: <b>+'+fmtN(back)+' 🪙</b>. Взамен — вечная звезда сброса: +10% к характеристикам навсегда (сейчас '+(s+pr)+' ★ → после сброса '+(pr+1)+' ★ + новые 5). Новая прокачка будет дороже ×'+String(PRES.mul[pr+1]).replace(".",",")+'. Оценка: '+fmtN(cur.v)+' → '+fmtN(Math.round(cur.v/Math.pow(STAR_V,STAR_MAX)*STAR_V))+' 🪙 (снова растёт с каждой звездой).</p><button type="button" class="craftbtn" id="pr-go"'+(okR&&!cur.listed&&!cur.away?'':' disabled')+'>🔁 Сбросить и забрать '+fmtN(back)+' 🪙</button>'+(okR?'':'<small>Сначала прокачай до 10 уровня</small>');
+      const pb=$("pr-go");if(pb)pb.onclick=async()=>{if(!confirm("Сбросить карту в 1 уровень и 0 звёзд? Золото за прокачку вернётся, звезда сброса останется навсегда."))return;pb.disabled=true;const r=await act("card_reset",{id:cur.id});if(!fb.isConnected)return;draw();if(r){sfx.fanfare();burst(2);updCash();deferRender();toast("🔁 Сброс! +"+fmtN(r.back)+" 🪙 · звёзд сброса: "+r.pr)}};return}
     const need=STAR_LVL[s],cost=forgeCost(cur),okL=lvl(cur)>=need;
     fb.innerHTML=`<h3>Закалка ★${s} → ★${s+1}</h3><div class="forge"><div><small>Сила</small><b>+10%</b></div><div><small>Цена карточки</small><b>×1,3</b></div><div><small>Уровень</small><b class="${okL?"":"bad"}">${lvl(cur)} из ${need}</b></div></div><p></p><button type="button" class="craftbtn">Закалить за ${fmt(cost)}</button>`;
     fb.querySelector("p").textContent=[ "★1: воин начинает светиться.","★2: вокруг воина появляется аура.","★3: открывается личное прозвище, его нет больше ни у кого.","★4: от воина летят искры, карточка горит.","★5: вознесение. Космический фон и золотое имя."][s]+(okL?"":" Сначала подними уровень до "+need+": бои, походы, босс или тренер в Лавке.");

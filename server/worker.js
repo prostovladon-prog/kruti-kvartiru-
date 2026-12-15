@@ -750,7 +750,7 @@ const rint=(a,b)=>Math.round(a+Math.random()*(b-a));
 /* ---------- уровни ---------- */
 function lvl(c){return Math.min(LMAX,1+Math.floor(Math.sqrt((c.xp||0)/25)))}
 function lvlNext(c){const l=lvl(c);return l>=LMAX?null:25*l*l}
-function eff(c,i){return Math.round((c.stats||[])[i]*(1+.04*(lvl(c)-1))*(1+.1*(c.stars||0))*gemMul(c))}
+function eff(c,i){return Math.round((c.stats||[])[i]*(1+.04*(lvl(c)-1))*(1+.1*((c.stars||0)+(c.pr||0)))*gemMul(c))}
 /* ⚔️ БОИ НА КАРТОЧКУ (08.12, правила от игроков): соперник подбирается по сумме характеристик (с уровнем, звёздами и гемами) ±STK_D;
    реванш — 24 ч, своей картой с суммой ±STK_D от проигранной, до RV_TRIES попыток; выигранная у игрока карта 24 ч заблокирована (WON_LOCK) */
 const BOT_D=[22,27];   /* 10.12: бот на карточку — сумма от −22 до +5 к твоей (было ±50) */
@@ -758,7 +758,14 @@ const STK_D=50,RV_WIN=24*36e5,RV_TRIES=3,WON_LOCK=24*36e5;
 function csum(c){let s=0;for(let i=0;i<5;i++)s+=eff(c,i)||0;return s}
 /* ---------- закалка: звёзды ★1–★5. Карточка становится сильнее, дороже и меняется внешне ---------- */
 const STAR_MAX=5, STAR_LVL=[2,4,6,8,10], STAR_V=1.3;
-const forgeCost=c=>Math.round(40*Math.pow(2.2,c.stars||0)+c.v*.3);
+/* 15.12: сброс карты (престиж). Карта ★5 и 10 уровня сбрасывается в 1 уровень и 0 звёзд, всё золото, вложенное в прокачку, возвращается.
+   Взамен — вечная звезда сброса (+10% к характеристикам, +30% к оценке). До 5 сбросов = 10 звёзд. После каждого сброса прокачка дороже: ×2, ×2,25, ×2,5, ×2,75, ×3 */
+const PRES={max:5,mul:[1,2,2.25,2.5,2.75,3]},prMul=c=>PRES.mul[Math.min(PRES.max,c.pr|0)]||1;
+const forgeCost=c=>Math.round((40*Math.pow(2.2,c.stars||0)+c.v*.3)*prMul(c));
+/* сколько золота, вероятно, ушло в карту до 15.12 (тогда ещё не считали). Не больше, чем оценка карты потеряет при сбросе */
+function presPre(c){const s=c.stars||0;let t=0;const x={xp:0,h:c.h};while(x.xp<Math.min(c.xp||0,25*(LMAX-1)*(LMAX-1))){t+=Math.round(40*Math.pow(lvl(x),1.6));x.xp+=50}
+  let f=0;for(let k=0;k<s;k++)f+=40*Math.pow(2.2,k)+.3*c.v/Math.pow(STAR_V,s-k);const drop=c.v-c.v/Math.pow(STAR_V,s)*STAR_V;return Math.round(t+Math.min(f,Math.max(0,drop)))}
+function presTrack(c,k){if(!(c.gs>0)&&!(c.pr>0))c.gs=presPre(c);c.gs=Math.round((c.gs||0)+k)}
 const EP1=["Гроза","Тень","Сердце","Клинок","Щит","Гнев","Страх","Призрак","Пламя","Буря","Ярость","Зов","Кошмар","Слава","Хозяин","Проклятие","Легенда","Ужас","Молот","Коготь","Рёв","Дух","Голос","Свет"];
 const EP2=["Севера","Пустошей","Бездны","Рассвета","Заката","Гор","Морей","Степей","Пепла","Грома","Крови","Льда","Тьмы","Огня","Ветров","Курганов","Вальхаллы","Империи","Арены","Ночи","Драконов","Королей","Мёртвых","Звёзд"];
 function snHash(sn){let h=2166136261;for(const ch of String(sn))h=Math.imul(h^ch.charCodeAt(0),16777619);return h>>>0}
@@ -777,9 +784,9 @@ const amuBonus=(f,h)=>Math.min(.1,CRAFT_MAX(f,h)*.2);
 const craftOk=h=>isBase(h)&&!HEROES[h][4].nc&&!isComp(h)&&!HEROES[h][4].one&&!HEROES[h][4].duo&&!HEROES[h][4].don&&!HEROES[h][4].collab;
 const craftPrice=(h,f)=>Math.round(targetPrice(h,f)*CRAFT_TIER_K[HEROES[h][2]]*100)/100;
 const amuCost=(h,f)=>Math.max(20,Math.round(craftPrice(h,f)*.15));
-const trainCost=c=>Math.round(40*Math.pow(lvl(c),1.6));
+const trainCost=c=>Math.round(40*Math.pow(lvl(c),1.6)*prMul(c));
 /* 15.12: прокачка сразу на несколько уровней (ползунок). Сколько тренировок и золота нужно до уровня to */
-function trainPlan(c,to){const x={xp:c.xp||0,h:c.h,stars:c.stars};let n=0,cost=0;to=Math.min(LMAX,to|0);while(lvl(x)<to&&n<500){cost+=trainCost(x);x.xp+=50;n++}return {n,cost}}
+function trainPlan(c,to){const x={xp:c.xp||0,h:c.h,stars:c.stars,pr:c.pr};let n=0,cost=0;to=Math.min(LMAX,to|0);while(lvl(x)<to&&n<500){cost+=trainCost(x);x.xp+=50;n++}return {n,cost}}
 
 /* ---------- время ---------- */
 function today(now){return new Date(now).toISOString().slice(0,10)}
@@ -1373,7 +1380,7 @@ const EMP={rar:[10,25,60,150,400],fin:[1,1.6,3,6,12,15,15,8,14],coll:500,dg:60,
   R:[{n:"Племя",ic:"⛺",p:0},{n:"Деревня",ic:"🛖",p:600},{n:"Город",ic:"🏘",p:2500},{n:"Крепость",ic:"🏰",p:7000},{n:"Королевство",ic:"👑",p:18000},{n:"Империя",ic:"🏛",p:45000},{n:"Легенда эпох",ic:"🌟",p:120000}],
   trib:[150,400,1000,2500,6000,15000,40000],tribSp:[0,0,1,1,2,3,5],inc:.05,
   reg:[2,2,3,3,4,4,5],hof:[0,0,0,1,1,2,2],att:[0,0,0,0,1,1,2]};
-function cardPow(c){const H=HEROES[c.h];if(!H)return 0;const F=EMP.fin[c.f]||1;return Math.round(EMP.rar[H[2]||0]*F*(1+.06*(lvl(c)-1))*(1+.12*(c.stars||0))*(c.part?.5:1)*gemMul(c))}
+function cardPow(c){const H=HEROES[c.h];if(!H)return 0;const F=EMP.fin[c.f]||1;return Math.round(EMP.rar[H[2]||0]*F*(1+.06*(lvl(c)-1))*(1+.12*((c.stars||0)+(c.pr||0)))*(c.part?.5:1)*gemMul(c))}
 function empPower(st,cards){let p=0;for(const c of cards||[])p+=cardPow(c);p+=hofColl(cards||[])*EMP.coll;if(st&&st.dg)p+=(st.dg.lv||0)*EMP.dg;return p}
 /* 🎨 темы оформления и 🖼 аватар (герой из своей коллекции) */
 const THEMES=[{k:"stars",n:"✨ Звёздная ночь",c:["#6a4aff","#05031a"],prem:1},{k:"goldp",n:"✨ Чистое золото",c:["#d4a017","#3a2600"],prem:1},{k:"neon",n:"✨ Неон",c:["#ff2ad0","#12002a"],prem:1},{k:"",n:"Классика",c:["#2f63ff","#1d44c8"]},{k:"night",n:"Ночь",c:["#3a2a8a","#140d3a"]},{k:"royal",n:"Королевская",c:["#8a6410","#2a1a05"]},{k:"forest",n:"Лес",c:["#1f8a55","#0b3a24"]},
@@ -1894,11 +1901,17 @@ const ACTIONS={
     if(Math.random()<D.card&&G.cards.length<capOf(st)){card=rollCard(ctx,false);addCard(G,card)}
     return {money,xp:D.xp,sp,card}},
 
-  train(G){const c=notHalf(own(G,G.p.id));if(c.listed)fail("Карточка на рынке");if(lvl(c)>=LMAX)fail("Максимальный уровень");pay(G.st,trainCost(c));addXp(G.ctx,c,50);
-    const to=Math.min(LMAX,G.p.to|0);let n=1,spent=0;while(to&&lvl(c)<to&&n<500&&G.st.cash>=trainCost(c)){const k=trainCost(c);pay(G.st,k);spent+=k;addXp(G.ctx,c,50);n++}return {n,lv:lvl(c)}},
+  train(G){const c=notHalf(own(G,G.p.id));if(c.listed)fail("Карточка на рынке");if(lvl(c)>=LMAX)fail("Максимальный уровень");const k0=trainCost(c);pay(G.st,k0);presTrack(c,k0);addXp(G.ctx,c,50);
+    const to=Math.min(LMAX,G.p.to|0);let n=1;while(to&&lvl(c)<to&&n<500&&G.st.cash>=trainCost(c)){const k=trainCost(c);pay(G.st,k);presTrack(c,k);addXp(G.ctx,c,50);n++}return {n,lv:lvl(c)}},
+  /* сброс карты: нужна ★5 и 10 уровень. Золото за прокачку — обратно, звезда сброса — навсегда */
+  card_reset(G){const {st}=G,c=notHalf(own(G,G.p.id));if(c.listed)fail("Карточка на рынке");if(c.away)fail("Карточка в походе или заблокирована");if(FIN[c.f]&&FIN[c.f].excl||c.f===9||isCollab(c))fail("Эту карточку сбросить нельзя");
+    if((c.pr|0)>=PRES.max)fail("Уже 10 звёзд — это максимум");if((c.stars||0)<STAR_MAX||lvl(c)<LMAX)fail("Сброс доступен для карты ★5 и 10 уровня");
+    if(!(c.gs>0)&&!(c.pr>0))c.gs=presPre(c);const back=Math.round(c.gs||0);earn(st,back);
+    c.v=Math.round(c.v/Math.pow(STAR_V,STAR_MAX)*STAR_V*100)/100;cardUpgradeCap(c);c.stars=0;c.xp=0;c.pr=(c.pr|0)+1;c.gs=0;st.achPres=Math.max(st.achPres|0,c.pr);
+    return {back,pr:c.pr,v:c.v,mul:prMul(c)}},
   forge(G){const c=notHalf(own(G,G.p.id));if(HEROES[c.h]?.[4]?.towerChamp)fail(NOTRADE_MSG);if(c.listed)fail("Карточка на рынке");const s=c.stars||0;if(s>=STAR_MAX)fail("Уже максимум звёзд");
     if(lvl(c)<STAR_LVL[s])fail("Нужен уровень "+STAR_LVL[s]+". Качай воина в боях, походах и у тренера");
-    pay(G.st,forgeCost(c));c.stars=s+1;G.st.achForge=Math.max(G.st.achForge||0,c.stars);c.v=Math.round(c.v*STAR_V*100)/100;cardUpgradeCap(c);return {stars:c.stars,v:c.v}},
+    const fc=forgeCost(c);pay(G.st,fc);presTrack(c,fc);c.stars=s+1;G.st.achForge=Math.max(G.st.achForge||0,c.stars);c.v=Math.round(c.v*STAR_V*100)/100;cardUpgradeCap(c);return {stars:c.stars,v:c.v}},
   rage(G){const B=boss(G.st,G.ctx.now);if((B.extra||0)>=2)fail("Лимит зелий на сегодня");pay(G.st,150);B.extra=(B.extra||0)+1;return {}},
   map(G){if(G.st.mapDay===today(G.ctx.now))fail("Карта уже куплена");pay(G.st,120);G.st.mapDay=today(G.ctx.now);return {}},
   frame(G){const c=notHalf(own(G,G.p.id)),F=FRAMES[G.p.frame];if(!F)fail("Нет такой рамки");if(F.only==="season"){if(!(G.st.frames||[]).includes("season"))fail("Рамка сезона — награда боевого пропуска")}else if(F.only==="pioneer"){if(!G.ctx.pioneer)fail("Эта рамка только для первых "+PIONEERS+" игроков")}else if(F.only){if(!(G.st.frames||[]).includes(F.only))fail("Сначала получи рамку «"+F.k+"»")}if(c.listed)fail("Карточка на рынке");if(c.frame===G.p.frame)fail("Эта рамка уже надета");pay(G.st,F.cost);c.frame=G.p.frame;return {}},
@@ -2912,8 +2925,10 @@ async function checkInit(initData,token){
 let schemaOk=false;
 /* Миграции базы. На бесплатном тарифе Cloudflare одно обращение может сделать не больше 50 запросов к базе,
    поэтому сначала смотрим, что уже есть (2 запроса), и выполняем только недостающее. Номер версии хранится в kv. */
-const SCHEMA_V=103;const NEWB_MS=3*864e5;
+const SCHEMA_V=104;const NEWB_MS=3*864e5;
 const MIGRATIONS=[
+    /* 15.12: сброс карты (престиж): pr — сколько раз сброшена (0–5), gs — золото, вложенное в прокачку с прошлого сброса (возвращается при сбросе) */
+    "ALTER TABLE cards ADD COLUMN pr INTEGER NOT NULL DEFAULT 0","ALTER TABLE cards ADD COLUMN gs REAL NOT NULL DEFAULT 0",
     /* 08.12: в бою на карточку под удар идёт только та карта, с которой игрок сам дрался на карточку (24 ч) */
     "ALTER TABLE cards ADD COLUMN stk_t INTEGER NOT NULL DEFAULT 0",
     /* 08.12 (2): в боях на карточку у игрока ОДНА выбранная карта — пока она у него (stk_u=owner) и ставки включены; выигранная у игрока карта 24 ч заблокирована (dest='won') */
@@ -3081,9 +3096,9 @@ async function ensureSchemaBase(env){if(schemaOk)return;
 /* 💎 гемы лежат в state.gsock владельца — подкладываем их в карточку для любых боёв */
 async function gsockOf(env,uid){try{const u=await env.DB.prepare("SELECT json_extract(state,'$.gsock') AS g FROM users WHERE id=?").bind(uid).first();return u&&u.g?JSON.parse(u.g):{}}catch(e){return {}}}
 async function withGems(env,uid,c){try{if(c&&uid){const u=await env.DB.prepare("SELECT json_extract(state,'$.gsock') AS g FROM users WHERE id=?").bind(uid).first();const g=u&&u.g?(JSON.parse(u.g)[c.id]||[]):[];if(g.length)c.gm=g}}catch(e){}return c}
-function rowToCard(r){return {nick:r.nick||undefined,id:r.id,h:r.h,f:r.f,no:r.no,sn:r.sn,hue:r.hue,v:r.v,stats:JSON.parse(r.stats),xp:r.xp,wins:r.wins,stars:r.stars||0,frame:r.frame,part:r.part||0,cust:r.nice===2?1:0,
+function rowToCard(r){return {nick:r.nick||undefined,id:r.id,h:r.h,f:r.f,no:r.no,sn:r.sn,hue:r.hue,v:r.v,stats:JSON.parse(r.stats),xp:r.xp,wins:r.wins,stars:r.stars||0,pr:r.pr||0,gs:r.gs||0,frame:r.frame,part:r.part||0,cust:r.nice===2?1:0,
   away:r.away,dest:r.dest,listed:r.list_price!=null?1:0,listPrice:r.list_price||0,lock:r.room_id?1:0}}
-const pub=c=>({nick:c.nick||undefined,id:c.id,h:c.h,f:c.f,no:c.no,sn:c.sn,hue:c.hue,v:c.v,stats:c.stats,xp:c.xp,wins:c.wins,stars:c.stars||0,frame:c.frame,part:c.part||0,cust:c.cust?1:0});
+const pub=c=>({nick:c.nick||undefined,id:c.id,h:c.h,f:c.f,no:c.no,sn:c.sn,hue:c.hue,v:c.v,stats:c.stats,xp:c.xp,wins:c.wins,stars:c.stars||0,pr:c.pr||0,frame:c.frame,part:c.part||0,cust:c.cust?1:0});
 /* ---------- акция: пригласи N друзей за время акции → VIP на неделю ---------- */
 const VIP_DAYS=7;
 async function kvGet(env,k){const r=await env.DB.prepare("SELECT v FROM kv WHERE k=?").bind(k).first();try{return r?JSON.parse(r.v):null}catch(e){return null}}
@@ -4348,8 +4363,8 @@ async function doAction0(env,me,name,p,extra){try{await xhLoad(env)}catch(e){}le
       if(typeof c.id==="string"){ins.push(env.DB.prepare(`INSERT INTO cards(owner,h,f,no,sn,nice,hue,v,stats,xp,wins,stars,frame,away,dest,created,part,how) SELECT ?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,? WHERE ${guard}`)
         .bind(me.id,c.h,c.f,c.no,c.sn,c.cust?2:(classify(c.sn)||dayEdition(c.h))?1:0,c.hue,c.v,JSON.stringify(c.stats),c.xp|0,c.wins|0,c.stars|0,c.frame||null,c.away||0,c.dest??null,ctx.now,c.part|0,c.how||null,me.id,nv));continue}
       keep.add(c.id);
-      if(before.get(c.id)!==JSON.stringify(c))stm.push(env.DB.prepare(`UPDATE cards SET xp=?,wins=?,stars=?,v=?,frame=?,away=?,dest=? WHERE id=? AND owner=? AND ${guard}`)
-        .bind(c.xp|0,c.wins|0,c.stars|0,c.v,c.frame||null,c.away||0,c.dest??null,c.id,me.id,me.id,nv));
+      if(before.get(c.id)!==JSON.stringify(c))stm.push(env.DB.prepare(`UPDATE cards SET xp=?,wins=?,stars=?,v=?,frame=?,away=?,dest=?,pr=?,gs=? WHERE id=? AND owner=? AND ${guard}`)
+        .bind(c.xp|0,c.wins|0,c.stars|0,c.v,c.frame||null,c.away||0,c.dest??null,c.pr|0,+c.gs||0,c.id,me.id,me.id,nv));
     }
     stm.push(env.DB.prepare(`INSERT INTO stats(day,k,n) SELECT ?,?,1 WHERE ${guard} ON CONFLICT(day,k) DO UPDATE SET n=n+1`).bind(dayOf(ctx.now),"a_"+name,me.id,nv));
     if(name==="open"||name==="open_multi"){const sn=out.cards.filter(c=>typeof c.id==="string").length;if(sn>0){
