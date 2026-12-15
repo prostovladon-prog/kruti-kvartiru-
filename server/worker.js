@@ -1632,7 +1632,7 @@ function dgPower(D){if(!D)return 0;const B=DG_BREED[D.b]||DG_BREED[0],eq=dgEq(D)
 const dgSat=(D,now)=>Math.max(0,Math.min(100,(D.sat||0)-(now-(D.satAt||now))/3600e3*DG.satH*(D.evo==="ice"?.6:1)*(1-Math.min(.6,dgGemB(D,"emer")))));
 function dgBonus(st,now){const D=st&&st.dg;if(!D)return 0;let b=Math.min(.2,.02+dgPower(D)/40000);if(dgSat(D,now)<DG.hungry)b/=2;return Math.round(b*1000)/1000}
 function dgDay(D,now){const d=mskDay(now);if(D.d!==d){D.d=d;D.tp=0;D.fd=0;D.wx=0;D.nest=0;D.gift=0}return D}
-function dgAddXp(st,ctx,x){const D=st.dg;if(!D||!x)return 0;if(ctx&&hhIs(ctx.now,"drag"))x*=3;if(D.evo==="storm")x=Math.ceil(x*1.2);x=Math.ceil(x*(1+dgGemB(D,"sapph")+dgGemB(D,"diam")));if(dgSat(D,ctx.now)<DG.hungry)x=Math.ceil(x/2);D.xp+=x;const lv0=D.lv;while(D.lv<DG.max&&D.xp>=dgCum(D.lv+1))D.lv++;
+function dgAddXp(st,ctx,x){const D=st.dg;if(!D||!x)return 0;if(ctx&&hhIs(ctx.now,"drag"))x*=3;if(ctx&&omenIs(ctx.now,"drag"))x*=2;if(D.evo==="storm")x=Math.ceil(x*1.2);x=Math.ceil(x*(1+dgGemB(D,"sapph")+dgGemB(D,"diam")));if(dgSat(D,ctx.now)<DG.hungry)x=Math.ceil(x/2);D.xp+=x;const lv0=D.lv;while(D.lv<DG.max&&D.xp>=dgCum(D.lv+1))D.lv++;
   if(D.lv>lv0&&ctx.events)ctx.events.push({t:"dglv",lv:D.lv,stage:dgStage(dgLvS(D))>dgStage(D.rb?DG.max:lv0)?dgStage(dgLvS(D)):0});return x}
 function dgWin(st,ctx){const D=st.dg;if(!D)return null;dgDay(D,ctx.now);if((D.wx||0)>=DG.winCap)return null;D.wx=(D.wx||0)+1;D.sh=(D.sh||0)+DG.winSh;return {xp:dgAddXp(st,ctx,DG.winXp),sh:DG.winSh}}
 function dgNewItem(D,r,t,s){D.nid=(D.nid||0)+1;const sets=DG_SET.filter(x=>r===5?x.div:!x.div&&!x.prime);return {id:D.nid,s:s||DG_SLOT[Math.floor(Math.random()*DG_SLOT.length)].k,r,t:r===6?"prime":r===5?"olymp":t||sets[Math.floor(Math.random()*sets.length)].k,lv:0}}
@@ -1678,7 +1678,20 @@ function hhDay(d){let h=2166136261;for(const ch of "hh"+d){h^=ch.charCodeAt(0);h
 let HH_KING=null;function hhKingSet(x){HH_KING=x&&x.k&&HH_T[x.k]?x:null}   // 👑 указ Короля: свой счастливый час поверх расписания
 function hhNow(now){if(HH_KING&&now>=HH_KING.at&&now<HH_KING.end)return HH_KING;const d=new Date(now+3*3600e3).toISOString().slice(0,10);return hhDay(d).find(e=>now>=e.at&&now<e.end)||null}
 const hhIs=(now,k)=>{const e=hhNow(now);return !!(e&&e.k===k)};
-function hofClaim(G){const {st,ctx}=G;const t=Math.min(HOF.cap,Math.max(0,ctx.now-(st.hofAt||ctx.now))),g=Math.floor(hofRate(st,G.cards)*t/36e5);st.hofAt=ctx.now;if(g>0)earn(st,g);return g}
+/* 🔮 16.12: ЗНАМЕНИЕ ДНЯ — каждый день по Минску одна особая удача для всех (выбирается по дате, одинаково у всех) */
+const OMEN=[{k:"drag",ic:"🐉",n:"День дракона",d:"×2 опыт дракона"},{k:"camp",ic:"🎯",n:"Щедрый Лагерь",d:"×1,5 золота за тапы в Лагере"},{k:"dun",ic:"⛏",n:"Глубинный день",d:"×2 золота в Подземелье"},
+  {k:"hof",ic:"🏛",n:"День славы",d:"Зал славы приносит ×1,5"},{k:"wheel",ic:"🎡",n:"Двойное колесо",d:"приз колеса ×2"},{k:"siege",ic:"🏰",n:"День осады",d:"+25% урона в осадах цитаделей"}];
+function omenOf(now){const d=new Date(now+3*36e5).toISOString().slice(0,10);let h=11;for(const ch of d)h=(h*31+ch.charCodeAt(0))>>>0;return OMEN[h%OMEN.length]}
+const omenIs=(now,k)=>omenOf(now).k===k;
+/* 🎁 СУНДУК ДНЯ 1 из 3: каждый день три закрытых сундука, выбираешь один; после выбора видно, что было в остальных */
+const D3=[[30,{sp:3}],[18,{sp:5}],[6,{sp:10}],[22,{cash:30000}],[12,{cash:80000}],[4,{cash:250000}],[5,{guar:1}],[3,{dsh:60}]];
+function d3Roll(){return D3[pick(D3.map(x=>x[0]))][1]}
+/* 🧳 СТРАНСТВУЮЩИЙ ТОРГОВЕЦ: появляется дважды в день на 30 минут (время своё каждый день), 3 товара за золото, каждый — один раз за визит */
+const WTR={len:30*60e3,goods:[{k:"sp5",n:"5 прокруток",ic:"🎴",cash:60000},{k:"guar",n:"Гарантия эпика",ic:"💎",cash:300000},{k:"sh",n:"100 чешуи дракона",ic:"🐉",cash:80000},{k:"item",n:"Снаряжение для карты",ic:"🛡",cash:200000},{k:"sp20",n:"20 прокруток",ic:"🎴",cash:250000}]};
+function wtrNow(now){const d=new Date(now+3*36e5).toISOString().slice(0,10);let h=7;for(const ch of d)h=(h*33+ch.charCodeAt(0))>>>0;const base=Date.parse(d+"T00:00:00Z")-3*36e5;
+  const slots=[base+(10+h%4)*36e5+(h%60)*6e4,base+(17+(h>>3)%4)*36e5+((h>>5)%60)*6e4];const at=slots.find(t=>now>=t&&now<t+WTR.len);if(!at)return {next:slots.find(t=>t>now)||0};
+  const g=[];let x=h+at;for(let i=0;g.length<3&&i<20;i++){x=(x*1103515245+12345)>>>0;const k=WTR.goods[x%WTR.goods.length];if(!g.includes(k))g.push(k)}return {at,end:at+WTR.len,goods:g}}
+function hofClaim(G){const {st,ctx}=G;const t=Math.min(HOF.cap,Math.max(0,ctx.now-(st.hofAt||ctx.now))),g=Math.floor(hofRate(st,G.cards)*t/36e5*(omenIs(ctx.now,"hof")?1.5:1));st.hofAt=ctx.now;if(g>0)earn(st,g);return g}
 
 /* ===== ГЕМЫ СТИХИЙ для карт: осколки из лагеря, кланов, дракона и заданий → кузня ===== */
 const GEM={el:{f:{n:"Огонь",ic:"🔥",src:"кланы"},w:{n:"Вода",ic:"💧",src:"задания"},e:{n:"Земля",ic:"🌍",src:"лагерь"},a:{n:"Воздух",ic:"🌪",src:"дракон"}},
@@ -2004,7 +2017,7 @@ const ACTIONS={
     let gain=0,crits=0,chests=0,chestR=0;const pw=campPow(C,G.cards),cc=campCrit(C);
     for(let i=0;i<n;i++){const cr=Math.random()<cc,d=pw*(cr?CRIT_X:1);if(cr)crits++;gain+=d;C.hp-=d;
       if(C.hp<=0){chests++;chestR+=TARGETS[C.t].chest;C.kills++;C.hp=TARGETS[C.t].hp}}
-    if(hhIs(ctx.now,"camp"))gain*=2;gain=Math.round(gain)+chestR;C.en-=n;C.runes+=gain;C.total+=gain;campEarn(C,ctx.now,gain);C.fullAt=C.en>=campMax(C)?0:Math.round(ctx.now+(campMax(C)-C.en)/campMax(C)*campFull(C));
+    if(hhIs(ctx.now,"camp"))gain*=2;if(omenIs(ctx.now,"camp"))gain*=1.5;gain=Math.round(gain)+chestR;C.en-=n;C.runes+=gain;C.total+=gain;campEarn(C,ctx.now,gain);C.fullAt=C.en>=campMax(C)?0:Math.round(ctx.now+(campMax(C)-C.en)/campMax(C)*campFull(C));
     return {n,gain,crits,chests,chestR}},
   camp_up(G){const {st,ctx}=G;const C=camp(st,ctx.now),k=G.p.k,U=CAMP_UP[k];if(!U)fail("Нет такой прокачки");const l=C.lv[k]||0;if(l>=U.max)fail("Уже максимальный уровень");
     const c=U.c(l);if(C.runes<c)fail("Не хватает золота: нужно "+c);if(k==="sq"&&C.lv.sq){const g=campSq(C,ctx.now);C.runes+=g;campEarn(C,ctx.now,g)}C.runes-=c;C.lv[k]=l+1;
@@ -2051,7 +2064,7 @@ const ACTIONS={
     C.runes+=g;C.total+=g;campEarn(C,ctx.now,g);C.sqAt=ctx.now;return {gain:g}},
   wheel(G){const {st,ctx}=G;if(st.wheelDay===today(ctx.now))fail("Колесо уже крутилось сегодня. Приходи завтра");
     st.wheelDay=today(ctx.now);const i=pick(WHEEL.map(x=>x.w)),W=WHEEL[i];let card=null;
-    if(W.sp)st.spins+=W.sp;if(W.cash)earn(st,W.cash);if(W.guar)st.guar=(st.guar||0)+1;
+    const wx=omenIs(ctx.now,"wheel")?2:1;if(W.sp)st.spins+=W.sp*wx;if(W.cash)earn(st,W.cash*wx);if(W.guar)st.guar=(st.guar||0)+wx;
     if(W.leg){if(G.cards.length<capOf(st)){const pool=HEROES.map((H,k)=>k).filter(k=>HEROES[k][2]===3);card=makeCard(ctx,pool[Math.floor(Math.random()*pool.length)],0);addCard(G,card)}else{st.guar=(st.guar||0)+1;earn(st,250000)}}
     return {i,card}},
   /* призы турнира: только сервер */
@@ -2397,12 +2410,19 @@ const ACTIONS={
   dg_put(G){if(!G.ctx.grant)fail("Неизвестное действие");const {st,p}=G,D=st.dg;if(!D)fail("У игрока нет дракона");if((D.inv||[]).length>=DG.invMax)fail("Сумка дракона полная");
     if(p.price){pay(st,p.price|0)}D.nid=(D.nid||0)+1;const it={...p.item,id:D.nid};(D.inv=D.inv||[]).push(it);return {item:it}},
   /* цитадель: списать золото (взнос в казну, только сервер) и выдать ежедневное (только сервер) */
+  day3(G){const {st,ctx}=G,d=today(ctx.now+3*36e5),i=G.p.i|0;if(i<0||i>2)fail("Выбери сундук");if(st.d3&&st.d3.d===d)fail("Сундук дня уже открыт — новые три завтра");
+    const L=[d3Roll(),d3Roll(),d3Roll()],P=L[i];st.d3={d,i,L};if(P.sp)st.spins+=P.sp;if(P.cash)earn(st,P.cash);if(P.guar)st.guar=(st.guar||0)+1;if(P.dsh){if(st.dg)st.dg.sh=(st.dg.sh||0)+P.dsh;else earn(st,100000)}return {i,L}},
+  wtr_buy(G){const {st,ctx}=G,W=wtrNow(ctx.now);if(!W.at)fail("Торговец ушёл — загляни позже");const g=(W.goods||[]).find(x=>x.k===G.p.k);if(!g)fail("Этого товара у торговца сейчас нет");
+    st.wtr=st.wtr&&st.wtr.at===W.at?st.wtr:{at:W.at,got:[]};if(st.wtr.got.includes(g.k))fail("Этот товар ты уже купил");pay(st,g.cash);st.wtr.got.push(g.k);
+    if(g.k==="sp5")st.spins+=5;else if(g.k==="sp20")st.spins+=20;else if(g.k==="guar")st.guar=(st.guar||0)+1;else if(g.k==="sh"){if(!st.dg)fail("Сначала нужен дракон");st.dg.sh=(st.dg.sh||0)+100}
+    else if(g.k==="item"){const D=dunSt(st,ctx.now);if((D.inv||[]).length>=DUN.invMax)fail("Сумка снаряжения полная");D.nid=(D.nid||0)+1;const it={id:D.nid,s:DUN.slots[Math.floor(Math.random()*3)].k,r:pick([0,40,40,15,5])};D.inv.push(it);return {k:g.k,item:it}}
+    return {k:g.k}},
   cit_pay(G){if(!G.ctx.grant)fail("Неизвестное действие");pay(G.st,Math.max(0,G.p.n|0));return {n:G.p.n|0}},
   cit_get(G){if(!G.ctx.grant)fail("Неизвестное действие");const {st,p}=G,d=today(G.ctx.now);if(st.citDay===d)fail("Награду цитадели сегодня уже забрал");st.citDay=d;if(p.cash)earn(st,p.cash|0);if(p.sp)st.spins+=p.sp|0;return {cash:p.cash|0,sp:p.sp|0}},
   dun_run(G){const {st,ctx,cards}=G,D=dunSt(st,ctx.now);if(D.n>=dunTries(st))fail("Попытки в подземелье закончились — завтра ещё "+dunTries(st)+(vipTier(st)?"":" (с VIP +"+DUN.vip+")"));
     const d=Math.max(1,Math.min((D.max|0)+1,G.p.d|0||((D.max|0)+1)));const sq=dunSquad(cards);if(sq.length<3)fail("Нужно 3 свободные карты");
     D.n++;const P=dunPow(st,cards),E=dunEnemy(d),roll=P*(.85+Math.random()*.3),win=roll>=E;let gold=0,item=null,deeper=false;
-    if(win){gold=dunGold(d)*(d<=(D.max|0)?.5:1);gold=Math.round(gold);earn(st,gold);if(d>(D.max|0)){D.max=d;D.mt=ctx.now;deeper=true}
+    if(win){gold=dunGold(d)*(d<=(D.max|0)?.5:1)*(omenIs(ctx.now,"dun")?2:1);gold=Math.round(gold);earn(st,gold);if(d>(D.max|0)){D.max=d;D.mt=ctx.now;deeper=true}
       if(Math.random()<Math.min(.6,.3+d*.01)){if((D.inv||[]).length>=DUN.invMax){const r=dunRoll(d);const g2=DUN.R[r].dis;earn(st,g2);gold+=g2}else{D.nid=(D.nid||0)+1;item={id:D.nid,s:DUN.slots[Math.floor(Math.random()*3)].k,r:dunRoll(d)};D.inv.push(item)}}}
     return {d,win,P,E,gold,item,deeper,left:dunTries(st)-D.n,max:D.max,squad:sq.map(x=>x.c.id)}},
   dun_equip(G){const {st}=G,D=dunSt(st,G.ctx.now),c=own(G,G.p.card),it=(D.inv||[]).find(x=>x.id===(G.p.id|0));if(!it)fail("Вещь не найдена");if(c.part)fail("На половинку нельзя");
@@ -9409,7 +9429,7 @@ async function citApi(env,me,a,p){const now=Date.now(),day=mskDay(now),wk=mskWee
     const D=await citRow(env,tid);if(D.shield>now)fail("🛡 У клана щит после прорыва — до "+new Date(D.shield+3*36e5).toISOString().slice(11,16)+" по Минску");
     const h=await env.DB.prepare("INSERT INTO cit_hits(uid,d,n) VALUES(?,?,1) ON CONFLICT(uid,d) DO UPDATE SET n=n+1 WHERE n<?").bind(uid,day,CIT.hits).run();if(h.meta.changes!==1)fail("Сегодня все "+CIT.hits+" атаки уже сделаны");
     let x=1;for(const k of ["cat","ram"])if((R.eng[k]|0)>0){x=CIT.eng[k].x;R.eng[k]--;await env.DB.prepare("UPDATE cit SET eng=? WHERE clan=?").bind(JSON.stringify(R.eng),C.id).run();break}
-    const pow=await citPow(env,uid),dmg=Math.max(1,Math.round(pow*(1+.04*(R.b.forge|0))*x*(1-citTower(D.b.tower|0))*(.9+Math.random()*.2)));
+    const pow=await citPow(env,uid),dmg=Math.max(1,Math.round(pow*(omenIs(now,"siege")?1.25:1)*(1+.04*(R.b.forge|0))*x*(1-citTower(D.b.tower|0))*(.9+Math.random()*.2)));
     const r=await env.DB.prepare("UPDATE cit SET hp=MAX(0,hp-?) WHERE clan=? AND hpd=? RETURNING hp").bind(dmg,tid,day).first();const left=r?r.hp:0;
     let breach=0,loot=0;if(left<=0&&await kvClaim(env,"citbr:"+tid+":"+day)){breach=1;loot=Math.min(CIT.breach.lootMax,Math.floor(D.fund*CIT.breach.loot));
       await env.DB.batch([env.DB.prepare("UPDATE cit SET shield=?,fund=fund-? WHERE clan=?").bind(now+CIT.breach.shieldH*36e5,loot,tid),env.DB.prepare("UPDATE cit SET fund=fund+?,pts=pts+? WHERE clan=?").bind(loot,CIT.breach.pts,C.id)]);
@@ -14606,6 +14626,11 @@ async function handle(req,env){{
         return J({ok:true,res:{day:new Date(d0+3*3600e3).toISOString().slice(0,10),total:rows.length,nicks:best.map(b=>b.nick),best}})}
       if(/^quiz_/.test(a))fail("Викторина удалена из игры");
       if(/^tr_/.test(a)){const res=await tradeApi(env,me,a,p);return J({ok:true,res,S:a==="tr_list"||a==="tr_cards"?undefined:await stateFor(env,me)})}
+      /* 🎁 16.12: «Забрать всё» — собирает все готовые награды по очереди; что не готово — пропускается */
+      if(a==="today_all"){const got=[];for(const [k,n] of [["castle_get","🏰 Замок"],["hof_claim","🏛 Зал славы"],["camp_collect","🛡 Оруженосец"],["streak","🔥 Серия входов"],["vip_daily","👑 VIP-сундук"],["dg_nest","🐉 Гнездо"],["dg_gift","🐉 Подарок дракона"],["hh_claim","🎁 Час подарков"]])
+          try{const r=(await doAction(env,me,k,{})).res||{};got.push({k,n,g:r.got||r.gain||r.cash||0,sp:r.sp||0,sh:r.sh||0})}catch(e){}
+        try{const r=await citApi(env,me,"cit_daily",{});got.push({k:"cit",n:"🏰 Цитадель",g:r.cash||0,sp:r.sp||0})}catch(e){}
+        return J({ok:true,res:{got},S:await stateFor(env,me)})}
       if(/^cit_(get|give|build|eng|daily|hit)$/.test(a)){const res=await citApi(env,me,a,p);return J({ok:true,res,S:a==="cit_get"?undefined:await stateFor(env,me)})}
       if(/^clan_/.test(a)){const res=await clanApi(env,me,a,p);return J({ok:true,res,S:(a==="clan_info"||a==="clan_join_info"||a==="clan_recruit_set")?undefined:await stateFor(env,me)})}
       if(/^live_/.test(a))return J({ok:true,res:await liveApi(env,me,a,p)});if(/^ref3_/.test(a))return J({ok:true,res:await ref3Api(env,me,a,p)});if(/^rs_/.test(a))return J({ok:true,res:await rsApi(env,me,a,p)});if(a==="adm_dash"){if(!isAdmin(env,me.id))fail("Нет доступа");return J({ok:true,res:await admDash(env)})}if(/^rf_/.test(a))return J({ok:true,res:await rfApi(env,me,a,p)});if(a==="cat_info")return J({ok:true,res:await catInfo(env)});if(/^vc_/.test(a))return J({ok:true,res:await vcApi(env,me,a,p)});if(/^ft_/.test(a))return J({ok:true,res:await ftApi(env,me,a,p)});if(/^vt_/.test(a)){const res=await voteApi(env,me,a,p);return J({ok:true,res,S:res&&res.hit?await stateFor(env,me):undefined})}if(/^rd_/.test(a)){const res=await riddleApi(env,me,a,p);return J({ok:true,res,S:res&&res.hit?await stateFor(env,me):undefined})}if(a==="comeback_spin"){const r=await doAction(env,me,a,p);return J({ok:true,...r})}if(a==="promo_use"||a==="promo_x2"||/^pcode_/.test(a)){const res=await promoApi(env,me,a,p);return J({ok:true,res,S:a==="promo_use"?await stateFor(env,me):undefined})}

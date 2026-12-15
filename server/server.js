@@ -6454,7 +6454,7 @@ async function citApi(env,me,a,p){const now=Date.now(),day=mskDay(now),wk=mskWee
     const D=await citRow(env,tid);if(D.shield>now)fail("🛡 У клана щит после прорыва — до "+new Date(D.shield+3*36e5).toISOString().slice(11,16)+" по Минску");
     const h=await env.DB.prepare("INSERT INTO cit_hits(uid,d,n) VALUES(?,?,1) ON CONFLICT(uid,d) DO UPDATE SET n=n+1 WHERE n<?").bind(uid,day,CIT.hits).run();if(h.meta.changes!==1)fail("Сегодня все "+CIT.hits+" атаки уже сделаны");
     let x=1;for(const k of ["cat","ram"])if((R.eng[k]|0)>0){x=CIT.eng[k].x;R.eng[k]--;await env.DB.prepare("UPDATE cit SET eng=? WHERE clan=?").bind(JSON.stringify(R.eng),C.id).run();break}
-    const pow=await citPow(env,uid),dmg=Math.max(1,Math.round(pow*(1+.04*(R.b.forge|0))*x*(1-citTower(D.b.tower|0))*(.9+Math.random()*.2)));
+    const pow=await citPow(env,uid),dmg=Math.max(1,Math.round(pow*(omenIs(now,"siege")?1.25:1)*(1+.04*(R.b.forge|0))*x*(1-citTower(D.b.tower|0))*(.9+Math.random()*.2)));
     const r=await env.DB.prepare("UPDATE cit SET hp=MAX(0,hp-?) WHERE clan=? AND hpd=? RETURNING hp").bind(dmg,tid,day).first();const left=r?r.hp:0;
     let breach=0,loot=0;if(left<=0&&await kvClaim(env,"citbr:"+tid+":"+day)){breach=1;loot=Math.min(CIT.breach.lootMax,Math.floor(D.fund*CIT.breach.loot));
       await env.DB.batch([env.DB.prepare("UPDATE cit SET shield=?,fund=fund-? WHERE clan=?").bind(now+CIT.breach.shieldH*36e5,loot,tid),env.DB.prepare("UPDATE cit SET fund=fund+?,pts=pts+? WHERE clan=?").bind(loot,CIT.breach.pts,C.id)]);
@@ -11651,6 +11651,11 @@ async function handle(req,env){{
         return J({ok:true,res:{day:new Date(d0+3*3600e3).toISOString().slice(0,10),total:rows.length,nicks:best.map(b=>b.nick),best}})}
       if(/^quiz_/.test(a))fail("Викторина удалена из игры");
       if(/^tr_/.test(a)){const res=await tradeApi(env,me,a,p);return J({ok:true,res,S:a==="tr_list"||a==="tr_cards"?undefined:await stateFor(env,me)})}
+      /* 🎁 16.12: «Забрать всё» — собирает все готовые награды по очереди; что не готово — пропускается */
+      if(a==="today_all"){const got=[];for(const [k,n] of [["castle_get","🏰 Замок"],["hof_claim","🏛 Зал славы"],["camp_collect","🛡 Оруженосец"],["streak","🔥 Серия входов"],["vip_daily","👑 VIP-сундук"],["dg_nest","🐉 Гнездо"],["dg_gift","🐉 Подарок дракона"],["hh_claim","🎁 Час подарков"]])
+          try{const r=(await doAction(env,me,k,{})).res||{};got.push({k,n,g:r.got||r.gain||r.cash||0,sp:r.sp||0,sh:r.sh||0})}catch(e){}
+        try{const r=await citApi(env,me,"cit_daily",{});got.push({k:"cit",n:"🏰 Цитадель",g:r.cash||0,sp:r.sp||0})}catch(e){}
+        return J({ok:true,res:{got},S:await stateFor(env,me)})}
       if(/^cit_(get|give|build|eng|daily|hit)$/.test(a)){const res=await citApi(env,me,a,p);return J({ok:true,res,S:a==="cit_get"?undefined:await stateFor(env,me)})}
       if(/^clan_/.test(a)){const res=await clanApi(env,me,a,p);return J({ok:true,res,S:(a==="clan_info"||a==="clan_join_info"||a==="clan_recruit_set")?undefined:await stateFor(env,me)})}
       if(/^live_/.test(a))return J({ok:true,res:await liveApi(env,me,a,p)});if(/^ref3_/.test(a))return J({ok:true,res:await ref3Api(env,me,a,p)});if(/^rs_/.test(a))return J({ok:true,res:await rsApi(env,me,a,p)});if(a==="adm_dash"){if(!isAdmin(env,me.id))fail("Нет доступа");return J({ok:true,res:await admDash(env)})}if(/^rf_/.test(a))return J({ok:true,res:await rfApi(env,me,a,p)});if(a==="cat_info")return J({ok:true,res:await catInfo(env)});if(/^vc_/.test(a))return J({ok:true,res:await vcApi(env,me,a,p)});if(/^ft_/.test(a))return J({ok:true,res:await ftApi(env,me,a,p)});if(/^vt_/.test(a)){const res=await voteApi(env,me,a,p);return J({ok:true,res,S:res&&res.hit?await stateFor(env,me):undefined})}if(/^rd_/.test(a)){const res=await riddleApi(env,me,a,p);return J({ok:true,res,S:res&&res.hit?await stateFor(env,me):undefined})}if(a==="comeback_spin"){const r=await doAction(env,me,a,p);return J({ok:true,...r})}if(a==="promo_use"||a==="promo_x2"||/^pcode_/.test(a)){const res=await promoApi(env,me,a,p);return J({ok:true,res,S:a==="promo_use"?await stateFor(env,me):undefined})}
