@@ -762,7 +762,7 @@ const STAR_MAX=5, STAR_LVL=[2,4,6,8,10], STAR_V=1.3;
 /* 15.12: сброс карты (престиж). Карта ★5 и 10 уровня сбрасывается в 1 уровень и 0 звёзд, всё золото, вложенное в прокачку, возвращается.
    Взамен — вечная звезда сброса (+10% к характеристикам, +30% к оценке). До 5 сбросов = 10 звёзд. После каждого сброса прокачка дороже: ×2, ×2,25, ×2,5, ×2,75, ×3 */
 /* 16.12: прокачка дороже для всех ×1,5 (по просьбе игроков — чтобы новичок с донатом не обгонял старичков за день); после сбросов — ×2…×3 от этого */
-const PRES={max:5,mul:[1.5,3,3.375,3.75,4.125,4.5]},prMul=c=>PRES.mul[Math.min(PRES.max,c.pr|0)]||1;
+const PRES={wait:7*864e5,max:5,mul:[1.5,3,3.375,3.75,4.125,4.5]},prMul=c=>PRES.mul[Math.min(PRES.max,c.pr|0)]||1;
 const forgeCost=c=>Math.round((40*Math.pow(2.2,c.stars||0)+c.v*.3)*prMul(c));
 /* сколько золота, вероятно, ушло в карту до 15.12 (тогда ещё не считали). Не больше, чем оценка карты потеряет при сбросе */
 function presPre(c){const s=c.stars||0;let t=0;const x={xp:0,h:c.h};while(x.xp<Math.min(c.xp||0,25*(LMAX-1)*(LMAX-1))){t+=Math.round(40*Math.pow(lvl(x),1.6));x.xp+=50}
@@ -1963,9 +1963,10 @@ const ACTIONS={
     const to=Math.min(LMAX,G.p.to|0);let n=1;while(to&&lvl(c)<to&&n<500&&G.st.cash>=trainCost(c)){const k=trainCost(c);pay(G.st,k);presTrack(c,k);addXp(G.ctx,c,50);n++}return {n,lv:lvl(c)}},
   /* сброс карты: нужна ★5 и 10 уровень. Золото за прокачку — обратно, звезда сброса — навсегда */
   card_reset(G){const {st}=G,c=notHalf(own(G,G.p.id));if(c.listed)fail("Карточка на рынке");if(c.away)fail("Карточка в походе или заблокирована");if(FIN[c.f]&&FIN[c.f].excl||c.f===9||isCollab(c))fail("Эту карточку сбросить нельзя");
-    if((c.pr|0)>=PRES.max)fail("Уже 10 звёзд — это максимум");if((c.stars||0)<STAR_MAX||lvl(c)<LMAX)fail("Сброс доступен для карты ★5 и 10 уровня");
+    if((c.pr|0)>=PRES.max)fail("Уже 10 звёзд — это максимум");
+    if(c.pt&&G.ctx.now-c.pt<PRES.wait){const d=Math.ceil((c.pt+PRES.wait-G.ctx.now)/864e5);fail("Сбросить эту карту можно раз в неделю. Следующий сброс — через "+d+" "+(d===1?"день":d<5?"дня":"дней"))}if((c.stars||0)<STAR_MAX||lvl(c)<LMAX)fail("Сброс доступен для карты ★5 и 10 уровня");
     if(!(c.gs>0)&&!(c.pr>0))c.gs=presPre(c);const back=Math.round(c.gs||0);earn(st,back);
-    c.vs=Math.round(sysV(c)/Math.pow(STAR_V,STAR_MAX)*STAR_V*100)/100;c.stars=0;c.xp=0;c.pr=(c.pr|0)+1;c.gs=0;st.achPres=Math.max(st.achPres|0,c.pr);
+    c.vs=Math.round(sysV(c)/Math.pow(STAR_V,STAR_MAX)*STAR_V*100)/100;c.stars=0;c.xp=0;c.pr=(c.pr|0)+1;c.gs=0;c.pt=G.ctx.now;st.achPres=Math.max(st.achPres|0,c.pr);
     return {back,pr:c.pr,v:c.v,mul:prMul(c)}},
   forge(G){const c=notHalf(own(G,G.p.id));if(HEROES[c.h]?.[4]?.towerChamp)fail(NOTRADE_MSG);if(c.listed)fail("Карточка на рынке");const s=c.stars||0;if(s>=STAR_MAX)fail("Уже максимум звёзд");
     if(lvl(c)<STAR_LVL[s])fail("Нужен уровень "+STAR_LVL[s]+". Качай воина в боях, походах и у тренера");
@@ -3087,7 +3088,7 @@ async function checkInit(initData,token){
 let schemaOk=false;
 /* Миграции базы. На бесплатном тарифе Cloudflare одно обращение может сделать не больше 50 запросов к базе,
    поэтому сначала смотрим, что уже есть (2 запроса), и выполняем только недостающее. Номер версии хранится в kv. */
-const SCHEMA_V=108;const NEWB_MS=3*864e5;
+const SCHEMA_V=109;const NEWB_MS=3*864e5;
 const MIGRATIONS=[
     /* 15.12: сброс карты (престиж): pr — сколько раз сброшена (0–5), gs — золото, вложенное в прокачку с прошлого сброса (возвращается при сбросе) */
     /* 15.12: рынок вещей дракона */
@@ -3100,7 +3101,7 @@ const MIGRATIONS=[
     "CREATE TABLE IF NOT EXISTS cit_hits (uid INTEGER, d TEXT, n INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(uid,d))",
     "CREATE TABLE IF NOT EXISTS dg_swaps (id INTEGER PRIMARY KEY AUTOINCREMENT, a INTEGER NOT NULL, b INTEGER NOT NULL, item TEXT NOT NULL, created INTEGER NOT NULL)",
     "CREATE INDEX IF NOT EXISTS dg_swaps_b ON dg_swaps(b)",
-    "ALTER TABLE cards ADD COLUMN pr INTEGER NOT NULL DEFAULT 0","ALTER TABLE cards ADD COLUMN vs REAL NOT NULL DEFAULT 0",   /* vs — «системная» оценка после сброса (0 — как обычная) */
+    "ALTER TABLE cards ADD COLUMN pr INTEGER NOT NULL DEFAULT 0","ALTER TABLE cards ADD COLUMN vs REAL NOT NULL DEFAULT 0","ALTER TABLE cards ADD COLUMN pt INTEGER NOT NULL DEFAULT 0",   /* pt — время последнего сброса карты (сброс раз в 7 дней) */   /* vs — «системная» оценка после сброса (0 — как обычная) */
 "ALTER TABLE cards ADD COLUMN gs REAL NOT NULL DEFAULT 0",
     /* 08.12: в бою на карточку под удар идёт только та карта, с которой игрок сам дрался на карточку (24 ч) */
     "ALTER TABLE cards ADD COLUMN stk_t INTEGER NOT NULL DEFAULT 0",
@@ -3269,7 +3270,7 @@ async function ensureSchemaBase(env){if(schemaOk)return;
 /* 💎 гемы лежат в state.gsock владельца — подкладываем их в карточку для любых боёв */
 async function gsockOf(env,uid){try{const u=await env.DB.prepare("SELECT json_extract(state,'$.gsock') AS g FROM users WHERE id=?").bind(uid).first();return u&&u.g?JSON.parse(u.g):{}}catch(e){return {}}}
 async function withGems(env,uid,c){try{if(c&&uid){const u=await env.DB.prepare("SELECT json_extract(state,'$.gsock') AS g FROM users WHERE id=?").bind(uid).first();const g=u&&u.g?(JSON.parse(u.g)[c.id]||[]):[];if(g.length)c.gm=g}}catch(e){}return c}
-function rowToCard(r){return {nick:r.nick||undefined,id:r.id,h:r.h,f:r.f,no:r.no,sn:r.sn,hue:r.hue,v:r.v,stats:JSON.parse(r.stats),xp:r.xp,wins:r.wins,stars:r.stars||0,pr:r.pr||0,gs:r.gs||0,vs:r.vs||0,sig:r.how==="conqfin"?"🗺 За Покорение эпох":undefined,frame:r.frame,part:r.part||0,cust:r.nice===2?1:0,
+function rowToCard(r){return {nick:r.nick||undefined,id:r.id,h:r.h,f:r.f,no:r.no,sn:r.sn,hue:r.hue,v:r.v,stats:JSON.parse(r.stats),xp:r.xp,wins:r.wins,stars:r.stars||0,pr:r.pr||0,gs:r.gs||0,vs:r.vs||0,pt:r.pt||0,sig:r.how==="conqfin"?"🗺 За Покорение эпох":undefined,frame:r.frame,part:r.part||0,cust:r.nice===2?1:0,
   away:r.away,dest:r.dest,listed:r.list_price!=null?1:0,listPrice:r.list_price||0,lock:r.room_id?1:0}}
 const pub=c=>({nick:c.nick||undefined,sig:c.sig,id:c.id,h:c.h,f:c.f,no:c.no,sn:c.sn,hue:c.hue,v:c.v,stats:c.stats,xp:c.xp,wins:c.wins,stars:c.stars||0,pr:c.pr||0,frame:c.frame,part:c.part||0,cust:c.cust?1:0});
 /* ---------- акция: пригласи N друзей за время акции → VIP на неделю ---------- */
@@ -4578,8 +4579,8 @@ async function doAction0(env,me,name,p,extra){try{await xhLoad(env)}catch(e){}le
       if(typeof c.id==="string"){ins.push(env.DB.prepare(`INSERT INTO cards(owner,h,f,no,sn,nice,hue,v,stats,xp,wins,stars,frame,away,dest,created,part,how) SELECT ?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,? WHERE ${guard}`)
         .bind(me.id,c.h,c.f,c.no,c.sn,c.cust?2:(classify(c.sn)||dayEdition(c.h))?1:0,c.hue,c.v,JSON.stringify(c.stats),c.xp|0,c.wins|0,c.stars|0,c.frame||null,c.away||0,c.dest??null,ctx.now,c.part|0,c.how||null,me.id,nv));continue}
       keep.add(c.id);
-      if(before.get(c.id)!==JSON.stringify(c))stm.push(env.DB.prepare(`UPDATE cards SET xp=?,wins=?,stars=?,v=?,frame=?,away=?,dest=?,pr=?,gs=?,vs=? WHERE id=? AND owner=? AND ${guard}`)
-        .bind(c.xp|0,c.wins|0,c.stars|0,c.v,c.frame||null,c.away||0,c.dest??null,c.pr|0,+c.gs||0,+c.vs||0,c.id,me.id,me.id,nv));
+      if(before.get(c.id)!==JSON.stringify(c))stm.push(env.DB.prepare(`UPDATE cards SET xp=?,wins=?,stars=?,v=?,frame=?,away=?,dest=?,pr=?,gs=?,vs=?,pt=? WHERE id=? AND owner=? AND ${guard}`)
+        .bind(c.xp|0,c.wins|0,c.stars|0,c.v,c.frame||null,c.away||0,c.dest??null,c.pr|0,+c.gs||0,+c.vs||0,+c.pt||0,c.id,me.id,me.id,nv));
     }
     stm.push(env.DB.prepare(`INSERT INTO stats(day,k,n) SELECT ?,?,1 WHERE ${guard} ON CONFLICT(day,k) DO UPDATE SET n=n+1`).bind(dayOf(ctx.now),"a_"+name,me.id,nv));
     if(name==="open"||name==="open_multi"){const sn=out.cards.filter(c=>typeof c.id==="string").length;if(sn>0){
@@ -12535,7 +12536,7 @@ async function p70Tick(env){const now=Date.now();if(now>=Date.UTC(2026,11,16,21)
 /* 15.12: пост в канал о большом обновлении (правки игроков) — один раз после обновления сервера */
 async function upd1215Tick(env){const now=Date.now();if(now>=Date.UTC(2026,11,16,21)||!env.BOT_TOKEN||(env.DEV==="1"&&!env.NOTIFY_TEST))return;
   /* 16.12: вместо поста «Ваш список выполнен» — один большой пост обо всём сразу после обновления и утренний «с чего начать» в 8:35 по Минску */
-  await blastRun(env,{id:"upd_big_1215",photo:"event-assets/update-big-2026-12-15.jpg",photoOnly:true,btn:"🏰 Открыть игру",url:"https://t.me/VoinyEpohBot",chan:"🏰 ВЕЛИКОЕ ОБНОВЛЕНИЕ: ЭПОХА ЦИТАДЕЛЕЙ\n\nВаш список правок выполнен — и сверху гора нового:\n\n🏰 Цитадель клана: стройка, осады клан на клан, лига недели\n☀️ Экран «Сегодня»: забрать всё одной кнопкой, сундук дня, торговец, знамение дня\n💎 Подземелье и снаряжение для карт\n🔁 Сброс карты до 10★ — золото за прокачку обратно\n🪙 Больше золота везде, Лагерь и Таверна на золото, тапы с умением\n⚔️ Бой на карту — только живые игроки, 1 реванш\n🐉 Дракон: рынок, обмен, ритуал, осколки, сброс уровня\n🕯 Катакомбы и древо умений рыцаря\n🗺 Покорение: особенности точек, героический режим, финальная «Ошибка печати»\n🤝 Связки героев · 🌟 чудеса света · 📖 бестиарий · 📜 Путь воина · 🕵 тайные достижения\n🎡 Колесо до 250 000 🪙\n\n⚠️ Изменений очень много — первые дни возможны баги. Нашли — пишите в @voinyepohchat: что делали + скрин. Чиним быстро, а всё, что пропадёт из-за бага, вернём.\n\n👉 @VoinyEpohBot"});
+  await blastRun(env,{id:"upd_big_1215",photo:"event-assets/update-big-2026-12-15.jpg",photoOnly:true,btn:"🏰 Открыть игру",url:"https://t.me/VoinyEpohBot",chan:"🏰 ВЕЛИКОЕ ОБНОВЛЕНИЕ: ЭПОХА ЦИТАДЕЛЕЙ\n\nВаш список правок выполнен — и сверху гора нового:\n\n🏰 Цитадель клана: стройка, осады клан на клан, лига недели\n☀️ Экран «Сегодня»: забрать всё одной кнопкой, сундук дня, торговец, знамение дня\n💎 Подземелье и снаряжение для карт\n🔁 Сброс карты до 10★ (раз в неделю на карту) — золото за прокачку обратно\n🪙 Больше золота везде, Лагерь и Таверна на золото, тапы с умением\n⚔️ Бой на карту — только живые игроки, 1 реванш\n🐉 Дракон: рынок, обмен, ритуал, осколки, сброс уровня\n🕯 Катакомбы и древо умений рыцаря\n🗺 Покорение: особенности точек, героический режим, финальная «Ошибка печати»\n🤝 Связки героев · 🌟 чудеса света · 📖 бестиарий · 📜 Путь воина · 🕵 тайные достижения\n🎡 Колесо до 250 000 🪙\n\n⚠️ Изменений очень много — первые дни возможны баги. Нашли — пишите в @voinyepohchat: что делали + скрин. Чиним быстро, а всё, что пропадёт из-за бага, вернём.\n\n👉 @VoinyEpohBot"});
   if(now>=Date.UTC(2026,11,16,5,35)&&now<Date.UTC(2026,11,16,7))await blastRun(env,{id:"morning_1216",photo:"event-assets/morning-2026-12-16.jpg",photoOnly:true,btn:"☀️ В игру",url:"https://t.me/VoinyEpohBot",chan:"☀️ ДОБРОЕ УТРО! С ЧЕГО НАЧАТЬ В НОВОЙ ВЕРСИИ\n\n1️⃣ На главной нажми «☀️ Сегодня» → «Забрать всё» и выбери сундук дня 1 из 3\n2️⃣ ☰ Ещё → 📜 Путь воина — одна глава в день, в финале гарантия эпика\n3️⃣ Клан → 🏰 Цитадель — вложи золото в казну и сделай 3 атаки по чужим стенам\n4️⃣ ☰ Ещё → ⛏ Подземелье — сегодня конкурс «Покоритель глубин» на 1400 ⭐\n5️⃣ Лагерь — лови золотые точки ×5 и не бей раскалённую мишень: конкурс «Золотая лихорадка» на 1200 ⭐\n\n🎁 Раздачи за реакции: 10:00 · 13:00 · 16:00 · 19:30\n⚔️ Война кланов 3×3 — в 20:00\n🏆 Итоги обоих конкурсов — в 22:00\n\n👉 @VoinyEpohBot"});
   return;
   await blastRun(env,{id:"upd_1215",photo:"event-assets/update-2026-12-15.jpg",photoOnly:true,btn:"🎮 Проверить обновление",url:"https://t.me/VoinyEpohBot",
