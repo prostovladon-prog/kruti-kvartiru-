@@ -764,6 +764,9 @@ const forgeCost=c=>Math.round((40*Math.pow(2.2,c.stars||0)+c.v*.3)*prMul(c));
 /* сколько золота, вероятно, ушло в карту до 15.12 (тогда ещё не считали). Не больше, чем оценка карты потеряет при сбросе */
 function presPre(c){const s=c.stars||0;let t=0;const x={xp:0,h:c.h};while(x.xp<Math.min(c.xp||0,25*(LMAX-1)*(LMAX-1))){t+=Math.round(40*Math.pow(lvl(x),1.6));x.xp+=50}
   let f=0;for(let k=0;k<s;k++)f+=40*Math.pow(2.2,k)+.3*c.v/Math.pow(STAR_V,s-k);const drop=c.v-c.v/Math.pow(STAR_V,s)*STAR_V;return Math.round(t+Math.min(f,Math.max(0,drop)))}
+/* 15.12 (вариант 3): после сброса оценка карты НЕ падает. Но система (быстрая продажа, крафт, закалка донорами) считает её по «системной» оценке vs —
+   оценке без вернувшихся золотом звёзд. Так прокачка → сброс → возврат золота не печатает деньги */
+const sysV=c=>c&&c.vs>0?Math.min(c.v,c.vs):(c?c.v:0);
 function presTrack(c,k){if(!(c.gs>0)&&!(c.pr>0))c.gs=presPre(c);c.gs=Math.round((c.gs||0)+k)}
 const EP1=["Гроза","Тень","Сердце","Клинок","Щит","Гнев","Страх","Призрак","Пламя","Буря","Ярость","Зов","Кошмар","Слава","Хозяин","Проклятие","Легенда","Ужас","Молот","Коготь","Рёв","Дух","Голос","Свет"];
 const EP2=["Севера","Пустошей","Бездны","Рассвета","Заката","Гор","Морей","Степей","Пепла","Грома","Крови","Льда","Тьмы","Огня","Ветров","Курганов","Вальхаллы","Империи","Арены","Ночи","Драконов","Королей","Мёртвых","Звёзд"];
@@ -1801,19 +1804,19 @@ const ACTIONS={
     if(c.f===4)st.achPrint=1;
     day(st,ctx.now).opened++;const R0={card:c};if(wel)R0.wel=1;if(o15)R0.o15=1;return R0},
 
-  sell(G){const c=burnable(freeCard(G,G.p.id)),got=Math.round(c.v*QUICK*(hhIs(G.ctx.now,"coin")?1.5:1)*100)/100;burn(G,[c.id]);earn(G.st,got);return {got}},
+  sell(G){const c=burnable(freeCard(G,G.p.id)),got=Math.round(sysV(c)*QUICK*(hhIs(G.ctx.now,"coin")?1.5:1)*100)/100;burn(G,[c.id]);earn(G.st,got);return {got}},
 
   /* продать выбранные карточки системе одним нажатием */
   sellmany(G){const ids=[...new Set(G.p.ids||[])].slice(0,60);if(!ids.length)fail("Выбери карточки");
-    const list=ids.map(id=>burnable(freeCard(G,id))),got=Math.round(list.reduce((a,c)=>a+c.v*QUICK,0)*(hhIs(G.ctx.now,"coin")?1.5:1)*100)/100;burn(G,ids);earn(G.st,got);return {got,n:list.length}},
+    const list=ids.map(id=>burnable(freeCard(G,id))),got=Math.round(list.reduce((a,c)=>a+sysV(c)*QUICK,0)*(hhIs(G.ctx.now,"coin")?1.5:1)*100)/100;burn(G,ids);earn(G.st,got);return {got,n:list.length}},
 
   sellcommon(G){const list=G.cards.filter(c=>!away(c)&&c.f===0&&HEROES[c.h][2]===0);if(!list.length)fail("Обычных карточек нет");
-    const got=Math.round(list.reduce((a,c)=>a+c.v*QUICK,0)*100)/100;burn(G,list.map(c=>c.id));earn(G.st,got);return {got,n:list.length}},
+    const got=Math.round(list.reduce((a,c)=>a+sysV(c)*QUICK,0)*100)/100;burn(G,list.map(c=>c.id));earn(G.st,got);return {got,n:list.length}},
 
   craft(G){const {st,ctx,p}=G;const ids=[...new Set(p.ids||[])];if(!ids.length||ids.length>5)fail("Выбери от 1 до 5 карточек");
     const h=p.h|0,f=p.f|0;if(!HEROES[h]||!FIN[f])fail("Неверная цель");if(isComp(h))fail("Составных воинов не крафтят: их собирают из половинок");if(!craftable(f))fail("«Ошибку печати» нельзя скрафтить — её можно только выбить");if(!craftOk(h))fail("Этого воина не крафтят");if(FIN[f].excl)fail("Эту отделку нельзя скрафтить");
     if(FIN[f].run!==Infinity&&!HEROES[h][4].sale&&ctx.issuedOf(h,f)>=FIN[f].run)fail("Тираж этой отделки закончился");
-    const inp=ids.map(id=>notHalf(burnable(freeCard(G,id)),"Половинки нельзя сжигать в крафте")),sum=inp.reduce((a,c)=>a+c.v,0),t=targetPrice(h,f),cp=craftPrice(h,f),amu=0;   /* 10.11: амулет удачи убран */
+    const inp=ids.map(id=>notHalf(burnable(freeCard(G,id)),"Половинки нельзя сжигать в крафте")),sum=inp.reduce((a,c)=>a+sysV(c),0),t=targetPrice(h,f),cp=craftPrice(h,f),amu=0;   /* 10.11: амулет удачи убран */
     if(amu)pay(st,amuCost(h,f));
     const pr=Math.min(CRAFT_MAX(f,h)+amu,HOUSE*sum/cp+amu);if(pr<=0)fail("Шанс слишком мал");
     burn(G,ids);day(st,ctx.now).crafts++;const win=!!ctx.luck||Math.random()<pr;let card=null;   // режим удачи администратора: крафт всегда удаётся
@@ -1908,11 +1911,11 @@ const ACTIONS={
   card_reset(G){const {st}=G,c=notHalf(own(G,G.p.id));if(c.listed)fail("Карточка на рынке");if(c.away)fail("Карточка в походе или заблокирована");if(FIN[c.f]&&FIN[c.f].excl||c.f===9||isCollab(c))fail("Эту карточку сбросить нельзя");
     if((c.pr|0)>=PRES.max)fail("Уже 10 звёзд — это максимум");if((c.stars||0)<STAR_MAX||lvl(c)<LMAX)fail("Сброс доступен для карты ★5 и 10 уровня");
     if(!(c.gs>0)&&!(c.pr>0))c.gs=presPre(c);const back=Math.round(c.gs||0);earn(st,back);
-    c.v=Math.round(c.v/Math.pow(STAR_V,STAR_MAX)*STAR_V*100)/100;cardUpgradeCap(c);c.stars=0;c.xp=0;c.pr=(c.pr|0)+1;c.gs=0;st.achPres=Math.max(st.achPres|0,c.pr);
+    c.vs=Math.round(sysV(c)/Math.pow(STAR_V,STAR_MAX)*STAR_V*100)/100;c.stars=0;c.xp=0;c.pr=(c.pr|0)+1;c.gs=0;st.achPres=Math.max(st.achPres|0,c.pr);
     return {back,pr:c.pr,v:c.v,mul:prMul(c)}},
   forge(G){const c=notHalf(own(G,G.p.id));if(HEROES[c.h]?.[4]?.towerChamp)fail(NOTRADE_MSG);if(c.listed)fail("Карточка на рынке");const s=c.stars||0;if(s>=STAR_MAX)fail("Уже максимум звёзд");
     if(lvl(c)<STAR_LVL[s])fail("Нужен уровень "+STAR_LVL[s]+". Качай воина в боях, походах и у тренера");
-    const fc=forgeCost(c);pay(G.st,fc);presTrack(c,fc);c.stars=s+1;G.st.achForge=Math.max(G.st.achForge||0,c.stars);c.v=Math.round(c.v*STAR_V*100)/100;cardUpgradeCap(c);return {stars:c.stars,v:c.v}},
+    const fc=forgeCost(c);pay(G.st,fc);presTrack(c,fc);c.stars=s+1;G.st.achForge=Math.max(G.st.achForge||0,c.stars);if(c.vs>0)c.vs=Math.round(c.vs*STAR_V*100)/100;c.v=Math.round(c.v*STAR_V*100)/100;cardUpgradeCap(c);if(c.vs>c.v)c.vs=c.v;return {stars:c.stars,v:c.v}},
   rage(G){const B=boss(G.st,G.ctx.now);if((B.extra||0)>=2)fail("Лимит зелий на сегодня");pay(G.st,150);B.extra=(B.extra||0)+1;return {}},
   map(G){if(G.st.mapDay===today(G.ctx.now))fail("Карта уже куплена");pay(G.st,120);G.st.mapDay=today(G.ctx.now);return {}},
   frame(G){const c=notHalf(own(G,G.p.id)),F=FRAMES[G.p.frame];if(!F)fail("Нет такой рамки");if(F.only==="season"){if(!(G.st.frames||[]).includes("season"))fail("Рамка сезона — награда боевого пропуска")}else if(F.only==="pioneer"){if(!G.ctx.pioneer)fail("Эта рамка только для первых "+PIONEERS+" игроков")}else if(F.only){if(!(G.st.frames||[]).includes(F.only))fail("Сначала получи рамку «"+F.k+"»")}if(c.listed)fail("Карточка на рынке");if(c.frame===G.p.frame)fail("Эта рамка уже надета");pay(G.st,F.cost);c.frame=G.p.frame;return {}},
@@ -2282,7 +2285,7 @@ const ACTIONS={
     const s=c.stars||0;if(s>=STAR_MAX)fail("Уже максимум звёзд");const need=s+1,ids=[...new Set(p.ids||[])].filter(x=>x!==c.id);
     if(ids.length!==need)fail("Для ★"+(s+1)+" нужно "+need+" "+(need===1?"копия":"копии")+" этого воина");
     const don=ids.map(id=>{const d=notHalf(burnable(freeCard(G,id)),"Половинки не сжечь");if(d.h!==c.h)fail("Сжечь можно только копии этого же воина");if(FIN[d.f].excl)fail("Эту карточку нельзя сжечь");return d});
-    const sum=don.reduce((a,d)=>a+d.v,0);burn(G,ids);c.stars=s+1;st.achForge=Math.max(st.achForge||0,c.stars);c.v=Math.round((c.v*STAR_V+sum*.2)*100)/100;cardUpgradeCap(c);c.xp=Math.max(c.xp||0,0);
+    const sum=don.reduce((a,d)=>a+sysV(d),0);burn(G,ids);c.stars=s+1;st.achForge=Math.max(st.achForge||0,c.stars);c.v=Math.round((c.v*STAR_V+sum*.2)*100)/100;cardUpgradeCap(c);c.xp=Math.max(c.xp||0,0);
     passAdd(st,ctx,"up",1);passAdd(st,ctx,"craft",1);return {stars:c.stars,v:c.v,burned:need}},
 
   /* боевой пропуск: забрать награду уровня */

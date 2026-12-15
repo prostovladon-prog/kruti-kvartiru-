@@ -412,7 +412,7 @@ async function openMulti(n){if(multiBusy||!S)return;multiBusy=true;hap("medium")
     /* выбор, что продать: тап по карточке ставит/снимает отметку; обычные отмечены сразу */
     const can=x=>x.c.f<5&&!x.sold&&S.cards.some(y=>y.id===x.c.id),sb=$("mop-sell"),k=()=>hhIs(NOW(),"coin")?1.5:1;
     slots.forEach(x=>{x.sel=can(x)&&x.c.f===0&&HEROES[x.c.h][2]===0;x.w.classList.toggle("msel",x.sel)});
-    const upd=()=>{const L=slots.filter(x=>x.sel),v=L.reduce((a,x)=>a+x.c.v*QUICK*k(),0);sb.hidden=false;sb.disabled=!L.length;sb.className="mop-sellb";
+    const upd=()=>{const L=slots.filter(x=>x.sel),v=L.reduce((a,x)=>a+sysV(x.c)*QUICK*k(),0);sb.hidden=false;sb.disabled=!L.length;sb.className="mop-sellb";
       sb.innerHTML=L.length?'💰 Продать выбранные ('+L.length+') · <b class="num">'+fmt(Math.round(v*100)/100)+'</b>':'Нажми на карточки, которые хочешь продать'};
     e.insertAdjacentHTML("afterbegin",'<p class="mop-hint">👆 Нажми на карточку, чтобы выбрать её для продажи</p>');
     slots.forEach(x=>{x.w.onclick=()=>{if(!can(x)){if(x.c.f>=5)toast("Эту карточку продать нельзя");return}x.sel=!x.sel;x.w.classList.toggle("msel",x.sel);hap("light");upd()}});upd();

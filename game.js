@@ -1349,7 +1349,7 @@ function hydrate(root){const roots=Array.isArray(root)?root:[root],els=[];   // 
   const H=innerHeight+600,near=els.map(el=>{if(el.closest(".cqbt,.wrev,#modal")&&!el.closest(".pickrow"))return true;/* ряд выбора воина в окне (реванш, вызов) — только видимые, иначе у кого сотни карт телефон виснет */const r=el.getBoundingClientRect();el._w=r.width;return r.width>0&&r.bottom>-600&&r.top<H&&r.right>-300&&r.left<innerWidth+300});
   els.forEach((el,i)=>{if(near[i])fillMini(el);else miniIO.observe(el)})}
 new MutationObserver(ms=>{const L=[];for(const m of ms)for(const n of m.addedNodes)if(n.nodeType===1)L.push(n);if(L.length)hydrate(L)}).observe(document.body,{childList:true,subtree:true});
-function showCard(c){fillFace(front,c);$("p-val").textContent=isCollab(c)?"БЕСЦЕННАЯ":fmt(c.v);$("sell-v").textContent=fmt(c.v*QUICK)}
+function showCard(c){fillFace(front,c);$("p-val").textContent=isCollab(c)?"БЕСЦЕННАЯ":fmt(c.v);$("sell-v").textContent=fmt(sysV(c)*QUICK)}
 let current=null,busy=false;
 
 /* ---------- sound (synthesised, starts on first tap) ---------- */
@@ -1468,7 +1468,7 @@ let colPick=false,colSel=new Set();
 const sellableUI=c=>!away(c)&&!FIN[c.f].excl&&!HEROES[c.h][4].one&&!birthdayPrint(c);
 function colBar(){let b=$("col-bar");if(!colPick){if(b)b.remove();return}
   if(!b){b=document.createElement("div");b.id="col-bar";b.className="colbar";document.body.appendChild(b)}
-  const sel=S.cards.filter(c=>colSel.has(c.id)),sum=sel.reduce((a,c)=>a+c.v*QUICK,0);
+  const sel=S.cards.filter(c=>colSel.has(c.id)),sum=sel.reduce((a,c)=>a+sysV(c)*QUICK,0);
   b.innerHTML='<button type="button" class="ghost" id="cb-x">Отмена</button><button type="button" class="ghost" id="cb-all">Все обычные</button><button type="button" class="craftbtn" id="cb-go"'+(sel.length?"":" disabled")+'>Продать '+sel.length+(sel.length?" за "+fmtC(sum):"")+'</button>';
   $("cb-x").onclick=()=>{colPick=false;colSel.clear();renderCol()};
   $("cb-all").onclick=()=>{S.cards.forEach(c=>{if(c.f===0&&HEROES[c.h][2]===0&&sellableUI(c))colSel.add(c.id)});renderCol()};
@@ -1476,7 +1476,7 @@ function colBar(){let b=$("col-bar");if(!colPick){if(b)b.remove();return}
     if(rare.length&&!(await confirmMany(sel,rare)))return;const r=await act("sellmany",{ids});if(!r)return;
     colPick=false;colSel.clear();if(current&&!S.cards.some(x=>x.id===current.id)){current=null;$("sell").disabled=true}sfx.coin();renderAll();toast("Продано "+r.n+" шт. за "+fmt(r.got))}}
 function confirmMany(sel,rare){return new Promise(res=>{const m=$("modal"),sh=$("msheet");sh.innerHTML="";m.hidden=false;
-  sh.innerHTML='<div class="box nickbox"><h3>Продать '+sel.length+' карточек?</h3><p>Среди них есть редкие: '+rare.slice(0,6).map(c=>HEROES[c.h][0]+" ("+FIN[c.f].k.toLowerCase()+")").join(", ")+(rare.length>6?" и ещё "+(rare.length-6):"")+'. На рынке их можно продать дороже.</p><button type="button" class="craftbtn" id="cmn-yes">Да, продать за '+fmtC(sel.reduce((a,c)=>a+c.v*QUICK,0))+'</button><button type="button" class="ghost" id="cmn-no">Отмена</button></div>';
+  sh.innerHTML='<div class="box nickbox"><h3>Продать '+sel.length+' карточек?</h3><p>Среди них есть редкие: '+rare.slice(0,6).map(c=>HEROES[c.h][0]+" ("+FIN[c.f].k.toLowerCase()+")").join(", ")+(rare.length>6?" и ещё "+(rare.length-6):"")+'. На рынке их можно продать дороже.</p><button type="button" class="craftbtn" id="cmn-yes">Да, продать за '+fmtC(sel.reduce((a,c)=>a+sysV(c)*QUICK,0))+'</button><button type="button" class="ghost" id="cmn-no">Отмена</button></div>';
   $("cmn-yes").onclick=()=>{closeModal();res(true)};$("cmn-no").onclick=()=>{closeModal();res(false)}})}
 function renderCol(){
   // шапка коллекции
@@ -1521,7 +1521,7 @@ function cardMenu(c){const m=$("modal"),sh=$("msheet");sh.innerHTML="";m.hidden=
    b.onclick=async()=>{if(!confirm("Улучшить «Ошибку печати» до «Золотого брака»?\n\nЦена 30 000 000 🪙, шанс 50%. Не повезёт — монеты сгорят, карта останется."))return;closeModal();const r=await act("err_up",{id:c.id});if(!r)return;renderAll();
     if(r.ok){try{sfx.reveal&&sfx.reveal(4)}catch(e){}showGrant({cards:[r.card]},"🖨 ЗОЛОТОЙ БРАК!")}else toast("😢 Не повезло — карта осталась «Ошибкой печати»")}}$("cm-x").onclick=closeModal;$("cm-num").onclick=()=>{closeModal();numBuy(c)};
   if(busy||tro)sh.querySelector(".cm-note").textContent=tro?(FIN[c.f].collab?"💎 Бесценную карточку можно продать только на рынке — цену ставишь ты.":"🏆 Трофей «Основатель» нельзя продать системе — только на рынке."):c.listed?"🏷 Карточка выставлена на рынок.":c.lock?"⚔️ Карточка сейчас в бою на арене.":"🧭 Воин в походе.";
-  else{$("cm-sell").textContent="💰 Продать за "+fmtC(c.v*QUICK);$("cm-sell").onclick=async()=>{closeModal();if(!(await confirmSell(c)))return;const r=await act("sell",{id:c.id});if(!r)return;if(current&&current.id===c.id){current=null;$("sell").disabled=true}renderAll();toast("Продано за "+fmt(r.got))}}}
+  else{$("cm-sell").textContent="💰 Продать за "+fmtC(sysV(c)*QUICK);$("cm-sell").onclick=async()=>{closeModal();if(!(await confirmSell(c)))return;const r=await act("sell",{id:c.id});if(!r)return;if(current&&current.id===c.id){current=null;$("sell").disabled=true}renderAll();toast("Продано за "+fmt(r.got))}}}
 /* витрина красоты: все виды карточек, что уже есть у игрока */
 function renderBeauty(){const B=$("beauty"),ownF=new Set(S.cards.map(c=>c.f)),ownT=new Set(S.cards.map(c=>HEROES[c.h][2])),ownS=new Set(S.cards.map(c=>c.stars||0));
   const ctx={issuedOf:()=>0,nextNo:()=>1,snFree:()=>true,takeSn:()=>{},newId:()=>"demo"+Math.random(),now:NOW(),events:[]};
@@ -1546,8 +1546,8 @@ function confirmBuy(it){return new Promise(res=>{const c=it.card,m=$("modal"),sh
 function confirmSell(c){return new Promise(res=>{const m=$("modal"),sh=$("msheet");sh.innerHTML="";m.hidden=false;
   sh.innerHTML='<div class="box nickbox"><h3>Продать карточку?</h3><div class="sellprev"></div><p></p><button type="button" class="craftbtn" id="cs-yes"></button><button type="button" class="ghost" id="cs-no">Отмена</button></div>';
   sh.querySelector(".sellprev").innerHTML=miniSlot(c);
-  sh.querySelector("p").textContent=HEROES[c.h][0]+", "+FIN[c.f].k.toLowerCase()+", № "+fmtSn(c.sn)+". Быстрая продажа системе: "+fmt(c.v*QUICK)+" (85% оценки). Карточка уйдёт из игры, и её номер снова сможет выпасть другим. На рынке можно продать дороже.";
-  $("cs-yes").textContent="Продать за "+fmtC(c.v*QUICK);
+  sh.querySelector("p").textContent=HEROES[c.h][0]+", "+FIN[c.f].k.toLowerCase()+", № "+fmtSn(c.sn)+". Быстрая продажа системе: "+fmt(sysV(c)*QUICK)+" (85% оценки). Карточка уйдёт из игры, и её номер снова сможет выпасть другим. На рынке можно продать дороже.";
+  $("cs-yes").textContent="Продать за "+fmtC(sysV(c)*QUICK);
   $("cs-yes").onclick=()=>{closeModal();res(true)};$("cs-no").onclick=()=>{closeModal();res(false)}})}
 
 /* маленькая картинка карточки: рваная для ошибки печати, светится при звёздах */
@@ -1597,7 +1597,7 @@ function openCardView(c,o){o=o||{};const m=$("modal"),sh=$("msheet");sh.innerHTM
     if(s>=STAR_MAX){const pr=cur.pr|0;
       if(pr>=PRES.max){fb.innerHTML='<h3>🔁 10 звёзд: максимум</h3><p>Этот воин прошёл все 5 сбросов. Сильнее карточку уже не сделать.</p>';return}
       const okR=lvl(cur)>=LMAX,back=cur.gs>0||pr>0?Math.round(cur.gs||0):presPre(cur);
-      fb.innerHTML='<h3>🔁 Сброс карты '+(pr?'· сбросов '+pr+' из '+PRES.max:'')+'</h3><p>Карта вернётся в 1 уровень и 0 звёзд, а всё золото, вложенное в её прокачку, вернётся тебе: <b>+'+fmtN(back)+' 🪙</b>. Взамен — вечная звезда сброса: +10% к характеристикам навсегда (сейчас '+(s+pr)+' ★ → после сброса '+(pr+1)+' ★ + новые 5). Новая прокачка будет дороже ×'+String(PRES.mul[pr+1]).replace(".",",")+'. Оценка: '+fmtN(cur.v)+' → '+fmtN(Math.round(cur.v/Math.pow(STAR_V,STAR_MAX)*STAR_V))+' 🪙 (снова растёт с каждой звездой).</p><button type="button" class="craftbtn" id="pr-go"'+(okR&&!cur.listed&&!cur.away?'':' disabled')+'>🔁 Сбросить и забрать '+fmtN(back)+' 🪙</button>'+(okR?'':'<small>Сначала прокачай до 10 уровня</small>');
+      fb.innerHTML='<h3>🔁 Сброс карты '+(pr?'· сбросов '+pr+' из '+PRES.max:'')+'</h3><p>Карта вернётся в 1 уровень и 0 звёзд, а всё золото, вложенное в её прокачку, вернётся тебе: <b>+'+fmtN(back)+' 🪙</b>. Взамен — вечная звезда сброса: +10% к характеристикам навсегда (сейчас '+(s+pr)+' ★ → после сброса '+(pr+1)+' ★ + новые 5). Новая прокачка будет дороже ×'+String(PRES.mul[pr+1]).replace(".",",")+'. Оценка карты остаётся <b>'+fmtN(cur.v)+' 🪙</b> и снова растёт с каждой звездой. Продать другим игрокам можно за любую цену, а система при быстрой продаже будет платить по оценке без вернувшихся звёзд (≈ '+fmtN(Math.round(sysV(cur)/Math.pow(STAR_V,STAR_MAX)*STAR_V*QUICK))+' 🪙).</p><button type="button" class="craftbtn" id="pr-go"'+(okR&&!cur.listed&&!cur.away?'':' disabled')+'>🔁 Сбросить и забрать '+fmtN(back)+' 🪙</button>'+(okR?'':'<small>Сначала прокачай до 10 уровня</small>');
       const pb=$("pr-go");if(pb)pb.onclick=async()=>{if(!confirm("Сбросить карту в 1 уровень и 0 звёзд? Золото за прокачку вернётся, звезда сброса останется навсегда."))return;pb.disabled=true;const r=await act("card_reset",{id:cur.id});if(!fb.isConnected)return;draw();if(r){sfx.fanfare();burst(2);updCash();deferRender();toast("🔁 Сброс! +"+fmtN(r.back)+" 🪙 · звёзд сброса: "+r.pr)}};return}
     const need=STAR_LVL[s],cost=forgeCost(cur),okL=lvl(cur)>=need;
     fb.innerHTML=`<h3>Закалка ★${s} → ★${s+1}</h3><div class="forge"><div><small>Сила</small><b>+10%</b></div><div><small>Цена карточки</small><b>×1,3</b></div><div><small>Уровень</small><b class="${okL?"":"bad"}">${lvl(cur)} из ${need}</b></div></div><p></p><button type="button" class="craftbtn">Закалить за ${fmt(cost)}</button>`;
@@ -2642,7 +2642,7 @@ function renderSell(){const lots=$("lots");lots.innerHTML="";const mine=S.cards.
   const c=S.cards.find(x=>x.id===slPick&&!away(x)),f=$("sl-form");f.style.display=c?"flex":"none";if(!c)return;
   $("sl-name").textContent=HEROES[c.h][0]+", "+FIN[c.f].k.toLowerCase();$("sl-val").textContent=isCollab(c)?"бесценная — цену ставишь ты":"оценка "+fmt(c.v);$("sl-range").hidden=capMul(c)===Infinity;$("sl-range").max=capMul(c)===Infinity?300:capMul(c)*100;sellHint(c)}
 function sellHint(c){const pr=+$("sl-price").value||1,tmp={listPrice:pr,v:c.v};
-  const fee=mktFee(pr),mk=capMul(c),mx=isCollab(c)||mk===Infinity?0:mktCap(c);$("sl-hint").textContent=(pr>1e11?"⚠️ Максимум за лот — 100 млрд монет. ":mx&&pr>mx?"⚠️ Слишком дорого: максимум "+fmt(mx)+" ("+mk+"× оценка). ":mk===Infinity?"Цену задаёшь ты · до 100 млрд монет. ":"")+"Получишь "+fmt(pr*(1-fee))+" после комиссии "+Math.round(fee*100)+"%"+(fee>FEE?" ("+mktFeeTxt(pr)+")":"")+"."+(ONLINE?" Купит тот, кому понравится цена.":" Шанс продажи примерно "+Math.round(sellChance(tmp)*100)+"% в минуту.")+(isCollab(c)?" Бесценную карточку можно продать только на рынке.":" Быстрая продажа без рынка: "+fmt(c.v*QUICK)+".")}
+  const fee=mktFee(pr),mk=capMul(c),mx=isCollab(c)||mk===Infinity?0:mktCap(c);$("sl-hint").textContent=(pr>1e11?"⚠️ Максимум за лот — 100 млрд монет. ":mx&&pr>mx?"⚠️ Слишком дорого: максимум "+fmt(mx)+" ("+mk+"× оценка). ":mk===Infinity?"Цену задаёшь ты · до 100 млрд монет. ":"")+"Получишь "+fmt(pr*(1-fee))+" после комиссии "+Math.round(fee*100)+"%"+(fee>FEE?" ("+mktFeeTxt(pr)+")":"")+"."+(ONLINE?" Купит тот, кому понравится цена.":" Шанс продажи примерно "+Math.round(sellChance(tmp)*100)+"% в минуту.")+(isCollab(c)?" Бесценную карточку можно продать только на рынке.":" Быстрая продажа без рынка: "+fmt(sysV(c)*QUICK)+".")}
 $("sl-range").oninput=()=>{const c=S.cards.find(x=>x.id===slPick);if(!c)return;$("sl-price").value=Math.max(1,Math.round(c.v*$("sl-range").value/100));sellHint(c)};
 $("sl-price").oninput=()=>{const c=S.cards.find(x=>x.id===slPick);if(!c)return;$("sl-range").value=Math.round((+$("sl-price").value||0)/c.v*100);sellHint(c)};
 $("sl-go").onclick=async()=>{const c=S.cards.find(x=>x.id===slPick&&!away(x));if(!c)return;const pr=Math.max(1,Math.round(+$("sl-price").value||0));
