@@ -1582,7 +1582,7 @@ const DG_PLAY=5,DG={fr:0,frSpins:5,since:Date.UTC(2026,9,28,17,0),max:60,satH:4,
 const DG_STAGE=[{n:"Детёныш",lv:1,gift:0},{n:"Юный дракон",lv:10,gift:1},{n:"Взрослый дракон",lv:20,gift:2},{n:"Старший дракон",lv:30,gift:3},{n:"Древний дракон",lv:40,gift:4},{n:"Владыка эпох",lv:50,gift:5},{n:"Легенда эпох",lv:60,gift:7}];
 const dgStage=lv=>{let i=0;DG_STAGE.forEach((S,k)=>{if(lv>=S.lv)i=k});return i};
 /* 15.12: сброс уровня дракона. После сброса облик остаётся взрослым (dgLvS), а каждый сброс навсегда даёт +10 уровней к силе (dgLvE). До 5 сбросов */
-const DG_FAST=25000,DG_EVO_RE={sh:300,cash:200000};
+const DG_SHD=10,DG_FAST=25000,DG_EVO_RE={sh:300,cash:200000};
 const DG_RB={max:5,add:10,need:60},dgLvS=D=>D&&D.rb>0?DG.max:(D&&D.lv)||1,dgLvE=D=>D?(D.lv|0)+DG_RB.add*(D.rb|0):0;
 const dgCum=L=>Math.round(250000*Math.pow(Math.max(0,L-1)/59,2.1));   // сколько опыта нужно всего, чтобы дойти до уровня L
 const DG_BREED=[
@@ -2376,7 +2376,7 @@ const ACTIONS={
     D.gift=1;st.spins+=g;return {sp:g}},
   dg_open(G){const {st,ctx}=G;const D=st.dg;if(!D)fail("Сначала нужен дракон");const K=DG_CHEST[G.p.k];if(!K||!K.sh)fail("Такого сундука нет");
     if((D.inv||[]).length>=DG.invMax)fail("Сумка дракона полная ("+DG.invMax+"). Разбери лишнее на чешую");if((D.sh||0)<K.sh)fail("Не хватает чешуи: нужно "+K.sh);
-    D.sh-=K.sh;const it=dgNewItem(D,pick(K.p));D.inv.push(it);let gem=null;if(Math.random()<(G.p.k==="royal"?.25:.06)){gem=dgGemRoll(G.p.k==="royal"?.2:0);dgGemAdd(D,gem)}return {item:it,gem}},
+    D.sh-=K.sh;const it=dgNewItem(D,pick(K.p));D.inv.push(it);if(G.p.k==="royal")D.shd=(D.shd|0)+1;let gem=null;if(Math.random()<(G.p.k==="royal"?.25:.06)){gem=dgGemRoll(G.p.k==="royal"?.2:0);dgGemAdd(D,gem)}return {item:it,gem}},
   dg_exp(G){const {st,ctx}=G,D=st.dg;if(!D)fail("Сначала нужен дракон");if(D.exp)fail(dgAway(D,ctx.now)?"Дракон уже в походе":"Сначала забери добычу из прошлого похода");
     const E=DG_EXP.find(x=>x.k===G.p.k);if(!E)fail("Нет такого похода");if(dgSat(D,ctx.now)<DG.hungry)fail("Голодный дракон в поход не пойдёт — сначала покорми");
     D.exp={k:E.k,at:ctx.now,end:ctx.now+E.h*3600e3};return {exp:D.exp}},
@@ -2393,6 +2393,10 @@ const ACTIONS={
   /* смена пути стихии: раз в 7 дней за чешую и золото */
   dg_evo_re(G){const {st,ctx}=G,D=st.dg;if(!D)fail("Сначала нужен дракон");if(!D.evo)fail("Сначала выбери путь эволюции");const k=String(G.p.k||"");if(!DG_EVO[k])fail("Нет такого пути");if(k===D.evo)fail("Этот путь уже твой");
     if(D.evoAt&&ctx.now-D.evoAt<7*864e5)fail("Сменить стихию можно раз в 7 дней");if((D.sh||0)<DG_EVO_RE.sh)fail("Нужно "+DG_EVO_RE.sh+" чешуи");pay(st,DG_EVO_RE.cash);D.sh-=DG_EVO_RE.sh;D.evo=k;D.evoAt=ctx.now;return {evo:k}},
+  /* 16.12: осколки редких вещей — из Королевского сундука 1, Звёздного 2, Божественного 5. 10 осколков = мифическая вещь нужного слота и комплекта на выбор */
+  dg_shard(G){const D=G.st.dg;if(!D)fail("Сначала нужен дракон");if((D.shd|0)<DG_SHD)fail("Нужно "+DG_SHD+" осколков");if((D.inv||[]).length>=DG.invMax)fail("Сумка дракона полная");
+    const s=String(G.p.s||""),t=String(G.p.t||"");if(!DG_SLOT.some(x=>x.k===s))fail("Выбери слот");const T=DG_SET.find(x=>x.k===t&&!x.div&&!x.prime);if(!T)fail("Выбери комплект");
+    D.shd-=DG_SHD;const it=dgNewItem(D,4,t,s);D.inv.push(it);return {item:it}},
   dg_gem_set(G){const D=G.st.dg;if(!D)fail("Сначала нужен дракон");const n=dgSockN(D),i=G.p.i|0;if(i<0||i>=n)fail("Это гнездо для гема ещё закрыто");D.sock=D.sock||[];D.gems=D.gems||{};
     const old=D.sock[i]||null,g=G.p.g?String(G.p.g):null;if(g&&!(D.gems[g]>0))fail("Такого гема нет");if(old)dgGemAdd(D,old);if(g){D.gems[g]--;if(!D.gems[g])delete D.gems[g]}D.sock[i]=g;return {sock:D.sock}},
   dg_gem_merge(G){const D=G.st.dg;if(!D)fail("Сначала нужен дракон");const m=/^([a-z]+)([12])$/.exec(String(G.p.g||""));if(!m||!DG_GEM[m[1]])fail("Этот гем нельзя улучшить");D.gems=D.gems||{};
@@ -2411,7 +2415,7 @@ const ACTIONS={
     st.dgA.n++;const R=A.win?DGA.win:DGA.lose;D.sh=(D.sh||0)+R.sh;dgAddXp(st,G.ctx,R.xp);let gem=null;if(A.win&&Math.random()<.08){gem=dgGemRoll(0);dgGemAdd(D,gem)}return {sh:R.sh,xp:R.xp,left:lim-st.dgA.n,gem}},
   dg_grant(G){if(!G.ctx.grant)fail("Неизвестное действие");const {st,ctx,p}=G;const D=st.dg;if(!D)fail("Сначала нужен дракон");st.pays=st.pays||[];if(st.pays.includes(p.pid))return {dup:1};
     let out={k:p.k};const K=DG_CHEST[p.k];
-    if(K&&K.stars){const it=dgNewItem(D,pick(K.p));D.inv.push(it);D.sh=(D.sh||0)+K.bonus;out.item=it;out.sh=K.bonus}
+    if(K&&K.stars){const it=dgNewItem(D,pick(K.p));D.inv.push(it);D.sh=(D.sh||0)+K.bonus;out.item=it;out.sh=K.bonus;D.shd=(D.shd|0)+(p.k==="div"?5:2)}
     else if(p.k==="apple"){D.ap=(D.ap||0)+DG_SHOP.apple.ap;out.ap=D.ap}
     else if(p.k==="reborn"){const old=D.b;let b=old;for(let t=0;t<20&&b===old;t++)b=dgBreedRoll(DG_REB_P);D.b=b;out.b=b;out.old=old}
     else fail("Нет такого товара");

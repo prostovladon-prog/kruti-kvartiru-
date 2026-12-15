@@ -29,6 +29,18 @@ async function click(e){const t=e.target.closest("button");if(!t||t.disabled)ret
   if(t.dataset.go){closeModal();if(t.dataset.go==="dun")return window.dunOpen&&window.dunOpen();if(typeof menuGo==="function")menuGo(t.dataset.go);return}}
 function open(){if(!S)return;lastAll=null;const m=$("modal"),sh=$("msheet");m.hidden=false;sh.innerHTML='<div class="td-root"></div><button type="button" class="ghost" id="td-x">Закрыть</button>';sh.querySelector(".td-root").onclick=click;$("td-x").onclick=()=>closeModal();draw()}
 window.todayOpen=open;
+/* 👛 КОШЕЛЁК: нажми на золото в шапке — все ресурсы: сколько есть, где добыть, куда потратить */
+function wallet(){if(!S)return;const D=S.dg||{},m=$("modal"),sh=$("msheet");m.hidden=false;
+  const R=[["🪙","Золото",S.cash,"Лагерь, бои, Зал славы, Замок, Подземелье, колесо, Земли Покорения","прокачка и сброс карт, Таверна, торговец, казна клана, рынок"],
+    ["⭐","Звёзды на балансе",S.starBal!=null?S.starBal:(S.star_bal||0),"конкурсы, раздачи, пополнение","любые покупки в Сокровищнице"],
+    ["🎴","Прокрутки",S.spins,"каждые 2 часа, задания, сундук дня, колесо, промокоды, Храм цитадели","открытие карт"],
+    ["💎","Гарантия эпика",S.guar||0,"колесо, сундук дня, торговец","следующая карта — эпик и выше"],
+    ["🐉","Чешуя дракона",D.sh||0,"победы, желания, гнездо, походы","сундуки дракона, улучшение вещей, смена стихии"],
+    ["✨","Осколки редких вещей",D.shd||0,"Королевский, Звёздный, Божественный сундуки","мифическая вещь на выбор"],
+    ["🛡","Снаряжение карт",((S.dun||{}).inv||[]).length,"Подземелье, торговец","+3…22% ко всем характеристикам карты"]];
+  sh.innerHTML='<div class="box"><h3>👛 Кошелёк</h3>'+R.map(([ic,n,v,src,use])=>'<div class="cit-r"><span class="cit-ic">'+ic+'</span><div><b>'+n+': '+nf(v||0)+'</b><small>📥 '+src+'</small><small>📤 '+use+'</small></div></div>').join("")+'</div><button type="button" class="ghost" id="wl-x">Закрыть</button>';$("wl-x").onclick=()=>closeModal()}
+window.walletOpen=wallet;
+{const c=$("cash");const cur=c&&c.closest(".cur");if(cur){cur.style.cursor="pointer";cur.addEventListener("click",wallet)}}
 try{if(typeof MENU_GROUPS!=="undefined")MENU_GROUPS[0][1].unshift({k:"today",ic:"📅",n:"Сегодня",c:["#ffe066","#d0302a"]})}catch(e){}
 if(typeof menuGo==="function"){const _mg=menuGo;menuGo=function(k){if(k==="today"){try{menuClose()}catch(e){}return open()}return _mg.apply(this,arguments)}}
 /* кнопка «Сегодня» на главном экране */
