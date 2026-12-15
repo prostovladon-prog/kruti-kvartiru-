@@ -5802,7 +5802,7 @@ async function modChat(env,m){const chat=m.chat.id,u=m.from;if(!u||u.is_bot&&u.u
   if(r.ok)setTimeout(()=>tgApi(env,"deleteMessage",{chat_id:chat,message_id:r.result.message_id}).catch(()=>{}),30e3)}
 async function onUpdate(env,upd){
   if(upd.pre_checkout_query)return preCheckout(env,upd.pre_checkout_query);
-  if(upd.poll_answer){try{if(await qz10PollAnswer(env,upd.poll_answer))return}catch(e){console.error("qz1210 poll",e)}try{await d1202PollAnswer(env,upd.poll_answer)}catch(e){console.error("d1202 poll",e)}return}
+  if(upd.poll_answer){try{if(await s2vAnswer(env,upd.poll_answer))return}catch(e){console.error("s2v poll",e)}try{if(await qz10PollAnswer(env,upd.poll_answer))return}catch(e){console.error("qz1210 poll",e)}try{await d1202PollAnswer(env,upd.poll_answer)}catch(e){console.error("d1202 poll",e)}return}
   if(upd.message_reaction_count){
     try{await birthdayReaction(env,upd.message_reaction_count)}catch(e){console.error("birthday reaction",e)}
     try{await fire30React(env,upd.message_reaction_count)}catch(e){console.error("f30r",e)}
@@ -8988,7 +8988,7 @@ let qz10Busy=false;async function qz10Tick(env){const now=Date.now(),Q=QZ10;if(q
   if(W){notify(env,W.id,"🏆 Ты выиграл викторину в чате! «Ошибка печати» «"+cn+"» уже в твоей коллекции 🎉","🎴 Открыть").catch(()=>{});
    await recruitSend(env,"qz1210:res",ch,txt+"\n\n👉 @VoinyEpohBot",false)}
  }catch(e){console.error("qz1210",e&&e.message)}finally{qz10Busy=false}}
-let snowPostBusy=false;async function snowPostTick(env){const now=Date.now();if(snowPostBusy)return;snowPostBusy=true;try{await tp5Tick(env);await qz10Tick(env);await playDollar(env);await adBonusTick(env);await ttSpinTick(env);await treasTick(env);await drmTick(env);await ph14Tick(env);if(Date.now()<Date.UTC(2026,11,14,15))await blastRun(env,SETP);if(Date.now()<Date.UTC(2026,11,14,20,30)&&(await kvGet(env,"blast:sets_1214")||{}).ch)await blastRun(env,FXP);await zsTick(env);await wtTick(env);await towerChampFix1213(env);await wbsTick(env);await provinceTick(env);for(const P of SNOW_POSTS)if(now>=P.at&&now<P.at+P.window)await blastRun(env,P);for(const P of TITAN_POSTS)if(now>=P.at&&now<P.at+P.window)await blastRun(env,P);for(const P of TREAS_POSTS)if(now>=P.at&&now<P.at+P.window)await blastRun(env,P);for(const P of CQ15_POSTS)if(now>=P.at&&now<P.at+P.window)await blastRun(env,P);await cq15Tick(env);await s2PollTick(env);if(env.BOT_TOKEN&&!(env.DEV==="1"&&!env.NOTIFY_TEST)&&await kvClaim(env,"bottext:1215")){await tgApi(env,"setMyShortDescription",{short_description:BOT_TEXT.short});await tgApi(env,"setMyDescription",{description:BOT_TEXT.desc})}await cwarTick(env);await dec15Posts(env);await rt15Tick(env);for(const P of NUT_POSTS)if(now>=P.at&&now<P.at+P.window)await blastRun(env,P);await snowRaffleTick(env)}catch(e){console.error("snow",e)}finally{snowPostBusy=false}}
+let snowPostBusy=false;async function snowPostTick(env){const now=Date.now();if(snowPostBusy)return;snowPostBusy=true;try{await tp5Tick(env);await qz10Tick(env);await playDollar(env);await adBonusTick(env);await ttSpinTick(env);await treasTick(env);await drmTick(env);await ph14Tick(env);if(Date.now()<Date.UTC(2026,11,14,15))await blastRun(env,SETP);if(Date.now()<Date.UTC(2026,11,14,20,30)&&(await kvGet(env,"blast:sets_1214")||{}).ch)await blastRun(env,FXP);await zsTick(env);await wtTick(env);await towerChampFix1213(env);await wbsTick(env);await provinceTick(env);for(const P of SNOW_POSTS)if(now>=P.at&&now<P.at+P.window)await blastRun(env,P);for(const P of TITAN_POSTS)if(now>=P.at&&now<P.at+P.window)await blastRun(env,P);for(const P of TREAS_POSTS)if(now>=P.at&&now<P.at+P.window)await blastRun(env,P);for(const P of CQ15_POSTS)if(now>=P.at&&now<P.at+P.window)await blastRun(env,P);await cq15Tick(env);await s2PollTick(env);await s2vTick(env);if(env.BOT_TOKEN&&!(env.DEV==="1"&&!env.NOTIFY_TEST)&&await kvClaim(env,"bottext:1215")){await tgApi(env,"setMyShortDescription",{short_description:BOT_TEXT.short});await tgApi(env,"setMyDescription",{description:BOT_TEXT.desc})}await cwarTick(env);await dec15Posts(env);await rt15Tick(env);for(const P of NUT_POSTS)if(now>=P.at&&now<P.at+P.window)await blastRun(env,P);await snowRaffleTick(env)}catch(e){console.error("snow",e)}finally{snowPostBusy=false}}
 /* 🥜 ЩЕЛКУНЧИК — «Волшебный орех»: игроки шлют орехи с желанием, хозяин каждый день до Нового года раскалывает три
    (с каждого экземпляра): игроку 30 прокруток, хозяину +10 за орех. Одному игроку — не чаще раза в 2 дня. */
 async function nutOwners(env){return (await env.DB.prepare("SELECT c.id,c.no,c.owner AS uid,COALESCE(NULLIF(u.nick,''),u.name,'Игрок') AS name FROM cards c JOIN users u ON u.id=c.owner WHERE c.h=? ORDER BY c.no").bind(NUT_H).all()).results}
@@ -9298,10 +9298,34 @@ const CW_POSTS=[{id:"cw-ann",at:CWAR.postAt,window:4*36e5,photo:"event-assets/cl
  {id:"cw-rem",at:CWAR.remAt,window:25*60e3,photo:"event-assets/clan-war-2026-12-16.jpg",photoOnly:true,btn:"⚔️ В бой",url:"https://t.me/VoinyEpohBot?startapp=cwar",
   chan:"⏰ ВОЙНА КЛАНОВ ЧЕРЕЗ 30 МИНУТ!\n\nЗапись в тройки — до 19:55. Бойцам: заходите в 20:00, загадки отвечают только те, кто в игре. Каждая секунда решает!\n\n👉 @VoinyEpohBot"}];
 /* 🗳 15.12: пост-голосование «Сезон 2 карт» — сразу после обновления (до 23:00 Минск), фото + опрос */
+/* 🗳 15.12: личное голосование старичков (в игре 7+ дней) — опрос прямо в боте (не анонимный, чтобы бот видел, кто проголосовал), без пересылки.
+   Через 6 ч — одно напоминание тем, кто не голосовал. Итоги — админам. */
+const S2V={until:Date.UTC(2026,11,17,21),old:7*864e5,remind:6*36e5,opts:["❄️ Заморозить Сезон 1 и начать Сезон 2","🔁 Два сезона с переключателем","✋ Ничего не менять"]};
+let s2vBusy=false;async function s2vTick(env){const now=Date.now();if(s2vBusy||now>=S2V.until||!env.BOT_TOKEN||(env.DEV==="1"&&!env.NOTIFY_TEST))return;
+  const post=await kvGet(env,"s2v:post");if(!post)return;s2vBusy=true;try{
+  const B=(await kvGet(env,"s2v:b"))||{after:0,n:0,done:0,t:now};if(!B.t)B.t=now;
+  if(!B.done){const us=(await env.DB.prepare("SELECT id FROM users WHERE pm=1 AND banned=0 AND created<? AND id>? ORDER BY id LIMIT 20").bind(now-S2V.old,B.after).all()).results||[];
+    const url="https://t.me/"+CHANNEL.slice(1)+"/"+post;
+    for(const u of us){B.after=u.id;
+      const m=await tgApi(env,"sendMessage",{chat_id:u.id,protect_content:true,text:"🗳 Ты с нами давно — поэтому твой голос решает!\n\nДумаем о Сезоне 2 карт: новые герои, новые номера и «ошибки печати». Твои карты никуда не пропадут. Все варианты подробно — в посте канала (кнопка ниже).\n\nГолосуй прямо здесь, в опросе 👇",reply_markup:{inline_keyboard:[[{text:"📰 Открыть пост",url}]]}});
+      if(!m||!m.ok)continue;
+      const pl=await tgApi(env,"sendPoll",{chat_id:u.id,protect_content:true,is_anonymous:false,question:"Как сделать Сезон 2 карт?",options:S2V.opts.map(t=>({text:t}))});
+      if(pl&&pl.ok&&pl.result.poll){await kvSet(env,"s2v:p:"+pl.result.poll.id,u.id);B.n++}}
+    if(us.length<20){B.done=1;B.doneAt=now}}
+  if(B.done&&!B.rem&&now>=B.t+S2V.remind){B.rem=1;
+    const R=(await env.DB.prepare("SELECT v AS uid FROM kv WHERE k LIKE 's2v:p:%'").all()).results||[];let n=0;
+    for(const r of R){const uid=+r.uid;if(await kvGet(env,"s2v:v:"+uid))continue;
+      if((await tgApi(env,"sendMessage",{chat_id:uid,protect_content:true,text:"⏰ Ты ещё не проголосовал за Сезон 2 карт! Опрос — чуть выше в этом чате. Это займёт секунду, а решение повлияет на всю игру."}))?.ok)n++}
+    for(const a of ADMINS)await notify(env,a,"🗳 Напоминание про Сезон 2 отправлено "+n+" старичкам, которые не голосовали.\n\n"+await s2vReport(env),"⚔️ Открыть")}
+  await kvSet(env,"s2v:b",B)}catch(e){console.error("s2v",e&&e.message)}finally{s2vBusy=false}}
+async function s2vReport(env){const R=(await env.DB.prepare("SELECT v FROM kv WHERE k LIKE 's2v:v:%'").all()).results||[],c=[0,0,0];for(const r of R){const o=+JSON.parse(r.v);if(c[o]!=null)c[o]++}
+  const sent=((await kvGet(env,"s2v:b"))||{}).n||0;return "Итоги голосования старичков ("+R.length+" из "+sent+"):\n"+S2V.opts.map((t,i)=>t+" — "+c[i]).join("\n")}
+async function s2vAnswer(env,pa){const uid=await kvGet(env,"s2v:p:"+pa.poll_id);if(!uid)return false;const o=(pa.option_ids||[])[0];
+  if(o==null)await env.DB.prepare("DELETE FROM kv WHERE k=?").bind("s2v:v:"+uid).run();else await kvSet(env,"s2v:v:"+uid,o);return true}
 async function s2PollTick(env){const now=Date.now();if(now>=Date.UTC(2026,11,15,20)||!env.BOT_TOKEN||(env.DEV==="1"&&!env.NOTIFY_TEST))return;
   if(!(await kvClaim(env,"post:20261215:s2poll")))return;const ch=env.CHANNEL||CHANNEL;
-  try{await tgApi(env,"sendPhoto",{chat_id:ch,photo:"https://raw.githubusercontent.com/prostovladon-prog/kruti-kvartiru-/main/event-assets/season2-poll-2026-12-15.jpg",
-    caption:"🗳 РЕШАЕМ ВМЕСТЕ: СЕЗОН 2 КАРТ?\n\nДумаем о новом сезоне: новые герои, новые номера и новые «ошибки печати». Ваши карты никуда не пропадут. Как лучше?\n\n❄️ ЗАМОРОЗИТЬ СЕЗОН 1\nСтарые карты остаются у вас навсегда, а топ Сезона 1 становится «залом славы». Все новые карты и топ — в Сезоне 2, где все стартуют с нуля.\n\n🔁 ДВА СЕЗОНА С ПЕРЕКЛЮЧАТЕЛЕМ\nОба сезона живут: в каждом свои прокрутки, альбом и топ. Звёзды, дракон, рыцарь, феникс и кланы — общие.\n\n✋ НИЧЕГО НЕ МЕНЯТЬ\nОдин сезон, просто добавляем новых героев, как сейчас.\n\nГолосуй в опросе ниже 👇 Пиши в комментариях, почему так!"});
+  try{const ph=await tgApi(env,"sendPhoto",{chat_id:ch,photo:"https://raw.githubusercontent.com/prostovladon-prog/kruti-kvartiru-/main/event-assets/season2-poll-2026-12-15.jpg",
+    caption:"🗳 РЕШАЕМ ВМЕСТЕ: СЕЗОН 2 КАРТ?\n\nДумаем о новом сезоне: новые герои, новые номера и новые «ошибки печати». Ваши карты никуда не пропадут. Как лучше?\n\n❄️ ЗАМОРОЗИТЬ СЕЗОН 1\nСтарые карты остаются у вас навсегда, а топ Сезона 1 становится «залом славы». Все новые карты и топ — в Сезоне 2, где все стартуют с нуля.\n\n🔁 ДВА СЕЗОНА С ПЕРЕКЛЮЧАТЕЛЕМ\nОба сезона живут: в каждом свои прокрутки, альбом и топ. Звёзды, дракон, рыцарь, феникс и кланы — общие.\n\n✋ НИЧЕГО НЕ МЕНЯТЬ\nОдин сезон, просто добавляем новых героев, как сейчас.\n\nГолосуй в опросе ниже 👇 Пиши в комментариях, почему так!"});if(ph&&ph.ok)await kvSet(env,"s2v:post",ph.result.message_id);
   await tgApi(env,"sendPoll",{chat_id:ch,question:"Как сделать Сезон 2 карт?",options:[{text:"❄️ Заморозить Сезон 1 и начать Сезон 2"},{text:"🔁 Два сезона с переключателем"},{text:"✋ Ничего не менять"}],is_anonymous:true})}catch(e){console.error("s2poll",e&&e.message)}}
 const NUT_POSTS=[
  {id:"nut1210",at:NUT_DAY.start,window:3*36e5,photo:"event-assets/nut-2026-12-10.jpg",anim:"event-assets/nut-2026-12-10.mp4",btn:"🥜 Забрать Щелкунчика",url:"https://t.me/VoinyEpohBot?startapp=dayzeus",
