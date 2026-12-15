@@ -438,7 +438,9 @@ setTimeout(()=>{const t=setInterval(()=>{if(!S)return;dgAnn();let f=null;try{f=l
 
 /* ===================== 🧬 эволюция ===================== */
 function dgEvoDraw(){const el=$("dg-evo"),D=dgOf();if(!el||!D)return;
-  if(D.evo){const E=DG_EVO[D.evo];el.innerHTML='<div class="dgevo-on" style="--ec:'+E.c+'">'+E.ic+' Путь «'+E.n+'»: <b>'+E.d+'</b></div>';return}
+  if(D.evo){const E=DG_EVO[D.evo];el.innerHTML='<div class="dgevo-on" style="--ec:'+E.c+'">'+E.ic+' Путь «'+E.n+'»: <b>'+E.d+'</b> <button type="button" class="mini2" id="dgevo-re">🔄 Сменить</button></div>';
+    $("dgevo-re").onclick=async()=>{const ks=Object.keys(DG_EVO).filter(k=>k!==D.evo);const v=prompt("Сменить стихию за "+DG_EVO_RE.sh+" чешуи и "+fmtN(DG_EVO_RE.cash)+" 🪙 (раз в 7 дней). Напиши: "+ks.map(k=>DG_EVO[k].n).join(" или "),"");if(!v)return;const k=ks.find(k=>DG_EVO[k].n.toLowerCase()===v.trim().toLowerCase());if(!k){toast("Напиши название стихии");return}
+      const r=await act("dg_evo_re",{k});if(r){sfx.fanfare&&sfx.fanfare();toast(DG_EVO[k].ic+" Стихия сменена: "+DG_EVO[k].n);updCash();dgKey="";renderAll()}};return}
   if(D.lv<DG_EVO_LV){el.innerHTML='<div class="dgevo-lock">🧬 С '+DG_EVO_LV+' уровня дракон выберет путь эволюции: 🔥 Пламя, ❄️ Лёд или ⚡ Буря</div>';return}
   el.innerHTML='<button type="button" class="dgevo-go" id="dgevo-go">🧬 Дракон готов к эволюции! Выбери путь</button>';$("dgevo-go").onclick=dgEvoSheet}
 function dgEvoSheet(){const D=dgOf();if(!D)return;const m=$("modal"),sh=$("msheet");m.hidden=false;
@@ -560,9 +562,11 @@ function dgLive(D,I){const M=dgMood(D,I),mo=$("dg-mood");if(mo)mo.innerHTML=M.ic
   /* походы */
   const ex=$("dg-exp");if(ex){let h2="",k="";const now=NOW();
     if(D.exp&&now>=D.exp.end){k="done";h2='<button type="button" class="dgexp-done" id="dgexp-end">🎒 Дракон вернулся! Забрать добычу</button>'}
-    else if(D.exp){const E=DG_EXP.find(x=>x.k===D.exp.k)||DG_EXP[0],pc=Math.min(1,(now-D.exp.at)/(D.exp.end-D.exp.at));k="away"+Math.floor(now/1000);h2='<div class="dgexp-on"><b>'+E.ic+' Поход: '+E.n+'</b><div class="dgbar"><i style="transform:scaleX('+pc+')"></i></div><small>вернётся через '+tleft(D.exp.end-now)+(S.pm?" · бот напишет, когда вернётся":"")+'</small></div>'}
+    else if(D.exp){const E=DG_EXP.find(x=>x.k===D.exp.k)||DG_EXP[0],pc=Math.min(1,(now-D.exp.at)/(D.exp.end-D.exp.at));k="away"+Math.floor(now/1000);h2='<div class="dgexp-on"><b>'+E.ic+' Поход: '+E.n+'</b><div class="dgbar"><i style="transform:scaleX('+pc+')"></i></div><small>вернётся через '+tleft(D.exp.end-now)+(S.pm?" · бот напишет, когда вернётся":"")+'</small><div class="dgm-b"><button type="button" class="mini2" id="dgexp-back">↩️ Вернуть сейчас</button><button type="button" class="mini2" id="dgexp-fast"'+(D.fastD===today(now+3*36e5)?' disabled':'')+'>⚡ Завершить · '+fmtN(DG_FAST*E.h)+' 🪙</button></div></div>'}
     else{k="pick"+(I.hungry?1:0);h2='<div class="dgexp-h">🧭 Отправь дракона в поход за добычей</div><div class="dgexp-l">'+DG_EXP.map(E=>'<button type="button" data-exp="'+E.k+'"><i>'+E.ic+'</i><b>'+E.n+'</b><small>'+E.h+' ч · '+DG_SCI+' '+E.sh[0]+'–'+E.sh[1]+(E.gem>=.3?' · 💎 '+Math.round(E.gem*100)+'%':' · 💎 шанс')+(E.item?' · вещи':'')+(E.sp?' · +'+E.sp+'🎴':'')+'</small></button>').join("")+'</div>'+(I.hungry?'<p class="dgwarn">Голодный дракон в поход не пойдёт — сначала покорми</p>':'')}
     if(ex.dataset.k!==k){ex.dataset.k=k;ex.innerHTML=h2;
+      const bb=$("dgexp-back");if(bb)bb.onclick=async()=>{if(!confirm("Вернуть дракона сейчас? Получишь чешую и опыт за прошедшее время, но без вещей и гемов."))return;bb.disabled=true;const r=await act("dg_exp_back");if(!r){bb.disabled=false;return}dgLootSheet(r);dgKey="";renderAll()};
+      const fb=$("dgexp-fast");if(fb)fb.onclick=async()=>{fb.disabled=true;const r=await act("dg_exp_fast");if(!r){fb.disabled=false;return}updCash();dgLootSheet(r);dgKey="";renderAll()};
       const eb=$("dgexp-end");if(eb)eb.onclick=async()=>{eb.disabled=true;const r=await act("dg_exp_end");if(!r){eb.disabled=false;return}dgLootSheet(r);dgKey="";renderAll()};
       ex.querySelectorAll("[data-exp]").forEach(b=>b.onclick=async()=>{b.disabled=true;const r=await act("dg_exp",{k:b.dataset.exp});if(!r){b.disabled=false;return}hap("medium");const E=DG_EXP.find(x=>x.k===b.dataset.exp);toast(E.ic+" Дракон ушёл в поход «"+E.n+"». Вернётся через "+E.h+" ч");if(!S.pm)setTimeout(()=>{try{askPm()}catch(e){}},1500);dgKey="";renderAll()})}
     else if(k.startsWith("away")){const sm=ex.querySelector("small"),bar=ex.querySelector(".dgbar i");if(sm&&D.exp)sm.textContent="вернётся через "+tleft(D.exp.end-now)+(S.pm?" · бот напишет, когда вернётся":"");if(bar&&D.exp)bar.style.transform="scaleX("+Math.min(1,(now-D.exp.at)/(D.exp.end-D.exp.at))+")"}}}

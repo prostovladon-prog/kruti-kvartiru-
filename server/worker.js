@@ -1577,6 +1577,7 @@ const DG_PLAY=5,DG={fr:0,frSpins:5,since:Date.UTC(2026,9,28,17,0),max:60,satH:4,
 const DG_STAGE=[{n:"Детёныш",lv:1,gift:0},{n:"Юный дракон",lv:10,gift:1},{n:"Взрослый дракон",lv:20,gift:2},{n:"Старший дракон",lv:30,gift:3},{n:"Древний дракон",lv:40,gift:4},{n:"Владыка эпох",lv:50,gift:5},{n:"Легенда эпох",lv:60,gift:7}];
 const dgStage=lv=>{let i=0;DG_STAGE.forEach((S,k)=>{if(lv>=S.lv)i=k});return i};
 /* 15.12: сброс уровня дракона. После сброса облик остаётся взрослым (dgLvS), а каждый сброс навсегда даёт +10 уровней к силе (dgLvE). До 5 сбросов */
+const DG_FAST=25000,DG_EVO_RE={sh:300,cash:200000};
 const DG_RB={max:5,add:10,need:60},dgLvS=D=>D&&D.rb>0?DG.max:(D&&D.lv)||1,dgLvE=D=>D?(D.lv|0)+DG_RB.add*(D.rb|0):0;
 const dgCum=L=>Math.round(250000*Math.pow(Math.max(0,L-1)/59,2.1));   // сколько опыта нужно всего, чтобы дойти до уровня L
 const DG_BREED=[
@@ -2374,6 +2375,14 @@ const ACTIONS={
     if(Math.random()<E.gem){const g=dgGemRoll(E.up);dgGemAdd(D,g);out.gems.push(g)}if(E.h>=8&&Math.random()<.25){const g=dgGemRoll(E.up);dgGemAdd(D,g);out.gems.push(g)}
     if(Math.random()<E.item&&(D.inv||[]).length<DG.invMax){const r=Math.random()<.1?3:Math.random()<.35?2:1,it=dgNewItem(D,r);D.inv.push(it);out.item=it}
     if(Math.random()<E.apple){D.ap=(D.ap||0)+1;out.apple=1}if(E.sp)st.spins+=E.sp;return out},
+  /* 16.12: досрочный возврат из похода. «Вернуть сейчас» — бесплатно, чешуя и опыт за прошедшее время, без вещей и гемов. «Завершить мгновенно» — за золото, раз в день, полная добыча */
+  dg_exp_back(G){const {st,ctx}=G,D=st.dg;if(!D||!D.exp)fail("Дракон не в походе");if(ctx.now>=D.exp.end)fail("Дракон уже вернулся — забери добычу");const E=DG_EXP.find(x=>x.k===D.exp.k)||DG_EXP[0],f=Math.max(0,Math.min(1,(ctx.now-D.exp.at)/(D.exp.end-D.exp.at)));
+    D.exp=null;const sc=(1+dgStage(dgLvS(D))*.15)*1.5,sh=Math.round((E.sh[0]+E.sh[1])/2*sc*f);D.sh=(D.sh||0)+sh;const xp=dgAddXp(st,ctx,Math.round(E.xp*f))||0;return {k:E.k,sh,xp,gems:[],item:null,apple:0,sp:0,early:1}},
+  dg_exp_fast(G){const {st,ctx}=G,D=st.dg;if(!D||!D.exp)fail("Дракон не в походе");if(ctx.now>=D.exp.end)fail("Дракон уже вернулся — забери добычу");const d=today(ctx.now+3*36e5);if(D.fastD===d)fail("Мгновенно завершить можно раз в день");
+    const E=DG_EXP.find(x=>x.k===D.exp.k)||DG_EXP[0];pay(st,DG_FAST*E.h);D.fastD=d;D.exp.end=ctx.now;return ACTIONS.dg_exp_end(G)},
+  /* смена пути стихии: раз в 7 дней за чешую и золото */
+  dg_evo_re(G){const {st,ctx}=G,D=st.dg;if(!D)fail("Сначала нужен дракон");if(!D.evo)fail("Сначала выбери путь эволюции");const k=String(G.p.k||"");if(!DG_EVO[k])fail("Нет такого пути");if(k===D.evo)fail("Этот путь уже твой");
+    if(D.evoAt&&ctx.now-D.evoAt<7*864e5)fail("Сменить стихию можно раз в 7 дней");if((D.sh||0)<DG_EVO_RE.sh)fail("Нужно "+DG_EVO_RE.sh+" чешуи");pay(st,DG_EVO_RE.cash);D.sh-=DG_EVO_RE.sh;D.evo=k;D.evoAt=ctx.now;return {evo:k}},
   dg_gem_set(G){const D=G.st.dg;if(!D)fail("Сначала нужен дракон");const n=dgSockN(D),i=G.p.i|0;if(i<0||i>=n)fail("Это гнездо для гема ещё закрыто");D.sock=D.sock||[];D.gems=D.gems||{};
     const old=D.sock[i]||null,g=G.p.g?String(G.p.g):null;if(g&&!(D.gems[g]>0))fail("Такого гема нет");if(old)dgGemAdd(D,old);if(g){D.gems[g]--;if(!D.gems[g])delete D.gems[g]}D.sock[i]=g;return {sock:D.sock}},
   dg_gem_merge(G){const D=G.st.dg;if(!D)fail("Сначала нужен дракон");const m=/^([a-z]+)([12])$/.exec(String(G.p.g||""));if(!m||!DG_GEM[m[1]])fail("Этот гем нельзя улучшить");D.gems=D.gems||{};
@@ -2676,8 +2685,17 @@ function towerCardPow(c){
   let s=0;for(let i=0;i<5;i++)s+=eff(c,i);
   return Math.round(s*(TOWER.fin[c.f]||1.05));
 }
+/* 🤝 16.12: СВЯЗКИ ГЕРОЕВ в отряде из 3 карт (Башня, Арена, турниры). Открытые: одна эпоха, один класс. Скрытые — игроки находят сами */
+const SYN=[{k:"era3",n:"Союз эпохи",d:"3 героя одной эпохи",x:.12},{k:"era2",n:"Земляки",d:"2 героя одной эпохи",x:.05},{k:"cls3",n:"Строй",d:"3 героя одного класса",x:.08},
+  {k:"ages",n:"Сквозь века",d:"три разные эпохи",x:.06,hid:1},{k:"myth",n:"Легенда во плоти",d:"3 мифических героя",x:.15,hid:1},{k:"rare",n:"Ученик и мастер",d:"обычный герой рядом с мифическим",x:.07,hid:1},{k:"dg",n:"Укротитель",d:"дракон-карта в отряде с мифом",x:.08,hid:1}];
+function squadSyn(squad){const L=(squad||[]).filter(c=>c&&HEROES[c.h]);if(L.length<3)return {m:1,list:[]};const out=[];const eras=L.map(c=>ERA_OF[c.h]||null),rar=L.map(c=>HEROES[c.h][2]|0);
+  const cnt={};eras.forEach(e=>{if(e)cnt[e]=(cnt[e]||0)+1});const mx=Math.max(0,...Object.values(cnt));if(mx>=3)out.push("era3");else if(mx===2)out.push("era2");
+  try{const cl=L.map(c=>wclass(c.h));if(cl[0]===cl[1]&&cl[1]===cl[2])out.push("cls3")}catch(e){}
+  if(eras.every(Boolean)&&new Set(eras).size===3)out.push("ages");if(rar.every(r=>r>=4))out.push("myth");else if(rar.includes(0)&&rar.includes(4))out.push("rare");
+  if(L.some(c=>HEROES[c.h][4]&&HEROES[c.h][4].dgc)&&rar.includes(4))out.push("dg");
+  let m=1;for(const k of out)m+=SYN.find(s=>s.k===k).x;return {m,list:out}}
 function towerSquadPow(squad){
-  let p=0;for(const c of squad||[])p+=towerCardPow(c);return p;
+  let p=0;for(const c of squad||[])p+=towerCardPow(c);return Math.round(p*squadSyn(squad).m);
 }
 const TOWER_CHAMP_IDS=HEROES.map((H,i)=>H[4]&&H[4].towerChamp?i:-1).filter(i=>i>=0);
 const TOWER_CHAMP_STATS=[[612,588,534,604,596],[648,612,566,638,624]];

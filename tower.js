@@ -213,7 +213,9 @@
       '<div class="tw-stats">' + twStat(T.free, "бесплатных") + twStat(T.keys, "ключей") + twStat(T.sig, "печатей") + twStat(T.wBest, "лучший этаж") + '</div>' +
       '<div class="tw-note">Собери отряд из <b>3 своих карт</b>. Карты не теряются, прокрутки не тратятся. Победа открывает следующий этаж.</div>' +
       '<div class="tw-h">Отряд <span style="color:#aeb8e0;font-size:11px">' + twSel.length + '/3</span></div>' +
-      '<div class="tw-slots">' + slots + '</div>' +
+      '<div class="tw-slots">' + slots + '</div>' + (function(){ try { const sq = twSel.map(id => pool.find(x => String(x.id) === String(id))).filter(Boolean), Y = squadSyn(sq); const seen = (function(){ try { return JSON.parse(localStorage.getItem("we-syn") || "[]") } catch (e) { return [] } })();
+        Y.list.forEach(k => { if (!seen.includes(k)) { seen.push(k); const s = SYN.find(x => x.k === k); if (s && s.hid) toast("🤝 Открыта скрытая связка «" + s.n + "»!") } }); try { localStorage.setItem("we-syn", JSON.stringify(seen)) } catch (e) {}
+        return '<div class="tw-note">🤝 Связки: ' + (Y.list.length ? Y.list.map(k => { const s = SYN.find(x => x.k === k); return "<b>" + s.n + "</b> +" + Math.round(s.x * 100) + "%" }).join(" · ") : "нет") + ' <small style="opacity:.7">· открыто ' + SYN.filter(s => !s.hid || seen.includes(s.k)).length + ' из ' + SYN.length + ': ' + SYN.filter(s => !s.hid || seen.includes(s.k)).map(s => s.n + " (" + s.d + ")").join(", ") + ', остальные — найди сам</small></div>' } catch (e) { return "" } })() +
       '<button type="button" class="tw-btn" id="tw-go"' + (twSel.length !== 3 || (T.free <= 0 && T.keys <= 0) ? " disabled" : "") + '>⚔️ Начать забег</button>' +
       (T.free <= 0 && T.keys <= 0 ? '<div class="tw-note" style="text-align:center">Попытки на сегодня закончились. Ключ — в магазине.</div>' : '') +
       '<div class="tw-h">Твои карты</div>' +
