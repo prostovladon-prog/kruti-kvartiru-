@@ -7,11 +7,10 @@
 const MENU_GROUPS=[
  ["⚔️ Сражения и задания",[
   {k:"wboss",ic:"🌋",n:"Мировой босс",c:["#ffb07a","#a8300a"]},
-  {k:"phoenix",ic:"🔥",n:"Феникс",c:["#ffd36b","#d8340f"]},
   {k:"quest",ic:"🎯",n:"Задания",c:["#7ee89a","#1e8a4a"]},
   {k:"dcard",ic:"🌙",n:"Карта дня",c:["#c8a8ff","#4a1a9a"]},
   {k:"wheel",ic:"🎡",n:"Колесо",c:["#ffb84d","#d0302a"]},
-  {k:"camp",ic:"🏕",n:"Лагерь",c:["#c9e86b","#4a7a1e"]},
+  {k:"camp",ic:"🎲",n:"Лагерь и Таверна",c:["#c9e86b","#4a7a1e"]},
   {k:"conq",ic:"🗺",n:"Покорение",c:["#ffcf5a","#8a4a10"]},
   {k:"b3",ic:"👑",n:"Битва Трёх",c:["#ffe066","#7a1a8a"]},
   {k:"copy",ic:"📠",n:"Копировальня",c:["#ff8fb1","#5a0a2a"]},
@@ -51,9 +50,21 @@ const MENU_GROUPS=[
   {k:"fs",ic:"📱",n:"Полный экран",c:["#c8f0ff","#2a7ab0"]},
   {k:"home",ic:"📲",n:"Иконка на экран",c:["#d8ffc8","#2a9a3a"]},
   {k:"live",ic:"🎥",n:"Режим эфира",c:["#ff5a7a","#8a0a3a"]}]]];
+/* 15.12: по просьбе игроков убраны лишние разделы. Война армий, Империя (есть на главной), Новые воины, Альбом (есть в «Картах»), Конкурс (есть на главной).
+   Битва и Война кланов — внутри «Клана». Лагерь и Таверна — один раздел с переключателем сверху */
+const MENU_HIDE=new Set(["war","emp","newcomers","album","pc3","cq15","cwar"]);
+function lcSeg(){[["sec-camp",".cp-top","camp"],["sec-cas",".cs-top","cas"]].forEach(([sid,top,me])=>{const sec=$(sid);if(!sec||sec.querySelector(".lc-seg"))return;const t=sec.querySelector(top);if(!t)return;
+  const d=document.createElement("div");d.className="cs-seg lc-seg";d.innerHTML='<button type="button" data-lc="camp" aria-pressed="'+(me==="camp")+'">🎯 Лагерь</button><button type="button" data-lc="cas" aria-pressed="'+(me==="cas")+'">🎲 Таверна</button>';
+  d.onclick=e=>{const b=e.target.closest("[data-lc]");if(!b||b.dataset.lc===me)return;hap&&hap("light");if(me==="camp"){if(typeof openCas==="function"&&ONLINE)openCas();else toast("Таверна работает в игре через бота")}else goSub("camp")};t.after(d)})}
+try{lcSeg()}catch(e){}
+/* ивенты кланов теперь кнопками в начале раздела «Клан» */
+function clanEvBtns(){const b=$("clan-body");if(!b||b.querySelector(".clev"))return;const now=Date.now(),L=[];
+  if(now<Date.UTC(2026,11,15,21)&&window.cq15Open)L.push(["cq15","🏰 Битва кланов",()=>window.cq15Open()]);
+  if(now<Date.UTC(2026,11,16,20)&&window.cwOpen)L.push(["cwar","⚔️ Война кланов 3×3",()=>window.cwOpen()]);
+  if(!L.length)return;const d=document.createElement("div");d.className="cs-seg clev";L.forEach(([k,n,f])=>{const x=document.createElement("button");x.type="button";x.textContent=n;x.onclick=f;d.appendChild(x)});b.prepend(d)}
+if(typeof drawClan==="function"){const _dc=drawClan;drawClan=function(){const r=_dc.apply(this,arguments);try{clanEvBtns()}catch(e){}return r}}
 function menuGo(k){const fromMenu=$("drw")?.classList.contains("on");menuClose();hap&&hap("light");
   if(k==="wboss")return window.wbossOpen?.();
-  if(k==="phoenix")return window.fxOpen?.();
   if(k==="newcomers")return window.openWelcomePost?.();
   if(k==="icehunt")return window.huntOpen?.(fromMenu?"menu":"");
   if(k==="ach")return achOpen();
@@ -123,7 +134,7 @@ function menuOpen(){let d=$("drw");if(!d){d=document.createElement("div");d.id="
   if(S&&S.admin)h+='<button type="button" class="drw-ban adm" data-go="ads"><i>📈</i><span><b>Реклама: ссылки и статистика</b><small>Переходы → Старт → зашли в игру → играют</small></span><em>›</em></button>';
   {let F=[];try{F=JSON.parse(localStorage.getItem("we-fav")||"[]")}catch(e){}const all=MENU_GROUPS.flatMap(x=>x[1]),fi=F.map(k=>all.find(it=>it.k===k)).filter(Boolean);
     h+='<div class="drw-g">⭐ Избранное <button type="button" class="drw-fe'+(window.FAVE?' on':'')+'" data-go="favedit">'+(window.FAVE?'✅ Готово':'✏️ Настроить')+'</button></div>'+(window.FAVE?'<p class="drw-fh">Нажимай на разделы ниже — они добавятся в избранное или уберутся из него</p>':'')+(fi.length?'<div class="drw-t">'+fi.map(it=>'<button type="button" class="drw-i" data-go="'+it.k+'" style="--a:'+it.c[0]+';--b:'+it.c[1]+'"><i>'+it.ic+'</i><span>'+it.n+'</span></button>').join("")+'</div>':(window.FAVE?'':'<p class="drw-fh">Нажми «Настроить», чтобы закрепить любимые разделы сверху</p>'))}
-  MENU_GROUPS.forEach(([g,L])=>{const items=L.filter(it=>(it.k!=="gold"||on));if(!items.length)return;h+='<div class="drw-g">'+g+'</div><div class="drw-t">'+items.map(it=>'<button type="button" class="drw-i'+(window.FAVE&&(localStorage.getItem("we-fav")||"").includes('"'+it.k+'"')?' fav':'')+'" data-go="'+it.k+'" style="--a:'+it.c[0]+';--b:'+it.c[1]+'"><i>'+it.ic+'</i><span>'+it.n+'</span>'+(B[it.k]?'<em>'+B[it.k]+'</em>':it.k==="gold"&&S&&!S.newbie?'<em class="sale">−50%</em>':'')+'</button>').join("")+'</div>'});
+  MENU_GROUPS.forEach(([g,L])=>{const items=L.filter(it=>(it.k!=="gold"||on)&&!MENU_HIDE.has(it.k));if(!items.length)return;h+='<div class="drw-g">'+g+'</div><div class="drw-t">'+items.map(it=>'<button type="button" class="drw-i'+(window.FAVE&&(localStorage.getItem("we-fav")||"").includes('"'+it.k+'"')?' fav':'')+'" data-go="'+it.k+'" style="--a:'+it.c[0]+';--b:'+it.c[1]+'"><i>'+it.ic+'</i><span>'+it.n+'</span>'+(B[it.k]?'<em>'+B[it.k]+'</em>':it.k==="gold"&&S&&!S.newbie?'<em class="sale">−50%</em>':'')+'</button>').join("")+'</div>'});
   d.querySelector(".drw-b").innerHTML=h;d.hidden=false;document.body.classList.add("drw-on");requestAnimationFrame(()=>d.classList.add("on"));$("tab-more").setAttribute("aria-expanded","true")}
 function menuClose(){const d=$("drw");if(!d||!d.classList.contains("on"))return;d.classList.remove("on");document.body.classList.remove("drw-on");$("tab-more").setAttribute("aria-expanded","false");setTimeout(()=>{if(!d.classList.contains("on"))d.hidden=true},260)}
 $("tab-more").onclick=()=>{const d=$("drw");if(d&&d.classList.contains("on"))menuClose();else menuOpen()};

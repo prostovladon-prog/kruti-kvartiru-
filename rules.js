@@ -776,6 +776,8 @@ const craftOk=h=>isBase(h)&&!HEROES[h][4].nc&&!isComp(h)&&!HEROES[h][4].one&&!HE
 const craftPrice=(h,f)=>Math.round(targetPrice(h,f)*CRAFT_TIER_K[HEROES[h][2]]*100)/100;
 const amuCost=(h,f)=>Math.max(20,Math.round(craftPrice(h,f)*.15));
 const trainCost=c=>Math.round(40*Math.pow(lvl(c),1.6));
+/* 15.12: прокачка сразу на несколько уровней (ползунок). Сколько тренировок и золота нужно до уровня to */
+function trainPlan(c,to){const x={xp:c.xp||0,h:c.h,stars:c.stars};let n=0,cost=0;to=Math.min(LMAX,to|0);while(lvl(x)<to&&n<500){cost+=trainCost(x);x.xp+=50;n++}return {n,cost}}
 
 /* ---------- время ---------- */
 function today(now){return new Date(now).toISOString().slice(0,10)}
@@ -1885,7 +1887,8 @@ const ACTIONS={
     if(Math.random()<D.card&&G.cards.length<capOf(st)){card=rollCard(ctx,false);addCard(G,card)}
     return {money,xp:D.xp,sp,card}},
 
-  train(G){const c=notHalf(own(G,G.p.id));if(c.listed)fail("Карточка на рынке");if(lvl(c)>=LMAX)fail("Максимальный уровень");pay(G.st,trainCost(c));addXp(G.ctx,c,50);return {}},
+  train(G){const c=notHalf(own(G,G.p.id));if(c.listed)fail("Карточка на рынке");if(lvl(c)>=LMAX)fail("Максимальный уровень");pay(G.st,trainCost(c));addXp(G.ctx,c,50);
+    const to=Math.min(LMAX,G.p.to|0);let n=1,spent=0;while(to&&lvl(c)<to&&n<500&&G.st.cash>=trainCost(c)){const k=trainCost(c);pay(G.st,k);spent+=k;addXp(G.ctx,c,50);n++}return {n,lv:lvl(c)}},
   forge(G){const c=notHalf(own(G,G.p.id));if(HEROES[c.h]?.[4]?.towerChamp)fail(NOTRADE_MSG);if(c.listed)fail("Карточка на рынке");const s=c.stars||0;if(s>=STAR_MAX)fail("Уже максимум звёзд");
     if(lvl(c)<STAR_LVL[s])fail("Нужен уровень "+STAR_LVL[s]+". Качай воина в боях, походах и у тренера");
     pay(G.st,forgeCost(c));c.stars=s+1;G.st.achForge=Math.max(G.st.achForge||0,c.stars);c.v=Math.round(c.v*STAR_V*100)/100;cardUpgradeCap(c);return {stars:c.stars,v:c.v}},
@@ -2167,7 +2170,10 @@ const ACTIONS={
   wb_dmg(G){if(!G.ctx.wb)fail("Неизвестное действие");const team=G.cards.filter(c=>!away(c)&&!c.part).sort((a,b)=>eff(b,0)-eff(a,0)).slice(0,3);
     if(!team.length)fail("Нужен хотя бы один свободный воин");const base=team.reduce((a,c)=>a+eff(c,0),0);let dmg=base*(1.6+Math.random()*.8)*(G.ctx.titan?TITAN_PERK.dmg:1);const crit=Math.random()<.15;if(crit)dmg*=2.5;
     dmg*=fxBoss(G.st);if(!G.st.fx)G.st.fxBh=(G.st.fxBh||0)+1;const fxUp=fxXp(G.st,FX.bossXp),fxIt=fxDrop(G.st,FX_DROP.boss);team.forEach(c=>addXp(G.ctx,c,10));return {fxUp,fxIt,dmg:Math.round(dmg),crit,base,team:team.map(c=>({id:c.id,h:c.h,f:c.f}))}},
-  fx_hatch(G){const {st,ctx}=G;if(st.fx)fail("Феникс уже вылупился");if(!((st.fxSp|0)>=FX_EGG.sp||(st.fxBh|0)>=FX_EGG.bh||(ctx.fxRef|0)>=FX_EGG.ref))fail("Яйцо ещё не согрелось: сделай "+FX_EGG.sp+" прокруток, или "+FX_EGG.bh+" удара по Мировому боссу, или пригласи 1 друга");st.fx={lv:1,xp:0,born:ctx.now,name:"",fd:"",fn:0,rb:""};return {fx:st.fx}},
+  /* 15.12: Феникс убран из игры по просьбе игроков. Его запись остаётся в st.fxOld, золото за кормление возвращается */
+  fx_off(G){if(!G.ctx.grant)fail("Неизвестное действие");const {st}=G,F=st.fx;if(!F)return {g:0,lv:0};const lv=F.lv|0;let g=0;
+    for(let l=1;l<lv;l++)g+=fxFeedCost(l)*Math.ceil(fxNeed(l)/FX.feedXp);st.fxOld=F;delete st.fx;earn(st,g);return {g,lv}},
+  fx_hatch(G){fail("Феникс ушёл из игры. Его сила переходит к дракону");const {st,ctx}=G;if(st.fx)fail("Феникс уже вылупился");if(!((st.fxSp|0)>=FX_EGG.sp||(st.fxBh|0)>=FX_EGG.bh||(ctx.fxRef|0)>=FX_EGG.ref))fail("Яйцо ещё не согрелось: сделай "+FX_EGG.sp+" прокруток, или "+FX_EGG.bh+" удара по Мировому боссу, или пригласи 1 друга");st.fx={lv:1,xp:0,born:ctx.now,name:"",fd:"",fn:0,rb:""};return {fx:st.fx}},
   fx_feed(G){const {st,ctx}=G,F=st.fx;if(!F)fail("Сначала выведи феникса");const d=today(ctx.now+3*36e5);if(F.fd!==d){F.fd=d;F.fn=0}
     if(F.lv>=FX.max)fail("Феникс уже максимального уровня");let cost=0;if(F.fn>=FX.feeds){if(!(F.emb>0))fail("Феникс сыт — завтра можно снова (или угольки ×3)");F.emb--}else{cost=fxFeedCost(F.lv);pay(st,cost);F.fn++}
     const up=fxXp(st,FX.feedXp);return {cost,up,fx:F}},
@@ -2777,7 +2783,7 @@ const KN_SETS={
  drake:{n:"Чешуя Горыныча",r:3,src:"award",from:"Босс недели"},champ:{n:"Чемпион Башни",r:3,src:"award",from:"Башня"},glad:{n:"Гладиатор",r:2,src:"award",from:"Арена и поединки"},
  banner:{n:"Знамя ордена",r:2,src:"award",from:"Клан и рейд ордена"},flag:{n:"Знаменосец",r:3,src:"prize",from:"Конкурс TikTok"},laurel:{n:"Лавры Рима",r:3,src:"award",from:"Ивент"},keeper:{n:"Хранитель эпох",r:4,src:"award",from:"Альбом эпох"}};
 /* торговля: комиссия рынка, потолок цены, быстрая продажа, лимиты, заточка */
-const KN_TRADE={fee:.08,lots:5,lotsVip:8,orders:5,quick:.7,errorQuick:.05,capX:10,giftsDay:5,ageDays:3,minForged:20};
+const KN_TRADE={fee:.08,lots:5,lotsVip:8,orders:5,quick:.7,errorQuick:.5,errorDay:2,capX:10,giftsDay:5,ageDays:3,minForged:20};
 const KN_SMITH={price:[150000,400000,1500000,6000000],perWeek:2};   // цена части по редкости сета (обычный…мифический); шлем ×1.3, оружие ×1.5
 const knSmithSets=()=>knSetIds().filter(k=>KN_SETS[k].src==="smith");
 const knSmithWeek=now=>{const L=knSmithSets(),i=Math.floor((now+3*3600e3+3*864e5)/6048e5);return [L[i%L.length],L[(i+1)%L.length]]};

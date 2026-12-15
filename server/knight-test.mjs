@@ -162,13 +162,13 @@ const unique = db.prepare(
 ).get();
 const errorId=Number(ins.run(A,"iron",unique.slot,4,1,84,7000000,Date.now()).lastInsertRowid);
 const ordinary=fresh.get(A,A);
-const expectedErrorValue=350000;
+const expectedErrorValue=3500000;
 const balance=cash(A);
 const errorSale=await call(A,"kn_sell",{ids:[errorId,ordinary.id,errorId]});
 ok(errorSale.ok && cash(A)-balance===expectedErrorValue+Math.round(ordinary.v*.7) &&
   !db.prepare("SELECT 1 FROM kn_items WHERE set_id='iron' AND slot=? AND forge=4 AND no=1").get(unique.slot) &&
   !db.prepare("SELECT 1 FROM kn_items WHERE id=?").get(ordinary.id),
-  "смешанная продажа платит 5% за ошибку и освобождает её номер",errorSale);
+  "смешанная продажа платит 50% за ошибку и освобождает её номер",errorSale);
 const retryBalance=cash(A);
 ok(!(await call(A,"kn_sell",{ids:[errorId]})).ok && cash(A)===retryBalance,
   "повторная продажа ошибки не начисляет монеты");

@@ -4381,3 +4381,6 @@ body.pw-open .toast{z-index:2147483002}
 .cw-plq{display:block;width:100%;border:0;padding:0;margin:0 0 8px;background:none;text-align:center}.cw-plq-b{background:linear-gradient(90deg,#ffe27a,#ffb300);color:#3a1a00;border-radius:14px;padding:8px;font-size:12px;font-weight:800}.cw-plq-b b{display:block;font-size:18px}.cw-plq-w{margin-top:6px;background:linear-gradient(90deg,#6a1ad8,#ff5a5a);color:#fff;border-radius:14px;padding:10px;font-weight:800;font-size:14px}
 
 .tw-omen{margin:6px 0;padding:8px 10px;border-radius:12px;background:linear-gradient(90deg,#3a1a6a,#6a1a3a);color:#ffe6b0;font-size:13px;text-align:center}
+/* 15.12: ползунок прокачки уровней, переключатель Лагерь/Таверна, ивенты клана */
+.trsl{margin:6px 0 8px;display:flex;flex-direction:column;gap:4px}.trsl label{font-size:13px}.trsl .trr{width:100%;accent-color:#ffb84d}.trsl .trinfo{opacity:.8}
+.lc-seg{margin:6px 0}.clev{margin:0 0 8px}

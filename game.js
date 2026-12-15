@@ -1577,14 +1577,16 @@ function openCardView(c,o){o=o||{};const m=$("modal"),sh=$("msheet");sh.innerHTM
     if(!trainer.hidden){
       const next=lvlNext(cur),cost=trainCost(cur),xp=cur.xp||0,ready=next!==null&&!cur.listed&&(S.cash||0)>=cost;
       trainer.innerHTML='<h3>Уровень '+lvl(cur)+'</h3><p>'+(next===null?'Максимальный уровень':'До уровня '+(lvl(cur)+1)+' осталось '+fmtN(next-xp)+' опыта')+'</p>'+
-        (next===null?'':'<button type="button" class="craftbtn">Тренировать за '+fmt(cost)+'</button><small>+50 опыта'+(cur.listed?' · Карта выставлена на рынке':!ready?' · Не хватает монет':'')+'</small>');
-      const train=trainer.querySelector("button");
+        (next===null?'':(lvl(cur)<LMAX-1?'<div class="trsl"><label>Прокачать до уровня <b class="trto">'+(lvl(cur)+1)+'</b></label><input type="range" class="trr" min="'+(lvl(cur)+1)+'" max="'+LMAX+'" value="'+(lvl(cur)+1)+'"><small class="trinfo"></small></div>':'')+'<button type="button" class="craftbtn">Тренировать за '+fmt(cost)+'</button><small>+50 опыта'+(cur.listed?' · Карта выставлена на рынке':!ready?' · Не хватает монет':'')+'</small>');
+      const train=trainer.querySelector("button"),rng=trainer.querySelector(".trr");let to=0;
+      if(rng){const upd=()=>{to=+rng.value;const P=trainPlan(cur,to);trainer.querySelector(".trto").textContent=to;trainer.querySelector(".trinfo").textContent=P.n+" "+plural(P.n,"тренировка","тренировки","тренировок")+" · "+fmtN(P.cost)+" 🪙"+((S.cash||0)<P.cost?" · хватит не на все — прокачаю, сколько хватит":"");
+          train.textContent=P.n>1?"Прокачать до "+to+" ур. за "+fmtN(P.cost)+" 🪙":"Тренировать за "+fmt(cost)};rng.oninput=upd;upd()}
       if(train){train.disabled=!ready;train.onclick=async()=>{
         train.disabled=true;
-        const result=await act("train",{id:cur.id});
+        const result=await act("train",to>lvl(cur)+0?{id:cur.id,to}:{id:cur.id});
         if(!trainer.isConnected)return;
         draw();
-        if(result){sfx.coin();updCash();deferRender();toast("Тренировка: +50 опыта")}
+        if(result){sfx.coin();updCash();deferRender();toast(result.n>1?"Прокачка: +"+result.n*50+" опыта, теперь уровень "+result.lv:"Тренировка: +50 опыта")}
       };}
     }
     if(FIN[cur.f].collab){fb.hidden=false;fb.innerHTML='<h3>💎 Бесценная</h3><p>Главный приз розыгрыша — подарок лично от «Номерка». У неё нет оценки: продать её можно только на рынке, и цену назначает сам владелец. В боях не участвует, сжечь или продать системе её нельзя.</p>';return}

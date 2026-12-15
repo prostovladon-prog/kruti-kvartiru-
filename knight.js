@@ -437,7 +437,7 @@ function knCss(){if($("kn-css"))return;const st=document.createElement("style");
 function ensure(){knCss();const sec=$("sec-dragon");if(!sec||$("kn-root"))return;
  const tabs=document.createElement("div");tabs.id="kn-tabs";const root=document.createElement("div");root.id="kn-root";sec.prepend(root);sec.prepend(tabs);
  tabs.onclick=e=>{const b=e.target.closest("[data-k]");if(!b)return;hap("light");if(b.dataset.k==="phoenix"){window.fxOpen?.();return}K.sub=b.dataset.k;show()}}
-function tabsHTML(){return [["knight","⚔️","Рыцарь"],["forge","🔨","Кузня"],["ars","🛡","Арсенал"],["mkt","🛒","Рынок"],["show","🏛","Витрина"],["duel","🤺","Бой"],["top","🏆","Топ"],["dragon","🐉","Дракон"],["phoenix","🔥","Феникс"]].map(([k,ic,n])=>`<button type="button" data-k="${k}" class="${K.sub===k?"on":""}"><i>${ic}</i>${k==="forge"&&K.d&&K.d.keys>0?K.d.keys+"🔑":n}</button>`).join("")}
+function tabsHTML(){return [["knight","⚔️","Рыцарь"],["forge","🔨","Кузня"],["ars","🛡","Арсенал"],["mkt","🛒","Рынок"],["show","🏛","Витрина"],["duel","🤺","Бой"],["top","🏆","Топ"],["dragon","🐉","Дракон"]].map(([k,ic,n])=>`<button type="button" data-k="${k}" class="${K.sub===k?"on":""}"><i>${ic}</i>${k==="forge"&&K.d&&K.d.keys>0?K.d.keys+"🔑":n}</button>`).join("")}
 function show(){ensure();const t=$("kn-tabs"),root=$("kn-root"),dg=$("dg-root");if(!t)return;t.innerHTML=tabsHTML();
  if(K.sub==="dragon"){root.hidden=true;dg.hidden=false;try{renderDragon()}catch(e){}return}
  root.hidden=false;dg.hidden=true;
@@ -506,7 +506,7 @@ function modal(html){const m=$("modal"),sh=$("msheet");m.hidden=false;sh.innerHT
 function confirmForgeErrorSale(it){
  const payout=nf(knQuickValue(it)),percent=Math.round(KN_TRADE.errorQuick*100);
  const sh=modal(`<h3>Продать «Ошибку ковки» системе?</h3>
- <p>Оценка предмета <b>${nf(it.v)} 🪙</b><br>Ты получишь <b>${payout} 🪙</b> (${percent}% от оценки).</p>
+ <p>Оценка предмета <b>${nf(it.v)} 🪙</b><br>Ты получишь <b>${payout} 🪙</b> (${percent}% от оценки).<br><small>Системе можно продать до ${KN_TRADE.errorDay} «Ошибок ковки» в день.</small></p>
  <p>После продажи предмет исчезнет из арсенала. ${it.no<0?"Серия «Магазин» не участвует в тираже кузни.":"Его номер снова сможет выпасть в кузне."} Если хочешь назначить свою цену, выставь предмет на рынок.</p>
  <div class="kn-btns"><button type="button" class="kn-btn g" id="kn-sale-cancel">Отмена</button>
  <button type="button" class="kn-btn" id="kn-sale-confirm">Продать за ${payout} 🪙</button></div>`);
