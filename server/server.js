@@ -6426,7 +6426,7 @@ async function citRow(env,cid){let r=await env.DB.prepare("SELECT * FROM cit WHE
   return {...r,b,eng}}
 async function clanMaxOf(env,cid){try{const r=await env.DB.prepare("SELECT b FROM cit WHERE clan=?").bind(cid).first();return CLAN.max+2*((JSON.parse((r&&r.b)||"{}").house)|0)}catch(e){return CLAN.max}}
 async function citPow(env,uid,breath){const st=JSON.parse(((await env.DB.prepare("SELECT state FROM users WHERE id=?").bind(uid).first())||{}).state||"{}");
-  const cards=((await env.DB.prepare("SELECT * FROM cards WHERE owner=? AND list_price IS NULL").bind(uid).all()).results||[]).map(rowToCard);gemAnn(st,cards);dunAnn(st,cards);return Math.round(dunPow(st,cards)*(breath?1+dgBreath(st.dg):1))}
+  const cards=((await env.DB.prepare("SELECT * FROM cards WHERE owner=? AND list_price IS NULL").bind(uid).all()).results||[]).map(rowToCard);gemAnn(st,cards);dunAnn(st,cards);return Math.round(dunPow(st,cards)*(breath?1+dgBreathX(st.dg):1))}
 async function citApi(env,me,a,p){const now=Date.now(),day=mskDay(now),wk=mskWeek(now),uid=me.id;
   const u=await env.DB.prepare("SELECT clan FROM users WHERE id=?").bind(uid).first();if(!u||!u.clan)fail("Сначала вступи в клан");
   const C=await env.DB.prepare("SELECT * FROM clans WHERE id=?").bind(u.clan).first();if(!C)fail("Клан не найден");const lead=uid===C.owner||uid===(C.deputy||-1);
@@ -6437,7 +6437,7 @@ async function citApi(env,me,a,p){const now=Date.now(),day=mskDay(now),wk=mskWee
     const T=targets.filter(x=>x.n>=3).map(x=>{const b=JSON.parse(x.b||"{}"),full=citWall(b.wall|0);return {id:x.id,name:x.name,hp:x.hpd===day&&x.hp>=0?x.hp:full,full,tower:b.tower|0,shield:x.shield>now?x.shield:0,n:x.n}}).sort((a,b)=>b.full-a.full).slice(0,15);
     const log=(await env.DB.prepare("SELECT l.t,l.dmg,l.breach,ka.name AS an,kd.name AS dn,COALESCE(u.nick,u.name) AS un FROM cit_log l LEFT JOIN clans ka ON ka.id=l.att LEFT JOIN clans kd ON kd.id=l.def LEFT JOIN users u ON u.id=l.uid WHERE (l.att=? OR l.def=?) ORDER BY l.id DESC LIMIT 15").bind(C.id,C.id).all()).results||[];
     const st=JSON.parse(((await env.DB.prepare("SELECT state FROM users WHERE id=?").bind(uid).first())||{}).state||"{}");
-    return {clan:{id:C.id,name:C.name},lead,b:R.b,fund:R.fund,hp:R.hp,full:citWall(R.b.wall|0),shield:R.shield>now?R.shield:0,eng:R.eng,pts:R.pts,hits:CIT.hits-hits,pow:await citPow(env,uid,1),breath:Math.round(dgBreath(st.dg)*100),league,targets:T,log,daily:st.citDay===today(now)?0:1,max:await clanMaxOf(env,C.id)}}
+    return {clan:{id:C.id,name:C.name},lead,b:R.b,fund:R.fund,hp:R.hp,full:citWall(R.b.wall|0),shield:R.shield>now?R.shield:0,eng:R.eng,pts:R.pts,hits:CIT.hits-hits,pow:await citPow(env,uid,1),breath:Math.round(dgBreathX(st.dg)*100),league,targets:T,log,daily:st.citDay===today(now)?0:1,max:await clanMaxOf(env,C.id)}}
   if(a==="cit_give"){const n=Math.floor(+p.n||0);if(n<CIT.minGive)fail("Взнос от "+CIT.minGive.toLocaleString("ru")+" 🪙");await doAction(env,me,"cit_pay",{n},{grant:true});
     await env.DB.prepare("UPDATE cit SET fund=fund+? WHERE clan=?").bind(n,C.id).run();await kvSet(env,"citg:"+C.id+":"+uid,((await kvGet(env,"citg:"+C.id+":"+uid))||0)+n);return {ok:1}}
   if(a==="cit_build"){if(!lead)fail("Строить могут глава и заместитель");const B=CIT.B.find(x=>x.k===p.k);if(!B)fail("Нет такого здания");const l=R.b[B.k]|0;if(l>=CIT.max)fail("Максимальный уровень");

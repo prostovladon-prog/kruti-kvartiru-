@@ -1583,7 +1583,7 @@ const DG_STAGE=[{n:"Детёныш",lv:1,gift:0},{n:"Юный дракон",lv:1
 const dgStage=lv=>{let i=0;DG_STAGE.forEach((S,k)=>{if(lv>=S.lv)i=k});return i};
 /* 15.12: сброс уровня дракона. После сброса облик остаётся взрослым (dgLvS), а каждый сброс навсегда даёт +10 уровней к силе (dgLvE). До 5 сбросов */
 /* 16.12: ритуал перерождения за игровые ресурсы — раз в месяц, порода не хуже текущей; шанс на редкость выше растёт с каждой неудачей. Дыхание — урон дракона по стенам в осадах */
-const DG_RIT={sh:1000,cash:1000000,up:.15,step:.1,max:.85},dgRitUp=D=>Math.min(DG_RIT.max,DG_RIT.up+DG_RIT.step*(D.ritP|0)),dgBreath=D=>D?Math.min(.3,.003*dgLvE(D)):0;
+const DG_RIT={sh:1000,cash:1000000,up:.15,step:.1,max:.85},dgRitUp=D=>Math.min(DG_RIT.max,DG_RIT.up+DG_RIT.step*(D.ritP|0)),dgBreathX=D=>D?Math.min(.3,.003*dgLvE(D)):0;
 const DG_SHD=10,DG_FAST=25000,DG_EVO_RE={sh:300,cash:200000};
 const DG_RB={max:5,add:10,need:60},dgLvS=D=>D&&D.rb>0?DG.max:(D&&D.lv)||1,dgLvE=D=>D?(D.lv|0)+DG_RB.add*(D.rb|0):0;
 const dgCum=L=>Math.round(250000*Math.pow(Math.max(0,L-1)/59,2.1));   // сколько опыта нужно всего, чтобы дойти до уровня L
