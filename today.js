@@ -8,7 +8,7 @@ function soon(){const now=NOW(),d=new Date(now+3*36e5).toISOString().slice(0,10)
   const L=[[at(19),"🌋 Мировой босс"],[at(21),"🏟 Арена (по расписанию)"],[at(24),"🔄 Новый день: сундук дня, колесо, попытки"]];
   const W=wtrNow(now);if(!W.at&&W.next)L.push([W.next,"🧳 Странствующий торговец"]);
   return L.filter(x=>x[0]>now).sort((a,b)=>a[0]-b[0]).slice(0,4)}
-function html(){const now=NOW(),O=omenOf(now),D3s=S.d3&&S.d3.d===today(now+3*36e5)?S.d3:null,W=wtrNow(now),D=day(S,now),td=TASKS.filter((T,i)=>D.got.includes(i)).length;
+function html(){const now=NOW(),O=omenOf(now),D3s=S.d3&&S.d3.d===today(now)?S.d3:null,W=wtrNow(now),D=day(S,now),td=TASKS.filter((T,i)=>D.got.includes(i)).length;
   let h='<div class="box td-o"><small>🔮 ЗНАМЕНИЕ ДНЯ</small><b>'+O.ic+' '+O.n+'</b><span>'+O.d+' — весь день для всех</span></div>';
   h+='<div class="box"><h3>🎁 Забрать</h3><p class="cln">Замок, Зал славы, оруженосец, серия входов, VIP-сундук, гнездо и подарок дракона, Час подарков, награда цитадели — одной кнопкой.</p><button type="button" class="craftbtn" data-all="1">🎁 Забрать всё</button>'+
     (lastAll?(lastAll.length?'<div class="td-got">'+lastAll.map(x=>'<div>'+x.n+': '+[x.g?"+"+nf(x.g)+" 🪙":"",x.sp?"+"+x.sp+" 🎴":"",x.sh?"+"+x.sh+" чешуи":""].filter(Boolean).join(" ")+'</div>').join("")+'</div>':'<p class="cln">Пока всё собрано — загляни позже</p>'):'')+'</div>';
@@ -45,7 +45,7 @@ try{if(typeof MENU_GROUPS!=="undefined")MENU_GROUPS[0][1].unshift({k:"today",ic:
 if(typeof menuGo==="function"){const _mg=menuGo;menuGo=function(k){if(k==="today"){try{menuClose()}catch(e){}return open()}return _mg.apply(this,arguments)}}
 /* кнопка «Сегодня» на главном экране */
 function pin(){const sp=$("sec-spin");if(!sp||!S||sp.querySelector(".td-pin"))return;const b=document.createElement("button");b.type="button";b.className="td-pin";b.onclick=open;sp.prepend(b);upd()}
-function upd(){const b=document.querySelector(".td-pin");if(!b||!S)return;const O=omenOf(NOW()),W=wtrNow(NOW()),d3=!(S.d3&&S.d3.d===today(NOW()+3*36e5));
+function upd(){const b=document.querySelector(".td-pin");if(!b||!S)return;const O=omenOf(NOW()),W=wtrNow(NOW()),d3=!(S.d3&&S.d3.d===today(NOW()));
   b.innerHTML='<b>📅 Сегодня</b><span>'+O.ic+' '+O.n+(d3?' · 🎁 сундук дня ждёт':'')+(W.at?' · 🧳 торговец здесь':'')+'</span>'}
 const tm=setInterval(()=>{if(typeof S!=="undefined"&&S&&!$("boot")){pin();upd()}},4000);
 })();

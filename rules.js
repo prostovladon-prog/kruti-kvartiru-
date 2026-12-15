@@ -792,9 +792,10 @@ const trainCost=c=>Math.round(40*Math.pow(lvl(c),1.6)*prMul(c));
 function trainPlan(c,to){const x={xp:c.xp||0,h:c.h,stars:c.stars,pr:c.pr};let n=0,cost=0;to=Math.min(LMAX,to|0);while(lvl(x)<to&&n<500){cost+=trainCost(x);x.xp+=50;n++}return {n,cost}}
 
 /* ---------- время ---------- */
-function today(now){return new Date(now).toISOString().slice(0,10)}
-function yday(now){return new Date(now-864e5).toISOString().slice(0,10)}
-function weekKey(now){const d=new Date(now),y=d.getUTCFullYear(),s=new Date(Date.UTC(y,0,1));return y+"-"+Math.ceil(((d-s)/864e5+s.getUTCDay()+1)/7)}
+/* 16.12: «день» в игре — по Минску: всё ежедневное (задания, колесо, арена дракона, попытки) сбрасывается в 00:00 Минск, а не в 03:00 */
+function today(now){return new Date(now+3*36e5).toISOString().slice(0,10)}
+function yday(now){return today(now-864e5)}
+function weekKey(now){const d=new Date(now+3*36e5),y=d.getUTCFullYear(),s=new Date(Date.UTC(y,0,1));return y+"-"+Math.ceil(((d-s)/864e5+s.getUTCDay()+1)/7)}
 
 /* ---------- справочники ---------- */
 const TASKS=[{k:"opened",n:3,t:"Открой 3 карточки",r:1,c:500},{k:"wins",n:3,t:"Выиграй 3 боя",r:2,c:1500},{k:"crafts",n:1,t:"Сделай крафт",r:1,c:800},{k:"opened",n:15,t:"Открой 15 карточек",r:2,c:2000},{k:"wins",n:8,t:"Выиграй 8 боёв",r:3,c:4000}];
@@ -2258,7 +2259,7 @@ const ACTIONS={
   fx_off(G){if(!G.ctx.grant)fail("Неизвестное действие");const {st}=G,F=st.fx;if(!F)return {g:0,lv:0};const lv=F.lv|0;let g=0;
     for(let l=1;l<lv;l++)g+=fxFeedCost(l)*Math.ceil(fxNeed(l)/FX.feedXp);st.fxOld=F;delete st.fx;earn(st,g);return {g,lv}},
   fx_hatch(G){fail("Феникс ушёл из игры. Его сила переходит к дракону");const {st,ctx}=G;if(st.fx)fail("Феникс уже вылупился");if(!((st.fxSp|0)>=FX_EGG.sp||(st.fxBh|0)>=FX_EGG.bh||(ctx.fxRef|0)>=FX_EGG.ref))fail("Яйцо ещё не согрелось: сделай "+FX_EGG.sp+" прокруток, или "+FX_EGG.bh+" удара по Мировому боссу, или пригласи 1 друга");st.fx={lv:1,xp:0,born:ctx.now,name:"",fd:"",fn:0,rb:""};return {fx:st.fx}},
-  fx_feed(G){const {st,ctx}=G,F=st.fx;if(!F)fail("Сначала выведи феникса");const d=today(ctx.now+3*36e5);if(F.fd!==d){F.fd=d;F.fn=0}
+  fx_feed(G){const {st,ctx}=G,F=st.fx;if(!F)fail("Сначала выведи феникса");const d=today(ctx.now);if(F.fd!==d){F.fd=d;F.fn=0}
     if(F.lv>=FX.max)fail("Феникс уже максимального уровня");let cost=0;if(F.fn>=FX.feeds){if(!(F.emb>0))fail("Феникс сыт — завтра можно снова (или угольки ×3)");F.emb--}else{cost=fxFeedCost(F.lv);pay(st,cost);F.fn++}
     const up=fxXp(st,FX.feedXp);return {cost,up,fx:F}},
   fx_trip(G){const {st,ctx}=G,F=st.fx;if(!F)fail("Сначала выведи феникса");
@@ -2274,7 +2275,7 @@ const ACTIONS={
     const k=p.k;if(k.startsWith("item:")){const it=fxNewItem(F,Math.max(0,Math.min(4,+k.slice(5)|0)));it.why=p.why||"";return {item:it}}if(FX_CHEST[k]){const it=fxNewItem(F,fxPick(FX_CHEST[k].p));return {item:it}}if(k==="embers"){F.emb=(F.emb||0)+3;return {emb:F.emb}}
     if(FX_BG[k]){F.bgs=F.bgs||[];if(!F.bgs.includes(k))F.bgs.push(k);F.bg=k;return {bg:k}}if(FX_SKIN[k.slice(5)]&&k.startsWith("skin:")){const s=k.slice(5);F.skins=F.skins||[];if(!F.skins.includes(s))F.skins.push(s);F.skin=s;return {skin:s}}fail("Нет такого товара")},
   fx_name(G){const F=G.st.fx;if(!F)fail("Сначала выведи феникса");const n=String(G.p.name||"").replace(/\s+/g," ").trim().slice(0,16);if(n.length<2)fail("Имя от 2 до 16 символов");F.name=n;return {fx:F}},
-  vip_daily(G){const {st,ctx}=G;if(!vipOn(st))fail("Ежедневный сундук — только для VIP");const d=today(ctx.now+3*36e5);if(st.vipD===d)fail("VIP-сундук уже забран — новый завтра");
+  vip_daily(G){const {st,ctx}=G;if(!vipOn(st))fail("Ежедневный сундук — только для VIP");const d=today(ctx.now);if(st.vipD===d)fail("VIP-сундук уже забран — новый завтра");
     const C=VIP_T[vipTier(st)].chest;st.vipD=d;st.spins+=C.sp;earn(st,C.cash);if(C.dsp)st.dsp=(st.dsp||0)+C.dsp;return {sp:C.sp,cash:C.cash,dsp:C.dsp}},
   patron_claim(G){const {st,ctx}=G;if(ctx.passPts==null)fail("Неизвестное действие");const L=G.p.L|0;if(L<1||L>PASS_N)fail("Нет такого уровня");
     if(passLevel(ctx.passPts)<L)fail("Уровень ещё не открыт");st.passGot=st.passGot||[];if(st.passGot.includes(L))fail("Награда уже получена");
@@ -2397,7 +2398,7 @@ const ACTIONS={
   /* 16.12: досрочный возврат из похода. «Вернуть сейчас» — бесплатно, чешуя и опыт за прошедшее время, без вещей и гемов. «Завершить мгновенно» — за золото, раз в день, полная добыча */
   dg_exp_back(G){const {st,ctx}=G,D=st.dg;if(!D||!D.exp)fail("Дракон не в походе");if(ctx.now>=D.exp.end)fail("Дракон уже вернулся — забери добычу");const E=DG_EXP.find(x=>x.k===D.exp.k)||DG_EXP[0],f=Math.max(0,Math.min(1,(ctx.now-D.exp.at)/(D.exp.end-D.exp.at)));
     D.exp=null;const sc=(1+dgStage(dgLvS(D))*.15)*1.5,sh=Math.round((E.sh[0]+E.sh[1])/2*sc*f);D.sh=(D.sh||0)+sh;const xp=dgAddXp(st,ctx,Math.round(E.xp*f))||0;return {k:E.k,sh,xp,gems:[],item:null,apple:0,sp:0,early:1}},
-  dg_exp_fast(G){const {st,ctx}=G,D=st.dg;if(!D||!D.exp)fail("Дракон не в походе");if(ctx.now>=D.exp.end)fail("Дракон уже вернулся — забери добычу");const d=today(ctx.now+3*36e5);if(D.fastD===d)fail("Мгновенно завершить можно раз в день");
+  dg_exp_fast(G){const {st,ctx}=G,D=st.dg;if(!D||!D.exp)fail("Дракон не в походе");if(ctx.now>=D.exp.end)fail("Дракон уже вернулся — забери добычу");const d=today(ctx.now);if(D.fastD===d)fail("Мгновенно завершить можно раз в день");
     const E=DG_EXP.find(x=>x.k===D.exp.k)||DG_EXP[0];pay(st,DG_FAST*E.h);D.fastD=d;D.exp.end=ctx.now;return ACTIONS.dg_exp_end(G)},
   /* смена пути стихии: раз в 7 дней за чешую и золото */
   dg_evo_re(G){const {st,ctx}=G,D=st.dg;if(!D)fail("Сначала нужен дракон");if(!D.evo)fail("Сначала выбери путь эволюции");const k=String(G.p.k||"");if(!DG_EVO[k])fail("Нет такого пути");if(k===D.evo)fail("Этот путь уже твой");
@@ -2446,7 +2447,7 @@ const ACTIONS={
   dg_put(G){if(!G.ctx.grant)fail("Неизвестное действие");const {st,p}=G,D=st.dg;if(!D)fail("У игрока нет дракона");if((D.inv||[]).length>=DG.invMax)fail("Сумка дракона полная");
     if(p.price){pay(st,p.price|0)}D.nid=(D.nid||0)+1;const it={...p.item,id:D.nid};(D.inv=D.inv||[]).push(it);return {item:it}},
   /* цитадель: списать золото (взнос в казну, только сервер) и выдать ежедневное (только сервер) */
-  day3(G){const {st,ctx}=G,d=today(ctx.now+3*36e5),i=G.p.i|0;if(i<0||i>2)fail("Выбери сундук");if(st.d3&&st.d3.d===d)fail("Сундук дня уже открыт — новые три завтра");
+  day3(G){const {st,ctx}=G,d=today(ctx.now),i=G.p.i|0;if(i<0||i>2)fail("Выбери сундук");if(st.d3&&st.d3.d===d)fail("Сундук дня уже открыт — новые три завтра");
     const L=[d3Roll(),d3Roll(),d3Roll()],P=L[i];st.d3={d,i,L};if(P.sp)st.spins+=P.sp;if(P.cash)earn(st,P.cash);if(P.guar)st.guar=(st.guar||0)+1;if(P.dsh){if(st.dg)st.dg.sh=(st.dg.sh||0)+P.dsh;else earn(st,100000)}return {i,L}},
   wtr_buy(G){const {st,ctx}=G,W=wtrNow(ctx.now);if(!W.at)fail("Торговец ушёл — загляни позже");const g=(W.goods||[]).find(x=>x.k===G.p.k);if(!g)fail("Этого товара у торговца сейчас нет");
     st.wtr=st.wtr&&st.wtr.at===W.at?st.wtr:{at:W.at,got:[]};if(st.wtr.got.includes(g.k))fail("Этот товар ты уже купил");pay(st,g.cash);st.wtr.got.push(g.k);
@@ -2815,7 +2816,7 @@ ACTIONS.tower_fight=function(G){
     if(n>t.wBest){t.wBest=n;t.wAt=ctx.now;t.lastSquad=snap(r.squad)}
     if(n>=N){t.run=null;out.done=1;out.end={win:1,best:N}}
     else{r.n=n+1;r.om=towerOmen()}
-  }else if(st.dg&&dgLvE(st.dg)>=20&&st.dgRev!==today(ctx.now+3*36e5)){st.dgRev=today(ctx.now+3*36e5);   /* 15.12: возрождение в Башне теперь даёт дракон (уровень 20+) */out.phoenix=1;   /* 🔥 Феникс возродил отряд: этаж можно пройти ещё раз */
+  }else if(st.dg&&dgLvE(st.dg)>=20&&st.dgRev!==today(ctx.now)){st.dgRev=today(ctx.now);   /* 15.12: возрождение в Башне теперь даёт дракон (уровень 20+) */out.phoenix=1;   /* 🔥 Феникс возродил отряд: этаж можно пройти ещё раз */
   }else{
     if(n-1>(t.wBest||0)){t.wBest=n-1;t.wAt=ctx.now;t.lastSquad=snap(r.squad)}
     t.run=null;out.done=1;out.lost=1;out.end={win:0,best:Math.max(0,n-1)};

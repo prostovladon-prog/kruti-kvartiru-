@@ -1098,7 +1098,7 @@ function vtAdmHtml(r){const A=r.adm||{};const c=A.cnt||{};return `<div class="vt
   <small>🎵 TikTok</small><input id="vt-surl" placeholder="https://www.tiktok.com/@…/video/…" value="${rdEsc(r.url)}"><small>📸 Instagram</small><input id="vt-sig" placeholder="https://www.instagram.com/reel/…" value="${rdEsc(r.urlIg)}"><label>🎴 за лайк и комментарий <input id="vt-ssp" type="number" min="0" max="20" value="${r.socSp||0}"></label><button type="button" class="craftbtn" id="vt-ssave">💾 Сохранить ссылки на видео</button></div>`}
 
 /* ===================== 🍀 Оберег удачи ===================== */
-function luckOpen(){const m=$("modal"),sh=$("msheet");m.hidden=false;const now=NOW(),on=(S.luckU||0)>now,n=S.luckD===new Date(now).toISOString().slice(0,10)?(S.luckN||0):0,pr=luckPrice(S,now),pity=S.fpity||0;
+function luckOpen(){const m=$("modal"),sh=$("msheet");m.hidden=false;const now=NOW(),on=(S.luckU||0)>now,n=S.luckD===today(now)?(S.luckN||0):0,pr=luckPrice(S,now),pity=S.fpity||0;
   sh.innerHTML='<div class="box nickbox lkbox"><div class="lk-ic'+(on?" on":"")+'">🍀</div><h3>Оберег удачи</h3>'+
    (on?'<p class="lk-on">✨ Активен ещё <b id="lk-t">'+tleft(S.luckU-now)+'</b></p>':'')+
    '<p class="cln">На 1 час шанс <b>Голограммы</b> и <b>Золотой</b> карточки становится ×1,25. Ошибки печати, Алмазы и легенды — по обычным шансам: удача помогает, но не ломает игру.</p>'+

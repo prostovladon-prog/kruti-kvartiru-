@@ -9121,7 +9121,7 @@ let zsNext=0;async function zsTick(env){const now=Date.now();if(now<zsNext)retur
    Награда за уровень — всем, кто ударил этот уровень; топ-3 и последний удар — сверху; топ-1 дня — легендарный сундук.
    HP 1-го уровня считается из живых карт игроков: сила отрядов активных за 3 дня (топ-3 по атаке) и реальный урон вчера. */
 const WBS_START=Date.UTC(2026,11,13,16);
-const wbsH=now=>new Date(now+3*36e5).getUTCHours(),wbsDay=now=>today(now+3*36e5),wbsOpen=now=>now>=WBS_START&&wbsH(now)>=WBOSS.from&&wbsH(now)<WBOSS.to;
+const wbsH=now=>new Date(now+3*36e5).getUTCHours(),wbsDay=now=>today(now),wbsOpen=now=>now>=WBS_START&&wbsH(now)>=WBOSS.from&&wbsH(now)<WBOSS.to;
 const wbsName=lv=>WBOSS.names[(lv-1)%WBOSS.names.length],wbsIc=lv=>WBOSS.ic[(lv-1)%WBOSS.ic.length];
 async function wbsAnalyze(env,now){const since=dayNumU(now)-3,P={};
   const rows=(await env.DB.prepare("SELECT owner,stats,xp,stars FROM (SELECT owner,stats,xp,stars,ROW_NUMBER() OVER (PARTITION BY owner ORDER BY v DESC) AS rn FROM cards WHERE owner IN (SELECT DISTINCT uid FROM user_days WHERE d>=?) AND COALESCE(part,0)=0 AND COALESCE(away,0)=0) WHERE rn<=8").bind(since).all()).results||[];
@@ -9129,7 +9129,7 @@ async function wbsAnalyze(env,now){const since=dayNumU(now)-3,P={};
   const pw=Object.values(P).map(L=>L.sort((x,y)=>y-x).slice(0,3).reduce((a,b)=>a+b,0)).sort((a,b)=>a-b),n=pw.length,q=f=>n?Math.round(pw[Math.min(n-1,Math.floor(n*f))]):0,sum=Math.round(pw.reduce((a,b)=>a+b,0));
   return {n,sum,p10:q(.1),p50:q(.5),p90:q(.9),p99:q(.99),max:n?Math.round(pw[n-1]):0}}
 async function wbsSpawn(env,now){const day=wbsDay(now);if(await env.DB.prepare("SELECT 1 FROM wb_boss WHERE day=?").bind(day).first())return;
-  const A=await wbsAnalyze(env,now),yd=today(now+3*36e5-864e5),Y=await env.DB.prepare("SELECT COALESCE(SUM(dmg),0) AS s FROM wb_hits WHERE day=?").bind(yd).first();
+  const A=await wbsAnalyze(env,now),yd=today(now-864e5),Y=await env.DB.prepare("SELECT COALESCE(SUM(dmg),0) AS s FROM wb_hits WHERE day=?").bind(yd).first();
   const hp=Math.max(50000,Math.round(Math.max(.5*A.sum,.4*(Y&&Y.s||0))));A.hp1=hp;A.yday=Y&&Y.s||0;await kvSet(env,"wb:an:"+day,A);
   await env.DB.prepare("INSERT OR IGNORE INTO wb_boss(day,lv,hp,max) VALUES(?,1,?,?)").bind(day,hp,hp).run()}
 async function wbsCur(env,day){return env.DB.prepare("SELECT * FROM wb_boss WHERE day=? ORDER BY lv DESC LIMIT 1").bind(day).first()}
