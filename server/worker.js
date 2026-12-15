@@ -1684,7 +1684,23 @@ const GEM={el:{f:{n:"Огонь",ic:"🔥",src:"кланы"},w:{n:"Вода",ic:
   up:{ch:[0,.5,.3,.15,.05],cash:[0,200000,500000,1500000,4000000]},pull:{cash:50000,brk:.2},
   cap:{e:30,f:30,a:30,w:20}};   // сколько осколков в день можно получить из источника
 function gemSlots(c){const H=HEROES[c.h];if(!H||c.part)return 0;return (H[2]>=4||c.f===4||c.f===8)?2:(H[2]>=2||c.f>=2)?1:0}
-function gemMul(c){let m=1;for(const g of c.gm||[]){const L=+String(g).slice(1)||0;m+=GEM.b[L]||0}return m}
+function gemMul(c){let m=1;for(const g of c.gm||[]){const L=+String(g).slice(1)||0;m+=GEM.b[L]||0}return m*(c.qm||1)}
+/* ⛏ 15.12: ПОДЗЕМЕЛЬЕ и снаряжение карт (по просьбе игроков). Гемы остаются как есть, а ещё дают силу в подземелье: чем больше гемов в картах — тем глубже.
+   Снаряжение: 3 места на карте (оружие, доспех, амулет), бонус ко всем характеристикам карты. Хранится в состоянии игрока, как гемы:
+   ушла карта — вещи возвращаются в сумку. Отряд в подземелье — 3 самые сильные карты (не в походе) */
+const DUN={tries:5,vip:2,invMax:40,gemB:.04,
+  slots:[{k:"w",n:"Оружие",ic:"🗡"},{k:"a",n:"Доспех",ic:"🛡"},{k:"m",n:"Амулет",ic:"📿"}],
+  R:[{n:"Железное",c:"#9aa6bf",b:.03,dis:2000},{n:"Стальное",c:"#34c759",b:.06,dis:8000},{n:"Мифриловое",c:"#0a84ff",b:.10,dis:30000},{n:"Адамантовое",c:"#bf5af2",b:.15,dis:100000},{n:"Звёздное",c:"#ffcc00",b:.22,dis:300000}]};
+const dunEnemy=d=>Math.round(1500*Math.pow(1.13,d-1));
+const dunGold=d=>Math.round(1500*d*Math.pow(1.04,d));
+function dunSt(st,now){const D=st.dun||(st.dun={max:0,d:"",n:0,inv:[],nid:0,eq:{}});const t=today(now);if(D.d!==t){D.d=t;D.n=0}return D}
+function dunTries(st){return DUN.tries+(vipTier(st)?DUN.vip:0)}
+function dunGems(st){let n=0;for(const k in st.gsock||{})for(const g of st.gsock[k]||[])n+=1+(+String(g).slice(1)||0);return n}
+function dunSquad(cards){return (cards||[]).filter(c=>!c.away&&!c.part&&!c.listed&&HEROES[c.h]&&!(FIN[c.f]&&FIN[c.f].excl)).map(c=>({c,p:[0,1,2,3,4].reduce((a,i)=>a+eff(c,i),0)})).sort((a,b)=>b.p-a.p).slice(0,3)}
+function dunPow(st,cards){return Math.round(dunSquad(cards).reduce((a,x)=>a+x.p,0)*(1+DUN.gemB*dunGems(st)))}
+function dunRoll(d){const w=[Math.max(10,60-d),30,8+d*.4,Math.max(0,d*.18-1),Math.max(0,d*.06-1.5)];return pick(w)}
+function dunQm(st,c){const D=st.dun;if(!D)return 1;const L=(D.eq||{})[c.id];if(!L)return 1;let m=1;for(const id of L){const it=(D.inv||[]).find(x=>x.id===id);if(it)m+=DUN.R[it.r].b}return m}
+function dunAnn(st,cards){const D=st.dun;if(!D||!D.eq)return;for(const c of cards||[]){const q=dunQm(st,c);if(q>1)c.qm=q;else delete c.qm}}
 function gemAnn(st,cards){const S=st.gsock||{};for(const c of cards||[]){const g=S[c.id];if(g&&g.length)c.gm=g;else delete c.gm}}
 function gemShard(st,ctx,k,n){if(!(n>0))return 0;const d=today(ctx.now);if(!st.gsd||st.gsd.d!==d)st.gsd={d};const left=GEM.cap[k]-(st.gsd[k]||0);n=Math.max(0,Math.min(n,left));if(!n)return 0;
   st.gsd[k]=(st.gsd[k]||0)+n;const H=st.gsh||(st.gsh={f:0,w:0,e:0,a:0});H[k]=(H[k]||0)+n;return n}
@@ -2367,6 +2383,18 @@ const ACTIONS={
     if(Object.values(D.eq||{}).includes(D.inv[i].id))fail("Сначала сними вещь");const it=D.inv.splice(i,1)[0];return {item:it}},
   dg_put(G){if(!G.ctx.grant)fail("Неизвестное действие");const {st,p}=G,D=st.dg;if(!D)fail("У игрока нет дракона");if((D.inv||[]).length>=DG.invMax)fail("Сумка дракона полная");
     if(p.price){pay(st,p.price|0)}D.nid=(D.nid||0)+1;const it={...p.item,id:D.nid};(D.inv=D.inv||[]).push(it);return {item:it}},
+  dun_run(G){const {st,ctx,cards}=G,D=dunSt(st,ctx.now);if(D.n>=dunTries(st))fail("Попытки в подземелье закончились — завтра ещё "+dunTries(st)+(vipTier(st)?"":" (с VIP +"+DUN.vip+")"));
+    const d=Math.max(1,Math.min((D.max|0)+1,G.p.d|0||((D.max|0)+1)));const sq=dunSquad(cards);if(sq.length<3)fail("Нужно 3 свободные карты");
+    D.n++;const P=dunPow(st,cards),E=dunEnemy(d),roll=P*(.85+Math.random()*.3),win=roll>=E;let gold=0,item=null,deeper=false;
+    if(win){gold=dunGold(d)*(d<=(D.max|0)?.5:1);gold=Math.round(gold);earn(st,gold);if(d>(D.max|0)){D.max=d;deeper=true}
+      if(Math.random()<Math.min(.6,.3+d*.01)){if((D.inv||[]).length>=DUN.invMax){const r=dunRoll(d);const g2=DUN.R[r].dis;earn(st,g2);gold+=g2}else{D.nid=(D.nid||0)+1;item={id:D.nid,s:DUN.slots[Math.floor(Math.random()*3)].k,r:dunRoll(d)};D.inv.push(item)}}}
+    return {d,win,P,E,gold,item,deeper,left:dunTries(st)-D.n,max:D.max,squad:sq.map(x=>x.c.id)}},
+  dun_equip(G){const {st}=G,D=dunSt(st,G.ctx.now),c=own(G,G.p.card),it=(D.inv||[]).find(x=>x.id===(G.p.id|0));if(!it)fail("Вещь не найдена");if(c.part)fail("На половинку нельзя");
+    for(const k in D.eq){D.eq[k]=D.eq[k].filter(x=>x!==it.id);if(!D.eq[k].length)delete D.eq[k]}
+    const L=(D.eq[c.id]||[]).filter(id=>{const x=D.inv.find(y=>y.id===id);return x&&x.s!==it.s});L.push(it.id);D.eq[c.id]=L;return {ok:1}},
+  dun_unequip(G){const D=dunSt(G.st,G.ctx.now),id=G.p.id|0;for(const k in D.eq){D.eq[k]=D.eq[k].filter(x=>x!==id);if(!D.eq[k].length)delete D.eq[k]}return {ok:1}},
+  dun_dis(G){const {st}=G,D=dunSt(st,G.ctx.now),ids=new Set((G.p.ids||[G.p.id]).map(x=>x|0)),on=new Set(Object.values(D.eq||{}).flat());let got=0,n=0;
+    D.inv=(D.inv||[]).filter(it=>{if(ids.has(it.id)&&!on.has(it.id)){got+=DUN.R[it.r].dis;n++;return false}return true});if(!n)fail("Нечего разбирать (надетые вещи сначала сними)");earn(st,got);return {got,n}},
   dg_dis(G){const D=G.st.dg;if(!D)fail("Сначала нужен дракон");const ids=new Set((G.p.ids||[]).map(x=>x|0));const eqIds=new Set(Object.values(D.eq||{}));let got=0,n=0;
     D.inv=(D.inv||[]).filter(it=>{if(!ids.has(it.id)||eqIds.has(it.id))return true;got+=Math.round(DG_R[it.r].dis*(1+.5*(it.lv||0)));n++;return false});if(!n)fail("Выбери предметы (надетые разбирать нельзя)");
     D.sh=(D.sh||0)+got;return {sh:got,n}},
@@ -2396,7 +2424,7 @@ ACTIONS.dg_wish=function(G){const {st,ctx}=G,D=st.dg;if(!D)fail("Сначала 
 /* прогресс желаний — от обычных действий */
 {const H={dg_tap:(r,p)=>["tap",r&&r.n||0],dg_feed:()=>["feed",1],dga_apply:()=>["fight",1],open:()=>["spin",1],open_multi:r=>["spin",r&&r.cards?r.cards.length:0],dg_exp:()=>["exp",1],dg_play:()=>["play",1]};
   for(const k in H){const f=ACTIONS[k];if(!f)continue;ACTIONS[k]=function(G){const r=f.apply(this,arguments);try{const [w,n]=H[k](r,G.p);dgWishAdd(G.st,G.ctx.now,w,n)}catch(e){}return r}}}
-function runAction(name,st,cards,ctx,p){const A=ACTIONS[name];if(!A)fail("Неизвестное действие");touch(st,ctx.now);capInit(st,cards,ctx.now);if(st.eraAll&&!(st.titles||[]).includes("keeper")){st.titles=st.titles||[];st.titles.push("keeper")}   /* титул «Хранитель эпох» тем, кто собрал эпохи до его появления */const G={st,cards,ctx,p:p||{}};gemAnn(st,cards);if(ctx.dcLive===false&&st.dsp)st.dsp=0;   /* особые прокруты живут только пока идёт карта дня: копить заранее нельзя */
+function runAction(name,st,cards,ctx,p){const A=ACTIONS[name];if(!A)fail("Неизвестное действие");touch(st,ctx.now);capInit(st,cards,ctx.now);if(st.eraAll&&!(st.titles||[]).includes("keeper")){st.titles=st.titles||[];st.titles.push("keeper")}   /* титул «Хранитель эпох» тем, кто собрал эпохи до его появления */const G={st,cards,ctx,p:p||{}};gemAnn(st,cards);dunAnn(st,cards);if(ctx.dcLive===false&&st.dsp)st.dsp=0;   /* особые прокруты живут только пока идёт карта дня: копить заранее нельзя */
   /* 15.12: золото Лагеря = золото. Старые золото один раз переходят в золото 1:1; дальше на время действия золото «зеркалят» золото,
      а всё, что действие добавило или списало в рунах, после него переносится в золото. Математика Лагеря и Таверны не меняется */
   const RG0=st.camp;let rm0=0;if(RG0){if(!RG0.gold){earn(st,Math.max(0,Math.floor(RG0.runes||0)));RG0.gold=1}RG0.runes=rm0=Math.max(0,Math.floor(st.cash||0))}
@@ -2412,7 +2440,8 @@ function runAction(name,st,cards,ctx,p){const A=ACTIONS[name];if(!A)fail("Неи
     if(ctx.dcLive!==false){const D=day(st,ctx.now),d=today(ctx.now);if(st.dspD!==d){st.dspD=d;st.dspN=0}const due=Math.min(DSP.cap,Math.floor((D.got||[]).length/DSP.per));if(due>st.dspN){const add=due-st.dspN;st.dspN=due;st.dsp=(st.dsp||0)+add;res.dsp=add}}   // и тем, кто выполнил задания до появления прокрутов
     if(sh&&sh[1]>0){const n=gemShard(st,ctx,sh[0],sh[1]);if(n)res.gsh=[sh[0],n]}}catch(e){}
   try{const S=st.gsock;if(S){const ids=new Set(G.cards.map(c=>String(c.id)));for(const id in S)if(!ids.has(String(id))){for(const g of S[id])gemAdd(st,g);delete S[id]}}}catch(e){}
-  for(const c of G.cards)delete c.gm;for(const c of cards)delete c.gm;
+  try{const Q=st.dun&&st.dun.eq;if(Q){const ids=new Set(G.cards.map(c=>String(c.id)));for(const id in Q)if(!ids.has(String(id)))delete Q[id]}}catch(e){}   /* карта ушла — снаряжение снова в сумке */
+  for(const c of G.cards){delete c.gm;delete c.qm}for(const c of cards){delete c.gm;delete c.qm}
   return {res,cards:G.cards}}
 
 /* титулы за деньги игры: покупаются один раз навсегда, деньги сгорают. Виден рядом с ником в топах, чате и рейтинге */
@@ -14353,7 +14382,7 @@ async function handle(req,env){{
           try{if(await env.DB.prepare("SELECT 1 FROM cards WHERE id=? AND owner=? AND list_price IS NULL AND away=0 AND part=0").bind(p.id|0,me.id).first())await env.DB.batch([env.DB.prepare("UPDATE cards SET stk_t=0,stk_u=0 WHERE owner=? AND stk_u=? AND id<>?").bind(me.id,me.id,p.id|0),
             env.DB.prepare("UPDATE cards SET stk_t=?,stk_u=? WHERE id=? AND owner=?").bind(Date.now(),me.id,p.id|0,me.id)])}catch(e){}
           const N=await stakeWaiting(env);fail("⏳ Сейчас нет соперника твоей силы (сумма ±"+STK_D+"). Ждут боя на карту: "+N.all+" "+(N.all%10===1&&N.all%100!==11?"игрок":"игроков")+", из них в сети "+N.on+". Эта карта теперь твоя карта для боёв — тебя тоже могут вызвать. Попробуй чуть позже")}
-        if(o&&o.card)try{const ou=await env.DB.prepare("SELECT state FROM users WHERE id=?").bind(o.owner).first();const g=(JSON.parse((ou&&ou.state)||"{}").gsock||{})[o.card.id];if(g&&g.length)o.card.gm=g}catch(e){}
+        if(o&&o.card)try{const ou=await env.DB.prepare("SELECT state FROM users WHERE id=?").bind(o.owner).first();const ost=JSON.parse((ou&&ou.state)||"{}"),g=(ost.gsock||{})[o.card.id];if(g&&g.length)o.card.gm=g;const q=dunQm(ost,o.card);if(q>1)o.card.qm=q}catch(e){}
         const r=await doAction(env,me,"duel",{...p,mode:cardMode},o?{oppCard:o.card,oppName:o.name,oppUid:o.owner,recovery:o.recovery}:null);
         if(o&&!o.recovery)await logFight(env,me,p.id,o,r.res,liveStake);await dtopAdd(env,"fight",me.id,1);
         if(o&&o.recovery)try{const k="fight:rvtry:"+o.fid,t=(await kvGet(env,k))||{n:0};t.n++;await kvSet(env,k,t)}catch(e){}

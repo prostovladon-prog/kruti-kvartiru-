@@ -11443,7 +11443,7 @@ async function handle(req,env){{
           try{if(await env.DB.prepare("SELECT 1 FROM cards WHERE id=? AND owner=? AND list_price IS NULL AND away=0 AND part=0").bind(p.id|0,me.id).first())await env.DB.batch([env.DB.prepare("UPDATE cards SET stk_t=0,stk_u=0 WHERE owner=? AND stk_u=? AND id<>?").bind(me.id,me.id,p.id|0),
             env.DB.prepare("UPDATE cards SET stk_t=?,stk_u=? WHERE id=? AND owner=?").bind(Date.now(),me.id,p.id|0,me.id)])}catch(e){}
           const N=await stakeWaiting(env);fail("⏳ Сейчас нет соперника твоей силы (сумма ±"+STK_D+"). Ждут боя на карту: "+N.all+" "+(N.all%10===1&&N.all%100!==11?"игрок":"игроков")+", из них в сети "+N.on+". Эта карта теперь твоя карта для боёв — тебя тоже могут вызвать. Попробуй чуть позже")}
-        if(o&&o.card)try{const ou=await env.DB.prepare("SELECT state FROM users WHERE id=?").bind(o.owner).first();const g=(JSON.parse((ou&&ou.state)||"{}").gsock||{})[o.card.id];if(g&&g.length)o.card.gm=g}catch(e){}
+        if(o&&o.card)try{const ou=await env.DB.prepare("SELECT state FROM users WHERE id=?").bind(o.owner).first();const ost=JSON.parse((ou&&ou.state)||"{}"),g=(ost.gsock||{})[o.card.id];if(g&&g.length)o.card.gm=g;const q=dunQm(ost,o.card);if(q>1)o.card.qm=q}catch(e){}
         const r=await doAction(env,me,"duel",{...p,mode:cardMode},o?{oppCard:o.card,oppName:o.name,oppUid:o.owner,recovery:o.recovery}:null);
         if(o&&!o.recovery)await logFight(env,me,p.id,o,r.res,liveStake);await dtopAdd(env,"fight",me.id,1);
         if(o&&o.recovery)try{const k="fight:rvtry:"+o.fid,t=(await kvGet(env,k))||{n:0};t.n++;await kvSet(env,k,t)}catch(e){}
