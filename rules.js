@@ -2384,7 +2384,7 @@ const ACTIONS={
   dun_run(G){const {st,ctx,cards}=G,D=dunSt(st,ctx.now);if(D.n>=dunTries(st))fail("Попытки в подземелье закончились — завтра ещё "+dunTries(st)+(vipTier(st)?"":" (с VIP +"+DUN.vip+")"));
     const d=Math.max(1,Math.min((D.max|0)+1,G.p.d|0||((D.max|0)+1)));const sq=dunSquad(cards);if(sq.length<3)fail("Нужно 3 свободные карты");
     D.n++;const P=dunPow(st,cards),E=dunEnemy(d),roll=P*(.85+Math.random()*.3),win=roll>=E;let gold=0,item=null,deeper=false;
-    if(win){gold=dunGold(d)*(d<=(D.max|0)?.5:1);gold=Math.round(gold);earn(st,gold);if(d>(D.max|0)){D.max=d;deeper=true}
+    if(win){gold=dunGold(d)*(d<=(D.max|0)?.5:1);gold=Math.round(gold);earn(st,gold);if(d>(D.max|0)){D.max=d;D.mt=ctx.now;deeper=true}
       if(Math.random()<Math.min(.6,.3+d*.01)){if((D.inv||[]).length>=DUN.invMax){const r=dunRoll(d);const g2=DUN.R[r].dis;earn(st,g2);gold+=g2}else{D.nid=(D.nid||0)+1;item={id:D.nid,s:DUN.slots[Math.floor(Math.random()*3)].k,r:dunRoll(d)};D.inv.push(item)}}}
     return {d,win,P,E,gold,item,deeper,left:dunTries(st)-D.n,max:D.max,squad:sq.map(x=>x.c.id)}},
   dun_equip(G){const {st}=G,D=dunSt(st,G.ctx.now),c=own(G,G.p.card),it=(D.inv||[]).find(x=>x.id===(G.p.id|0));if(!it)fail("Вещь не найдена");if(c.part)fail("На половинку нельзя");

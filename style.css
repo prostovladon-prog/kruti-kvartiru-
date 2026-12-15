@@ -4393,3 +4393,4 @@ body.pw-open .toast{z-index:2147483002}
 .dun-r{padding:8px 10px;border-radius:12px;margin:0 0 8px}.dun-r.w{background:rgba(52,199,89,.15)}.dun-r.l{background:rgba(255,59,48,.12)}
 .dun .mini2{margin-top:6px}.dun-h{margin-top:8px}.dun-i{display:flex;flex-direction:column;gap:2px;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.08)}.dun-i span{display:flex;gap:6px}
 .dun-c{display:flex;justify-content:space-between;width:100%;padding:8px;margin:3px 0;border-radius:10px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);color:inherit}
+.dun-t{display:flex;gap:10px;align-items:center;padding:5px 0}.dun-t span{width:28px;text-align:center}.dun-t b{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.dun-t.me{color:#ffd23a}
