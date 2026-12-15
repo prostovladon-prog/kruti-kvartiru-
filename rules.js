@@ -947,6 +947,8 @@ const campBonus=cards=>{const t=campTrainer(cards);return t?TRAIN_B[HEROES[t.h][
 /* голем (за звёзды): энергии в 2 раза больше и восстанавливается в 2 раза быстрее. Золото сам не даёт — бить всё равно тебе */
 const GOLEM={w:99,f:499,days:7};
 const campMax=C=>(CAMP_E0+100*C.lv.en)*(C.gm?2:1), campFull=C=>(60-2*C.lv.rg)*60e3/(C.gm?2:1), campPow=(C,cards)=>Math.round((1+C.lv.pw)*TARGETS[C.t].m*(1+campBonus(cards))*10)/10;
+/* мастерство Лагеря: открывается, когда вся прокачка на максимуме. Уровень = √(опыт/1 000 000), бесконечно */
+const campMaxed=C=>Object.keys(CAMP_UP).every(k=>(C.lv[k]|0)>=CAMP_UP[k].max),campMlv=C=>Math.floor(Math.sqrt((C.mx||0)/1e6));
 const campCrit=C=>.02+.01*C.lv.cr, campSqRate=C=>30*C.lv.sq*TARGETS[C.t].m;
 function camp(st,now){const C=st.camp||(st.camp={runes:0,en:CAMP_E0,at:now,lv:{pw:0,en:0,rg:0,cr:0,sq:0},t:0,hp:TARGETS[0].hp,kills:0,total:0,sqAt:now,tapAt:0});
   for(const k in CAMP_UP)if((C.lv[k]||0)>CAMP_UP[k].max)C.lv[k]=CAMP_UP[k].max;
@@ -1580,6 +1582,8 @@ const DG_PLAY=5,DG={fr:0,frSpins:5,since:Date.UTC(2026,9,28,17,0),max:60,satH:4,
 const DG_STAGE=[{n:"Детёныш",lv:1,gift:0},{n:"Юный дракон",lv:10,gift:1},{n:"Взрослый дракон",lv:20,gift:2},{n:"Старший дракон",lv:30,gift:3},{n:"Древний дракон",lv:40,gift:4},{n:"Владыка эпох",lv:50,gift:5},{n:"Легенда эпох",lv:60,gift:7}];
 const dgStage=lv=>{let i=0;DG_STAGE.forEach((S,k)=>{if(lv>=S.lv)i=k});return i};
 /* 15.12: сброс уровня дракона. После сброса облик остаётся взрослым (dgLvS), а каждый сброс навсегда даёт +10 уровней к силе (dgLvE). До 5 сбросов */
+/* 16.12: ритуал перерождения за игровые ресурсы — раз в месяц, порода не хуже текущей; шанс на редкость выше растёт с каждой неудачей. Дыхание — урон дракона по стенам в осадах */
+const DG_RIT={sh:1000,cash:1000000,up:.15,step:.1,max:.85},dgRitUp=D=>Math.min(DG_RIT.max,DG_RIT.up+DG_RIT.step*(D.ritP|0)),dgBreath=D=>D?Math.min(.3,.003*dgLvE(D)):0;
 const DG_SHD=10,DG_FAST=25000,DG_EVO_RE={sh:300,cash:200000};
 const DG_RB={max:5,add:10,need:60},dgLvS=D=>D&&D.rb>0?DG.max:(D&&D.lv)||1,dgLvE=D=>D?(D.lv|0)+DG_RB.add*(D.rb|0):0;
 const dgCum=L=>Math.round(250000*Math.pow(Math.max(0,L-1)/59,2.1));   // сколько опыта нужно всего, чтобы дойти до уровня L
@@ -2021,8 +2025,14 @@ const ACTIONS={
     let gain=0,crits=0,chests=0,chestR=0;const pw=campPow(C,G.cards),cc=campCrit(C);
     for(let i=0;i<n;i++){const cr=Math.random()<cc,d=pw*(cr?CRIT_X:1);if(cr)crits++;gain+=d;C.hp-=d;
       if(C.hp<=0){chests++;chestR+=TARGETS[C.t].chest;C.kills++;C.hp=TARGETS[C.t].hp}}
-    if(hhIs(ctx.now,"camp"))gain*=2;if(omenIs(ctx.now,"camp"))gain*=1.5;gain=Math.round(gain)+chestR;C.en-=n;C.runes+=gain;C.total+=gain;campEarn(C,ctx.now,gain);C.fullAt=C.en>=campMax(C)?0:Math.round(ctx.now+(campMax(C)-C.en)/campMax(C)*campFull(C));
-    return {n,gain,crits,chests,chestR}},
+    /* 16.12: тап с умением — слабые места (до 15% тапов) и серия (×1…×3) дают до ×1,7; мастерство Лагеря — +1% за уровень */
+    const wkR=n?Math.min(.15,Math.max(0,+G.p.wk||0)/n):0,avgM=n?Math.max(1,Math.min(3,(+G.p.ms||n)/n)):1,sk=Math.min(1.7,1+2*wkR+.2*(avgM-1));gain*=sk;
+    const mlv=campMlv(C);gain*=1+.01*mlv;
+    if(hhIs(ctx.now,"camp"))gain*=2;if(omenIs(ctx.now,"camp"))gain*=1.5;gain=Math.round(gain)+chestR;if(campMaxed(C))C.mx=(C.mx||0)+gain;C.en-=n;C.runes+=gain;C.total+=gain;campEarn(C,ctx.now,gain);C.fullAt=C.en>=campMax(C)?0:Math.round(ctx.now+(campMax(C)-C.en)/campMax(C)*campFull(C));
+    return {n,gain,crits,chests,chestR,sk:Math.round(sk*100)/100,mlv:campMlv(C)}},
+  /* мастерство Лагеря: каждые 10 уровней — 30 прокруток, на 10-м ещё рамка «Мастер Лагеря» */
+  camp_mast(G){const {st,ctx}=G,C=camp(st,ctx.now),l=campMlv(C),got=C.mg|0,next=(got+1)*10;if(l<next)fail("Награда на "+next+" уровне мастерства (сейчас "+l+")");C.mg=got+1;st.spins+=30;
+    if(C.mg===1){st.frames=st.frames||[];if(!st.frames.includes("camp_master"))st.frames.push("camp_master")}return {sp:30,frame:C.mg===1?1:0,lv:next}},
   camp_up(G){const {st,ctx}=G;const C=camp(st,ctx.now),k=G.p.k,U=CAMP_UP[k];if(!U)fail("Нет такой прокачки");const l=C.lv[k]||0;if(l>=U.max)fail("Уже максимальный уровень");
     const c=U.c(l);if(C.runes<c)fail("Не хватает золота: нужно "+c);if(k==="sq"&&C.lv.sq){const g=campSq(C,ctx.now);C.runes+=g;campEarn(C,ctx.now,g)}C.runes-=c;C.lv[k]=l+1;
     if(k==="en")C.en+=100;if(k==="sq")C.sqAt=ctx.now;camp(st,ctx.now);return {k,l:l+1}},
@@ -2393,6 +2403,10 @@ const ACTIONS={
   dg_evo_re(G){const {st,ctx}=G,D=st.dg;if(!D)fail("Сначала нужен дракон");if(!D.evo)fail("Сначала выбери путь эволюции");const k=String(G.p.k||"");if(!DG_EVO[k])fail("Нет такого пути");if(k===D.evo)fail("Этот путь уже твой");
     if(D.evoAt&&ctx.now-D.evoAt<7*864e5)fail("Сменить стихию можно раз в 7 дней");if((D.sh||0)<DG_EVO_RE.sh)fail("Нужно "+DG_EVO_RE.sh+" чешуи");pay(st,DG_EVO_RE.cash);D.sh-=DG_EVO_RE.sh;D.evo=k;D.evoAt=ctx.now;return {evo:k}},
   /* 16.12: осколки редких вещей — из Королевского сундука 1, Звёздного 2, Божественного 5. 10 осколков = мифическая вещь нужного слота и комплекта на выбор */
+  dg_ritual(G){const {st,ctx}=G,D=st.dg;if(!D)fail("Сначала нужен дракон");const m=mskDay(ctx.now).slice(0,7);if(D.ritM===m)fail("Ритуал за игровые ресурсы — раз в месяц. Следующий — в новом месяце");
+    const r0=(DG_BREED[D.b]||{}).r|0;if((D.sh||0)<DG_RIT.sh)fail("Нужно "+DG_RIT.sh+" чешуи");pay(st,DG_RIT.cash);D.sh-=DG_RIT.sh;D.ritM=m;
+    const up=r0<4&&Math.random()<dgRitUp(D),r=up?r0+1:r0,L=DG_BREED.map((B,i)=>i).filter(i=>DG_BREED[i].r===r&&i!==D.b),b=L.length?L[Math.floor(Math.random()*L.length)]:D.b;
+    if(up)D.ritP=0;else D.ritP=(D.ritP|0)+1;D.b=b;return {b,up:up?1:0,next:dgRitUp(D)}},
   dg_shard(G){const D=G.st.dg;if(!D)fail("Сначала нужен дракон");if((D.shd|0)<DG_SHD)fail("Нужно "+DG_SHD+" осколков");if((D.inv||[]).length>=DG.invMax)fail("Сумка дракона полная");
     const s=String(G.p.s||""),t=String(G.p.t||"");if(!DG_SLOT.some(x=>x.k===s))fail("Выбери слот");const T=DG_SET.find(x=>x.k===t&&!x.div&&!x.prime);if(!T)fail("Выбери комплект");
     D.shd-=DG_SHD;const it=dgNewItem(D,4,t,s);D.inv.push(it);return {item:it}},
@@ -2678,6 +2692,7 @@ const TOWER={
   fin:[1,1.02,1.05,1.10,1.05,1.10,1.10,1.05,1.10]
 };
 FRAMES.seal_hunter={k:"Охотник за печатями",cost:0,only:"seal_hunter",bg:"linear-gradient(135deg,#fff1ab,#ab5e28 31%,#461976 65%,#ffdc60)"};
+FRAMES.camp_master={k:"Мастер Лагеря",cost:0,only:"camp_master",bg:"linear-gradient(135deg,#c9e86b,#4a7a1e 45%,#ffd23a)"};
 FRAMES.tower={k:"Башня",cost:0,only:"tower",bg:"linear-gradient(135deg,#ffd60a,#c4100a 45%,#3a1a8a)"};
 TITLES.tower={n:"Покоритель Башни",ic:"🏰",price:0,ex:1};
 FRAMES.champ={k:"Чемпион Башни",cost:0,only:"champ",bg:"conic-gradient(from 30deg,#ffd60a,#b3122f,#3a1a8a,#ffd60a)"};

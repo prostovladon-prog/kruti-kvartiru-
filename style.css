@@ -4404,3 +4404,9 @@ body.pw-open .toast{z-index:2147483002}
 .td-3{display:flex;gap:8px;margin:6px 0}.td-c{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px 4px;border-radius:12px;border:2px solid rgba(255,210,60,.5);background:rgba(255,210,60,.08);color:inherit}.td-c i{font-style:normal;font-size:30px}.td-c.on{border-color:#34c759;background:rgba(52,199,89,.15)}.td-got{margin-top:6px;font-size:14px}
 .kc-s{display:flex;justify-content:space-between;margin:4px 0;font-size:16px}.kc-l{font-size:13px;opacity:.85;margin:4px 0}.kc-d{display:flex;gap:8px;margin:8px 0}.kc-door{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;padding:16px 4px;border-radius:12px;border:2px solid #6a4a2a;background:linear-gradient(180deg,#3a2414,#1a0e06);color:#ffd9a0}.kc-door i{font-style:normal;font-size:34px}
 .pw-r{padding:6px 0;border-bottom:1px solid rgba(255,255,255,.08);display:flex;flex-direction:column;gap:3px}.pw-r.done{opacity:.6}.pw-r.cur{background:rgba(255,210,60,.08);border-radius:10px;padding:8px}
+.cv-sig{margin:4px 0;font-weight:800;color:#ffd23a}
+/* 16.12: тап с умением */
+.cp-wk{position:absolute;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;background:radial-gradient(circle,#fff6b0,#ffd23a 45%,rgba(255,160,0,0) 70%);box-shadow:0 0 24px #ffd23a;z-index:6;pointer-events:none;animation:cpwk 1.3s ease-out}
+@keyframes cpwk{0%{transform:scale(.3);opacity:0}20%{transform:scale(1.1);opacity:1}100%{transform:scale(.8);opacity:.2}}
+#cp-ar.cp-hot{box-shadow:inset 0 0 0 4px #ff3b30,inset 0 0 40px rgba(255,59,48,.6)}#cp-ar.cp-hot::after{content:"🔥 НЕ БЕЙ!";position:absolute;top:8px;left:50%;transform:translateX(-50%);font-weight:900;color:#ff3b30;z-index:7;text-shadow:0 2px 0 #000}
+#cp-stat[data-ser]::after{content:" · " attr(data-ser);color:#ffd23a}

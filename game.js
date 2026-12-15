@@ -1572,7 +1572,7 @@ function openCardView(c,o){o=o||{};const m=$("modal"),sh=$("msheet");sh.innerHTM
     info.innerHTML="";const t=document.createElement("div");t.className="who";t.innerHTML="<span></span><small></small>";
     t.children[0].textContent=HEROES[cur.h][0]+((cur.stars||0)>=3?" «"+epithet(cur)+"»":"");
     t.children[1].textContent=(o.owner?"Владелец: "+o.owner+". ":"")+(isCollab(cur)?"Бесценная, 1 из 1, номер А777МР 77. Коллаборация «Воинов Эпох» и «Номерка» — такой больше нет ни у кого.":HEROES[cur.h][4].sale?"Ошибка печати одного дня · экземпляр № "+cur.no+", номер "+fmtSn(cur.sn)+". "+(HEROES[cur.h][4].day?"Карта дня: всего 2 экземпляра, больше не выпускается.":"Продавался только 12.11 — больше не выпускается."):(cur.f===DIA_F&&diaOf(cur.h)?(DIAC[cur.h]?"💎 Алмазная пара, «"+DIAC[cur.h].n+"»"+(cur.part?" — "+(cur.part===1?"левая":"правая")+" половинка, 1 из 1 на весь мир":", единственная в мире"):"💎 Алмазная серия, «"+DIA[cur.h].n+"»"):FIN[cur.f].k)+(FIN[cur.f].run!==Infinity?", "+cur.no+" из "+finRun(cur):"")+", № "+fmtSn(cur.sn)+(cl?" ("+cl.k.toLowerCase()+")":"")+". Таких больше нет ни у кого.");
-    {const fl=document.createElement("p");fl.className="cv-flavor";fl.textContent=HEROES[cur.h][3];t.appendChild(fl);const A=abil(cur.h),ab=document.createElement("p");if(isCollab(cur))ab.hidden=true;ab.className="cv-abil";ab.textContent="⚡ Способность в рейтинговом бою: "+A[0]+" "+A[1]+" — "+A[2]+" · "+WC_IC[wclass(cur.h)]+" "+WCLASS[wclass(cur.h)];t.appendChild(ab)}
+    {if(cur.sig){const sg=document.createElement("p");sg.className="cv-sig";sg.textContent="✍️ "+cur.sig;t.appendChild(sg)}const fl=document.createElement("p");fl.className="cv-flavor";fl.textContent=HEROES[cur.h][3];t.appendChild(fl);const A=abil(cur.h),ab=document.createElement("p");if(isCollab(cur))ab.hidden=true;ab.className="cv-abil";ab.textContent="⚡ Способность в рейтинговом бою: "+A[0]+" "+A[1]+" — "+A[2]+" · "+WC_IC[wclass(cur.h)]+" "+WCLASS[wclass(cur.h)];t.appendChild(ab)}
     info.appendChild(t);
     trainer.hidden=!o.mine||!!cur.part||!!FIN[cur.f].excl||cur.f===9;
     if(!trainer.hidden){
@@ -1780,7 +1780,7 @@ function campView(){const C=S.camp||{runes:0,en:CAMP_E0,at:NOW(),lv:{pw:0,en:0,r
   const mx=campMax(C),en=Math.min(mx,C.en+Math.max(0,NOW()-C.at)/campFull(C)*mx)-cpPend-cpFly,pw=campPow(C,S.cards);
   return {C,mx,en:Math.max(0,en),pw,runes:Math.floor(C.runes+(cpPend+cpFly)*pw),sq:campSq(C,NOW()),full:campFull(C)}}
 function openCamp(){setTab("camp");cpHp=null;renderCamp();sfx.lock();loadCampTop(true)}
-async function campFlush(){if(cpBusy||cpPend<1)return;cpBusy=true;cpFly=cpPend;cpPend=0;const r=await act("camp_tap",{n:cpFly});cpFly=0;cpBusy=false;
+async function campFlush(){if(cpBusy||cpPend<1)return;cpBusy=true;cpFly=cpPend;cpPend=0;const wk=cpWk,ms=cpMs;cpWk=0;cpMs=0;const r=await act("camp_tap",{n:cpFly,wk,ms});cpFly=0;cpBusy=false;
   if(r){if(r.crits){campFloat("💥 КРИТ ×"+r.crits,"crit");campShake();hap("heavy")}if(r.chests){campShake();campFloat("📦 +"+fmtN(r.chestR),"chest");sfx.reveal(3);hapN("success");toast("Мишень разбита! Сундук: +"+fmtN(r.chestR)+" золота")}cpHp=null}
   renderCamp()}
 function campFloat(t,cls,x,y){const ar=$("cp-ar");if(!ar)return;const f=document.createElement("div");f.className="cpf "+(cls||"");f.textContent=t;
@@ -1791,7 +1791,16 @@ function campFx(x,y,big){const ar=$("cp-ar"),r=ar.getBoundingClientRect(),lx=x-r
   sl.innerHTML='<path d="M8 70 Q50 -6 92 34" fill="none" stroke="#fff" stroke-width="'+(big?12:8)+'" stroke-linecap="round" opacity=".95"/><path d="M14 66 Q50 6 86 36" fill="none" stroke="#ffd60a" stroke-width="3" stroke-linecap="round"/>';ar.append(sl);setTimeout(()=>sl.remove(),300);
   for(let i=0;i<(big?9:5);i++){const p=document.createElement("i");p.className="cp-sp";const a=Math.random()*Math.PI*2,d=30+Math.random()*(big?70:40);p.style.left=lx+"px";p.style.top=ly+"px";p.style.setProperty("--dx",Math.cos(a)*d+"px");p.style.setProperty("--dy",Math.sin(a)*d+"px");ar.append(p);setTimeout(()=>p.remove(),460)}}
 function campShake(){const a=$("cp-ar");a.classList.remove("shake");void a.offsetWidth;a.classList.add("shake")}
-function campHit(e){const V=campView();if(V.en<1){$("cp-tg").classList.remove("no");void $("cp-tg").offsetWidth;$("cp-tg").classList.add("no");hapN("error");
+/* 16.12: тап с умением. Слабое место — золотая точка на арене, попадание ×5. Серия — множитель до ×3. Иногда мишень раскаляется 🔥 — секунду не бей, иначе серия сгорит */
+let cpWk=0,cpMs=0,cpSer=0,cpHot=0,cpWkAt=0;
+function cpSkill(e){const ar=$("cp-ar");if(!ar)return 1;let m=1;const now=performance.now();
+  if(cpHot>now){cpSer=0;campFloat("🔥 Серия сгорела!","crit");hapN&&hapN("error");return 1}
+  const wd=ar.querySelector(".cp-wk");if(wd&&e&&e.clientX!=null){const r=wd.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2);if(dx*dx+dy*dy<45*45){cpWk++;m=5;wd.remove();campFloat("🎯 ×5","crit",e.clientX,e.clientY);hap&&hap("medium")}}
+  cpSer=now-cpLast<500?cpSer+1:0;const sm=Math.min(3,1+Math.floor(cpSer/12)*.5);cpMs+=sm;
+  if(cpSer>0&&cpSer%40===0){cpHot=now+1100;ar.classList.add("cp-hot");setTimeout(()=>ar.classList.remove("cp-hot"),1100)}
+  if(now-cpWkAt>2600&&!ar.querySelector(".cp-wk")){cpWkAt=now;const d=document.createElement("i");d.className="cp-wk";d.style.left=(15+Math.random()*70)+"%";d.style.top=(25+Math.random()*45)+"%";ar.appendChild(d);setTimeout(()=>d.remove(),1300)}
+  const st=$("cp-stat");if(st&&sm>1)st.setAttribute("data-ser","серия ×"+sm);return m}
+function campHit(e){try{cpSkill(e)}catch(er){}const V=campView();if(V.en<1){$("cp-tg").classList.remove("no");void $("cp-tg").offsetWidth;$("cp-tg").classList.add("no");hapN("error");
     $("cp-eh").textContent="Энергия кончилась. Полная через "+tleft(Math.ceil((1-V.en/V.mx)*V.full))+" — бот напомнит";return}
   cpPend++;const T=TARGETS[V.C.t];cpHp=(cpHp==null?V.C.hp:cpHp)-V.pw;if(cpHp<=0)cpHp=T.hp;
   const now=performance.now();cpCombo=now-cpLast<450?cpCombo+1:1;cpLast=now;const cb=$("cp-combo");
@@ -1821,7 +1830,10 @@ function renderCamp(light){if(!S||$("sec-camp").hidden)return;const V=campView()
   $("cp-buyt").textContent="куплено сегодня "+bn+" из "+BUY_MAX+", каждая следующая ×2 · прокруток у тебя: "+(S.spins??0);
   $("cp-tgs").innerHTML=TARGETS.map((X,i)=>`<div class="cpr${i===C.t?" on":""}${i>C.t+1?" lock":""}"><span class="cpi">${i<=C.t?"✅":i===C.t+1?"🎯":"🔒"}</span><div><b>${X.n}</b><small>×${String(X.m).replace(".",",")} золото за удар · ${fmtN(X.hp)} HP · сундук ${fmtN(X.chest)}</small></div>${i===C.t+1?`<button type="button" class="mini2${V.runes<X.cost?" dim":""}" data-tg="${i}">${fmtN(X.cost)} 🪙</button>`:i===C.t?"<em>сейчас</em>":""}</div>`).join("");
   $("cp-ups").innerHTML=Object.entries(CAMP_UP).map(([k,U])=>{const l=C.lv[k]||0,mx=l>=U.max,c=mx?0:U.c(l);
-    return `<div class="cpr"><span class="cpi">${UP_IC[k]}</span><div><b>${U.n} <i>ур. ${l}/${U.max}</i></b><small>${U.v(l)}${mx?"":" → "+U.v(l+1)}</small></div><button type="button" class="mini2${mx||V.runes<c?" dim":""}" data-up="${k}">${mx?"Макс.":fmtN(c)+" 🪙"}</button></div>`}).join("")}
+    return `<div class="cpr"><span class="cpi">${UP_IC[k]}</span><div><b>${U.n} <i>ур. ${l}/${U.max}</i></b><small>${U.v(l)}${mx?"":" → "+U.v(l+1)}</small></div><button type="button" class="mini2${mx||V.runes<c?" dim":""}" data-up="${k}">${mx?"Макс.":fmtN(c)+" 🪙"}</button></div>`}).join("");
+  /* 16.12: мастерство Лагеря после полной прокачки */
+  try{if(campMaxed(C)){const ml=campMlv(C),nx=((C.mg|0)+1)*10,need=Math.pow(ml+1,2)*1e6;$("cp-ups").insertAdjacentHTML("beforeend",'<div class="cpr"><span class="cpi">🏅</span><div><b>Мастерство Лагеря · ур. '+ml+'</b><small>+'+ml+'% золота за тапы · до следующего: '+fmtN(Math.max(0,need-(C.mx||0)))+' 🪙 · награда на '+nx+' ур.: 30 🎴'+((C.mg|0)?'':' + рамка «Мастер Лагеря»')+'</small></div>'+(ml>=nx?'<button type="button" class="mini2" id="cp-mast">🎁</button>':'')+'</div>');
+    const mb=$("cp-mast");if(mb)mb.onclick=async()=>{mb.disabled=true;const r=await act("camp_mast");if(r){sfx.fanfare&&sfx.fanfare();toast("🏅 Мастерство "+r.lv+"! +30 🎴"+(r.frame?" и рамка «Мастер Лагеря»":""))}renderCamp()}}}catch(e){}}
 $("cp-ar").addEventListener("pointerdown",e=>{e.preventDefault();campHit(e)});
 /* iPhone: при частых тапах палец чуть сдвигается и страница начинает прокручиваться — экран «прыгает». Внутри арены прокрутку и двойной тап гасим */
 ["touchstart","touchmove","touchend","dblclick","gesturestart"].forEach(t=>$("cp-ar").addEventListener(t,e=>{if(e.cancelable)e.preventDefault()},{passive:false}));

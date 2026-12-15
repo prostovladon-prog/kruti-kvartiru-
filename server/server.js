@@ -211,9 +211,9 @@ async function ensureSchemaBase(env){if(schemaOk)return;
 /* 💎 гемы лежат в state.gsock владельца — подкладываем их в карточку для любых боёв */
 async function gsockOf(env,uid){try{const u=await env.DB.prepare("SELECT json_extract(state,'$.gsock') AS g FROM users WHERE id=?").bind(uid).first();return u&&u.g?JSON.parse(u.g):{}}catch(e){return {}}}
 async function withGems(env,uid,c){try{if(c&&uid){const u=await env.DB.prepare("SELECT json_extract(state,'$.gsock') AS g FROM users WHERE id=?").bind(uid).first();const g=u&&u.g?(JSON.parse(u.g)[c.id]||[]):[];if(g.length)c.gm=g}}catch(e){}return c}
-function rowToCard(r){return {nick:r.nick||undefined,id:r.id,h:r.h,f:r.f,no:r.no,sn:r.sn,hue:r.hue,v:r.v,stats:JSON.parse(r.stats),xp:r.xp,wins:r.wins,stars:r.stars||0,pr:r.pr||0,gs:r.gs||0,vs:r.vs||0,frame:r.frame,part:r.part||0,cust:r.nice===2?1:0,
+function rowToCard(r){return {nick:r.nick||undefined,id:r.id,h:r.h,f:r.f,no:r.no,sn:r.sn,hue:r.hue,v:r.v,stats:JSON.parse(r.stats),xp:r.xp,wins:r.wins,stars:r.stars||0,pr:r.pr||0,gs:r.gs||0,vs:r.vs||0,sig:r.how==="conqfin"?"🗺 За Покорение эпох":undefined,frame:r.frame,part:r.part||0,cust:r.nice===2?1:0,
   away:r.away,dest:r.dest,listed:r.list_price!=null?1:0,listPrice:r.list_price||0,lock:r.room_id?1:0}}
-const pub=c=>({nick:c.nick||undefined,id:c.id,h:c.h,f:c.f,no:c.no,sn:c.sn,hue:c.hue,v:c.v,stats:c.stats,xp:c.xp,wins:c.wins,stars:c.stars||0,pr:c.pr||0,frame:c.frame,part:c.part||0,cust:c.cust?1:0});
+const pub=c=>({nick:c.nick||undefined,sig:c.sig,id:c.id,h:c.h,f:c.f,no:c.no,sn:c.sn,hue:c.hue,v:c.v,stats:c.stats,xp:c.xp,wins:c.wins,stars:c.stars||0,pr:c.pr||0,frame:c.frame,part:c.part||0,cust:c.cust?1:0});
 /* ---------- акция: пригласи N друзей за время акции → VIP на неделю ---------- */
 const VIP_DAYS=7;
 async function kvGet(env,k){const r=await env.DB.prepare("SELECT v FROM kv WHERE k=?").bind(k).first();try{return r?JSON.parse(r.v):null}catch(e){return null}}
@@ -6425,8 +6425,8 @@ async function citRow(env,cid){let r=await env.DB.prepare("SELECT * FROM cit WHE
   if(r.wk!==wk){r.pts=0;r.wk=wk;await env.DB.prepare("UPDATE cit SET pts=0,wk=? WHERE clan=?").bind(wk,cid).run()}
   return {...r,b,eng}}
 async function clanMaxOf(env,cid){try{const r=await env.DB.prepare("SELECT b FROM cit WHERE clan=?").bind(cid).first();return CLAN.max+2*((JSON.parse((r&&r.b)||"{}").house)|0)}catch(e){return CLAN.max}}
-async function citPow(env,uid){const st=JSON.parse(((await env.DB.prepare("SELECT state FROM users WHERE id=?").bind(uid).first())||{}).state||"{}");
-  const cards=((await env.DB.prepare("SELECT * FROM cards WHERE owner=? AND list_price IS NULL").bind(uid).all()).results||[]).map(rowToCard);gemAnn(st,cards);dunAnn(st,cards);return dunPow(st,cards)}
+async function citPow(env,uid,breath){const st=JSON.parse(((await env.DB.prepare("SELECT state FROM users WHERE id=?").bind(uid).first())||{}).state||"{}");
+  const cards=((await env.DB.prepare("SELECT * FROM cards WHERE owner=? AND list_price IS NULL").bind(uid).all()).results||[]).map(rowToCard);gemAnn(st,cards);dunAnn(st,cards);return Math.round(dunPow(st,cards)*(breath?1+dgBreath(st.dg):1))}
 async function citApi(env,me,a,p){const now=Date.now(),day=mskDay(now),wk=mskWeek(now),uid=me.id;
   const u=await env.DB.prepare("SELECT clan FROM users WHERE id=?").bind(uid).first();if(!u||!u.clan)fail("Сначала вступи в клан");
   const C=await env.DB.prepare("SELECT * FROM clans WHERE id=?").bind(u.clan).first();if(!C)fail("Клан не найден");const lead=uid===C.owner||uid===(C.deputy||-1);
@@ -6437,7 +6437,7 @@ async function citApi(env,me,a,p){const now=Date.now(),day=mskDay(now),wk=mskWee
     const T=targets.filter(x=>x.n>=3).map(x=>{const b=JSON.parse(x.b||"{}"),full=citWall(b.wall|0);return {id:x.id,name:x.name,hp:x.hpd===day&&x.hp>=0?x.hp:full,full,tower:b.tower|0,shield:x.shield>now?x.shield:0,n:x.n}}).sort((a,b)=>b.full-a.full).slice(0,15);
     const log=(await env.DB.prepare("SELECT l.t,l.dmg,l.breach,ka.name AS an,kd.name AS dn,COALESCE(u.nick,u.name) AS un FROM cit_log l LEFT JOIN clans ka ON ka.id=l.att LEFT JOIN clans kd ON kd.id=l.def LEFT JOIN users u ON u.id=l.uid WHERE (l.att=? OR l.def=?) ORDER BY l.id DESC LIMIT 15").bind(C.id,C.id).all()).results||[];
     const st=JSON.parse(((await env.DB.prepare("SELECT state FROM users WHERE id=?").bind(uid).first())||{}).state||"{}");
-    return {clan:{id:C.id,name:C.name},lead,b:R.b,fund:R.fund,hp:R.hp,full:citWall(R.b.wall|0),shield:R.shield>now?R.shield:0,eng:R.eng,pts:R.pts,hits:CIT.hits-hits,pow:await citPow(env,uid),league,targets:T,log,daily:st.citDay===today(now)?0:1,max:await clanMaxOf(env,C.id)}}
+    return {clan:{id:C.id,name:C.name},lead,b:R.b,fund:R.fund,hp:R.hp,full:citWall(R.b.wall|0),shield:R.shield>now?R.shield:0,eng:R.eng,pts:R.pts,hits:CIT.hits-hits,pow:await citPow(env,uid,1),breath:Math.round(dgBreath(st.dg)*100),league,targets:T,log,daily:st.citDay===today(now)?0:1,max:await clanMaxOf(env,C.id)}}
   if(a==="cit_give"){const n=Math.floor(+p.n||0);if(n<CIT.minGive)fail("Взнос от "+CIT.minGive.toLocaleString("ru")+" 🪙");await doAction(env,me,"cit_pay",{n},{grant:true});
     await env.DB.prepare("UPDATE cit SET fund=fund+? WHERE clan=?").bind(n,C.id).run();await kvSet(env,"citg:"+C.id+":"+uid,((await kvGet(env,"citg:"+C.id+":"+uid))||0)+n);return {ok:1}}
   if(a==="cit_build"){if(!lead)fail("Строить могут глава и заместитель");const B=CIT.B.find(x=>x.k===p.k);if(!B)fail("Нет такого здания");const l=R.b[B.k]|0;if(l>=CIT.max)fail("Максимальный уровень");
@@ -6454,7 +6454,7 @@ async function citApi(env,me,a,p){const now=Date.now(),day=mskDay(now),wk=mskWee
     const D=await citRow(env,tid);if(D.shield>now)fail("🛡 У клана щит после прорыва — до "+new Date(D.shield+3*36e5).toISOString().slice(11,16)+" по Минску");
     const h=await env.DB.prepare("INSERT INTO cit_hits(uid,d,n) VALUES(?,?,1) ON CONFLICT(uid,d) DO UPDATE SET n=n+1 WHERE n<?").bind(uid,day,CIT.hits).run();if(h.meta.changes!==1)fail("Сегодня все "+CIT.hits+" атаки уже сделаны");
     let x=1;for(const k of ["cat","ram"])if((R.eng[k]|0)>0){x=CIT.eng[k].x;R.eng[k]--;await env.DB.prepare("UPDATE cit SET eng=? WHERE clan=?").bind(JSON.stringify(R.eng),C.id).run();break}
-    const pow=await citPow(env,uid),dmg=Math.max(1,Math.round(pow*(omenIs(now,"siege")?1.25:1)*(1+.04*(R.b.forge|0))*x*(1-citTower(D.b.tower|0))*(.9+Math.random()*.2)));
+    const pow=await citPow(env,uid,1),dmg=Math.max(1,Math.round(pow*(omenIs(now,"siege")?1.25:1)*(1+.04*(R.b.forge|0))*x*(1-citTower(D.b.tower|0))*(.9+Math.random()*.2)));
     const r=await env.DB.prepare("UPDATE cit SET hp=MAX(0,hp-?) WHERE clan=? AND hpd=? RETURNING hp").bind(dmg,tid,day).first();const left=r?r.hp:0;
     let breach=0,loot=0;if(left<=0&&await kvClaim(env,"citbr:"+tid+":"+day)){breach=1;loot=Math.min(CIT.breach.lootMax,Math.floor(D.fund*CIT.breach.loot));
       await env.DB.batch([env.DB.prepare("UPDATE cit SET shield=?,fund=fund-? WHERE clan=?").bind(now+CIT.breach.shieldH*36e5,loot,tid),env.DB.prepare("UPDATE cit SET fund=fund+?,pts=pts+? WHERE clan=?").bind(loot,CIT.breach.pts,C.id)]);
@@ -11659,6 +11659,17 @@ async function handle(req,env){{
       if(a==="dg_looks")return J({ok:true,res:await dgLooks(env,p.uids)});
       if(/^st_(find|give|log)$/.test(a))return J({ok:true,res:await starApi(env,me,a,p)});
       if(a==="dg_view")return J({ok:true,res:await dgViewOf(env,Math.floor(+p.uid||0))});
+      /* 🗺 16.12: финал Покорения (последняя точка, первая победа) — «Ошибка печати» карты дня, которую ещё никто не выбил, с подписью «за Покорение эпох» */
+      if(a==="conq_fight"&&!p.hero){const r=await doAction(env,me,a,p);
+        if(r.res&&r.res.win&&r.res.first&&r.res.n===conqN()-1&&await kvClaim(env,"conqfin:"+me.id))try{
+          const cand=HEROES.map((H,i)=>i).filter(i=>HEROES[i][4]&&HEROES[i][4].sale&&!HEROES[i][4].hid);const used=new Set(((await env.DB.prepare("SELECT DISTINCT h FROM cards WHERE f=4").all()).results||[]).map(x=>x.h));
+          const free=cand.filter(h=>!used.has(h));if(free.length){const h=free[Math.floor(Math.random()*free.length)],B=cardBody(h,4),sn="ПОК"+String(me.id).slice(-6);
+            const c0={h,f:4,no:1,sn,stats:B.stats,hue:B.hue,v:priceOf(h,4,1,sn,0)||100000,stars:0,xp:0};cardUpgradeCap(c0);
+            const row=await env.DB.prepare("INSERT INTO cards(owner,h,f,no,sn,nice,hue,v,stats,xp,wins,stars,created,how) SELECT ?,?,4,1,?,1,?,?,?,0,0,0,?,'conqfin' WHERE NOT EXISTS(SELECT 1 FROM cards WHERE h=? AND f=4) RETURNING *").bind(me.id,h,sn,c0.hue,c0.v,JSON.stringify(c0.stats),Date.now(),h).first();
+            if(row){r.res.finalCard=pub(rowToCard(row));await notify(env,me.id,"🗺 Ты покорил все эпохи! Награда — «Ошибка печати» «"+HEROES[h][0]+"» 1 из 1 с подписью «За Покорение эпох». Её не выбил никто в мире.");
+              try{await tgApi(env,"sendMessage",{chat_id:CHANNEL,text:"🗺 "+(me.nick||me.name||"Игрок")+" ПОКОРИЛ ВСЕ ЭПОХИ!\n\nНаграда — «Ошибка печати» «"+HEROES[h][0]+"» 1 из 1 с подписью «За Покорение эпох».\n\n👉 @VoinyEpohBot"})}catch(e){}}}
+          else{r.res.finalCard=null}}catch(e){console.error("conqfin",e&&e.message)}
+        return J({ok:true,...r,S:await stateFor(env,me)})}
       if(a==="dunc_get")return J({ok:true,res:await duncApi(env,me)});
       if(/^dgm_(get|list|cancel|buy|gift|swap|swap_ok|swap_no)$/.test(a))return J({ok:true,res:await dgmApi(env,me,a,p),S:a==="dgm_get"?undefined:await stateFor(env,me)});
       if(a==="dg_grant")fail("Неизвестное действие");

@@ -949,6 +949,8 @@ const campBonus=cards=>{const t=campTrainer(cards);return t?TRAIN_B[HEROES[t.h][
 /* голем (за звёзды): энергии в 2 раза больше и восстанавливается в 2 раза быстрее. Золото сам не даёт — бить всё равно тебе */
 const GOLEM={w:99,f:499,days:7};
 const campMax=C=>(CAMP_E0+100*C.lv.en)*(C.gm?2:1), campFull=C=>(60-2*C.lv.rg)*60e3/(C.gm?2:1), campPow=(C,cards)=>Math.round((1+C.lv.pw)*TARGETS[C.t].m*(1+campBonus(cards))*10)/10;
+/* мастерство Лагеря: открывается, когда вся прокачка на максимуме. Уровень = √(опыт/1 000 000), бесконечно */
+const campMaxed=C=>Object.keys(CAMP_UP).every(k=>(C.lv[k]|0)>=CAMP_UP[k].max),campMlv=C=>Math.floor(Math.sqrt((C.mx||0)/1e6));
 const campCrit=C=>.02+.01*C.lv.cr, campSqRate=C=>30*C.lv.sq*TARGETS[C.t].m;
 function camp(st,now){const C=st.camp||(st.camp={runes:0,en:CAMP_E0,at:now,lv:{pw:0,en:0,rg:0,cr:0,sq:0},t:0,hp:TARGETS[0].hp,kills:0,total:0,sqAt:now,tapAt:0});
   for(const k in CAMP_UP)if((C.lv[k]||0)>CAMP_UP[k].max)C.lv[k]=CAMP_UP[k].max;
@@ -1582,6 +1584,8 @@ const DG_PLAY=5,DG={fr:0,frSpins:5,since:Date.UTC(2026,9,28,17,0),max:60,satH:4,
 const DG_STAGE=[{n:"Детёныш",lv:1,gift:0},{n:"Юный дракон",lv:10,gift:1},{n:"Взрослый дракон",lv:20,gift:2},{n:"Старший дракон",lv:30,gift:3},{n:"Древний дракон",lv:40,gift:4},{n:"Владыка эпох",lv:50,gift:5},{n:"Легенда эпох",lv:60,gift:7}];
 const dgStage=lv=>{let i=0;DG_STAGE.forEach((S,k)=>{if(lv>=S.lv)i=k});return i};
 /* 15.12: сброс уровня дракона. После сброса облик остаётся взрослым (dgLvS), а каждый сброс навсегда даёт +10 уровней к силе (dgLvE). До 5 сбросов */
+/* 16.12: ритуал перерождения за игровые ресурсы — раз в месяц, порода не хуже текущей; шанс на редкость выше растёт с каждой неудачей. Дыхание — урон дракона по стенам в осадах */
+const DG_RIT={sh:1000,cash:1000000,up:.15,step:.1,max:.85},dgRitUp=D=>Math.min(DG_RIT.max,DG_RIT.up+DG_RIT.step*(D.ritP|0)),dgBreath=D=>D?Math.min(.3,.003*dgLvE(D)):0;
 const DG_SHD=10,DG_FAST=25000,DG_EVO_RE={sh:300,cash:200000};
 const DG_RB={max:5,add:10,need:60},dgLvS=D=>D&&D.rb>0?DG.max:(D&&D.lv)||1,dgLvE=D=>D?(D.lv|0)+DG_RB.add*(D.rb|0):0;
 const dgCum=L=>Math.round(250000*Math.pow(Math.max(0,L-1)/59,2.1));   // сколько опыта нужно всего, чтобы дойти до уровня L
@@ -2023,8 +2027,14 @@ const ACTIONS={
     let gain=0,crits=0,chests=0,chestR=0;const pw=campPow(C,G.cards),cc=campCrit(C);
     for(let i=0;i<n;i++){const cr=Math.random()<cc,d=pw*(cr?CRIT_X:1);if(cr)crits++;gain+=d;C.hp-=d;
       if(C.hp<=0){chests++;chestR+=TARGETS[C.t].chest;C.kills++;C.hp=TARGETS[C.t].hp}}
-    if(hhIs(ctx.now,"camp"))gain*=2;if(omenIs(ctx.now,"camp"))gain*=1.5;gain=Math.round(gain)+chestR;C.en-=n;C.runes+=gain;C.total+=gain;campEarn(C,ctx.now,gain);C.fullAt=C.en>=campMax(C)?0:Math.round(ctx.now+(campMax(C)-C.en)/campMax(C)*campFull(C));
-    return {n,gain,crits,chests,chestR}},
+    /* 16.12: тап с умением — слабые места (до 15% тапов) и серия (×1…×3) дают до ×1,7; мастерство Лагеря — +1% за уровень */
+    const wkR=n?Math.min(.15,Math.max(0,+G.p.wk||0)/n):0,avgM=n?Math.max(1,Math.min(3,(+G.p.ms||n)/n)):1,sk=Math.min(1.7,1+2*wkR+.2*(avgM-1));gain*=sk;
+    const mlv=campMlv(C);gain*=1+.01*mlv;
+    if(hhIs(ctx.now,"camp"))gain*=2;if(omenIs(ctx.now,"camp"))gain*=1.5;gain=Math.round(gain)+chestR;if(campMaxed(C))C.mx=(C.mx||0)+gain;C.en-=n;C.runes+=gain;C.total+=gain;campEarn(C,ctx.now,gain);C.fullAt=C.en>=campMax(C)?0:Math.round(ctx.now+(campMax(C)-C.en)/campMax(C)*campFull(C));
+    return {n,gain,crits,chests,chestR,sk:Math.round(sk*100)/100,mlv:campMlv(C)}},
+  /* мастерство Лагеря: каждые 10 уровней — 30 прокруток, на 10-м ещё рамка «Мастер Лагеря» */
+  camp_mast(G){const {st,ctx}=G,C=camp(st,ctx.now),l=campMlv(C),got=C.mg|0,next=(got+1)*10;if(l<next)fail("Награда на "+next+" уровне мастерства (сейчас "+l+")");C.mg=got+1;st.spins+=30;
+    if(C.mg===1){st.frames=st.frames||[];if(!st.frames.includes("camp_master"))st.frames.push("camp_master")}return {sp:30,frame:C.mg===1?1:0,lv:next}},
   camp_up(G){const {st,ctx}=G;const C=camp(st,ctx.now),k=G.p.k,U=CAMP_UP[k];if(!U)fail("Нет такой прокачки");const l=C.lv[k]||0;if(l>=U.max)fail("Уже максимальный уровень");
     const c=U.c(l);if(C.runes<c)fail("Не хватает золота: нужно "+c);if(k==="sq"&&C.lv.sq){const g=campSq(C,ctx.now);C.runes+=g;campEarn(C,ctx.now,g)}C.runes-=c;C.lv[k]=l+1;
     if(k==="en")C.en+=100;if(k==="sq")C.sqAt=ctx.now;camp(st,ctx.now);return {k,l:l+1}},
@@ -2395,6 +2405,10 @@ const ACTIONS={
   dg_evo_re(G){const {st,ctx}=G,D=st.dg;if(!D)fail("Сначала нужен дракон");if(!D.evo)fail("Сначала выбери путь эволюции");const k=String(G.p.k||"");if(!DG_EVO[k])fail("Нет такого пути");if(k===D.evo)fail("Этот путь уже твой");
     if(D.evoAt&&ctx.now-D.evoAt<7*864e5)fail("Сменить стихию можно раз в 7 дней");if((D.sh||0)<DG_EVO_RE.sh)fail("Нужно "+DG_EVO_RE.sh+" чешуи");pay(st,DG_EVO_RE.cash);D.sh-=DG_EVO_RE.sh;D.evo=k;D.evoAt=ctx.now;return {evo:k}},
   /* 16.12: осколки редких вещей — из Королевского сундука 1, Звёздного 2, Божественного 5. 10 осколков = мифическая вещь нужного слота и комплекта на выбор */
+  dg_ritual(G){const {st,ctx}=G,D=st.dg;if(!D)fail("Сначала нужен дракон");const m=mskDay(ctx.now).slice(0,7);if(D.ritM===m)fail("Ритуал за игровые ресурсы — раз в месяц. Следующий — в новом месяце");
+    const r0=(DG_BREED[D.b]||{}).r|0;if((D.sh||0)<DG_RIT.sh)fail("Нужно "+DG_RIT.sh+" чешуи");pay(st,DG_RIT.cash);D.sh-=DG_RIT.sh;D.ritM=m;
+    const up=r0<4&&Math.random()<dgRitUp(D),r=up?r0+1:r0,L=DG_BREED.map((B,i)=>i).filter(i=>DG_BREED[i].r===r&&i!==D.b),b=L.length?L[Math.floor(Math.random()*L.length)]:D.b;
+    if(up)D.ritP=0;else D.ritP=(D.ritP|0)+1;D.b=b;return {b,up:up?1:0,next:dgRitUp(D)}},
   dg_shard(G){const D=G.st.dg;if(!D)fail("Сначала нужен дракон");if((D.shd|0)<DG_SHD)fail("Нужно "+DG_SHD+" осколков");if((D.inv||[]).length>=DG.invMax)fail("Сумка дракона полная");
     const s=String(G.p.s||""),t=String(G.p.t||"");if(!DG_SLOT.some(x=>x.k===s))fail("Выбери слот");const T=DG_SET.find(x=>x.k===t&&!x.div&&!x.prime);if(!T)fail("Выбери комплект");
     D.shd-=DG_SHD;const it=dgNewItem(D,4,t,s);D.inv.push(it);return {item:it}},
@@ -2680,6 +2694,7 @@ const TOWER={
   fin:[1,1.02,1.05,1.10,1.05,1.10,1.10,1.05,1.10]
 };
 FRAMES.seal_hunter={k:"Охотник за печатями",cost:0,only:"seal_hunter",bg:"linear-gradient(135deg,#fff1ab,#ab5e28 31%,#461976 65%,#ffdc60)"};
+FRAMES.camp_master={k:"Мастер Лагеря",cost:0,only:"camp_master",bg:"linear-gradient(135deg,#c9e86b,#4a7a1e 45%,#ffd23a)"};
 FRAMES.tower={k:"Башня",cost:0,only:"tower",bg:"linear-gradient(135deg,#ffd60a,#c4100a 45%,#3a1a8a)"};
 TITLES.tower={n:"Покоритель Башни",ic:"🏰",price:0,ex:1};
 FRAMES.champ={k:"Чемпион Башни",cost:0,only:"champ",bg:"conic-gradient(from 30deg,#ffd60a,#b3122f,#3a1a8a,#ffd60a)"};
@@ -3253,9 +3268,9 @@ async function ensureSchemaBase(env){if(schemaOk)return;
 /* 💎 гемы лежат в state.gsock владельца — подкладываем их в карточку для любых боёв */
 async function gsockOf(env,uid){try{const u=await env.DB.prepare("SELECT json_extract(state,'$.gsock') AS g FROM users WHERE id=?").bind(uid).first();return u&&u.g?JSON.parse(u.g):{}}catch(e){return {}}}
 async function withGems(env,uid,c){try{if(c&&uid){const u=await env.DB.prepare("SELECT json_extract(state,'$.gsock') AS g FROM users WHERE id=?").bind(uid).first();const g=u&&u.g?(JSON.parse(u.g)[c.id]||[]):[];if(g.length)c.gm=g}}catch(e){}return c}
-function rowToCard(r){return {nick:r.nick||undefined,id:r.id,h:r.h,f:r.f,no:r.no,sn:r.sn,hue:r.hue,v:r.v,stats:JSON.parse(r.stats),xp:r.xp,wins:r.wins,stars:r.stars||0,pr:r.pr||0,gs:r.gs||0,vs:r.vs||0,frame:r.frame,part:r.part||0,cust:r.nice===2?1:0,
+function rowToCard(r){return {nick:r.nick||undefined,id:r.id,h:r.h,f:r.f,no:r.no,sn:r.sn,hue:r.hue,v:r.v,stats:JSON.parse(r.stats),xp:r.xp,wins:r.wins,stars:r.stars||0,pr:r.pr||0,gs:r.gs||0,vs:r.vs||0,sig:r.how==="conqfin"?"🗺 За Покорение эпох":undefined,frame:r.frame,part:r.part||0,cust:r.nice===2?1:0,
   away:r.away,dest:r.dest,listed:r.list_price!=null?1:0,listPrice:r.list_price||0,lock:r.room_id?1:0}}
-const pub=c=>({nick:c.nick||undefined,id:c.id,h:c.h,f:c.f,no:c.no,sn:c.sn,hue:c.hue,v:c.v,stats:c.stats,xp:c.xp,wins:c.wins,stars:c.stars||0,pr:c.pr||0,frame:c.frame,part:c.part||0,cust:c.cust?1:0});
+const pub=c=>({nick:c.nick||undefined,sig:c.sig,id:c.id,h:c.h,f:c.f,no:c.no,sn:c.sn,hue:c.hue,v:c.v,stats:c.stats,xp:c.xp,wins:c.wins,stars:c.stars||0,pr:c.pr||0,frame:c.frame,part:c.part||0,cust:c.cust?1:0});
 /* ---------- акция: пригласи N друзей за время акции → VIP на неделю ---------- */
 const VIP_DAYS=7;
 async function kvGet(env,k){const r=await env.DB.prepare("SELECT v FROM kv WHERE k=?").bind(k).first();try{return r?JSON.parse(r.v):null}catch(e){return null}}
@@ -9467,8 +9482,8 @@ async function citRow(env,cid){let r=await env.DB.prepare("SELECT * FROM cit WHE
   if(r.wk!==wk){r.pts=0;r.wk=wk;await env.DB.prepare("UPDATE cit SET pts=0,wk=? WHERE clan=?").bind(wk,cid).run()}
   return {...r,b,eng}}
 async function clanMaxOf(env,cid){try{const r=await env.DB.prepare("SELECT b FROM cit WHERE clan=?").bind(cid).first();return CLAN.max+2*((JSON.parse((r&&r.b)||"{}").house)|0)}catch(e){return CLAN.max}}
-async function citPow(env,uid){const st=JSON.parse(((await env.DB.prepare("SELECT state FROM users WHERE id=?").bind(uid).first())||{}).state||"{}");
-  const cards=((await env.DB.prepare("SELECT * FROM cards WHERE owner=? AND list_price IS NULL").bind(uid).all()).results||[]).map(rowToCard);gemAnn(st,cards);dunAnn(st,cards);return dunPow(st,cards)}
+async function citPow(env,uid,breath){const st=JSON.parse(((await env.DB.prepare("SELECT state FROM users WHERE id=?").bind(uid).first())||{}).state||"{}");
+  const cards=((await env.DB.prepare("SELECT * FROM cards WHERE owner=? AND list_price IS NULL").bind(uid).all()).results||[]).map(rowToCard);gemAnn(st,cards);dunAnn(st,cards);return Math.round(dunPow(st,cards)*(breath?1+dgBreath(st.dg):1))}
 async function citApi(env,me,a,p){const now=Date.now(),day=mskDay(now),wk=mskWeek(now),uid=me.id;
   const u=await env.DB.prepare("SELECT clan FROM users WHERE id=?").bind(uid).first();if(!u||!u.clan)fail("Сначала вступи в клан");
   const C=await env.DB.prepare("SELECT * FROM clans WHERE id=?").bind(u.clan).first();if(!C)fail("Клан не найден");const lead=uid===C.owner||uid===(C.deputy||-1);
@@ -9479,7 +9494,7 @@ async function citApi(env,me,a,p){const now=Date.now(),day=mskDay(now),wk=mskWee
     const T=targets.filter(x=>x.n>=3).map(x=>{const b=JSON.parse(x.b||"{}"),full=citWall(b.wall|0);return {id:x.id,name:x.name,hp:x.hpd===day&&x.hp>=0?x.hp:full,full,tower:b.tower|0,shield:x.shield>now?x.shield:0,n:x.n}}).sort((a,b)=>b.full-a.full).slice(0,15);
     const log=(await env.DB.prepare("SELECT l.t,l.dmg,l.breach,ka.name AS an,kd.name AS dn,COALESCE(u.nick,u.name) AS un FROM cit_log l LEFT JOIN clans ka ON ka.id=l.att LEFT JOIN clans kd ON kd.id=l.def LEFT JOIN users u ON u.id=l.uid WHERE (l.att=? OR l.def=?) ORDER BY l.id DESC LIMIT 15").bind(C.id,C.id).all()).results||[];
     const st=JSON.parse(((await env.DB.prepare("SELECT state FROM users WHERE id=?").bind(uid).first())||{}).state||"{}");
-    return {clan:{id:C.id,name:C.name},lead,b:R.b,fund:R.fund,hp:R.hp,full:citWall(R.b.wall|0),shield:R.shield>now?R.shield:0,eng:R.eng,pts:R.pts,hits:CIT.hits-hits,pow:await citPow(env,uid),league,targets:T,log,daily:st.citDay===today(now)?0:1,max:await clanMaxOf(env,C.id)}}
+    return {clan:{id:C.id,name:C.name},lead,b:R.b,fund:R.fund,hp:R.hp,full:citWall(R.b.wall|0),shield:R.shield>now?R.shield:0,eng:R.eng,pts:R.pts,hits:CIT.hits-hits,pow:await citPow(env,uid,1),breath:Math.round(dgBreath(st.dg)*100),league,targets:T,log,daily:st.citDay===today(now)?0:1,max:await clanMaxOf(env,C.id)}}
   if(a==="cit_give"){const n=Math.floor(+p.n||0);if(n<CIT.minGive)fail("Взнос от "+CIT.minGive.toLocaleString("ru")+" 🪙");await doAction(env,me,"cit_pay",{n},{grant:true});
     await env.DB.prepare("UPDATE cit SET fund=fund+? WHERE clan=?").bind(n,C.id).run();await kvSet(env,"citg:"+C.id+":"+uid,((await kvGet(env,"citg:"+C.id+":"+uid))||0)+n);return {ok:1}}
   if(a==="cit_build"){if(!lead)fail("Строить могут глава и заместитель");const B=CIT.B.find(x=>x.k===p.k);if(!B)fail("Нет такого здания");const l=R.b[B.k]|0;if(l>=CIT.max)fail("Максимальный уровень");
@@ -9496,7 +9511,7 @@ async function citApi(env,me,a,p){const now=Date.now(),day=mskDay(now),wk=mskWee
     const D=await citRow(env,tid);if(D.shield>now)fail("🛡 У клана щит после прорыва — до "+new Date(D.shield+3*36e5).toISOString().slice(11,16)+" по Минску");
     const h=await env.DB.prepare("INSERT INTO cit_hits(uid,d,n) VALUES(?,?,1) ON CONFLICT(uid,d) DO UPDATE SET n=n+1 WHERE n<?").bind(uid,day,CIT.hits).run();if(h.meta.changes!==1)fail("Сегодня все "+CIT.hits+" атаки уже сделаны");
     let x=1;for(const k of ["cat","ram"])if((R.eng[k]|0)>0){x=CIT.eng[k].x;R.eng[k]--;await env.DB.prepare("UPDATE cit SET eng=? WHERE clan=?").bind(JSON.stringify(R.eng),C.id).run();break}
-    const pow=await citPow(env,uid),dmg=Math.max(1,Math.round(pow*(omenIs(now,"siege")?1.25:1)*(1+.04*(R.b.forge|0))*x*(1-citTower(D.b.tower|0))*(.9+Math.random()*.2)));
+    const pow=await citPow(env,uid,1),dmg=Math.max(1,Math.round(pow*(omenIs(now,"siege")?1.25:1)*(1+.04*(R.b.forge|0))*x*(1-citTower(D.b.tower|0))*(.9+Math.random()*.2)));
     const r=await env.DB.prepare("UPDATE cit SET hp=MAX(0,hp-?) WHERE clan=? AND hpd=? RETURNING hp").bind(dmg,tid,day).first();const left=r?r.hp:0;
     let breach=0,loot=0;if(left<=0&&await kvClaim(env,"citbr:"+tid+":"+day)){breach=1;loot=Math.min(CIT.breach.lootMax,Math.floor(D.fund*CIT.breach.loot));
       await env.DB.batch([env.DB.prepare("UPDATE cit SET shield=?,fund=fund-? WHERE clan=?").bind(now+CIT.breach.shieldH*36e5,loot,tid),env.DB.prepare("UPDATE cit SET fund=fund+?,pts=pts+? WHERE clan=?").bind(loot,CIT.breach.pts,C.id)]);
@@ -14701,6 +14716,17 @@ async function handle(req,env){{
       if(a==="dg_looks")return J({ok:true,res:await dgLooks(env,p.uids)});
       if(/^st_(find|give|log)$/.test(a))return J({ok:true,res:await starApi(env,me,a,p)});
       if(a==="dg_view")return J({ok:true,res:await dgViewOf(env,Math.floor(+p.uid||0))});
+      /* 🗺 16.12: финал Покорения (последняя точка, первая победа) — «Ошибка печати» карты дня, которую ещё никто не выбил, с подписью «за Покорение эпох» */
+      if(a==="conq_fight"&&!p.hero){const r=await doAction(env,me,a,p);
+        if(r.res&&r.res.win&&r.res.first&&r.res.n===conqN()-1&&await kvClaim(env,"conqfin:"+me.id))try{
+          const cand=HEROES.map((H,i)=>i).filter(i=>HEROES[i][4]&&HEROES[i][4].sale&&!HEROES[i][4].hid);const used=new Set(((await env.DB.prepare("SELECT DISTINCT h FROM cards WHERE f=4").all()).results||[]).map(x=>x.h));
+          const free=cand.filter(h=>!used.has(h));if(free.length){const h=free[Math.floor(Math.random()*free.length)],B=cardBody(h,4),sn="ПОК"+String(me.id).slice(-6);
+            const c0={h,f:4,no:1,sn,stats:B.stats,hue:B.hue,v:priceOf(h,4,1,sn,0)||100000,stars:0,xp:0};cardUpgradeCap(c0);
+            const row=await env.DB.prepare("INSERT INTO cards(owner,h,f,no,sn,nice,hue,v,stats,xp,wins,stars,created,how) SELECT ?,?,4,1,?,1,?,?,?,0,0,0,?,'conqfin' WHERE NOT EXISTS(SELECT 1 FROM cards WHERE h=? AND f=4) RETURNING *").bind(me.id,h,sn,c0.hue,c0.v,JSON.stringify(c0.stats),Date.now(),h).first();
+            if(row){r.res.finalCard=pub(rowToCard(row));await notify(env,me.id,"🗺 Ты покорил все эпохи! Награда — «Ошибка печати» «"+HEROES[h][0]+"» 1 из 1 с подписью «За Покорение эпох». Её не выбил никто в мире.");
+              try{await tgApi(env,"sendMessage",{chat_id:CHANNEL,text:"🗺 "+(me.nick||me.name||"Игрок")+" ПОКОРИЛ ВСЕ ЭПОХИ!\n\nНаграда — «Ошибка печати» «"+HEROES[h][0]+"» 1 из 1 с подписью «За Покорение эпох».\n\n👉 @VoinyEpohBot"})}catch(e){}}}
+          else{r.res.finalCard=null}}catch(e){console.error("conqfin",e&&e.message)}
+        return J({ok:true,...r,S:await stateFor(env,me)})}
       if(a==="dunc_get")return J({ok:true,res:await duncApi(env,me)});
       if(/^dgm_(get|list|cancel|buy|gift|swap|swap_ok|swap_no)$/.test(a))return J({ok:true,res:await dgmApi(env,me,a,p),S:a==="dgm_get"?undefined:await stateFor(env,me)});
       if(a==="dg_grant")fail("Неизвестное действие");
