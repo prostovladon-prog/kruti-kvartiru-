@@ -2070,7 +2070,7 @@ const ACTIONS={
     C.runes+=g;C.total+=g;campEarn(C,ctx.now,g);C.sqAt=ctx.now;return {gain:g}},
   wheel(G){const {st,ctx}=G;if(st.wheelDay===today(ctx.now))fail("Колесо уже крутилось сегодня. Приходи завтра");
     st.wheelDay=today(ctx.now);const i=pick(WHEEL.map(x=>x.w)),W=WHEEL[i];let card=null;
-    const wx=omenIs(ctx.now,"wheel")?2:1;if(W.sp)st.spins+=W.sp*wx;if(W.cash)earn(st,W.cash*wx);if(W.guar)st.guar=(st.guar||0)+wx;
+    const wx=omenIs(ctx.now,"wheel")?2:1;if(W.cash>=250000)st.wheelBig=1;if(W.sp)st.spins+=W.sp*wx;if(W.cash)earn(st,W.cash*wx);if(W.guar)st.guar=(st.guar||0)+wx;
     if(W.leg){if(G.cards.length<capOf(st)){const pool=HEROES.map((H,k)=>k).filter(k=>HEROES[k][2]===3);card=makeCard(ctx,pool[Math.floor(Math.random()*pool.length)],0);addCard(G,card)}else{st.guar=(st.guar||0)+1;earn(st,250000)}}
     return {i,card}},
   /* призы турнира: только сервер */
@@ -2316,14 +2316,15 @@ const ACTIONS={
   conq_fight(G){const {st,ctx,p}=G;const Q=conqDay(st,ctx.now),n=p.n|0;if(n<0||n>=conqN())fail("Нет такой точки");if(n>Q.c)fail("Сначала пройди предыдущие точки");
     if(conqLeft(st,Q)<=0)fail("Факелы закончились. Купи ещё за золото или выполни задание дня — за каждое +1 🔥");
     const ids=[...new Set(p.ids||[])].slice(0,3);if(ids.length!==3)fail("Выбери 3 воинов в отряд");const me=ids.map(id=>notHalf(battleCard(G,id),"Половинки не воюют"));
-    const S=conqStage(n),dk=dgBonus(st,ctx.now);Q.t++;
+    const S=conqStage(n),dk=dgBonus(st,ctx.now),hero=!!p.hero;if(hero){if(!((Q.s[n]|0)>=1))fail("Сначала пройди точку обычным боем");if((st.cqH||{})[n])fail("Героический бой здесь уже выигран");S.foes=S.foes.map(F=>({...F,p:Math.round(F.p*1.7)}))}Q.t++;
     const T=S.tr&&S.tr.k,ban=T==="banner"&&!me.some(c=>ERA_OF[c.h]===S.era)?.75:1;
     const rounds=S.foes.map((F,j)=>{let fp=F.p;if(T==="shield"){const e=[0,1,2,3,4].map(i=>eff(me[j],i));fp*=e[2]>=Math.max(...e)?.9:1.25}if(T==="ambush"&&j===0)fp*=1.6;
       const a=Math.round(conqPow(me[j],S.weak)*ban*(1+dk)*(.88+Math.random()*.24)),b=Math.round(fp*(.88+Math.random()*.24));return {a,b,w:a>b?1:0,h:F.h,id:me[j].id,bonus:ERA_OF[me[j].h]===S.weak?1:0}});
     if(T==="duel"){rounds[1].w=rounds[0].w;rounds[2].w=rounds[0].w;rounds[1].a=rounds[2].a=0;rounds[1].b=rounds[2].b=0}
     const w=rounds.filter(r=>r.w).length,win=w>=2,stars=win?(T==="duel"?3:w):0;let reward=null,first=false,perfect=false;
     me.forEach((c,j)=>addXp(ctx,c,rounds[j].w?25:10));
-    if(win){passAdd(st,ctx,"conq",1);const old=Q.s[n]||0;
+    if(win&&hero){st.cqH=st.cqH||{};st.cqH[n]=1;const r=S.r,rw={cash:r.cash*2,sp:3+(S.boss?5:0)};earn(st,rw.cash);st.spins+=rw.sp;return {rounds,win,stars:w,reward:rw,first:false,perfect:false,n,left:conqLeft(st,Q),dk,hero:1}}
+    if(win&&!hero){passAdd(st,ctx,"conq",1);const old=Q.s[n]||0;
       if(n===Q.c){first=true;Q.c=n+1;const r=S.r,C=camp(st,ctx.now);reward={cash:r.cash,runes:r.runes,sp:r.sp};earn(st,r.cash);C.runes+=r.runes;st.spins+=r.sp;
         if(st.dg){reward.dgxp=dgAddXp(st,ctx,DG.conqXp);st.dg.sh=(st.dg.sh||0)+DG.conqSh;reward.dgsh=DG.conqSh}
         if(r.card!=null){const c=rollTier(ctx,r.card);c.how="conq";G.cards.push(c);noteCard(st,c);reward.card=c}}
@@ -2442,6 +2443,15 @@ const ACTIONS={
     return {k:g.k}},
   cit_pay(G){if(!G.ctx.grant)fail("Неизвестное действие");pay(G.st,Math.max(0,G.p.n|0));return {n:G.p.n|0}},
   cit_get(G){if(!G.ctx.grant)fail("Неизвестное действие");const {st,p}=G,d=today(G.ctx.now);if(st.citDay===d)fail("Награду цитадели сегодня уже забрал");st.citDay=d;if(p.cash)earn(st,p.cash|0);if(p.sp)st.spins+=p.sp|0;return {cash:p.cash|0,sp:p.sp|0}},
+  /* 📖 бестиарий: собрал карту дракона во всех 4 отделках (обычная, блестящая, голограмма, золотая) — награда один раз */
+  dg_best(G){const {st}=G,h=G.p.h|0;if(!HEROES[h]||!HEROES[h][4].dgc)fail("Это не карта дракона");st.dgBest=st.dgBest||[];if(st.dgBest.includes(h))fail("Награда за этого дракона уже получена");
+    const fs=new Set(G.cards.filter(c=>c.h===h).map(c=>c.f));if(![0,1,2,3].every(f=>fs.has(f)))fail("Нужны все 4 отделки этого дракона");st.dgBest.push(h);if(st.dg)st.dg.sh=(st.dg.sh||0)+200;else earn(st,200000);st.spins+=10;return {sh:st.dg?200:0,sp:10}},
+  /* 🕵 тайные достижения */
+  hach_claim(G){const {st,cards}=G,A=HACH.find(x=>x.k===G.p.k);if(!A)fail("Нет такого");st.hach=st.hach||[];if(st.hach.includes(A.k))fail("Уже получено");if(!A.ok(st,cards))fail("Условие ещё не выполнено");st.hach.push(A.k);st.spins+=A.sp;if(A.cash)earn(st,A.cash);return {sp:A.sp,cash:A.cash||0}},
+  /* 🗡 Путь воина: 30 глав, одна в день. Каждая открывает одну систему игры и заканчивается сундуком */
+  pw_claim(G){const {st,ctx,cards}=G,P=st.pw||(st.pw={s:ctx.now,n:0});const i=P.n;if(i>=PW.length)fail("Путь воина пройден!");const day=Math.floor((ctx.now-P.s)/864e5)+1;if(i+1>day)fail("Следующая глава откроется завтра");
+    const C=PW[i];if(C.ok&&!C.ok(st,cards))fail("Сначала выполни: "+C.t);P.n++;st.spins+=C.sp;if(C.cash)earn(st,C.cash);if(C.guar)st.guar=(st.guar||0)+1;return {i,sp:C.sp,cash:C.cash||0,guar:C.guar||0}},
+  /* 🔥 героический режим Покорения: пройденная точка ещё раз — враги ×1,7, награда один раз */
   dun_run(G){const {st,ctx,cards}=G,D=dunSt(st,ctx.now);if(D.n>=dunTries(st))fail("Попытки в подземелье закончились — завтра ещё "+dunTries(st)+(vipTier(st)?"":" (с VIP +"+DUN.vip+")"));
     const d=Math.max(1,Math.min((D.max|0)+1,G.p.d|0||((D.max|0)+1)));const sq=dunSquad(cards);if(sq.length<3)fail("Нужно 3 свободные карты");
     D.n++;const P=dunPow(st,cards),E=dunEnemy(d),roll=P*(.85+Math.random()*.3),win=roll>=E;let gold=0,item=null,deeper=false;
@@ -2556,7 +2566,10 @@ const MAP={att:3,max:3,shield:2*3600e3,home:.15,fat:.08,fatMax:.4,pack:3,packMax
 const MAP_W=[...Array(50).keys(),...Array.from({length:20},(x,i)=>68+i)],MAP_DG=[50,51,52,53,54,55,56,57,58,59,88,89,90,91,92,93,94,95,96],MAP_AL=[60,61,62,63,64,65,66,67,97,98,99,100,101,102,103,104];
 /* соты острова: центр + кольца, ближайшие n клеток */
 function hexIsland(n,R,cx,cy){const W=Math.sqrt(3)*R,all=[];for(let r=-5;r<=5;r++)for(let c=-5;c<=5;c++){const x=c*W+(Math.abs(r)%2?W/2:0),y=r*R*1.5;all.push({x:cx+x,y:cy+y,d:Math.hypot(x,y*1.05)+(Math.abs(r)%2?.01:0)})}all.sort((a,b)=>a.d-b.d);return all.slice(0,n)}
-const mapInc=id=>{const I=MAP.inc[MAP_Z(id)];return id===DGL_THRONE?{c:I.c*MAP.dthr,r:I.r*MAP.dthr}:I};
+/* 🌟 16.12: ЧУДЕСА СВЕТА на карте мира — у владельца тройной доход */
+const MAP_WONDERS=["Рим","Олимп","Вавилон","Александрия","Пекин","Ангкор","Валгалла"].map(n=>MAP_R.findIndex(r=>r[0]===n)).filter(i=>i>=0);
+try{for(const i of MAP_WONDERS){MAP_R[i][1]="🌟";MAP_R[i][0]=MAP_R[i][0]+" (чудо света)"}}catch(e){}
+const mapInc=id=>{const I=MAP.inc[MAP_Z(id)];if(MAP_WONDERS.includes(id))return {c:I.c*3,r:I.r*3};return id===DGL_THRONE?{c:I.c*MAP.dthr,r:I.r*MAP.dthr}:I};
 const MFLAG={fire:{n:"Огненный флаг",ic:"🔥",stars:99},gold:{n:"Золотой флаг",ic:"👑",stars:149},skull:{n:"Пиратский флаг",ic:"☠️",stars:149},dragon:{n:"Флаг дракона",ic:"🐉",stars:199},photo:{n:"Флаг со своим фото",ic:"📸",stars:199},conq:{n:"Флаг завоевателя",ic:"🎖",stars:0,pass:1}};
 const MPASS={stars:299,th:[5,12,20,30,42,56,72,90,110,135],pts:{cap:5,def:2,claim:1},
   free:[{sp:2},{cash:500},{sp:3},{runes:2000},{sp:4},{cash:2000},{sp:5},{runes:5000},{sp:6},{sp:10}],
@@ -2947,8 +2960,27 @@ const KN_COS={
 const KN_GCOLS=["#ff3b6b","#ff8a00","#39ff9a","#2ee6ff","#b45aff","#fff04a","#ffffff"];
 const KN_STATUES=3,KN_WALL=6;
 const KN_PITY={e:40,m:160};
+const HACH=[{k:"deep20",n:"Глубоководный",h:"что-то связанное с глубиной…",d:"20 этаж Подземелья",sp:20,ok:st=>((st.dun||{}).max|0)>=20},
+  {k:"reset1",n:"Новое начало",h:"иногда надо начать сначала",d:"сбросить карту",sp:10,ok:(st,c)=>(c||[]).some(x=>(x.pr|0)>=1)},
+  {k:"reset5",n:"Десять звёзд",h:"выше звёзд",d:"карта с 5 сбросами",sp:50,cash:1000000,ok:(st,c)=>(c||[]).some(x=>(x.pr|0)>=5)},
+  {k:"dgrb",n:"Вечный дракон",h:"дракон, который начал заново",d:"сбросить уровень дракона",sp:15,ok:st=>((st.dg||{}).rb|0)>=1},
+  {k:"wheel250",n:"Колесо удачи",h:"самое большое золото колеса",d:"выиграть 250К на колесе",sp:10,ok:st=>!!st.wheelBig},
+  {k:"rich",n:"Золотая гора",h:"очень много золота",d:"10 000 000 🪙 на руках",sp:20,ok:st=>(st.cash||0)>=1e7},
+  {k:"best",n:"Знаток драконов",h:"коллекция чешуйчатых",d:"собрать дракона в бестиарии",sp:15,ok:st=>(st.dgBest||[]).length>=1},
+  {k:"pw10",n:"Ученик",h:"дорога длиной в 30 дней",d:"10 глав Пути воина",sp:15,ok:st=>((st.pw||{}).n|0)>=10},
+  {k:"cq56",n:"Покоритель эпох",h:"вся карта эпох",d:"пройти всё Покорение",sp:50,ok:st=>((st.conq||{}).c|0)>=conqN()},
+  {k:"hero8",n:"Герой",h:"повтори подвиг сильнее",d:"8 героических точек",sp:25,ok:st=>Object.keys(st.cqH||{}).length>=8}];
+const PW=[["Открой 5 карточек",s=>(s.nOp|0)>=5,3],["Потренируй карту у тренера",(s,c)=>(c||[]).some(x=>(x.xp|0)>=50),3],["Ударь по мишени в Лагере",s=>s.camp&&(s.camp.kills|0)+(s.camp.total|0)>0,3],["Покрути колесо",s=>!!s.wheelDay,3],["Пройди точку Покорения",s=>((s.conq||{}).c|0)>=1,5],
+  ["Сразись в бою",s=>(s.totalWins|0)>=1,3],["Спустись в Подземелье",s=>((s.dun||{}).max|0)>=1,5],["Открой сундук дня",s=>!!s.d3,3],["Выведи дракона",s=>!!s.dg,5],["Вставь гем в карту",s=>Object.keys(s.gsock||{}).length>0,5],
+  ["Пройди этаж Башни",s=>((s.tower||{}).best|0)+((s.tower||{}).f|0)>0||!!s.tower,5],["Закали карту ★1",(s,c)=>(c||[]).some(x=>(x.stars|0)>=1),5],["Надень снаряжение на карту",s=>Object.keys((s.dun||{}).eq||{}).length>0,5],["Пройди 3 точки Покорения",s=>((s.conq||{}).c|0)>=3,5],["Получи 10 побед",s=>(s.totalWins|0)>=10,7],
+  ["Дракон 10 уровня",s=>((s.dg||{}).lv|0)>=10||((s.dg||{}).rb|0)>0,7],["Подземелье: 5 этаж",s=>((s.dun||{}).max|0)>=5,7],["Открой 100 карточек",s=>(s.nOp|0)>=100,7],["Вступи в клан",null,5],["Карта 5 уровня",(s,c)=>(c||[]).some(x=>(x.xp|0)>=400),7],
+  ["Покорение: 8 точек",s=>((s.conq||{}).c|0)>=8,10],["Подземелье: 10 этаж",s=>((s.dun||{}).max|0)>=10,10],["Дракон 20 уровня",s=>((s.dg||{}).lv|0)>=20||((s.dg||{}).rb|0)>0,10],["Закали карту ★3",(s,c)=>(c||[]).some(x=>(x.stars|0)>=3),10],["50 побед",s=>(s.totalWins|0)>=50,10],
+  ["Открой 300 карточек",s=>(s.nOp|0)>=300,10],["Покорение: 16 точек",s=>((s.conq||{}).c|0)>=16,12],["Подземелье: 15 этаж",s=>((s.dun||{}).max|0)>=15,12],["Карта 10 уровня",(s,c)=>(c||[]).some(x=>(x.xp|0)>=2025),15],["Финал: зайди в 30-й день",null,30]]
+  .map(([t,ok,sp],i)=>({t,ok,sp,guar:i===29?1:0,cash:i%5===4?50000*(i+1)/5:0}));
 /* 🕯 16.12: КАТАКОМБЫ РЫЦАРЯ — 8 шагов, на каждом три закрытые двери: бой, сундук, ловушка или торговец. 1 спуск в день (VIP +1). Уровень рыцаря: +1% к силе за уровень (до 50) */
 const KNC={steps:8,hp:3,day:1,vip:1,w:[40,25,20,15],key:150000,enemy:s=>Math.round(90*Math.pow(1.22,s)),lvMax:50};
+/* древо умений рыцаря: очки = уровень. Сила +1,5% за очко, Добытчик +15% стали и золота в Катакомбах, Стойкость +1 ❤️ (до 3) */
+const KNSK={pw:{n:"Сила",ic:"💪",d:"+1,5% к силе рыцаря",max:50},lt:{n:"Добытчик",ic:"⛓",d:"+15% стали и золота в Катакомбах",max:20},hp:{n:"Стойкость",ic:"❤️",d:"+1 жизнь в Катакомбах",max:3}};
 const knLv=xp=>Math.min(KNC.lvMax,Math.floor(Math.sqrt((xp|0)/100)));
 const KN_KEYS={start:10,refill:4*3600e3,stock:3,perSpins:10};
 const KN_SET_BONUS=[[6,.15],[4,.08],[2,.03]];
@@ -14057,20 +14089,22 @@ async function knUser(env,uid){const now=Date.now();let u=await env.DB.prepare("
 async function knItems(env,uid){return (await env.DB.prepare("SELECT * FROM kn_items WHERE owner=? ORDER BY forge DESC,v DESC LIMIT 600").bind(uid).all()).results.map(knPub)}
 async function knRecalc(env,uid,eq){const ids=Object.values(eq).filter(Boolean);const rows=ids.length?(await env.DB.prepare("SELECT * FROM kn_items WHERE owner=? AND id IN ("+ids.map(()=>"?").join(",")+")").bind(uid,...ids).all()).results.map(knPub):[];
  const by={};rows.forEach(r=>by[r.id]=r);const clean={},look=[],parts=[];for(let sl=0;sl<6;sl++){const it=by[eq[sl]];if(it&&it.slot===sl){clean[sl]=it.id;parts.push(it);look[sl]=it.set}else look[sl]=null}
- const P=knPower(parts);const lvB=1+.01*knLv(((await kvGet(env,"knlv:"+uid))||{}).xp|0);P.pow=Math.round(P.pow*lvB);await env.DB.prepare("UPDATE kn_users SET eq=?,look=?,pow=? WHERE uid=?").bind(JSON.stringify(clean),JSON.stringify(look),P.pow,uid).run();return {eq:clean,pow:P.pow}}
+ const P=knPower(parts);const KL=(await kvGet(env,"knlv:"+uid))||{},lvB=(1+.01*knLv(KL.xp|0))*(1+.015*(((KL.sk||{}).pw)|0));P.pow=Math.round(P.pow*lvB);await env.DB.prepare("UPDATE kn_users SET eq=?,look=?,pow=? WHERE uid=?").bind(JSON.stringify(clean),JSON.stringify(look),P.pow,uid).run();return {eq:clean,pow:P.pow}}
 /* 🕯 Катакомбы рыцаря (состояние спуска — в kv) */
 async function knCat(env,me,a,p){const uid=me.id,now=Date.now(),d=mskDay(now),k="kncat:"+uid;let R=(await kvGet(env,k))||null;const L=(await kvGet(env,"knlv:"+uid))||{xp:0};
   const vip=((await env.DB.prepare("SELECT vip_until FROM users WHERE id=?").bind(uid).first())||{}).vip_until>now;const runs=KNC.day+(vip?KNC.vip:0);
-  const view=()=>({run:R&&R.d===d?{step:R.step,hp:R.hp,loot:R.loot,done:R.done,last:R.last,doors:R.done?null:3,shop:R.shop||0}:null,used:R&&R.d===d?R.n:0,runs,lv:knLv(L.xp),xp:L.xp|0,next:Math.pow(knLv(L.xp)+1,2)*100});
+  const sk=L.sk||{},spent=Object.values(sk).reduce((a,b)=>a+(b|0),0),ltX=1+.15*(sk.lt|0);
+  const view=()=>({run:R&&R.d===d?{step:R.step,hp:R.hp,loot:R.loot,done:R.done,last:R.last,doors:R.done?null:3,shop:R.shop||0}:null,used:R&&R.d===d?R.n:0,runs,lv:knLv(L.xp),xp:L.xp|0,next:Math.pow(knLv(L.xp)+1,2)*100,sk,pts:knLv(L.xp)-spent});
+  if(a==="kn_cat_skill"){const K=KNSK[p.k];if(!K)fail("Нет такого умения");if(knLv(L.xp)-spent<1)fail("Нет свободных очков — повышай уровень рыцаря в Катакомбах");if((sk[p.k]|0)>=K.max)fail("Максимум");sk[p.k]=(sk[p.k]|0)+1;L.sk=sk;await kvSet(env,"knlv:"+uid,L);try{const u=await knUser(env,uid);await knRecalc(env,uid,u.eq)}catch(e){}return view()}
   if(a==="kn_cat_get")return view();
   if(a==="kn_cat_start"){const used=R&&R.d===d?R.n:0;if(R&&R.d===d&&!R.done)fail("Спуск уже идёт");if(used>=runs)fail("Сегодня спусков больше нет"+(vip?"":" (с VIP — ещё один)"));
-    R={d,n:used+1,step:0,hp:KNC.hp,loot:{steel:0,keys:0,cash:0,xp:0},done:0,last:null,shop:0};await kvSet(env,k,R);return view()}
+    R={d,n:used+1,step:0,hp:KNC.hp+(sk.hp|0),loot:{steel:0,keys:0,cash:0,xp:0},done:0,last:null,shop:0};await kvSet(env,k,R);return view()}
   if(!R||R.d!==d||R.done)fail("Начни спуск");
   const finish=async()=>{R.done=1;const Lo=R.loot;await env.DB.prepare("UPDATE kn_users SET steel=steel+?,keys=keys+? WHERE uid=?").bind(Lo.steel,Lo.keys,uid).run();if(Lo.cash)await env.DB.prepare("UPDATE users SET cash=cash+? WHERE id=?").bind(Lo.cash,uid).run();
     L.xp=(L.xp|0)+Lo.xp;await kvSet(env,"knlv:"+uid,L);try{const u=await knUser(env,uid);await knRecalc(env,uid,u.eq)}catch(e){}};
   if(a==="kn_cat_pick"){const i=p.i|0;if(i<0||i>2)fail("Выбери дверь");if(R.shop)fail("Сначала реши с торговцем");const ty=pick(KNC.w),s=R.step;let ev;
-    if(ty===0){const u=await knUser(env,uid),pw=(await knRecalc(env,uid,u.eq)).pow,E=KNC.enemy(s),win=pw*(.8+Math.random()*.4)>=E;if(win){const st=8+s*4;R.loot.steel+=st;R.loot.xp+=20+s*10;ev={t:"fight",win:1,E,pw,steel:st}}else{R.hp--;ev={t:"fight",win:0,E,pw}}}
-    else if(ty===1){const r=Math.random();if(r<.08+s*.01){R.loot.keys++;ev={t:"chest",keys:1}}else if(r<.55){const st=15+s*6;R.loot.steel+=st;ev={t:"chest",steel:st}}else{const c=20000+s*15000;R.loot.cash+=c;ev={t:"chest",cash:c}}R.loot.xp+=10}
+    if(ty===0){const u=await knUser(env,uid),pw=(await knRecalc(env,uid,u.eq)).pow,E=KNC.enemy(s),win=pw*(.8+Math.random()*.4)>=E;if(win){const st=Math.round((8+s*4)*ltX);R.loot.steel+=st;R.loot.xp+=20+s*10;ev={t:"fight",win:1,E,pw,steel:st}}else{R.hp--;ev={t:"fight",win:0,E,pw}}}
+    else if(ty===1){const r=Math.random();if(r<.08+s*.01){R.loot.keys++;ev={t:"chest",keys:1}}else if(r<.55){const st=Math.round((15+s*6)*ltX);R.loot.steel+=st;ev={t:"chest",steel:st}}else{const c=Math.round((20000+s*15000)*ltX);R.loot.cash+=c;ev={t:"chest",cash:c}}R.loot.xp+=10}
     else if(ty===2){R.hp--;ev={t:"trap"}}
     else{R.shop=1;ev={t:"shop",price:KNC.key}}
     R.last=ev;if(!R.shop){R.step++;if(R.hp<=0||R.step>=KNC.steps){if(R.step>=KNC.steps&&R.hp>0){R.loot.keys++;R.loot.xp+=100;ev.clear=1}await finish()}}await kvSet(env,k,R);return view()}
@@ -14214,7 +14248,7 @@ async function ttkApi(env,me,a,p){const now=Date.now(),adm=isAdmin(env,me.id),ek
  return out}
 async function knApi(env,me,a,p){const uid=me.id,now=Date.now();
  if(a==="kn_get")return knView(env,uid);
- if(/^kn_cat_(get|start|pick|shop|leave)$/.test(a))return knCat(env,{id:uid},a,p);
+ if(/^kn_cat_(get|start|pick|shop|leave|skill)$/.test(a))return knCat(env,{id:uid},a,p);
  if(a==="kn_forge"){const n=p.n===10?10:1;await knUser(env,uid);
   const r=await env.DB.prepare("UPDATE kn_users SET keys=keys-? WHERE uid=? AND keys>=?").bind(n,uid,n).run();if(!r.meta.changes)fail("Не хватает ключей 🔑");
   const u=await env.DB.prepare("SELECT pe,pm FROM kn_users WHERE uid=?").bind(uid).first();let pe=u.pe,pm=u.pm;const hour=!!(await knHour(env)),got=[];

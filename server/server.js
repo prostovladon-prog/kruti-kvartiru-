@@ -11047,20 +11047,22 @@ async function knUser(env,uid){const now=Date.now();let u=await env.DB.prepare("
 async function knItems(env,uid){return (await env.DB.prepare("SELECT * FROM kn_items WHERE owner=? ORDER BY forge DESC,v DESC LIMIT 600").bind(uid).all()).results.map(knPub)}
 async function knRecalc(env,uid,eq){const ids=Object.values(eq).filter(Boolean);const rows=ids.length?(await env.DB.prepare("SELECT * FROM kn_items WHERE owner=? AND id IN ("+ids.map(()=>"?").join(",")+")").bind(uid,...ids).all()).results.map(knPub):[];
  const by={};rows.forEach(r=>by[r.id]=r);const clean={},look=[],parts=[];for(let sl=0;sl<6;sl++){const it=by[eq[sl]];if(it&&it.slot===sl){clean[sl]=it.id;parts.push(it);look[sl]=it.set}else look[sl]=null}
- const P=knPower(parts);const lvB=1+.01*knLv(((await kvGet(env,"knlv:"+uid))||{}).xp|0);P.pow=Math.round(P.pow*lvB);await env.DB.prepare("UPDATE kn_users SET eq=?,look=?,pow=? WHERE uid=?").bind(JSON.stringify(clean),JSON.stringify(look),P.pow,uid).run();return {eq:clean,pow:P.pow}}
+ const P=knPower(parts);const KL=(await kvGet(env,"knlv:"+uid))||{},lvB=(1+.01*knLv(KL.xp|0))*(1+.015*(((KL.sk||{}).pw)|0));P.pow=Math.round(P.pow*lvB);await env.DB.prepare("UPDATE kn_users SET eq=?,look=?,pow=? WHERE uid=?").bind(JSON.stringify(clean),JSON.stringify(look),P.pow,uid).run();return {eq:clean,pow:P.pow}}
 /* 🕯 Катакомбы рыцаря (состояние спуска — в kv) */
 async function knCat(env,me,a,p){const uid=me.id,now=Date.now(),d=mskDay(now),k="kncat:"+uid;let R=(await kvGet(env,k))||null;const L=(await kvGet(env,"knlv:"+uid))||{xp:0};
   const vip=((await env.DB.prepare("SELECT vip_until FROM users WHERE id=?").bind(uid).first())||{}).vip_until>now;const runs=KNC.day+(vip?KNC.vip:0);
-  const view=()=>({run:R&&R.d===d?{step:R.step,hp:R.hp,loot:R.loot,done:R.done,last:R.last,doors:R.done?null:3,shop:R.shop||0}:null,used:R&&R.d===d?R.n:0,runs,lv:knLv(L.xp),xp:L.xp|0,next:Math.pow(knLv(L.xp)+1,2)*100});
+  const sk=L.sk||{},spent=Object.values(sk).reduce((a,b)=>a+(b|0),0),ltX=1+.15*(sk.lt|0);
+  const view=()=>({run:R&&R.d===d?{step:R.step,hp:R.hp,loot:R.loot,done:R.done,last:R.last,doors:R.done?null:3,shop:R.shop||0}:null,used:R&&R.d===d?R.n:0,runs,lv:knLv(L.xp),xp:L.xp|0,next:Math.pow(knLv(L.xp)+1,2)*100,sk,pts:knLv(L.xp)-spent});
+  if(a==="kn_cat_skill"){const K=KNSK[p.k];if(!K)fail("Нет такого умения");if(knLv(L.xp)-spent<1)fail("Нет свободных очков — повышай уровень рыцаря в Катакомбах");if((sk[p.k]|0)>=K.max)fail("Максимум");sk[p.k]=(sk[p.k]|0)+1;L.sk=sk;await kvSet(env,"knlv:"+uid,L);try{const u=await knUser(env,uid);await knRecalc(env,uid,u.eq)}catch(e){}return view()}
   if(a==="kn_cat_get")return view();
   if(a==="kn_cat_start"){const used=R&&R.d===d?R.n:0;if(R&&R.d===d&&!R.done)fail("Спуск уже идёт");if(used>=runs)fail("Сегодня спусков больше нет"+(vip?"":" (с VIP — ещё один)"));
-    R={d,n:used+1,step:0,hp:KNC.hp,loot:{steel:0,keys:0,cash:0,xp:0},done:0,last:null,shop:0};await kvSet(env,k,R);return view()}
+    R={d,n:used+1,step:0,hp:KNC.hp+(sk.hp|0),loot:{steel:0,keys:0,cash:0,xp:0},done:0,last:null,shop:0};await kvSet(env,k,R);return view()}
   if(!R||R.d!==d||R.done)fail("Начни спуск");
   const finish=async()=>{R.done=1;const Lo=R.loot;await env.DB.prepare("UPDATE kn_users SET steel=steel+?,keys=keys+? WHERE uid=?").bind(Lo.steel,Lo.keys,uid).run();if(Lo.cash)await env.DB.prepare("UPDATE users SET cash=cash+? WHERE id=?").bind(Lo.cash,uid).run();
     L.xp=(L.xp|0)+Lo.xp;await kvSet(env,"knlv:"+uid,L);try{const u=await knUser(env,uid);await knRecalc(env,uid,u.eq)}catch(e){}};
   if(a==="kn_cat_pick"){const i=p.i|0;if(i<0||i>2)fail("Выбери дверь");if(R.shop)fail("Сначала реши с торговцем");const ty=pick(KNC.w),s=R.step;let ev;
-    if(ty===0){const u=await knUser(env,uid),pw=(await knRecalc(env,uid,u.eq)).pow,E=KNC.enemy(s),win=pw*(.8+Math.random()*.4)>=E;if(win){const st=8+s*4;R.loot.steel+=st;R.loot.xp+=20+s*10;ev={t:"fight",win:1,E,pw,steel:st}}else{R.hp--;ev={t:"fight",win:0,E,pw}}}
-    else if(ty===1){const r=Math.random();if(r<.08+s*.01){R.loot.keys++;ev={t:"chest",keys:1}}else if(r<.55){const st=15+s*6;R.loot.steel+=st;ev={t:"chest",steel:st}}else{const c=20000+s*15000;R.loot.cash+=c;ev={t:"chest",cash:c}}R.loot.xp+=10}
+    if(ty===0){const u=await knUser(env,uid),pw=(await knRecalc(env,uid,u.eq)).pow,E=KNC.enemy(s),win=pw*(.8+Math.random()*.4)>=E;if(win){const st=Math.round((8+s*4)*ltX);R.loot.steel+=st;R.loot.xp+=20+s*10;ev={t:"fight",win:1,E,pw,steel:st}}else{R.hp--;ev={t:"fight",win:0,E,pw}}}
+    else if(ty===1){const r=Math.random();if(r<.08+s*.01){R.loot.keys++;ev={t:"chest",keys:1}}else if(r<.55){const st=Math.round((15+s*6)*ltX);R.loot.steel+=st;ev={t:"chest",steel:st}}else{const c=Math.round((20000+s*15000)*ltX);R.loot.cash+=c;ev={t:"chest",cash:c}}R.loot.xp+=10}
     else if(ty===2){R.hp--;ev={t:"trap"}}
     else{R.shop=1;ev={t:"shop",price:KNC.key}}
     R.last=ev;if(!R.shop){R.step++;if(R.hp<=0||R.step>=KNC.steps){if(R.step>=KNC.steps&&R.hp>0){R.loot.keys++;R.loot.xp+=100;ev.clear=1}await finish()}}await kvSet(env,k,R);return view()}
@@ -11204,7 +11206,7 @@ async function ttkApi(env,me,a,p){const now=Date.now(),adm=isAdmin(env,me.id),ek
  return out}
 async function knApi(env,me,a,p){const uid=me.id,now=Date.now();
  if(a==="kn_get")return knView(env,uid);
- if(/^kn_cat_(get|start|pick|shop|leave)$/.test(a))return knCat(env,{id:uid},a,p);
+ if(/^kn_cat_(get|start|pick|shop|leave|skill)$/.test(a))return knCat(env,{id:uid},a,p);
  if(a==="kn_forge"){const n=p.n===10?10:1;await knUser(env,uid);
   const r=await env.DB.prepare("UPDATE kn_users SET keys=keys-? WHERE uid=? AND keys>=?").bind(n,uid,n).run();if(!r.meta.changes)fail("Не хватает ключей 🔑");
   const u=await env.DB.prepare("SELECT pe,pm FROM kn_users WHERE uid=?").bind(uid).first();let pe=u.pe,pm=u.pm;const hour=!!(await knHour(env)),got=[];
