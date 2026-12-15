@@ -4384,3 +4384,4 @@ body.pw-open .toast{z-index:2147483002}
 /* 15.12: ползунок прокачки уровней, переключатель Лагерь/Таверна, ивенты клана */
 .trsl{margin:6px 0 8px;display:flex;flex-direction:column;gap:4px}.trsl label{font-size:13px}.trsl .trr{width:100%;accent-color:#ffb84d}.trsl .trinfo{opacity:.8}
 .lc-seg{margin:6px 0}.clev{margin:0 0 8px}
+#cash-rw{display:none!important}   /* 15.12: руны стали золотом — второй счётчик в шапке не нужен */

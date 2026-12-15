@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ru">
-<head><meta name="app-ver" content="4ae310290f">
+<head><meta name="app-ver" content="0545b2bb88">
 <meta charset="utf-8">
 <meta http-equiv="Cache-Control" content="no-cache">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
@@ -13,7 +13,7 @@
 (function(){var t0=Date.now(),bad=[];addEventListener("error",function(e){var x=e.target;if(x&&(x.src||x.href)&&x!==window)bad.push(String(x.src||x.href).split("/").pop().slice(0,50))},true);
 setTimeout(function(){var ok=false;try{ok=!!S}catch(e){}if(ok)return;try{var tg=window.Telegram&&Telegram.WebApp,c=navigator.connection||{};
 fetch("https://77-221-147-102.sslip.io/api",{method:"POST",headers:{"Content-Type":"application/json","X-Init-Data":(tg&&tg.initData)||""},body:JSON.stringify({a:"crash_rep",p:{kind:"boot",d:{m:"Игра не открылась за 25 с"+(bad.length?" · не загрузилось: "+bad.join(", "):""),net:c.effectiveType||"",dl:c.downlink||"",tg:!!tg,ua:navigator.userAgent.slice(0,120),boot:!!document.getElementById("boot")}}})}).catch(function(){})}catch(e){}},25000)})();</script>
-<link rel="stylesheet" href="style.css?v=920c6300">
+<link rel="stylesheet" href="style.css?v=9499b892">
 </head>
 <body>
 <div id="boot" style="position:fixed;inset:0;z-index:100000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:radial-gradient(circle at 50% 35%,#3a5cff,#1d44c8 45%,#0b1a5a 100%);color:#fff;font-family:Rubik,system-ui,sans-serif;transition:opacity .45s,transform .45s">
@@ -36,7 +36,7 @@ fetch("https://77-221-147-102.sslip.io/api",{method:"POST",headers:{"Content-Typ
   <div class="dimmer" id="dimmer"></div>
   <header>
     <div class="logo">Воины<br>Эпох<small>Серия 1, 32 карточки</small></div>
-    <div class="hdr-r"><button type="button" class="sound" id="topup" title="Тестовые прокрутки для прототипа">+3</button><button type="button" class="sound ico goldh" id="gold-hdr" aria-label="Сокровищница" title="Сокровищница">🏪</button><button type="button" class="sound ico" id="help-go" aria-label="Помощь" title="Помощь">❓</button><button type="button" class="sound chatbtn ico" id="chat-go" aria-label="Чат" title="Чат">💬<i id="chat-dot" hidden></i></button><button type="button" class="sound ico" id="snd" aria-pressed="true" aria-label="Звук" title="Звук">🔊</button><div class="cash" id="cash-box" title="Деньги и руны"><div class="cur"><i class="ci ci-c"><i class="gc1"></i></i><b class="num" id="cash">0</b></div><div class="cur cur-r" id="cash-rw"><i class="ci ci-r"></i><b class="num" id="cash-r">0</b></div><div class="cur cur-s" id="cash-sw" hidden title="Чешуя дракона"><i class="ci ci-s"></i><b class="num" id="cash-s">0</b></div><button type="button" class="donb" id="don-go"><i>⭐</i>Донат</button></div></div>
+    <div class="hdr-r"><button type="button" class="sound" id="topup" title="Тестовые прокрутки для прототипа">+3</button><button type="button" class="sound ico goldh" id="gold-hdr" aria-label="Сокровищница" title="Сокровищница">🏪</button><button type="button" class="sound ico" id="help-go" aria-label="Помощь" title="Помощь">❓</button><button type="button" class="sound chatbtn ico" id="chat-go" aria-label="Чат" title="Чат">💬<i id="chat-dot" hidden></i></button><button type="button" class="sound ico" id="snd" aria-pressed="true" aria-label="Звук" title="Звук">🔊</button><div class="cash" id="cash-box" title="Золото"><div class="cur"><i class="ci ci-c"><i class="gc1"></i></i><b class="num" id="cash">0</b></div><div class="cur cur-r" id="cash-rw"><i class="ci ci-r"></i><b class="num" id="cash-r">0</b></div><div class="cur cur-s" id="cash-sw" hidden title="Чешуя дракона"><i class="ci ci-s"></i><b class="num" id="cash-s">0</b></div><button type="button" class="donb" id="don-go"><i>⭐</i>Донат</button></div></div>
   </header>
 
   <section id="sec-spin">
@@ -86,7 +86,7 @@ fetch("https://77-221-147-102.sslip.io/api",{method:"POST",headers:{"Content-Typ
   <section id="sec-quest" hidden>
     <div class="pghead"><h2>🎯 Задания и бонусы</h2><p>Всё, что каждый день даёт прокрутки и награды</p></div>
     <div class="box free" id="free-box"><div class="free-row"><div><h3>Прокрутки</h3><p id="free-t">Каждые 2 часа даётся 15 бесплатных прокруток</p></div><b class="num" id="free-n" style="font-family:var(--display);font-size:22px">3/3</b></div>
-    <button type="button" class="freecamp" id="free-camp"><span>🎯</span><span><b>Нужно больше прокруток?</b><small id="free-camp-t">Купи до 5 в день за руны в Тренировочном лагере</small></span><i>→</i></button></div>
+    <button type="button" class="freecamp" id="free-camp"><span>🎯</span><span><b>Нужно больше прокруток?</b><small id="free-camp-t">Купи до 5 в день за золото в Тренировочном лагере</small></span><i>→</i></button></div>
     <div class="box wheelf" id="wf-box"><div class="rowb"><h3>🎡 Колесо фортуны</h3><b id="wf-t" class="num"></b></div>
       <div class="wfw"><svg viewBox="-200 -200 400 400" id="wf-svg" aria-hidden="true"></svg></div>
       <button type="button" class="craftbtn" id="wf-go">Крутить бесплатно</button>
@@ -303,23 +303,23 @@ fetch("https://77-221-147-102.sslip.io/api",{method:"POST",headers:{"Content-Typ
     <div class="cp-eh" id="cp-eh"></div>
     <button type="button" class="cp-lite" id="cp-lite"></button>
     <div class="golem3" id="cp-golem"></div>
-    <button type="button" class="cs-entry" id="cs-entry"><span class="e">🎰</span><span><b>КАЗИНО РУН</b><small>Кейс с подарками, слоты и «больше-меньше»</small></span></button>
+    <button type="button" class="cs-entry" id="cs-entry"><span class="e">🎰</span><span><b>ТАВЕРНА</b><small>Кейс с подарками, слоты и «больше-меньше»</small></span></button>
     <div class="box cp-sq" id="cp-sq"></div>
     <div class="box cp-buyb"><button type="button" class="craftbtn" id="cp-buy"></button><small id="cp-buyt"></small></div>
     <div class="box cp-topb"><div class="rowb"><h3>🏆 Топ лагеря</h3><div class="cp-seg" id="cp-seg"><button type="button" data-per="d" aria-pressed="true">День</button><button type="button" data-per="w" aria-pressed="false">Неделя</button></div></div>
       <p class="cp-note" id="cp-topn"></p><div id="cp-top"></div><div class="cp-me" id="cp-me"></div></div>
-    <div class="box"><h3>🎯 Мишени</h3><p class="cp-note">Чем сильнее мишень, тем больше рун за удар. Разбей её — получишь сундук.</p><div id="cp-tgs"></div></div>
+    <div class="box"><h3>🎯 Мишени</h3><p class="cp-note">Чем сильнее мишень, тем больше золота за удар. Разбей её — получишь сундук.</p><div id="cp-tgs"></div></div>
     <div class="box"><h3>⚒ Прокачка</h3><div id="cp-ups"></div></div>
   </section>
   <section id="sec-cas" hidden>
     <div class="cs-top"><button type="button" class="mini2" id="cs-back">← Лагерь</button><b>🎲 Таверна</b></div>
-    <div class="cs-bal"><span>💠 <b class="num" id="cs-ru">0</b></span><small id="cs-day"></small></div>
+    <div class="cs-bal"><span>🪙 <b class="num" id="cs-ru">0</b></span><small id="cs-day"></small></div>
     <div class="cs-ex" id="cs-ex"></div>
     <div class="cs-feed" id="cs-feed" hidden><b>🔥 ВЫПАДАЕТ ПРЯМО СЕЙЧАС</b><div class="cs-fw"><div class="cs-ft" id="cs-ft"></div></div></div>
     <div class="cs-seg" id="cs-seg"><button type="button" data-c="rc" aria-pressed="false" class="cs-new">🎁 Реф-кейс</button><button type="button" data-c="pl" aria-pressed="false" class="cs-new">🪙 Плинко</button><button type="button" data-c="rk" aria-pressed="false" class="cs-new">🚀 Ракетка</button><button type="button" data-c="mn" aria-pressed="false" class="cs-new">💣 Сапёр</button><button type="button" data-c="case" aria-pressed="true">📦 Кейс</button><button type="button" data-c="slot" aria-pressed="false">🎰 Слоты</button><button type="button" data-c="hl" aria-pressed="false">🃏 Больше-меньше</button></div>
     <div id="cs-body"></div>
     <div class="box cs-adm" id="cs-adm" hidden><div class="rowb"><h3>📊 Статистика таверны</h3><button type="button" class="mini2" id="cs-adm-go">Обновить</button></div><div id="cs-adm-b"><p>Нажми «Обновить»</p></div></div>
-    <p class="cs-lim">Играй ради веселья. Руны — игровая валюта, их нельзя купить за деньги или вывести.</p>
+    <p class="cs-lim">Играй ради веселья. Золото — игровая валюта, их нельзя купить за деньги или вывести.</p>
   </section>
   <section id="sec-clan" hidden><div id="clan-body"></div></section>
   <section id="sec-epoch-rift" hidden><div id="epoch-rift"></div></section>
@@ -370,12 +370,12 @@ fetch("https://77-221-147-102.sslip.io/api",{method:"POST",headers:{"Content-Typ
 </div></nav>
 <div class="toast" id="toast"></div>
 <div class="modal" id="modal" hidden><div class="sheet" id="msheet"></div></div>
-<script src="rules.js?v=90894a31"></script>
-<script src="game.js?v=55037561"></script>
-<script src="wow.js?v=f37b1a3d"></script>
+<script src="rules.js?v=a420a748"></script>
+<script src="game.js?v=27fe4d64"></script>
+<script src="wow.js?v=67bb4caf"></script>
 <script src="event.js?v=04289640" async></script>
 <script src="epoch-rift.js?v=ce5c0c6e"></script>
-<script src="menu.js?v=d5bc7285"></script>
+<script src="menu.js?v=a2ffd9ec"></script>
 <script src="province-war.js?v=bc5f10fc"></script>
 <script src="avagen.js?v=721e8cb0"></script>
 <script src="ded.js?v=54fd9373"></script>

@@ -4,7 +4,7 @@
    Этот файл работает и в браузере (локальный режим), и на сервере (Cloudflare Worker).
    Здесь нет ничего про интерфейс: только данные игры и действия, которые меняют состояние игрока. */
 
-const DUEL_CAP=10000,DUEL_DAY=100000,CAP=250, REFILL_MS=2*3600e3, SPINS_MAX=15, PITY=30, LPITY=90, LMAX=10, FEE=.05, HOUSE=.9, PMAX=.8, EX_SLOTS=3, MAX_LOTS=5, QUICK=.85, START_CASH=100;
+const DUEL_CAP=10000,DUEL_DAY=200000,CAP=250, REFILL_MS=2*3600e3, SPINS_MAX=15, PITY=30, LPITY=90, LMAX=10, FEE=.05, HOUSE=.9, PMAX=.8, EX_SLOTS=3, MAX_LOTS=5, QUICK=.85, START_CASH=100;
 const STN=["Атака","Броня","Скорость","Выносл.","Дух"];
 const HT=[{k:"Обычный",c:"#8f9bb3",b:[1,3]},{k:"Редкий",c:"#34c759",b:[4,9]},{k:"Эпический",c:"#0a84ff",b:[15,30]},{k:"Легендарный",c:"#bf5af2",b:[60,120]},{k:"Мифический",c:"#ff9f0a",b:[300,500]}];
 const HEROES=[
@@ -836,7 +836,7 @@ const UNLOCKS=[{k:"fight",n:"Бой и Лагерь",ic:"⚔️",at:10,tabs:["ta
  {k:"dragon",n:"Дракон",ic:"🐉",at:20,tabs:["tab-dragon"],menu:[],gift:3,d:"Выведи своего дракона из яйца — он растёт и дерётся на арене"},
  {k:"clan",n:"Кланы",ic:"🛡",at:30,tabs:["tab-clan"],menu:[],gift:3,d:"Вступай в клан, бей босса вместе и выполняй задания клана"},
  {k:"map",n:"Карта мира",ic:"🗺",at:40,tabs:["tab-map"],menu:[],gift:5,d:"Захватывай регионы — они приносят монеты каждый час"},
- {k:"cas",n:"Таверна",ic:"🎲",at:50,tabs:["tab-cas"],menu:["cas"],gift:5,d:"Слоты, ракетка, сапёр и кейсы — на руны из игры"}];
+ {k:"cas",n:"Таверна",ic:"🎲",at:50,tabs:["tab-cas"],menu:["cas"],gift:5,d:"Слоты, ракетка, сапёр и кейсы — на золото из игры"}];
 /* 🎯 клановое задание недели: весь клан вместе открывает карты — каждый участник забирает сундук за каждый этап */
 const CLAN_GOAL=[{n:300,sp:10,cash:50000,t:"🥉"},{n:800,sp:20,cash:100000,guar:1,t:"🥈"},{n:1500,sp:35,cash:250000,guar:2,t:"🥇"}];
 const ERAS=[{k:"mid",n:"Средневековье",ic:"⚔️",h:[0,1,2,3,6,8,12,13,24,27],sp:15,cash:1000},{k:"ant",n:"Античность",ic:"🏛",h:[4,5,7,10,15,17,19,22],sp:20,cash:2000},
@@ -910,11 +910,11 @@ function checkNick(n){n=String(n||"").trim().replace(/\s+/g,"_");
 const WHEEL=[{t:"+1",s:"прокрутка",w:31,sp:1,c:"#34c759"},{t:"50",s:"🪙",w:23,cash:50,c:"#0a84ff"},{t:"+2",s:"прокрутки",w:15,sp:2,c:"#ff9f0a"},{t:"200",s:"🪙",w:12.5,cash:200,c:"#bf5af2"},
   {t:"+3",s:"прокрутки",w:9,sp:3,c:"#ff3b30"},{t:"ЭПИК",s:"гарантия",w:3,guar:1,c:"#5ac8fa"},{t:"1000",s:"🪙",w:6,cash:1000,c:"#ffd60a"},{t:"ЛЕГЕНДА",s:"карточка",w:0.5,leg:1,c:"#0d1030"}];
 
-/* ---------- Тренировочный лагерь: тапалка, руны и прокачка ----------
-   Энергия тратится на удары по мишени, за удары дают руны. Руны идут на прокачку и на прокрутки
+/* ---------- Тренировочный лагерь: тапалка, золото и прокачка ----------
+   Энергия тратится на удары по мишени, за удары дают золото. Золото идут на прокачку и на прокрутки
    (не больше BUY_MAX в день, каждая следующая вдвое дороже), поэтому редкие карточки не обесцениваются.
    Сервер сам считает энергию по времени и не даёт натапать больше, чем возможно (защита от автокликера). */
-const CAMP_E0=1000,TAP_RATE=12,CRIT_X=3,SQ_HOURS=3,BUY_MAX=5,BUY_BASE=500;
+const CAMP_E0=1000,TAP_RATE=12,CRIT_X=3,SQ_HOURS=3,BUY_MAX=5,BUY_BASE=10000;   /* 15.12: прокрутки в Лагере теперь за золото: 10к, 20к, 40к, 80к, 160к */
 const TARGETS=[
  {n:"Соломенное чучело",m:1,hp:300,cost:0,chest:30},
  {n:"Мишень лучника",m:1.2,hp:1000,cost:8000,chest:100},
@@ -928,12 +928,12 @@ const CAMP_UP={
  en:{n:"Запас энергии",max:10,c:l=>Math.round(600*Math.pow(2.5,l)),v:l=>(CAMP_E0+100*l)+" ⚡"},
  rg:{n:"Восстановление",max:10,c:l=>Math.round(1000*Math.pow(2.5,l)),v:l=>"полная за "+(60-2*l)+" мин"},
  cr:{n:"Критический удар",max:10,c:l=>Math.round(1200*Math.pow(2.4,l)),v:l=>(2+l)+"% на удар ×"+CRIT_X},
- sq:{n:"Оруженосец",max:10,c:l=>Math.round(2500*Math.pow(2.3,l)),v:l=>l?30*l+" рун в час":"не нанят"}};
-/* тренер — твой лучший воин: чем он реже, тем больше рун за удар */
+ sq:{n:"Оруженосец",max:10,c:l=>Math.round(2500*Math.pow(2.3,l)),v:l=>l?30*l+" золота в час":"не нанят"}};
+/* тренер — твой лучший воин: чем он реже, тем больше золота за удар */
 const TRAIN_B=[0,.05,.1,.2,.3];
 function campTrainer(cards){let b=null;for(const c of cards||[]){if(!b||HEROES[c.h][2]>HEROES[b.h][2]||HEROES[c.h][2]===HEROES[b.h][2]&&c.v>b.v)b=c}return b}
 const campBonus=cards=>{const t=campTrainer(cards);return t?TRAIN_B[HEROES[t.h][2]]:0};
-/* голем (за звёзды): энергии в 2 раза больше и восстанавливается в 2 раза быстрее. Руны сам не даёт — бить всё равно тебе */
+/* голем (за звёзды): энергии в 2 раза больше и восстанавливается в 2 раза быстрее. Золото сам не даёт — бить всё равно тебе */
 const GOLEM={w:99,f:499,days:7};
 const campMax=C=>(CAMP_E0+100*C.lv.en)*(C.gm?2:1), campFull=C=>(60-2*C.lv.rg)*60e3/(C.gm?2:1), campPow=(C,cards)=>Math.round((1+C.lv.pw)*TARGETS[C.t].m*(1+campBonus(cards))*10)/10;
 const campCrit=C=>.02+.01*C.lv.cr, campSqRate=C=>30*C.lv.sq*TARGETS[C.t].m;
@@ -942,7 +942,7 @@ function camp(st,now){const C=st.camp||(st.camp={runes:0,en:CAMP_E0,at:now,lv:{p
   C.gm=(st.golemUntil||0)>now?1:0;   // после смены баланса уровни не выше новых максимумов
   const mx=campMax(C);if(C.en<mx)C.en=Math.min(mx,C.en+Math.max(0,now-C.at)/campFull(C)*mx);C.at=now;
   C.fullAt=C.en>=mx?0:Math.round(now+(mx-C.en)/mx*campFull(C));return C}
-/* заработанные руны за день и за неделю (по минскому времени) — для топа лагеря */
+/* заработанные золото за день и за неделю (по минскому времени) — для топа лагеря */
 const mskDay=now=>new Date(now+3*3600e3).toISOString().slice(0,10);
 function mskWeek(now){const d=new Date(now+3*3600e3),k=(d.getUTCDay()+6)%7;return new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate()-k)).toISOString().slice(0,10)}
 function campEarn(C,now,g){const d=mskDay(now),w=mskWeek(now);if(C.dK!==d){C.dK=d;C.dR=0}if(C.wK!==w){C.wK=w;C.wR=0}C.dR+=g;C.wR+=g}
@@ -1058,7 +1058,7 @@ function freshState(){return {wel:0,cash:START_CASH,spins:20,refillAt:null,pity:
 function day(st,now){if(!st.day||st.day.d!==today(now))st.day={d:today(now),opened:0,wins:0,crafts:0,got:[]};return st.day}
 function boss(st,now){if(!st.boss||st.boss.w!==weekKey(now))st.boss={w:weekKey(now),dmg:0,got:[],day:"",hits:0,extra:0,squad:[]};if(st.boss.day!==today(now)){st.boss.day=today(now);st.boss.hits=0;st.boss.extra=0}return st.boss}
 /* сколько прокруток даётся раз в 4 часа: VIP получает 5 (сервер ставит st.vipUntil) */
-/* VIP-статусы за звёзды: больше прокруток каждые 4 часа и больше пакетов обмена рун. Обычный VIP из акций = Серебро */
+/* VIP-статусы за звёзды: больше прокруток каждые 4 часа и больше пакетов обмена золота. Обычный VIP из акций = Серебро */
 /* 13.12: VIP переработан — 299 / 599 / 999 ⭐ на 30 дней. rf — таймер прокруток (мин), chest — ежедневный VIP-сундук,
    castle — бонус к доходу замка, rare — бонус к шансу на редкую+ карту в прокрутках, fee — комиссия рынка, pass — множитель очков пути */
 const VIP_T=[null,
@@ -1071,8 +1071,9 @@ const capCoinPrice=st=>Math.max(SLOT_COIN.min,Math.ceil((st.cash||0)*SLOT_COIN.p
 /* 🏰 Замок: даёт место в коллекции и доход монет. Новичкам база 50; старым игрокам база заморожена (сколько было карт +20, не больше 250) */
 const CASTLE_AT=Date.UTC(2026,10,18,6,0),CAP_NEW=50,CASTLE=[{n:"Шалаш",cost:3000,sl:30,inc:150},{n:"Деревянный форт",cost:15000,sl:50,inc:500},{n:"Каменный дом",cost:50000,sl:70,inc:1200},{n:"Замок",cost:150000,sl:100,inc:2500},{n:"Большой замок",cost:5e5,sl:150,inc:5000},
  {n:"Крепость",cost:1.5e6,sl:200,inc:10000},{n:"Цитадель",cost:5e6,sl:300,inc:25000},{n:"Королевский двор",cost:1.5e7,sl:400,inc:60000},{n:"Дворец Эпох",cost:5e7,sl:600,inc:150000},{n:"Легенда Эпох",cost:1.5e8,sl:1000,inc:350000}];
+const CASTLE_X=1.5;   /* 15.12: замок приносит на 50% больше золота */
 const castleSlots=L=>CASTLE.slice(0,L|0).reduce((a,x)=>a+x.sl,0),castleInc=L=>L>0?CASTLE[L-1].inc:0;
-function castleReady(st,now){const L=st.castle|0;if(!L)return 0;const t=Math.min(864e5,Math.max(0,now-(st.castleAt||now)));return Math.floor(castleInc(L)*(1+(vipOn(st)?VIP_T[vipTier(st)].castle:0))*t/864e5)}
+function castleReady(st,now){const L=st.castle|0;if(!L)return 0;const t=Math.min(864e5,Math.max(0,now-(st.castleAt||now)));return Math.floor(castleInc(L)*CASTLE_X*(1+(vipOn(st)?VIP_T[vipTier(st)].castle:0))*t/864e5)}
 function capInit(st,cards,now){if(now!=null&&now<CASTLE_AT)return;if(st.capOld==null)st.capOld=(!(cards&&cards.length)&&!(st.nOp>0))?CAP_NEW:Math.min(CAP,Math.max(CAP_NEW,(cards?cards.length:0)+20))}
 function capParts(st){const base=st.capOld!=null?st.capOld:CAP,cs=castleSlots(st.castle),c=st.capC?1:0,s=Math.min(SLOT_STAR.max,st.capS||0),own=base+cs+c*SLOT_STEP+s*SLOT_STAR.n,v=vipTier(st)?Math.max(0,VIP_CAP-own):0;return {base,castle:cs,coin:c*SLOT_STEP,c,star:s*SLOT_STAR.n,s,vip:v,own,all:own+v}}
 function capOf(st){return capParts(st).all}
@@ -1301,9 +1302,11 @@ function capMul(c){const F=FIN[c.f]||{},H=(HEROES[c.h]||[])[4]||{},tier=(HEROES[
 const mktCap=c=>{const m=capMul(c);return m===Infinity?Infinity:Math.max(1000,Math.round((+c.v||0)*m))},
   mktFee=p=>p>=1e8?.2:p>=1e7?.15:p>=1e6?.12:FEE,mktFeeTxt=p=>p>=1e8?"сделки от 100 млн — 20%":p>=1e7?"сделки от 10 млн — 15%":"сделки от 1 млн — 12%";
 /* ⚔️ награда за бой без ставки: от ценности соперника, СВОЕЙ карты (25%) и минимум по редкости своей карты; не выше DUEL_CAP */
+const PVP_GOLD={w:5000,d:2000,l:1000,day:60000};
 const DUEL_MIN=[60,130,260,500,1000];function duelBase(me,opp){return Math.min(Math.max(+opp.v||0,(+me.v||0)*.25,DUEL_MIN[(HEROES[me.h]||[])[2]|0]||60),DUEL_CAP)}
 /* редкая карта (легенда, миф или любая отделка кроме обычной) — 10 000 монет за победу */
-const DUEL_RARE=10000,duelRare=c=>((HEROES[c.h]||[])[2]|0)>=3||(c.f|0)>0;function duelPay(me,opp){return duelRare(me)?DUEL_RARE:Math.round(duelBase(me,opp)*.3+5)}
+/* 15.12: по просьбе игроков золота за бои вдвое больше (и дневной потолок 200 000) */
+const DUEL_RARE=20000,duelRare=c=>((HEROES[c.h]||[])[2]|0)>=3||(c.f|0)>0;function duelPay(me,opp){return duelRare(me)?DUEL_RARE:Math.round(duelBase(me,opp)*.6+10)}
 function dcSn(ctx,c,sn){try{if(sn&&ctx.snFree&&ctx.snFree(sn)){const v0=priceOf(c.h,c.f,c.no,c.sn,0)||1;c.sn=sn;if(ctx.takeSn)ctx.takeSn(sn);c.v=Math.round(c.v*(priceOf(c.h,c.f,c.no,sn,0)/v0)*100)/100}}catch(e){}}
 const SON_SHOGUN={name:"Сын сёгуна",snBuy:"111112",snSpin:["111113","111114","111115","111116","111117","111118","111119"],value:1311111,stats:[544,526,580,526,562]};
 const ZEUS_DAY={name:"Зевс",start:Date.UTC(2026,10,23,14,30),end:Date.UTC(2026,10,23,20,30),snBuy:["555555","555556","555557","555558","555559","555554","555553","555552","555551","555550"],snSpin:["555565","555575","555585","555595","555545","555535","555525","555515","555505"],value:9999999,stats:[570,532,518,542,590]};
@@ -1399,12 +1402,12 @@ function eshopCheck(st,k,v,now){const I=ESHOP[k];if(!I)fail("Нет такого
 const empLvl=p=>{let L=1;while(L<EMP.MAXL&&p>=empLvP(L+1))L++;return L};
 const empRank=p=>{let r=0;EMP.R.forEach((x,i)=>{if(p>=x.p)r=i});return r};
 /* 🏛 Зал славы: выставленные карточки приносят монеты — 0,5% ценности в час, копится до 12 ч. Собранная коллекция героя (все 4 отделки: обычная, блестящая, голограмма, золотая) — +10% к доходу зала, до +50% */
-const HOF={tiers:[[5e4,.005],[5e5,.0025],[5e6,.0008],[Infinity,.0001]],rate:.005,cap:12*36e5,slots:[2,3,4,5,6],slotP:[0,2000,8000,25000,80000],coll:.1,collMax:.5};
+const HOF={tiers:[[5e4,.005],[5e5,.0025],[5e6,.0008],[Infinity,.0001]],rate:.005,cap:12*36e5,slots:[2,3,4,5,6],slotP:[0,2000,8000,25000,80000],coll:.1,collMax:.5,x:2};   /* 15.12: x — Зал славы приносит вдвое больше */
 const hofSlots=(st,cards)=>HOF.slots[Math.min(HOF.slots.length-1,st.hofL||0)]+(cards?EMP.hof[empRank(empPower(st,cards))]:0)+(st.es_hofp?1:0);
 function hofColl(cards){const m={};for(const c of cards)if(c.f<=3)(m[c.h]||(m[c.h]=new Set())).add(c.f);let n=0;for(const k in m)if(m[k].size>=4)n++;return n}
 /* доход карты в зале — ступенчато: первые 50к стоимости 0,5%/ч, 50к–500к 0,25%, 500к–5М 0,08%, выше 5М 0,01% (17.11 — против инфляции) */
 function hofCard(v){let r=0,lo=0;v=v||0;for(const [hi,p] of HOF.tiers){if(v<=lo)break;r+=(Math.min(v,hi)-lo)*p;lo=hi}return r}
-function hofRate(st,cards){const ids=new Set(st.hof||[]);let v=0;for(const c of cards)if(ids.has(c.id))v+=hofCard(c.v);return v*(1+Math.min(HOF.collMax,hofColl(cards)*HOF.coll))*(1+EMP.inc*empRank(empPower(st,cards)))}
+function hofRate(st,cards){const ids=new Set(st.hof||[]);let v=0;for(const c of cards)if(ids.has(c.id))v+=hofCard(c.v);return v*HOF.x*(1+Math.min(HOF.collMax,hofColl(cards)*HOF.coll))*(1+EMP.inc*empRank(empPower(st,cards)))}
 function rollCard(ctx,epic){
   const mt=epic===3?3:epic?2:0,pool=HEROES.map((H,i)=>i).filter(i=>(isBase(i)||HEROES[i][4].dgc)&&HEROES[i][2]>=mt);   // драконы-карточки тоже выпадают в обычных прокрутах
   const h=pool[pick(pool.map(i=>(ctx.vipRare&&HEROES[i][2]>=1?1+ctx.vipRare:1)*(ctx.luck?HW_LUCK:HW)[HEROES[i][2]]*(HEROES[i][4].dgc?.5:1)*(HEROES[i][2]===4?MYTH_WEIGHT:1)*SERIES_WEIGHT[HEROES[i][2]]))];
@@ -1496,35 +1499,35 @@ function pathOk(st,ctx,i){const k=(PATH[i]||{}).k;
   if(k==="open")return (st.nOp||0)>=3;if(k==="nick")return !!(ctx&&ctx.nick);if(k==="camp")return !!(st.camp&&(st.camp.kills||0)>=1);
   if(k==="win")return (st.totalWins||0)>=1;if(k==="bonus")return !!(st.streak&&st.streak.claimed);return false}
 const giftVal=k=>GIFTS[k]?GIFTS[k].stars||GR_V[GIFTS[k].r]:0, SHELF_N=9;
-/* ---------- казино за руны лагеря. Возврат игроку около 90%, есть лимит в день ---------- */
+/* ---------- казино за золото лагеря. Возврат игроку около 90%, есть лимит в день ---------- */
 const CAS_DAY=30;
-/* кейс 10 000 рун без дневного лимита: бывает пусто, руны, а иногда подарок (их много, но каждый редкий). Отдача рунами ~57% + подарки */
+/* кейс 10 000 золота без дневного лимита: бывает пусто, золото, а иногда подарок (их много, но каждый редкий). Отдача золотом ~57% + подарки */
 const CASE={price:1e4,day:1e9,sold:3000,
  p:[[.30,{r:0}],[.27,{r:3000}],[.20,{r:8000}],[.13,{r:15000}],[.04534,{r:30000}],
-  /* 14.12: подарков с ценой в ⭐ в сундуке таверны больше нет — их доля отдана крупным выигрышам рун */
+  /* 14.12: подарков с ценой в ⭐ в сундуке таверны больше нет — их доля отдана крупным выигрышам золота */
   [.04,{r:40000}],[.01466,{r:110000}]]};
 const SLOT={min:1e3,max:5e4,t:[[.002,"💎",50],[.005,"👑",20],[.02,"⚔️",8],[.06,"🍀",4]],pair:[.2,1.5],sym:["💎","👑","⚔️","🍀","🔔","🍒"]};
 const HL={min:1e3,max:5e4,k:.92,cap:100};
 /* 💣 Сапёр: поле 5×5, мины прячет сервер. Каждая открытая клетка растит множитель: 0,96 · C(25,k)/C(25−мин,k) */
 const MN={min:1e3,max:5e4,n:[1,3,5,10],ret:.96,size:25};
 const mnM=(mines,k)=>{let m=MN.ret;for(let i=0;i<k;i++)m*=(MN.size-i)/(MN.size-mines-i);return Math.floor(m*100)/100};
-/* 🎰 Джекпот: 1% всех ставок казино копится в общий банк, его срывает тот, кто выбьет 💎💎💎 в слотах. Кешбэк: 10% вчерашнего минуса в таверне (до 50 000 рун) */
+/* 🎰 Джекпот: 1% всех ставок казино копится в общий банк, его срывает тот, кто выбьет 💎💎💎 в слотах. Кешбэк: 10% вчерашнего минуса в таверне (до 50 000 золота) */
 const JP={cut:.01,seed:1e5},CSB={pct:.1,max:5e4};
 /* 🚀 Ракетка: множитель растёт e^(k·t), взрыв в случайный момент. P(дожить до ×x)=0.92/x — 92% отдачи */
 const RKT={min:1e3,max:5e4,k:.11,cap:100,ret:.92,bet:8e3,pause:4e3},rkM=ms=>Math.min(RKT.cap,Math.floor(100*Math.exp(RKT.k*Math.max(0,ms)/1e3))/100),rkCr=()=>{const u=Math.random();return Math.max(1,Math.min(RKT.cap,Math.floor(100*RKT.ret/(1-u))/100))};
 function rkEnd(st,ctx,K,take){const R=K.rk,m=rkM(ctx.now-R.t0);let w=0,at=R.cr;if(R.auto&&R.auto<R.cr&&m>=R.auto){w=Math.floor(R.b*R.auto);at=R.auto}else if(take&&m<R.cr){w=Math.floor(R.b*m);at=m}
   K.rk=null;if(w)camp(st,ctx.now).runes+=w;return {end:1,cr:R.cr,at,win:w,b:R.b}}
-/* обмен монет на руны пакетами по 10 000 💠. Цена — процент от монет игрока: 1-й пакет за день 1%, 2-й 2% … 5-й 5% (не меньше 1 000 🪙).
-   Богатый платит больше, бедный — минимум. Монеты сгорают, рун больше 50 000 в день не получить */
+/* обмен монет на золото пакетами по 10 000 💠. Цена — процент от монет игрока: 1-й пакет за день 1%, 2-й 2% … 5-й 5% (не меньше 1 000 🪙).
+   Богатый платит больше, бедный — минимум. Монеты сгорают, золота больше 50 000 в день не получить */
 const EX={pack:1e4,base:.01,step:.01,min:1000,day:10};
 function exDay(st,now){const E=st.ex||(st.ex={});const d=mskDay(now);if(E.d!==d){E.d=d;E.k=0}E.k=E.k||0;return E}
 const exMax=st=>EX.day+(vipTier(st)?VIP_T[vipTier(st)].ex:0), exPrice=(cash,k)=>Math.max(EX.min,Math.ceil((cash||0)*(EX.base+EX.step*k)));
 function casDay(st,now){const K=st.cas||(st.cas={});const d=mskDay(now);if(K.d!==d){K.d=d;K.n=0;K.cs=0}return K}
 const hlP=(c,dir)=>dir==="up"?(13-c)/13:(c-1)/13, card13=()=>1+Math.floor(Math.random()*13);
 function casBet(st,ctx,b,R){const C=camp(st,ctx.now),K=casDay(st,ctx.now);b=Math.floor(+b||0);
-  if(!(b>=R.min&&b<=R.max))fail("Ставка от "+R.min.toLocaleString("ru")+" до "+R.max.toLocaleString("ru")+" рун");
+  if(!(b>=R.min&&b<=R.max))fail("Ставка от "+R.min.toLocaleString("ru")+" до "+R.max.toLocaleString("ru")+" золота");
   
-  if(C.runes<b)fail("Не хватает рун: нужно "+b.toLocaleString("ru"));C.runes-=b;K.n++;return C}
+  if(C.runes<b)fail("Не хватает золота: нужно "+b.toLocaleString("ru"));C.runes-=b;K.n++;return C}
 
 /* ===================== ПОКОРЕНИЕ ЭПОХ: карта мира, 5 глав по 8 точек =====================
    Отряд из 3 воинов против 3 врагов: три схватки, кто выиграл 2 — тот прошёл. У каждой главы есть слабость к одной эпохе (+30%).
@@ -1547,7 +1550,7 @@ function conqStage(n){const ch=Math.floor(n/CONQ.per),i=n%CONQ.per,C=CONQ_CH[ch]
   return {n,ch,i,name:C.st[i],boss,foes,weak:C.weak,
    r:{cash:Math.round(60+n*30),runes:500+n*150,sp:boss?5+ch*2:(i===3?3:0),card:boss?CONQ.cards[ch]:null}}}
 function conqDay(st,now){const Q=st.conq||(st.conq={c:0,s:{},d:"",t:0});const d=mskDay(now);if(Q.d!==d){Q.d=d;Q.t=0;Q.x=0;Q.b=0}Q.x=Q.x||0;Q.b=Q.b||0;return Q}
-/* факелы: 5 в день (VIP +2) + заработанные сегодня (задания дня) + купленные за руны (1 000, 2 000, 4 000… до 5 в день) */
+/* факелы: 5 в день (VIP +2) + заработанные сегодня (задания дня) + купленные за золото (1 000, 2 000, 4 000… до 5 в день) */
 const conqLeft=(st,Q)=>Math.max(0,conqTorch(st)+(Q.x||0)-Q.t), conqBuyPrice=Q=>CONQ.buy*Math.pow(2,Q.b||0);
 const conqTorch=st=>CONQ.torch+(vipTier(st)?CONQ.vip:0);
 const conqPow=(c,weak)=>Math.round(cpow(c)*(ERA_OF[c.h]===weak?CONQ.bonus:1));
@@ -1652,7 +1655,7 @@ function passAdd(st,ctx,k,n){if(!n)return;const P=passState(st,ctx.now);P.c[k]=(
   passQuests(P.d).forEach(i=>{const Q=PQ[i];if(!P.q.includes(i)&&(P.c[Q.k]||0)>=Q.n){P.q.push(i);P.xp+=Q.xp;conqDay(st,ctx.now).x++;if(ctx.events)ctx.events.push({t:"pq",q:Q.t,xp:Q.xp,torch:1})}})}
 const SEASON_TITLE={n:"Герой сезона",ic:"🎖"};
 /* ---------- 🍀 счастливые часы: 1–2 раза в день в случайное время (12:00–22:00 МСК) на 30 минут. Расписание одинаковое у всех, считается от даты ---------- */
-const HH_T={drag:{n:"Драконий час",ic:"🐉",d:"×3 опыт дракона"},coin:{n:"Монетный час",ic:"🪙",d:"+50% монет за продажу карточек"},camp:{n:"Час Лагеря",ic:"🎯",d:"×2 руны в Лагере"},gift:{n:"Час подарков",ic:"🎁",d:"+3 бесплатные прокрутки — забери!"}},HH_LEN=30*60e3;
+const HH_T={drag:{n:"Драконий час",ic:"🐉",d:"×3 опыт дракона"},coin:{n:"Монетный час",ic:"🪙",d:"+50% монет за продажу карточек"},camp:{n:"Час Лагеря",ic:"🎯",d:"×2 золото в Лагере"},gift:{n:"Час подарков",ic:"🎁",d:"+3 бесплатные прокрутки — забери!"}},HH_LEN=30*60e3;
 function hhDay(d){let h=2166136261;for(const ch of "hh"+d){h^=ch.charCodeAt(0);h=Math.imul(h,16777619)>>>0}const r=()=>{h^=h<<13;h>>>=0;h^=h>>>17;h^=h<<5;h>>>=0;return h/4294967296};
   const n=r()<.55?2:1,keys=Object.keys(HH_T),out=[],base=Date.parse(d+"T00:00:00Z")-3*3600e3;let used=-1;
   for(let i=0;i<n;i++){let slot=Math.floor(r()*20);if(slot===used||Math.abs(slot-used)<4)slot=(slot+8)%20;used=slot;const k=keys[Math.floor(r()*keys.length)];const at=base+12*3600e3+slot*30*60e3;out.push({k,at,end:at+HH_LEN})}
@@ -1842,6 +1845,8 @@ const ACTIONS={
     else if(R.w>R.l){me.wins=(me.wins||0)+1;st.totalWins=(st.totalWins||0)+1;addXp(ctx,me,30);day(st,ctx.now).wins++;dg=dgWin(st,ctx);
       if(p.mode&&real){ctx.takeCard=real.id;gotCard=snap(real);gotCard.away=ctx.now+WON_LOCK;gotCard.dest="won";addCard(G,gotCard)}   // забираем карточку игрока: 24 ч она ждёт реванша
       else if(p.mode&&G.cards.length<capOf(st)){gotCard=makeCard(ctx,base.h,base.f,{stats:base.stats,hue:base.hue});addCard(G,gotCard)}
+      /* 15.12: бой на карточку даёт ещё и золото — как обычная победа (в общий дневной потолок) */
+      if(p.mode){const d=today(ctx.now);if(!st.dw||st.dw.d!==d)st.dw={d,m:{},sum:0};reward=Math.max(0,Math.min(duelPay(me,opp),DUEL_DAY-(st.dw.sum||0)));st.dw.sum=(st.dw.sum||0)+reward;if(reward)earn(st,reward)}
       else{   // награда без ставки: не больше DUEL_CAP, а за повторные победы над одной и той же карточкой сегодня — вдвое меньше каждый раз
         /* фикс фарма: награда не больше 30% от DUEL_CAP, за повторные победы над тем же ИГРОКОМ сегодня — вдвое меньше, и не больше DUEL_DAY монет в день с боёв */
         let base=duelPay(me,opp);   /* награда растёт и от СВОЕЙ карты: сильной картой фармить ботов-слабаков выгоднее, чем раньше (было 100–300 монет) */const d=today(ctx.now);if(!st.dw||st.dw.d!==d)st.dw={d,m:{},sum:0};
@@ -1943,7 +1948,7 @@ const ACTIONS={
   luck_set(G){if(!G.ctx.admin)fail("Нет доступа");G.st.luckUntil=G.p.on?G.ctx.now+3*3600e3:0;return {on:!!G.p.on,until:G.st.luckUntil}},
 
   buy_spin(G){const {st,ctx}=G;const C=camp(st,ctx.now);if(spinsBought(st,ctx.now)>=BUY_MAX)fail("Сегодня уже куплено "+BUY_MAX+" прокруток. Завтра цены сбросятся");
-    const price=spinPrice(st,ctx.now);if(C.runes<price)fail("Не хватает рун: нужно "+price+", у тебя "+Math.floor(C.runes));
+    const price=spinPrice(st,ctx.now);if(C.runes<price)fail("Не хватает золота: нужно "+price+", у тебя "+Math.floor(C.runes));
     C.runes-=price;if(C.buyDay!==today(ctx.now)){C.buyDay=today(ctx.now);C.buyN=0}C.buyN++;st.spins+=1;return {price}},
   /* удары по мишени пачкой: игра присылает число тапов раз в секунду */
   notice_ok(G){delete G.st.notice;return {}},
@@ -1955,18 +1960,18 @@ const ACTIONS={
     if(hhIs(ctx.now,"camp"))gain*=2;gain=Math.round(gain)+chestR;C.en-=n;C.runes+=gain;C.total+=gain;campEarn(C,ctx.now,gain);C.fullAt=C.en>=campMax(C)?0:Math.round(ctx.now+(campMax(C)-C.en)/campMax(C)*campFull(C));
     return {n,gain,crits,chests,chestR}},
   camp_up(G){const {st,ctx}=G;const C=camp(st,ctx.now),k=G.p.k,U=CAMP_UP[k];if(!U)fail("Нет такой прокачки");const l=C.lv[k]||0;if(l>=U.max)fail("Уже максимальный уровень");
-    const c=U.c(l);if(C.runes<c)fail("Не хватает рун: нужно "+c);if(k==="sq"&&C.lv.sq){const g=campSq(C,ctx.now);C.runes+=g;campEarn(C,ctx.now,g)}C.runes-=c;C.lv[k]=l+1;
+    const c=U.c(l);if(C.runes<c)fail("Не хватает золота: нужно "+c);if(k==="sq"&&C.lv.sq){const g=campSq(C,ctx.now);C.runes+=g;campEarn(C,ctx.now,g)}C.runes-=c;C.lv[k]=l+1;
     if(k==="en")C.en+=100;if(k==="sq")C.sqAt=ctx.now;camp(st,ctx.now);return {k,l:l+1}},
   camp_target(G){const {st,ctx}=G;const C=camp(st,ctx.now);if(C.t>=TARGETS.length-1)fail("Это самая сильная мишень");
-    const T=TARGETS[C.t+1];if(C.runes<T.cost)fail("Не хватает рун: нужно "+T.cost);if(C.lv.sq){const g=campSq(C,ctx.now);C.runes+=g;campEarn(C,ctx.now,g)}C.sqAt=ctx.now;C.runes-=T.cost;C.t++;C.hp=T.hp;return {t:C.t}},
+    const T=TARGETS[C.t+1];if(C.runes<T.cost)fail("Не хватает золота: нужно "+T.cost);if(C.lv.sq){const g=campSq(C,ctx.now);C.runes+=g;campEarn(C,ctx.now,g)}C.sqAt=ctx.now;C.runes-=T.cost;C.t++;C.hp=T.hp;return {t:C.t}},
   cas_case(G){const {st,ctx}=G;const C=camp(st,ctx.now),K=casDay(st,ctx.now);
-    if(C.runes<CASE.price)fail("Не хватает рун: кейс стоит "+CASE.price.toLocaleString("ru"));
+    if(C.runes<CASE.price)fail("Не хватает золота: кейс стоит "+CASE.price.toLocaleString("ru"));
     C.runes-=CASE.price;K.cs++;const L=ctx.giftLeft||{},P=CASE.p[pick(CASE.p.map(x=>x[0]))][1];
     const dg=dgCasDrop(st,ctx,"case");
     if(P.g&&(L[P.g]||0)>0){ctx.giftWin=P.g;return {gift:P.g,i:CASE.p.findIndex(x=>x[1]===P),dg}}
     const r=P.g?CASE.sold:P.r;C.runes+=r;return {r,sold:P.g||null,i:CASE.p.findIndex(x=>x[1]===P),dg}},
   cas_comp(G){if(!G.ctx.grant)fail("Неизвестное действие");const C=camp(G.st,G.ctx.now);C.runes+=CASE.sold;return {r:CASE.sold}},
-  ex_runes(G){const {st,ctx}=G;const C=camp(st,ctx.now),E=exDay(st,ctx.now);if(E.k>=exMax(st))fail("Сегодня уже обменяно "+exMax(st)+" пакетов. Завтра лимит обновится");
+  ex_runes(G){fail("Золото теперь — это золото: обмен больше не нужен");const {st,ctx}=G;const C=camp(st,ctx.now),E=exDay(st,ctx.now);if(E.k>=exMax(st))fail("Сегодня уже обменяно "+exMax(st)+" пакетов. Завтра лимит обновится");
     const n=exPrice(st.cash,E.k);if(G.p.max!=null&&n>+G.p.max)fail("Цена изменилась — посмотри ещё раз");pay(st,n);C.runes+=EX.pack;E.k++;return {n,r:EX.pack,k:E.k,next:E.k<exMax(st)?exPrice(st.cash,E.k):0}},
   cas_slot(G){const {st,ctx}=G;const C=casBet(st,ctx,G.p.bet,SLOT),b=Math.floor(+G.p.bet);let x=Math.random(),reels,m=0;
     const any=()=>SLOT.sym[Math.floor(Math.random()*SLOT.sym.length)];
@@ -2009,7 +2014,9 @@ const ACTIONS={
     if(p.rk&&c){st.fat=st.fat||{};const f=st.fat[c.id]&&ctx.now-st.fat[c.id].t<FAT_MS?st.fat[c.id]:{n:0,t:0};f.n++;f.t=ctx.now;st.fat[c.id]=f;
       for(const k in st.fat)if(ctx.now-st.fat[k].t>FAT_MS)delete st.fat[k]}   // усталость после рейтинговых боёв
     if(p.res==="w"){st.totalWins=(st.totalWins||0)+1;day(st,ctx.now).wins++;if(c){c.wins=(c.wins||0)+1;addXp(ctx,c,30)}}
-    else if(c)addXp(ctx,c,p.res==="d"?15:10);return {}},
+    else if(c)addXp(ctx,c,p.res==="d"?15:10);
+    /* 15.12: бои с игроками (на карту и рейтинговые) дают и золото: победа 5 000, ничья 2 000, поражение 1 000; до 60 000 в день */
+    const d=today(ctx.now);if(!st.pvpG||st.pvpG.d!==d)st.pvpG={d,s:0};const g=Math.max(0,Math.min(PVP_GOLD[p.res]||PVP_GOLD.l,PVP_GOLD.day-st.pvpG.s));if(g){st.pvpG.s+=g;earn(st,g)}return {gold:g}},
 
   /* собрать составного воина: левая + правая половинка. Две «ошибки печати» дают целую «ошибку печати» 1/1 */
   assemble(G){const {st,ctx}=G;const h=G.p.h|0;if(!isComp(h))fail("Это не составной воин");
@@ -2240,7 +2247,7 @@ const ACTIONS={
 
   /* Покорение: бой отрядом из 3 воинов за точку карты */
   conq_fight(G){const {st,ctx,p}=G;const Q=conqDay(st,ctx.now),n=p.n|0;if(n<0||n>=conqN())fail("Нет такой точки");if(n>Q.c)fail("Сначала пройди предыдущие точки");
-    if(conqLeft(st,Q)<=0)fail("Факелы закончились. Купи ещё за руны или выполни задание дня — за каждое +1 🔥");
+    if(conqLeft(st,Q)<=0)fail("Факелы закончились. Купи ещё за золото или выполни задание дня — за каждое +1 🔥");
     const ids=[...new Set(p.ids||[])].slice(0,3);if(ids.length!==3)fail("Выбери 3 воинов в отряд");const me=ids.map(id=>notHalf(battleCard(G,id),"Половинки не воюют"));
     const S=conqStage(n),dk=dgBonus(st,ctx.now);Q.t++;
     const rounds=S.foes.map((F,j)=>{const a=Math.round(conqPow(me[j],S.weak)*(1+dk)*(.88+Math.random()*.24)),b=Math.round(F.p*(.88+Math.random()*.24));return {a,b,w:a>b?1:0,h:F.h,id:me[j].id,bonus:ERA_OF[me[j].h]===S.weak?1:0}});
@@ -2254,7 +2261,7 @@ const ACTIONS={
       Q.s[n]=Math.max(old,stars)}
     return {rounds,win,stars,reward,first,perfect,n,left:conqLeft(st,Q),dk}},
   conq_buy(G){const {st,ctx}=G;const Q=conqDay(st,ctx.now);if(Q.b>=CONQ.buyMax)fail("Сегодня уже куплено "+CONQ.buyMax+" факелов. Завтра снова");const pr=conqBuyPrice(Q),C=camp(st,ctx.now);
-    if(C.runes<pr)fail("Нужно "+pr.toLocaleString("ru")+" рун — потренируйся в лагере");C.runes-=pr;Q.b++;Q.x++;return {price:pr,left:conqLeft(st,Q),bought:Q.b}},
+    if(C.runes<pr)fail("Нужно "+pr.toLocaleString("ru")+" золота — потренируйся в лагере");C.runes-=pr;Q.b++;Q.x++;return {price:pr,left:conqLeft(st,Q),bought:Q.b}},
 
   /* Слияние душ: сжечь копии того же воина вместо уровня и монет. ★1 — 1 копия, ★2 — 2, … ★5 — 5 */
   fuse(G){const {st,ctx,p}=G;const c=notHalf(own(G,p.id));if(HEROES[c.h]?.[4]?.towerChamp)fail(NOTRADE_MSG);if(c.listed)fail("Карточка на рынке");if(FIN[c.f].excl)fail("Эту карточку не усилить");
@@ -2287,7 +2294,7 @@ const ACTIONS={
   dg_feed(G){const {st,ctx}=G;const D=st.dg;if(!D)fail("Сначала нужен дракон");if(dgAway(D,ctx.now))fail("Дракон в походе — покормишь, когда вернётся");dgDay(D,ctx.now);const F=DG_FOOD[G.p.k];if(!F)fail("Такой еды нет");const sat=dgSat(D,ctx.now);
     if(G.p.k==="apple"){if(!(D.ap>0))fail("Золотых яблок нет. Их можно купить за ⭐");D.ap--;D.fd=(D.fd||0)+1}
     else{if((D.fd||0)>=DG.feedMax)fail("Дракон сыт на сегодня: можно кормить "+DG.feedMax+" раз в день");if(sat>=99)fail("Дракон не голоден");
-      if(F.runes){const C=camp(st,ctx.now);if(C.runes<F.runes)fail("Не хватает рун: нужно "+F.runes.toLocaleString("ru")+" 💠");C.runes-=F.runes}if(F.cash)pay(st,F.cash);D.fd=(D.fd||0)+1}
+      if(F.runes){const C=camp(st,ctx.now);if(C.runes<F.runes)fail("Не хватает золота: нужно "+F.runes.toLocaleString("ru")+" 🪙");C.runes-=F.runes}if(F.cash)pay(st,F.cash);D.fd=(D.fd||0)+1}
     D.sat=Math.min(100,sat+F.sat);D.satAt=ctx.now;return {xp:dgAddXp(st,ctx,F.xp),sat:Math.round(D.sat),fd:D.fd}},
   dg_nest(G){const {st,ctx}=G;const D=st.dg;if(!D)fail("Сначала нужен дракон");dgDay(D,ctx.now);if(D.nest)fail("Гнездо уже собрано сегодня");
     if(!(D.fd>=1)||(D.tp||0)<DG.nestTaps)fail("Покорми дракона и погладь его "+DG.nestTaps+" раз — тогда в гнезде появится чешуя");
@@ -2363,7 +2370,11 @@ ACTIONS.dg_wish=function(G){const {st,ctx}=G,D=st.dg;if(!D)fail("Сначала 
 {const H={dg_tap:(r,p)=>["tap",r&&r.n||0],dg_feed:()=>["feed",1],dga_apply:()=>["fight",1],open:()=>["spin",1],open_multi:r=>["spin",r&&r.cards?r.cards.length:0],dg_exp:()=>["exp",1],dg_play:()=>["play",1]};
   for(const k in H){const f=ACTIONS[k];if(!f)continue;ACTIONS[k]=function(G){const r=f.apply(this,arguments);try{const [w,n]=H[k](r,G.p);dgWishAdd(G.st,G.ctx.now,w,n)}catch(e){}return r}}}
 function runAction(name,st,cards,ctx,p){const A=ACTIONS[name];if(!A)fail("Неизвестное действие");touch(st,ctx.now);capInit(st,cards,ctx.now);if(st.eraAll&&!(st.titles||[]).includes("keeper")){st.titles=st.titles||[];st.titles.push("keeper")}   /* титул «Хранитель эпох» тем, кто собрал эпохи до его появления */const G={st,cards,ctx,p:p||{}};gemAnn(st,cards);if(ctx.dcLive===false&&st.dsp)st.dsp=0;   /* особые прокруты живут только пока идёт карта дня: копить заранее нельзя */
+  /* 15.12: золото Лагеря = золото. Старые золото один раз переходят в золото 1:1; дальше на время действия золото «зеркалят» золото,
+     а всё, что действие добавило или списало в рунах, после него переносится в золото. Математика Лагеря и Таверны не меняется */
+  const RG0=st.camp;let rm0=0;if(RG0){if(!RG0.gold){earn(st,Math.max(0,Math.floor(RG0.runes||0)));RG0.gold=1}RG0.runes=rm0=Math.max(0,Math.floor(st.cash||0))}
   const D0=day(st,ctx.now),o0=D0.opened,w0=st.totalWins||0,c0=st.crafted||0;const res=A(G)||{};
+  {const C1=st.camp;if(C1){if(!C1.gold&&C1!==RG0)C1.gold=1;const dr=Math.floor(C1.runes||0)-(C1===RG0?rm0:0);if(dr)st.cash=Math.max(0,Math.round(((st.cash||0)+dr)*100)/100);C1.runes=0}}
   try{if(st.dg){const s=new Set();for(const c of G.cards)if(HEROES[c.h]&&HEROES[c.h][4].dgc)s.add(c.h);st.dg.dcn=s.size}}catch(e){}
   try{const D=day(st,ctx.now);passAdd(st,ctx,"open",Math.max(0,D.opened-o0));passAdd(st,ctx,"win",Math.max(0,(st.totalWins||0)-w0));
     if(name==="camp_tap")passAdd(st,ctx,"tap",res.n|0);if(name==="train"||name==="forge")passAdd(st,ctx,"up",1);if(name==="craft"||name==="merge")passAdd(st,ctx,"craft",1);
@@ -3434,6 +3445,7 @@ async function stateFor(env,me){
   try{S.dream=(await drmState(env,me.id))||0}catch(e){S.dream=0}
   try{S.ch15=await ch15State(env,me.id)}catch(e){}
   try{const b=await kvGet(env,"cwar:best");S.cwBest=b&&b.until>Date.now()?b:null}catch(e){}
+  try{if(S.camp)S.camp.runes=Math.floor(S.cash||0)}catch(e){}   /* 15.12: руны = золото, для экрана Лагеря и Таверны */
   try{const pts=await passPts(env,me.id);S.patron={pts,lv:passLevel(pts),got:(S.passGot||[])}}catch(e){S.patron=null}
   try{S.botLosses=(await env.DB.prepare("SELECT k,v FROM kv WHERE k>=? AND k<? ORDER BY k DESC LIMIT 6").bind("botrv:"+me.id+":"+(Date.now()-3*864e5),"botrv:"+me.id+";").all()).results.map(x=>{const R=JSON.parse(x.v);
     return {k:x.k,t:R.t,h:R.card.h,f:R.card.f,oh:R.opp.h,rvSum:R.sum,rvLeft:Math.max(0,RV_TRIES-(R.tries||0)),rvUntil:R.t+RV_WIN,done:R.done?1:0}})}catch(e){S.botLosses=[]}
@@ -14454,14 +14466,14 @@ async function handle(req,env){{
         await chanSend(env,{chan:CHANNEL},{text:"⚡ ЛЕГЕНДА ВЫБИТА!\n\n"+nm+" выбил ТОРА — ошибку печати, единственную карточку на всю игру. Шанс был 1 на миллион!\n\n👉 @VoinyEpohBot"})}catch(e){console.error("thor",e)}}
       try{if(r.res){if(/^open|chest|wheel|_open/.test(a))for(const c of hypeCards(r.res)){const F=FIN[c.f],H=HEROES[c.h];if(!F||!H)continue;const myth=H[2]>=4;if(!(c.f===3||c.f===4||F.dia||myth))continue;
           await hypeAdd(env,me.id,(F.dia?"💎 выбил АЛМАЗНУЮ ОШИБКУ":c.f===4?"🔥 выбил ОШИБКУ ПЕЧАТИ":c.f===3?"✨ выбил ЗОЛОТУЮ":"🟠 выбил мифического")+" · "+H[0]+(c.no?" #"+c.no:""),F.dia||c.f===4)}
-        if(a==="cas_slot"&&r.res.m>=20)await hypeAdd(env,me.id,"🎰 сорвал ×"+r.res.m+" в слотах · +"+r.res.win.toLocaleString("ru")+" 💠");
-        if(a==="cas_rk"&&r.res.win&&r.res.at>=10)await hypeAdd(env,me.id,"🚀 забрал ракетку на ×"+r.res.at+" · +"+r.res.win.toLocaleString("ru")+" 💠");
+        if(a==="cas_slot"&&r.res.m>=20)await hypeAdd(env,me.id,"🎰 сорвал ×"+r.res.m+" в слотах · +"+r.res.win.toLocaleString("ru")+" 🪙");
+        if(a==="cas_rk"&&r.res.win&&r.res.at>=10)await hypeAdd(env,me.id,"🚀 забрал ракетку на ×"+r.res.at+" · +"+r.res.win.toLocaleString("ru")+" 🪙");
         if(a==="cas_case"&&r.res.g)await hypeAdd(env,me.id,"🎁 достал подарок из кейса");}}catch(e){}
       if(a==="cas_slot"||a==="cas_rk_go"||a==="cas_hl_go"||a==="cas_mn_go")await jpAdd(env,Math.floor(+p.bet||0));
       if(a==="cas_slot"&&r.res.m>=50){const J0=await jpGet(env),won=J0.v;await kvSet(env,"jp",{v:JP.seed,w:{name:me.nick||me.name||"Игрок",v:won,t:Date.now()}});await doAction(env,me,"map_grant",{runes:won},{grant:true});r.res.jp=won;r.S=await stateFor(env,me);
-        await hypeAdd(env,me.id,"💎💎💎 СОРВАЛ ДЖЕКПОТ · +"+won.toLocaleString("ru")+" 💠",1)}
-      if(a==="cas_mn"&&r.res.win&&r.res.m>=10)await hypeAdd(env,me.id,"💣 прошёл Сапёра на ×"+r.res.m+" · +"+r.res.win.toLocaleString("ru")+" 💠");
-      if(a==="cas_mn_take"&&r.res.m>=10)await hypeAdd(env,me.id,"💣 забрал в Сапёре ×"+r.res.m+" · +"+r.res.win.toLocaleString("ru")+" 💠");
+        await hypeAdd(env,me.id,"💎💎💎 СОРВАЛ ДЖЕКПОТ · +"+won.toLocaleString("ru")+" 🪙",1)}
+      if(a==="cas_mn"&&r.res.win&&r.res.m>=10)await hypeAdd(env,me.id,"💣 прошёл Сапёра на ×"+r.res.m+" · +"+r.res.win.toLocaleString("ru")+" 🪙");
+      if(a==="cas_mn_take"&&r.res.m>=10)await hypeAdd(env,me.id,"💣 забрал в Сапёре ×"+r.res.m+" · +"+r.res.win.toLocaleString("ru")+" 🪙");
       if(a==="cas_mn_go")await casLog(env,me.id,"mn",Math.floor(+p.bet||0),0);else if((a==="cas_mn"||a==="cas_mn_take")&&r.res.win)await casLog(env,me.id,"mn",0,r.res.win,null,r.res.m);
       if(a==="cas_rk_go")await casLog(env,me.id,"rk",Math.floor(+p.bet||0),0);
       else if(a==="cas_rk"&&r.res&&r.res.end&&r.res.win)await casLog(env,me.id,"rk",0,r.res.win,null,r.res.at);

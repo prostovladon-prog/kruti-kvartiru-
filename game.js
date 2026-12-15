@@ -1749,10 +1749,10 @@ let refillAsked=0;
 function renderFree(){if(!S)return;
   if(S.refillAt&&NOW()>=S.refillAt){if(ONLINE){if(NOW()-refillAsked>10000){refillAsked=NOW();act("sync").then(()=>renderAll())}}else{refill(S,NOW());save()}}
   const bb=$("buy-go");if(bb){bb.hidden=false;const V=campView();
-    {const h="<span class=\"cpe-ic\">🎯</span><span class=\"cpe-t\"><b>Тренировочный лагерь</b><small>⚡ "+Math.floor(V.en)+"/"+V.mx+" · 💠 "+fmtN(V.runes)+" рун"+(V.sq>0?" · 🛡 +"+fmtN(V.sq):"")+"</small></span><span class=\"cpe-go\">Тапать</span>";if(bb._h!==h){bb._h=h;bb.innerHTML=h}}
+    {const h="<span class=\"cpe-ic\">🎯</span><span class=\"cpe-t\"><b>Тренировочный лагерь</b><small>⚡ "+Math.floor(V.en)+"/"+V.mx+" · 🪙 "+fmtN(V.runes)+" золота"+(V.sq>0?" · 🛡 +"+fmtN(V.sq):"")+"</small></span><span class=\"cpe-go\">Тапать</span>";if(bb._h!==h){bb._h=h;bb.innerHTML=h}}
     bb.classList.toggle("ready",V.en>=V.mx*.99)}
   {const fc=$("free-camp");if(fc){const left=BUY_MAX-spinsBought(S,NOW()),pr=spinPrice(S,NOW()),ru=campView().runes;
-    $("free-camp-t").textContent=left<=0?"Сегодня куплено "+BUY_MAX+" из "+BUY_MAX+" — завтра ещё, а пока тапай руны":"Купи за руны в Тренировочном лагере: следующая за "+fmtN(pr)+" 💠 (у тебя "+fmtN(ru)+"), ещё "+left+" сегодня";
+    $("free-camp-t").textContent=left<=0?"Сегодня куплено "+BUY_MAX+" из "+BUY_MAX+" — завтра ещё, а пока тапай золото":"Купи за золото в Тренировочном лагере: следующая за "+fmtN(pr)+" 🪙 (у тебя "+fmtN(ru)+"), ещё "+left+" сегодня";
     fc.classList.toggle("hot",(S.spins??0)<=0&&left>0)}}
   const n=S.spins??0,cap=spinCap(S);$("free-n").textContent=n<=cap?n+"/"+cap:String(n);$("open-n").textContent=n>0?"осталось "+n:"через "+leftTxt();
   const pw=cap>=5?"бесплатных прокруток":"бесплатные прокрутки";$("free-t").textContent=!S.refillAt?"Каждые 2 часа даётся "+cap+" "+pw+(cap>SPINS_MAX?" 👑":""):"Новые "+cap+" "+(cap>=5?"прокруток":"прокрутки")+" через "+leftTxt();$("open").classList.toggle("empty",n<=0);renderPromo();renderRare()}
@@ -1776,7 +1776,7 @@ function campView(){const C=S.camp||{runes:0,en:CAMP_E0,at:NOW(),lv:{pw:0,en:0,r
   return {C,mx,en:Math.max(0,en),pw,runes:Math.floor(C.runes+(cpPend+cpFly)*pw),sq:campSq(C,NOW()),full:campFull(C)}}
 function openCamp(){setTab("camp");cpHp=null;renderCamp();sfx.lock();loadCampTop(true)}
 async function campFlush(){if(cpBusy||cpPend<1)return;cpBusy=true;cpFly=cpPend;cpPend=0;const r=await act("camp_tap",{n:cpFly});cpFly=0;cpBusy=false;
-  if(r){if(r.crits){campFloat("💥 КРИТ ×"+r.crits,"crit");campShake();hap("heavy")}if(r.chests){campShake();campFloat("📦 +"+fmtN(r.chestR),"chest");sfx.reveal(3);hapN("success");toast("Мишень разбита! Сундук: +"+fmtN(r.chestR)+" рун")}cpHp=null}
+  if(r){if(r.crits){campFloat("💥 КРИТ ×"+r.crits,"crit");campShake();hap("heavy")}if(r.chests){campShake();campFloat("📦 +"+fmtN(r.chestR),"chest");sfx.reveal(3);hapN("success");toast("Мишень разбита! Сундук: +"+fmtN(r.chestR)+" золота")}cpHp=null}
   renderCamp()}
 function campFloat(t,cls,x,y){const ar=$("cp-ar");if(!ar)return;const f=document.createElement("div");f.className="cpf "+(cls||"");f.textContent=t;
   const r=ar.getBoundingClientRect();f.style.left=(x!=null?x-r.left:r.width/2)+"px";f.style.top=(y!=null?y-r.top:r.height*.35)+"px";ar.append(f);setTimeout(()=>f.remove(),900)}
@@ -1805,28 +1805,28 @@ function renderCamp(light){if(!S||$("sec-camp").hidden)return;const V=campView()
   $("cp-eb").style.width=(V.en/V.mx*100)+"%";$("cp-et").textContent=Math.floor(V.en)+" / "+V.mx;$("cp-en").textContent=fmtN(Math.floor(V.en));
   const hp=cpHp==null?C.hp:cpHp;$("cp-hpb").style.width=Math.min(100,Math.max(0,hp/T.hp*100))+"%";$("cp-hpt").textContent=T.n.toUpperCase()+" · "+fmtN(Math.max(0,hp))+" / "+fmtN(T.hp);
   if(V.en>=1)$("cp-eh").textContent=V.en>=V.mx?"Энергия полная — тапай по мишени!":"Полная энергия через "+tleft(Math.ceil((1-V.en/V.mx)*V.full));
-  if(cpLastT!==C.t){cpLastT=C.t;$("cp-tg").innerHTML=tgDisc(C.t);$("cp-tname").innerHTML="🎯 ×"+String(T.m).replace(".",",")+" · сундук "+fmtN(T.chest)+" 💠"}
+  if(cpLastT!==C.t){cpLastT=C.t;$("cp-tg").innerHTML=tgDisc(C.t);$("cp-tname").innerHTML="🎯 ×"+String(T.m).replace(".",",")+" · сундук "+fmtN(T.chest)+" 🪙"}
   if(light)return;
-  const sq=$("cp-sq");if(C.lv.sq){sq.innerHTML="";const t=document.createElement("div");t.innerHTML="<b>🛡 Оруженосец</b><small>тренирует, пока тебя нет: "+fmtN(campSqRate(C))+" рун в час, копит до "+SQ_HOURS+" ч</small>";
+  const sq=$("cp-sq");if(C.lv.sq){sq.innerHTML="";const t=document.createElement("div");t.innerHTML="<b>🛡 Оруженосец</b><small>тренирует, пока тебя нет: "+fmtN(campSqRate(C))+" золота в час, копит до "+SQ_HOURS+" ч</small>";
     const b=document.createElement("button");b.type="button";b.className="mini2";b.textContent=V.sq>0?"Забрать "+fmtN(V.sq):"Копит…";b.disabled=V.sq<1;
-    b.onclick=async()=>{const r=await act("camp_collect");if(r){sfx.coin();campFloat("+"+fmtN(r.gain)+" 💠","chest");renderCamp()}};sq.append(t,b)}
+    b.onclick=async()=>{const r=await act("camp_collect");if(r){sfx.coin();campFloat("+"+fmtN(r.gain)+" 🪙","chest");renderCamp()}};sq.append(t,b)}
   else sq.innerHTML="<div><b>🛡 Оруженосец</b><small>Найми в прокачке — он тренируется за тебя, пока ты не в игре</small></div>";
   const bn=spinsBought(S,NOW()),pr=spinPrice(S,NOW()),bb=$("cp-buy");
-  bb.innerHTML=bn>=BUY_MAX?"Сегодня куплено "+BUY_MAX+" из "+BUY_MAX+". Завтра цены сбросятся":"🎴 Купить прокрутку за <b>"+fmtN(pr)+" 💠</b>";bb.classList.toggle("dim",bn>=BUY_MAX||V.runes<pr);
+  bb.innerHTML=bn>=BUY_MAX?"Сегодня куплено "+BUY_MAX+" из "+BUY_MAX+". Завтра цены сбросятся":"🎴 Купить прокрутку за <b>"+fmtN(pr)+" 🪙</b>";bb.classList.toggle("dim",bn>=BUY_MAX||V.runes<pr);
   $("cp-buyt").textContent="куплено сегодня "+bn+" из "+BUY_MAX+", каждая следующая ×2 · прокруток у тебя: "+(S.spins??0);
-  $("cp-tgs").innerHTML=TARGETS.map((X,i)=>`<div class="cpr${i===C.t?" on":""}${i>C.t+1?" lock":""}"><span class="cpi">${i<=C.t?"✅":i===C.t+1?"🎯":"🔒"}</span><div><b>${X.n}</b><small>×${String(X.m).replace(".",",")} руны за удар · ${fmtN(X.hp)} HP · сундук ${fmtN(X.chest)}</small></div>${i===C.t+1?`<button type="button" class="mini2${V.runes<X.cost?" dim":""}" data-tg="${i}">${fmtN(X.cost)} 💠</button>`:i===C.t?"<em>сейчас</em>":""}</div>`).join("");
+  $("cp-tgs").innerHTML=TARGETS.map((X,i)=>`<div class="cpr${i===C.t?" on":""}${i>C.t+1?" lock":""}"><span class="cpi">${i<=C.t?"✅":i===C.t+1?"🎯":"🔒"}</span><div><b>${X.n}</b><small>×${String(X.m).replace(".",",")} золото за удар · ${fmtN(X.hp)} HP · сундук ${fmtN(X.chest)}</small></div>${i===C.t+1?`<button type="button" class="mini2${V.runes<X.cost?" dim":""}" data-tg="${i}">${fmtN(X.cost)} 🪙</button>`:i===C.t?"<em>сейчас</em>":""}</div>`).join("");
   $("cp-ups").innerHTML=Object.entries(CAMP_UP).map(([k,U])=>{const l=C.lv[k]||0,mx=l>=U.max,c=mx?0:U.c(l);
-    return `<div class="cpr"><span class="cpi">${UP_IC[k]}</span><div><b>${U.n} <i>ур. ${l}/${U.max}</i></b><small>${U.v(l)}${mx?"":" → "+U.v(l+1)}</small></div><button type="button" class="mini2${mx||V.runes<c?" dim":""}" data-up="${k}">${mx?"Макс.":fmtN(c)+" 💠"}</button></div>`}).join("")}
+    return `<div class="cpr"><span class="cpi">${UP_IC[k]}</span><div><b>${U.n} <i>ур. ${l}/${U.max}</i></b><small>${U.v(l)}${mx?"":" → "+U.v(l+1)}</small></div><button type="button" class="mini2${mx||V.runes<c?" dim":""}" data-up="${k}">${mx?"Макс.":fmtN(c)+" 🪙"}</button></div>`}).join("")}
 $("cp-ar").addEventListener("pointerdown",e=>{e.preventDefault();campHit(e)});
 /* iPhone: при частых тапах палец чуть сдвигается и страница начинает прокручиваться — экран «прыгает». Внутри арены прокрутку и двойной тап гасим */
 ["touchstart","touchmove","touchend","dblclick","gesturestart"].forEach(t=>$("cp-ar").addEventListener(t,e=>{if(e.cancelable)e.preventDefault()},{passive:false}));
 $("cp-back").onclick=()=>setTab("spin");
-$("cp-buy").onclick=async()=>{await campFlush();const pr=spinPrice(S,NOW());if(spinsBought(S,NOW())>=BUY_MAX)return;if(campView().runes<pr){toast("Не хватает "+fmtN(pr-campView().runes)+" рун — потренируйся ещё");return}
-  const r=await act("buy_spin");if(r){sfx.coin();hapN("success");toast("+1 прокрутка за "+fmtN(r.price)+" рун");renderCamp()}};
-$("cp-tgs").onclick=async e=>{const b=e.target.closest("[data-tg]");if(!b)return;await campFlush();const X=TARGETS[+b.dataset.tg];if(campView().runes<X.cost){toast("Нужно ещё "+fmtN(X.cost-campView().runes)+" рун");return}
-  const r=await act("camp_target");if(r){sfx.fanfare();burst(3);toast("Новая мишень: "+X.n+"! Руны за удар ×"+String(X.m).replace(".",","));cpHp=null;renderCamp()}};
+$("cp-buy").onclick=async()=>{await campFlush();const pr=spinPrice(S,NOW());if(spinsBought(S,NOW())>=BUY_MAX)return;if(campView().runes<pr){toast("Не хватает "+fmtN(pr-campView().runes)+" золота — потренируйся ещё");return}
+  const r=await act("buy_spin");if(r){sfx.coin();hapN("success");toast("+1 прокрутка за "+fmtN(r.price)+" золота");renderCamp()}};
+$("cp-tgs").onclick=async e=>{const b=e.target.closest("[data-tg]");if(!b)return;await campFlush();const X=TARGETS[+b.dataset.tg];if(campView().runes<X.cost){toast("Нужно ещё "+fmtN(X.cost-campView().runes)+" золота");return}
+  const r=await act("camp_target");if(r){sfx.fanfare();burst(3);toast("Новая мишень: "+X.n+"! Золото за удар ×"+String(X.m).replace(".",","));cpHp=null;renderCamp()}};
 $("cp-ups").onclick=async e=>{const b=e.target.closest("[data-up]");if(!b)return;await campFlush();const k=b.dataset.up,U=CAMP_UP[k],l=(campView().C.lv[k]||0);if(l>=U.max)return;
-  if(campView().runes<U.c(l)){toast("Нужно ещё "+fmtN(U.c(l)-campView().runes)+" рун");return}
+  if(campView().runes<U.c(l)){toast("Нужно ещё "+fmtN(U.c(l)-campView().runes)+" золота");return}
   const r=await act("camp_up",{k});if(r){sfx.coin();hapN("success");toast(U.n+": уровень "+r.l);renderCamp()}};
 setInterval(()=>{if(cpPend>0)campFlush();if(S&&!$("sec-camp").hidden)renderCamp(true)},1000);
 document.addEventListener("visibilitychange",()=>{if(document.hidden)campFlush()});
@@ -1834,11 +1834,11 @@ document.addEventListener("visibilitychange",()=>{if(document.hidden)campFlush()
 let cpPer="d",cpTop=null,cpTopAt=0;
 async function loadCampTop(force){if(!ONLINE||$("sec-camp").hidden)return;if(!force&&NOW()-cpTopAt<30000){drawCampTop();return}cpTopAt=NOW();const r=await act("camp_top",{per:cpPer});if(r){cpTop=r;cpTop._t=NOW();drawCampTop()}}
 function drawCampTop(){const T=cpTop,box=$("cp-top");if(!box)return;if(!ONLINE){box.innerHTML='<div class="cp-empty">Топ работает в игре через бота</div>';return}if(!T||T.per!==cpPer){box.innerHTML='<div class="cp-empty">Загружаю…</div>';return}
-  $("cp-topn").textContent=(cpPer==="d"?"Сколько рун заработано сегодня. Новый день через ":"Сколько рун заработано за неделю. Новая неделя через ")+(()=>{const l=Math.max(0,T.left-(NOW()-T._t));return l>=864e5?Math.floor(l/864e5)+" дн "+Math.floor(l%864e5/36e5)+" ч":tleft(l)})();
+  $("cp-topn").textContent=(cpPer==="d"?"Сколько золота заработано сегодня. Новый день через ":"Сколько золота заработано за неделю. Новая неделя через ")+(()=>{const l=Math.max(0,T.left-(NOW()-T._t));return l>=864e5?Math.floor(l/864e5)+" дн "+Math.floor(l%864e5/36e5)+" ч":tleft(l)})();
   box.innerHTML="";if(!T.items.length)box.innerHTML='<div class="cp-empty">Пока пусто — стань первым!</div>';
   T.items.slice(0,10).forEach((it,i)=>{const d=document.createElement("div");d.className="cpt"+(it.uid===S.uid?" me":"");d.innerHTML="<i></i><span></span><b></b>";
-    d.children[0].textContent=i<3?["🥇","🥈","🥉"][i]:i+1;fxName(d.children[1],champMark(it.uid)+(it.vip?"👑 ":"")+(it.pi?"🏅 ":""),it.name,it.uid);d.children[2].textContent=fmtN(it.score)+" 💠";box.append(d)});
-  $("cp-me").textContent=T.me.rank?"Ты на "+T.me.rank+" месте · "+fmtN(T.me.score)+" рун":"Ты пока не в топе — тапай, и попадёшь в таблицу"}
+    d.children[0].textContent=i<3?["🥇","🥈","🥉"][i]:i+1;fxName(d.children[1],champMark(it.uid)+(it.vip?"👑 ":"")+(it.pi?"🏅 ":""),it.name,it.uid);d.children[2].textContent=fmtN(it.score)+" 🪙";box.append(d)});
+  $("cp-me").textContent=T.me.rank?"Ты на "+T.me.rank+" месте · "+fmtN(T.me.score)+" золота":"Ты пока не в топе — тапай, и попадёшь в таблицу"}
 $("cp-seg").onclick=e=>{const b=e.target.closest("[data-per]");if(!b||b.dataset.per===cpPer)return;cpPer=b.dataset.per;$("cp-seg").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x===b));drawCampTop();loadCampTop(true)};
 setInterval(()=>{if(S&&!$("sec-camp").hidden){if(cpTop)drawCampTop();loadCampTop()}},5000);
 /* ---------- челлендж приглашений ---------- */
@@ -2047,7 +2047,7 @@ $("du-go").onclick=async()=>{
     runBattle({L:r.me,Rc:r.opp,picks:r.picks,rounds:r.rounds,leftEl:mel,rightEl:op,roundsEl:$("du-rounds"),statusEl:$("du-st"),vsEl:$("du-vs"),done:(w,l)=>{
       let msg;const sc=w+" : "+l;
       if(w===l)msg="Ничья "+sc+(recovery?". Карта остаётся у соперника.":"! Опыт +15");
-      else if(w>l){sfx.fanfare();burst(3);hapN("success");msg=r.gotCard?"Победа "+sc+"! Карточка "+HEROES[r.gotCard.h][0]+(r.real?" игрока "+bot:"")+" теперь твоя":"Победа "+sc+"! Награда "+fmt(r.reward)}
+      else if(w>l){sfx.fanfare();burst(3);hapN("success");msg=r.gotCard?"Победа "+sc+"! Карточка "+HEROES[r.gotCard.h][0]+(r.real?" игрока "+bot:"")+" теперь твоя"+(r.reward?" и +"+fmt(r.reward):""):"Победа "+sc+"! Награда "+fmt(r.reward)}
       else{sfx.lose();msg=r.lostCard?"Поражение "+sc+". Твоя карточка ушла к "+bot+(r.botRvKey?". 🤖 Можно отыграться: реванш против этого бота 24 ч (кнопка ниже, в «Нападения и реванш»)":""):"Поражение "+sc+". Попробуй другого воина или характеристику";if(r.lostCard&&current&&current.id===me.id){current=null;$("sell").disabled=true}}
       res.textContent=(r.real?"Против "+bot+". ":"")+msg;res.className="result "+(w>l?"win":w<l?"lose":"");updCash();
       duAgainRv=null;if(r.real&&!recovery&&!duMode){duRematch=r.opp.id;const ag=$("du-again");ag.hidden=false;ag.textContent=(w>l?"Ещё раз с ":"Реванш с ")+bot}
@@ -2867,7 +2867,7 @@ function goSub(k){if(k==="camp")openCamp();else if(k==="prof")openShelf();else i
 function setTab(t){if(t!=="col"&&colPick){colPick=false;colSel.clear();colBar()}if(t!=="camp"&&$("sec-camp")&&!$("sec-camp").hidden)campFlush();["spin","duel","album","castle","craft","shop","col","top","camp","gold","cas","prof","clan","conq","epoch-rift","pass","quest","odds","dragon"].forEach(k=>{const e=$("sec-"+k);if(e)e.hidden=k!==t});if(t==="odds")try{renderRare()}catch(e){}
   const grp=GRP[t]||t,nv=["cas","gold","prof","quest","odds"].includes(grp)?"more":grp;["spin","cards","fight","clan","dragon","shop","more"].forEach(n=>{const b=$("tab-"+n);if(b)b.setAttribute("aria-selected",n===nv)});if(GRP[t])lastSub[grp]=t;drawSub(t);renderAll();scrollTo(0,0)}
 $("tab-spin").onclick=()=>setTab("spin");$("tab-gold").onclick=()=>openGold("chest");$("fchest").onclick=()=>openGold("chest");$("tab-cards").onclick=()=>setTab(lastSub.cards||"col");$("tab-fight").onclick=()=>goSub(lastSub.fight||"duel");$("tab-cas").onclick=()=>{if(typeof openCas==="function"&&ONLINE)openCas("rc");else setTab("cas")};$("tab-shop").onclick=()=>setTab("shop");$("tab-clan").onclick=()=>{try{menuClose()}catch(e){}goSub("clan")};$("tab-prof").onclick=()=>goSub(lastSub.prof||"prof");
-let lastRu=-1;function updCash(){if(!S)return;const e=$("cash");e.textContent=fmtC(S.cash).replace(/ 🪙$/,"");e.title=fmt(S.cash);try{const V=campView(),r=$("cash-r");r.textContent=fmtK(V.runes);r.title=fmtN(V.runes)+" рун";if(lastRu>=0&&V.runes>lastRu){r.classList.remove("cash-pop");void r.offsetWidth;r.classList.add("cash-pop")}lastRu=V.runes;$("camp-dot").hidden=!(V.en>=V.mx*.99||V.sq>=campSqRate(V.C)*SQ_HOURS*.99&&V.C.lv.sq)}catch(x){}}
+let lastRu=-1;function updCash(){if(!S)return;const e=$("cash");e.textContent=fmtC(S.cash).replace(/ 🪙$/,"");e.title=fmt(S.cash);try{const V=campView(),r=$("cash-r");r.textContent=fmtK(V.runes);r.title=fmtN(V.runes)+" золота";if(lastRu>=0&&V.runes>lastRu){r.classList.remove("cash-pop");void r.offsetWidth;r.classList.add("cash-pop")}lastRu=V.runes;$("camp-dot").hidden=!(V.en>=V.mx*.99||V.sq>=campSqRate(V.C)*SQ_HOURS*.99&&V.C.lv.sq)}catch(x){}}
 $("cash-rw").onclick=()=>openCamp();$("free-camp").onclick=()=>openCamp();
 let firstTopup=null,firstTopupAt=0,firstTopupBusy=false,firstTopupDismissed=false;
 function firstTopupBanner(){
@@ -3267,7 +3267,7 @@ function openSupport(kind){const id=S&&S.uid?S.uid:"—",info="ID: "+id+(S&&S.ni
   toast("Твой ID скопирован — вставь его в сообщение");const u="https://t.me/"+SUPPORT;
   setTimeout(()=>{if(tg&&tg.openTelegramLink)tg.openTelegramLink(u);else window.open(u,"_blank")},700)}
 function openHelp(){const m=$("modal"),sh=$("msheet");sh.innerHTML="";m.hidden=false;
-  const Q=[["Как получить прокрутки?","15 бесплатных каждые 2 часа (VIP — 18–28), +1 за серию входов, задания дня, +10 за подписку на канал, +10 за историю, +10 за каждого друга по твоей ссылке (после его 15 прокруток) и до 5 в день за руны в Тренировочном лагере."],["Что такое Тренировочный лагерь?","Игра в игре: тапай по мишени, каждый удар тратит ⚡ энергию и приносит 💠 руны. Энергия восстанавливается сама, бот напомнит, когда она полная. За руны прокачивай силу удара, энергию, крит и оруженосца, открывай мишени сильнее (до Дракона) и покупай прокрутки. Разбил мишень — получи сундук рун. Тренирует твой самый редкий воин: редкий даёт +10% рун, эпический +25%, легендарный +50%, мифический +100%."],
+  const Q=[["Как получить прокрутки?","15 бесплатных каждые 2 часа (VIP — 18–28), +1 за серию входов, задания дня, +10 за подписку на канал, +10 за историю, +10 за каждого друга по твоей ссылке (после его 15 прокруток) и до 5 в день за золото в Тренировочном лагере."],["Что такое Тренировочный лагерь?","Игра в игре: тапай по мишени, каждый удар тратит ⚡ энергию и приносит 🪙 золото. Энергия восстанавливается сама, бот напомнит, когда она полная. За золото прокачивай силу удара, энергию, крит и оруженосца, открывай мишени сильнее (до Дракона) и покупай прокрутки. Разбил мишень — получи сундук золота. Тренирует твой самый редкий воин: редкий даёт +10% золота, эпический +25%, легендарный +50%, мифический +100%."],
    ["От чего зависит цена карточки?","От редкости воина, отделки (блестящая, голограмма, золото, ошибка печати), красивого номера (777 777, 000 001) и закалки ★."],
    ["Как усилить воина?","Бои, походы и босс дают опыт. С уровнем открывается закалка ★1–★5 во вкладке «Мои» — нажми на карточку."],
    ["Как сражаться с живыми игроками?","«Бой» → «⚡ Арена». Создай бой или прими чужой. Можно позвать друга по ссылке и биться вживую."],
@@ -3288,9 +3288,9 @@ const ONB=[
   {el:"tab-more",t:"Все остальные разделы — таверна, сокровищница, задания, клан, топ — в «Ещё». Удачи! 🍀"}];
 /* «Что нового» для тех, кто уже играл: коротко про новые функции, один раз */
 const ONB_NEW=[
-  {el:"tab-fight",t:"Новое! 🎯 Лагерь — тапай по мишени, копи руны 💠 и прокачивайся. Чем реже твой лучший воин, тем больше рун."},
-  {el:"tab-fight",t:"Прокрутки покупаются за руны в Лагере (вкладка «Бой») — до 5 в день."},
-  {el:"cash-box",t:"Руны 💠 видны сверху рядом с деньгами. Нажми на них — откроется Лагерь."},
+  {el:"tab-fight",t:"Новое! 🎯 Лагерь — тапай по мишени, копи золото 🪙 и прокачивайся. Чем реже твой лучший воин, тем больше золота."},
+  {el:"tab-fight",t:"Прокрутки покупаются за золото в Лагере (вкладка «Бой») — до 5 в день."},
+  {el:"cash-box",t:"Золото 🪙 видны сверху рядом с деньгами. Нажми на них — откроется Лагерь."},
   {el:"tab-more",t:"💎 Все шансы и самые редкие воины — в «Ещё» → «Шансы»."},
   {el:"tab-cards",t:"В «Карты» — сортировка, витрина всех видов карточек и слияние. Удачи! 🍀"}];
 let onbStep=-1,ONBS=ONB,ONBK="we-onb";
