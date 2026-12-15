@@ -57,6 +57,8 @@ function lcSeg(){[["sec-camp",".cp-top","camp"],["sec-cas",".cs-top","cas"]].for
   const d=document.createElement("div");d.className="cs-seg lc-seg";d.innerHTML='<button type="button" data-lc="camp" aria-pressed="'+(me==="camp")+'">🎯 Лагерь</button><button type="button" data-lc="cas" aria-pressed="'+(me==="cas")+'">🎲 Таверна</button>';
   d.onclick=e=>{const b=e.target.closest("[data-lc]");if(!b||b.dataset.lc===me)return;hap&&hap("light");if(me==="camp"){if(typeof openCas==="function"&&ONLINE)openCas();else toast("Таверна работает в игре через бота")}else goSub("camp")};t.after(d)})}
 try{lcSeg()}catch(e){}
+/* 16.12: плашка конкурса «Золотая лихорадка» в Лагере */
+try{if(Date.now()<Date.UTC(2026,11,16,19)){const sec=$("sec-camp"),t=sec&&sec.querySelector(".cp-ar");if(t&&!sec.querySelector(".goldc")){const d=document.createElement("div");d.className="box goldc";d.innerHTML='<b>🪙 «Золотая лихорадка» 16.12 — 1200 ⭐</b><small>Топ-5 по золоту, натапанному в Лагере за 16 декабря (вкладка «День» в топе ниже): 500 · 300 · 200 · 100 · 100 ⭐. До 22:00 по Минску.</small>';t.before(d)}}}catch(e){}
 /* ивенты кланов теперь кнопками в начале раздела «Клан» */
 function clanEvBtns(){const b=$("clan-body");if(!b||b.querySelector(".clev"))return;const now=Date.now(),L=[];
   if(now<Date.UTC(2026,11,15,21)&&window.cq15Open)L.push(["cq15","🏰 Битва кланов",()=>window.cq15Open()]);
