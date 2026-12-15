@@ -1691,6 +1691,16 @@ function gemMul(c){let m=1;for(const g of c.gm||[]){const L=+String(g).slice(1)|
 const DUN={tries:5,vip:2,invMax:40,gemB:.04,
   slots:[{k:"w",n:"Оружие",ic:"🗡"},{k:"a",n:"Доспех",ic:"🛡"},{k:"m",n:"Амулет",ic:"📿"}],
   R:[{n:"Железное",c:"#9aa6bf",b:.03,dis:2000},{n:"Стальное",c:"#34c759",b:.06,dis:8000},{n:"Мифриловое",c:"#0a84ff",b:.10,dis:30000},{n:"Адамантовое",c:"#bf5af2",b:.15,dis:100000},{n:"Звёздное",c:"#ffcc00",b:.22,dis:300000}]};
+/* 🏰 16.12: ЦИТАДЕЛЬ КЛАНА. Здания строятся из казны клана (игроки вносят золото). Осады клан на клан: 3 атаки в день,
+   стены восстанавливаются каждый день, оборона держится без игроков в сети. Лига кланов — по очкам осад за неделю */
+const CIT={max:10,hits:3,minGive:1000,
+  B:[{k:"wall",ic:"🧱",n:"Стены",d:l=>"прочность "+citWall(l).toLocaleString("ru")},{k:"tower",ic:"🏹",n:"Башни",d:l=>"−"+Math.round(citTower(l)*100)+"% к урону осаждающих"},
+     {k:"forge",ic:"⚒",n:"Кузница",d:l=>"+"+l*4+"% к силе клана в осадах"},{k:"house",ic:"🏠",n:"Дома",d:l=>"+"+l*2+" мест в клане"},
+     {k:"bank",ic:"💰",n:"Казначейство",d:l=>l?"+"+(l*10000).toLocaleString("ru")+" 🪙 каждому в день":"не построено"},{k:"temple",ic:"⛪",n:"Храм",d:l=>l?"+"+Math.ceil(l/2)+" 🎴 каждому в день":"не построен"}],
+  cost:l=>Math.round(300000*Math.pow(1.9,l)),
+  eng:{ram:{n:"Таран",ic:"🪵",cost:400000,x:1.3,uses:30,d:"+30% урона следующим 30 атакам"},cat:{n:"Катапульта",ic:"☄️",cost:900000,x:1.6,uses:30,d:"+60% урона следующим 30 атакам"}},
+  breach:{pts:30,loot:.05,lootMax:3000000,shieldH:12},prize:[50,30,20]};
+const citWall=l=>Math.round(60000*Math.pow(1.6,l|0)),citTower=l=>Math.min(.5,.045*(l|0));
 const dunEnemy=d=>Math.round(1500*Math.pow(1.13,d-1));
 const dunGold=d=>Math.round(1500*d*Math.pow(1.04,d));
 function dunSt(st,now){const D=st.dun||(st.dun={max:0,d:"",n:0,inv:[],nid:0,eq:{}});const t=today(now);if(D.d!==t){D.d=t;D.n=0}return D}
@@ -2384,6 +2394,9 @@ const ACTIONS={
     if(Object.values(D.eq||{}).includes(D.inv[i].id))fail("Сначала сними вещь");const it=D.inv.splice(i,1)[0];return {item:it}},
   dg_put(G){if(!G.ctx.grant)fail("Неизвестное действие");const {st,p}=G,D=st.dg;if(!D)fail("У игрока нет дракона");if((D.inv||[]).length>=DG.invMax)fail("Сумка дракона полная");
     if(p.price){pay(st,p.price|0)}D.nid=(D.nid||0)+1;const it={...p.item,id:D.nid};(D.inv=D.inv||[]).push(it);return {item:it}},
+  /* цитадель: списать золото (взнос в казну, только сервер) и выдать ежедневное (только сервер) */
+  cit_pay(G){if(!G.ctx.grant)fail("Неизвестное действие");pay(G.st,Math.max(0,G.p.n|0));return {n:G.p.n|0}},
+  cit_get(G){if(!G.ctx.grant)fail("Неизвестное действие");const {st,p}=G,d=today(G.ctx.now);if(st.citDay===d)fail("Награду цитадели сегодня уже забрал");st.citDay=d;if(p.cash)earn(st,p.cash|0);if(p.sp)st.spins+=p.sp|0;return {cash:p.cash|0,sp:p.sp|0}},
   dun_run(G){const {st,ctx,cards}=G,D=dunSt(st,ctx.now);if(D.n>=dunTries(st))fail("Попытки в подземелье закончились — завтра ещё "+dunTries(st)+(vipTier(st)?"":" (с VIP +"+DUN.vip+")"));
     const d=Math.max(1,Math.min((D.max|0)+1,G.p.d|0||((D.max|0)+1)));const sq=dunSquad(cards);if(sq.length<3)fail("Нужно 3 свободные карты");
     D.n++;const P=dunPow(st,cards),E=dunEnemy(d),roll=P*(.85+Math.random()*.3),win=roll>=E;let gold=0,item=null,deeper=false;

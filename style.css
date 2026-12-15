@@ -4395,3 +4395,6 @@ body.pw-open .toast{z-index:2147483002}
 .dun-c{display:flex;justify-content:space-between;width:100%;padding:8px;margin:3px 0;border-radius:10px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);color:inherit}
 .dun-t{display:flex;gap:10px;align-items:center;padding:5px 0}.dun-t span{width:28px;text-align:center}.dun-t b{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.dun-t.me{color:#ffd23a}
 .goldc{display:flex;flex-direction:column;gap:2px;margin:6px 0;background:linear-gradient(135deg,rgba(255,200,40,.18),rgba(120,70,0,.2))}.goldc small{opacity:.85}
+/* 16.12: цитадель */
+.cit-btn{width:100%;margin:0 0 8px}.cit-s{display:flex;flex-wrap:wrap;gap:4px 12px;margin:4px 0}.cit-w{margin:6px 0}.cit-bar{height:8px;border-radius:6px;background:rgba(255,255,255,.12);overflow:hidden;margin-top:4px}.cit-bar i{display:block;height:100%;background:linear-gradient(90deg,#ff9f0a,#ffd23a)}
+.cit-act{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}.cit-tabs{margin:8px 0}.cit-r{display:flex;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid rgba(255,255,255,.08)}.cit-r>div{flex:1;display:flex;flex-direction:column}.cit-r small{opacity:.78}.cit-ic{font-size:26px;width:34px;text-align:center}.cit-l{font-size:13px;opacity:.85;padding:2px 0}

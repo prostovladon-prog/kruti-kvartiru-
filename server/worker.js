@@ -1693,6 +1693,16 @@ function gemMul(c){let m=1;for(const g of c.gm||[]){const L=+String(g).slice(1)|
 const DUN={tries:5,vip:2,invMax:40,gemB:.04,
   slots:[{k:"w",n:"Оружие",ic:"🗡"},{k:"a",n:"Доспех",ic:"🛡"},{k:"m",n:"Амулет",ic:"📿"}],
   R:[{n:"Железное",c:"#9aa6bf",b:.03,dis:2000},{n:"Стальное",c:"#34c759",b:.06,dis:8000},{n:"Мифриловое",c:"#0a84ff",b:.10,dis:30000},{n:"Адамантовое",c:"#bf5af2",b:.15,dis:100000},{n:"Звёздное",c:"#ffcc00",b:.22,dis:300000}]};
+/* 🏰 16.12: ЦИТАДЕЛЬ КЛАНА. Здания строятся из казны клана (игроки вносят золото). Осады клан на клан: 3 атаки в день,
+   стены восстанавливаются каждый день, оборона держится без игроков в сети. Лига кланов — по очкам осад за неделю */
+const CIT={max:10,hits:3,minGive:1000,
+  B:[{k:"wall",ic:"🧱",n:"Стены",d:l=>"прочность "+citWall(l).toLocaleString("ru")},{k:"tower",ic:"🏹",n:"Башни",d:l=>"−"+Math.round(citTower(l)*100)+"% к урону осаждающих"},
+     {k:"forge",ic:"⚒",n:"Кузница",d:l=>"+"+l*4+"% к силе клана в осадах"},{k:"house",ic:"🏠",n:"Дома",d:l=>"+"+l*2+" мест в клане"},
+     {k:"bank",ic:"💰",n:"Казначейство",d:l=>l?"+"+(l*10000).toLocaleString("ru")+" 🪙 каждому в день":"не построено"},{k:"temple",ic:"⛪",n:"Храм",d:l=>l?"+"+Math.ceil(l/2)+" 🎴 каждому в день":"не построен"}],
+  cost:l=>Math.round(300000*Math.pow(1.9,l)),
+  eng:{ram:{n:"Таран",ic:"🪵",cost:400000,x:1.3,uses:30,d:"+30% урона следующим 30 атакам"},cat:{n:"Катапульта",ic:"☄️",cost:900000,x:1.6,uses:30,d:"+60% урона следующим 30 атакам"}},
+  breach:{pts:30,loot:.05,lootMax:3000000,shieldH:12},prize:[50,30,20]};
+const citWall=l=>Math.round(60000*Math.pow(1.6,l|0)),citTower=l=>Math.min(.5,.045*(l|0));
 const dunEnemy=d=>Math.round(1500*Math.pow(1.13,d-1));
 const dunGold=d=>Math.round(1500*d*Math.pow(1.04,d));
 function dunSt(st,now){const D=st.dun||(st.dun={max:0,d:"",n:0,inv:[],nid:0,eq:{}});const t=today(now);if(D.d!==t){D.d=t;D.n=0}return D}
@@ -2386,6 +2396,9 @@ const ACTIONS={
     if(Object.values(D.eq||{}).includes(D.inv[i].id))fail("Сначала сними вещь");const it=D.inv.splice(i,1)[0];return {item:it}},
   dg_put(G){if(!G.ctx.grant)fail("Неизвестное действие");const {st,p}=G,D=st.dg;if(!D)fail("У игрока нет дракона");if((D.inv||[]).length>=DG.invMax)fail("Сумка дракона полная");
     if(p.price){pay(st,p.price|0)}D.nid=(D.nid||0)+1;const it={...p.item,id:D.nid};(D.inv=D.inv||[]).push(it);return {item:it}},
+  /* цитадель: списать золото (взнос в казну, только сервер) и выдать ежедневное (только сервер) */
+  cit_pay(G){if(!G.ctx.grant)fail("Неизвестное действие");pay(G.st,Math.max(0,G.p.n|0));return {n:G.p.n|0}},
+  cit_get(G){if(!G.ctx.grant)fail("Неизвестное действие");const {st,p}=G,d=today(G.ctx.now);if(st.citDay===d)fail("Награду цитадели сегодня уже забрал");st.citDay=d;if(p.cash)earn(st,p.cash|0);if(p.sp)st.spins+=p.sp|0;return {cash:p.cash|0,sp:p.sp|0}},
   dun_run(G){const {st,ctx,cards}=G,D=dunSt(st,ctx.now);if(D.n>=dunTries(st))fail("Попытки в подземелье закончились — завтра ещё "+dunTries(st)+(vipTier(st)?"":" (с VIP +"+DUN.vip+")"));
     const d=Math.max(1,Math.min((D.max|0)+1,G.p.d|0||((D.max|0)+1)));const sq=dunSquad(cards);if(sq.length<3)fail("Нужно 3 свободные карты");
     D.n++;const P=dunPow(st,cards),E=dunEnemy(d),roll=P*(.85+Math.random()*.3),win=roll>=E;let gold=0,item=null,deeper=false;
@@ -2971,12 +2984,17 @@ async function checkInit(initData,token){
 let schemaOk=false;
 /* Миграции базы. На бесплатном тарифе Cloudflare одно обращение может сделать не больше 50 запросов к базе,
    поэтому сначала смотрим, что уже есть (2 запроса), и выполняем только недостающее. Номер версии хранится в kv. */
-const SCHEMA_V=107;const NEWB_MS=3*864e5;
+const SCHEMA_V=108;const NEWB_MS=3*864e5;
 const MIGRATIONS=[
     /* 15.12: сброс карты (престиж): pr — сколько раз сброшена (0–5), gs — золото, вложенное в прокачку с прошлого сброса (возвращается при сбросе) */
     /* 15.12: рынок вещей дракона */
     "CREATE TABLE IF NOT EXISTS dg_lots (id INTEGER PRIMARY KEY AUTOINCREMENT, seller INTEGER NOT NULL, item TEXT NOT NULL, price INTEGER NOT NULL, created INTEGER NOT NULL)",
     "CREATE INDEX IF NOT EXISTS dg_lots_s ON dg_lots(seller)",
+    /* 16.12: цитадель клана */
+    "CREATE TABLE IF NOT EXISTS cit (clan INTEGER PRIMARY KEY, b TEXT NOT NULL DEFAULT '{}', fund INTEGER NOT NULL DEFAULT 0, hp INTEGER NOT NULL DEFAULT 0, hpd TEXT, shield INTEGER NOT NULL DEFAULT 0, eng TEXT NOT NULL DEFAULT '{}', wk TEXT, pts INTEGER NOT NULL DEFAULT 0)",
+    "CREATE TABLE IF NOT EXISTS cit_log (id INTEGER PRIMARY KEY AUTOINCREMENT, t INTEGER, att INTEGER, def INTEGER, uid INTEGER, dmg INTEGER, breach INTEGER NOT NULL DEFAULT 0)",
+    "CREATE INDEX IF NOT EXISTS cit_log_t ON cit_log(t)",
+    "CREATE TABLE IF NOT EXISTS cit_hits (uid INTEGER, d TEXT, n INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(uid,d))",
     "CREATE TABLE IF NOT EXISTS dg_swaps (id INTEGER PRIMARY KEY AUTOINCREMENT, a INTEGER NOT NULL, b INTEGER NOT NULL, item TEXT NOT NULL, created INTEGER NOT NULL)",
     "CREATE INDEX IF NOT EXISTS dg_swaps_b ON dg_swaps(b)",
     "ALTER TABLE cards ADD COLUMN pr INTEGER NOT NULL DEFAULT 0","ALTER TABLE cards ADD COLUMN vs REAL NOT NULL DEFAULT 0",   /* vs — «системная» оценка после сброса (0 — как обычная) */
@@ -9355,6 +9373,58 @@ async function trStats(env,now){const all=async(q,...x)=>(await env.DB.prepare(q
     if((A.days||0)<=6&&(A.paid||0)===0)f.push("🆕 отдающий почти не играет");if(p.oneway&&p.gifts>=3)f.push("↪️ только в одну сторону");return f};
   const tot=await env.DB.prepare("SELECT SUM(kind='gift') AS g,SUM(kind='swap') AS s,COUNT(DISTINCT a) AS ua FROM trades WHERE status='done' AND done>?").bind(now-7*864e5).first()||{};
   return {week:{gifts:tot.g||0,swaps:tot.s||0,senders:tot.ua||0},pairs:top.map(p=>{const A=U.get(p.a)||{},B=U.get(p.b)||{};return {...p,an:A.name||"?",bn:B.name||"?",adays:A.days||0,bdays:B.days||0,apaid:A.paid||0,flags:fl(p),risk:fl(p).length}})}}
+/* 🏰 ЦИТАДЕЛЬ */
+async function citRow(env,cid){let r=await env.DB.prepare("SELECT * FROM cit WHERE clan=?").bind(cid).first();if(!r){await env.DB.prepare("INSERT OR IGNORE INTO cit(clan) VALUES(?)").bind(cid).run();r=await env.DB.prepare("SELECT * FROM cit WHERE clan=?").bind(cid).first()}
+  const b=JSON.parse(r.b||"{}"),eng=JSON.parse(r.eng||"{}"),d=mskDay(Date.now()),wk=mskWeek(Date.now());
+  if(r.hpd!==d){r.hp=citWall(b.wall|0);r.hpd=d;await env.DB.prepare("UPDATE cit SET hp=?,hpd=? WHERE clan=?").bind(r.hp,d,cid).run()}
+  if(r.wk!==wk){r.pts=0;r.wk=wk;await env.DB.prepare("UPDATE cit SET pts=0,wk=? WHERE clan=?").bind(wk,cid).run()}
+  return {...r,b,eng}}
+async function clanMaxOf(env,cid){try{const r=await env.DB.prepare("SELECT b FROM cit WHERE clan=?").bind(cid).first();return CLAN.max+2*((JSON.parse((r&&r.b)||"{}").house)|0)}catch(e){return CLAN.max}}
+async function citPow(env,uid){const st=JSON.parse(((await env.DB.prepare("SELECT state FROM users WHERE id=?").bind(uid).first())||{}).state||"{}");
+  const cards=((await env.DB.prepare("SELECT * FROM cards WHERE owner=? AND list_price IS NULL").bind(uid).all()).results||[]).map(rowToCard);gemAnn(st,cards);dunAnn(st,cards);return dunPow(st,cards)}
+async function citApi(env,me,a,p){const now=Date.now(),day=mskDay(now),wk=mskWeek(now),uid=me.id;
+  const u=await env.DB.prepare("SELECT clan FROM users WHERE id=?").bind(uid).first();if(!u||!u.clan)fail("Сначала вступи в клан");
+  const C=await env.DB.prepare("SELECT * FROM clans WHERE id=?").bind(u.clan).first();if(!C)fail("Клан не найден");const lead=uid===C.owner||uid===(C.deputy||-1);
+  const R=await citRow(env,C.id);
+  if(a==="cit_get"){const hits=((await env.DB.prepare("SELECT n FROM cit_hits WHERE uid=? AND d=?").bind(uid,day).first())||{}).n|0;
+    const league=(await env.DB.prepare("SELECT c.clan AS id,k.name,c.pts FROM cit c JOIN clans k ON k.id=c.clan WHERE c.wk=? AND c.pts>0 ORDER BY c.pts DESC LIMIT 10").bind(wk).all()).results||[];
+    const targets=(await env.DB.prepare("SELECT c.id,c.name,COALESCE(t.hp,-1) AS hp,COALESCE(t.hpd,'') AS hpd,COALESCE(t.b,'{}') AS b,COALESCE(t.shield,0) AS shield,(SELECT COUNT(*) FROM users x WHERE x.clan=c.id) AS n FROM clans c LEFT JOIN cit t ON t.clan=c.id WHERE c.id<>? ORDER BY RANDOM() LIMIT 40").bind(C.id).all()).results||[];
+    const T=targets.filter(x=>x.n>=3).map(x=>{const b=JSON.parse(x.b||"{}"),full=citWall(b.wall|0);return {id:x.id,name:x.name,hp:x.hpd===day&&x.hp>=0?x.hp:full,full,tower:b.tower|0,shield:x.shield>now?x.shield:0,n:x.n}}).sort((a,b)=>b.full-a.full).slice(0,15);
+    const log=(await env.DB.prepare("SELECT l.t,l.dmg,l.breach,ka.name AS an,kd.name AS dn,COALESCE(u.nick,u.name) AS un FROM cit_log l LEFT JOIN clans ka ON ka.id=l.att LEFT JOIN clans kd ON kd.id=l.def LEFT JOIN users u ON u.id=l.uid WHERE (l.att=? OR l.def=?) ORDER BY l.id DESC LIMIT 15").bind(C.id,C.id).all()).results||[];
+    const st=JSON.parse(((await env.DB.prepare("SELECT state FROM users WHERE id=?").bind(uid).first())||{}).state||"{}");
+    return {clan:{id:C.id,name:C.name},lead,b:R.b,fund:R.fund,hp:R.hp,full:citWall(R.b.wall|0),shield:R.shield>now?R.shield:0,eng:R.eng,pts:R.pts,hits:CIT.hits-hits,pow:await citPow(env,uid),league,targets:T,log,daily:st.citDay===today(now)?0:1,max:await clanMaxOf(env,C.id)}}
+  if(a==="cit_give"){const n=Math.floor(+p.n||0);if(n<CIT.minGive)fail("Взнос от "+CIT.minGive.toLocaleString("ru")+" 🪙");await doAction(env,me,"cit_pay",{n},{grant:true});
+    await env.DB.prepare("UPDATE cit SET fund=fund+? WHERE clan=?").bind(n,C.id).run();await kvSet(env,"citg:"+C.id+":"+uid,((await kvGet(env,"citg:"+C.id+":"+uid))||0)+n);return {ok:1}}
+  if(a==="cit_build"){if(!lead)fail("Строить могут глава и заместитель");const B=CIT.B.find(x=>x.k===p.k);if(!B)fail("Нет такого здания");const l=R.b[B.k]|0;if(l>=CIT.max)fail("Максимальный уровень");
+    const c=CIT.cost(l);const r=await env.DB.prepare("UPDATE cit SET fund=fund-? WHERE clan=? AND fund>=?").bind(c,C.id,c).run();if(r.meta.changes!==1)fail("В казне не хватает: нужно "+c.toLocaleString("ru")+" 🪙");
+    R.b[B.k]=l+1;await env.DB.prepare("UPDATE cit SET b=? WHERE clan=?").bind(JSON.stringify(R.b),C.id).run();
+    if(B.k==="wall")await env.DB.prepare("UPDATE cit SET hp=hp+? WHERE clan=?").bind(citWall(l+1)-citWall(l),C.id).run();return {k:B.k,l:l+1}}
+  if(a==="cit_eng"){if(!lead)fail("Покупать осадные машины могут глава и заместитель");const E=CIT.eng[p.k];if(!E)fail("Нет такой машины");
+    const r=await env.DB.prepare("UPDATE cit SET fund=fund-? WHERE clan=? AND fund>=?").bind(E.cost,C.id,E.cost).run();if(r.meta.changes!==1)fail("В казне не хватает: нужно "+E.cost.toLocaleString("ru")+" 🪙");
+    R.eng[p.k]=(R.eng[p.k]|0)+E.uses;await env.DB.prepare("UPDATE cit SET eng=? WHERE clan=?").bind(JSON.stringify(R.eng),C.id).run();return {ok:1}}
+  if(a==="cit_daily"){const b=R.b,cash=(b.bank|0)*10000,sp=Math.ceil((b.temple|0)/2);if(!cash&&!sp)fail("Постройте Казначейство или Храм — они дают награду каждый день");
+    return (await doAction(env,me,"cit_get",{cash,sp},{grant:true})).res}
+  if(a==="cit_hit"){const tid=p.clan|0;if(tid===C.id)fail("Свой клан не осаждают");const T=await env.DB.prepare("SELECT id,name FROM clans WHERE id=?").bind(tid).first();if(!T)fail("Клан не найден");
+    const tn=((await env.DB.prepare("SELECT COUNT(*) AS n FROM users WHERE clan=?").bind(tid).first())||{}).n|0;if(tn<3)fail("В этом клане меньше 3 человек — его не осаждают");
+    const D=await citRow(env,tid);if(D.shield>now)fail("🛡 У клана щит после прорыва — до "+new Date(D.shield+3*36e5).toISOString().slice(11,16)+" по Минску");
+    const h=await env.DB.prepare("INSERT INTO cit_hits(uid,d,n) VALUES(?,?,1) ON CONFLICT(uid,d) DO UPDATE SET n=n+1 WHERE n<?").bind(uid,day,CIT.hits).run();if(h.meta.changes!==1)fail("Сегодня все "+CIT.hits+" атаки уже сделаны");
+    let x=1;for(const k of ["cat","ram"])if((R.eng[k]|0)>0){x=CIT.eng[k].x;R.eng[k]--;await env.DB.prepare("UPDATE cit SET eng=? WHERE clan=?").bind(JSON.stringify(R.eng),C.id).run();break}
+    const pow=await citPow(env,uid),dmg=Math.max(1,Math.round(pow*(1+.04*(R.b.forge|0))*x*(1-citTower(D.b.tower|0))*(.9+Math.random()*.2)));
+    const r=await env.DB.prepare("UPDATE cit SET hp=MAX(0,hp-?) WHERE clan=? AND hpd=? RETURNING hp").bind(dmg,tid,day).first();const left=r?r.hp:0;
+    let breach=0,loot=0;if(left<=0&&await kvClaim(env,"citbr:"+tid+":"+day)){breach=1;loot=Math.min(CIT.breach.lootMax,Math.floor(D.fund*CIT.breach.loot));
+      await env.DB.batch([env.DB.prepare("UPDATE cit SET shield=?,fund=fund-? WHERE clan=?").bind(now+CIT.breach.shieldH*36e5,loot,tid),env.DB.prepare("UPDATE cit SET fund=fund+?,pts=pts+? WHERE clan=?").bind(loot,CIT.breach.pts,C.id)]);
+      try{for(const m of await clanMembers(env,tid))await notify(env,m.id,"🔥 Клан «"+C.name+"» прорвал стены вашей цитадели! Унесли "+loot.toLocaleString("ru")+" 🪙 из казны. Щит на "+CIT.breach.shieldH+" ч — укрепляйте стены и башни","🏰 В цитадель")}catch(e){}}
+    const pts=Math.max(1,Math.round(dmg/1000));await env.DB.prepare("UPDATE cit SET pts=pts+? WHERE clan=?").bind(pts,C.id).run();
+    await env.DB.prepare("INSERT INTO cit_log(t,att,def,uid,dmg,breach) VALUES(?,?,?,?,?,?)").bind(now,C.id,tid,uid,dmg,breach).run();
+    return {dmg,left,breach,loot,pts,eng:x>1?1:0}}
+  fail("Неизвестное действие")}
+/* недельные итоги лиги: топ-3 кланов — каждому участнику ⭐ (50/30/20). Считается в понедельник по Минску за прошлую неделю */
+let citWkBusy=false;async function citWeekTick(env){if(citWkBusy)return;const now=Date.now(),wk=mskWeek(now),prev=mskWeek(now-7*864e5);if(prev<"2026-12-14")return;citWkBusy=true;try{
+  if(!(await kvClaim(env,"citwk:"+prev)))return;const L=(await env.DB.prepare("SELECT c.clan AS id,k.name,c.pts FROM cit c JOIN clans k ON k.id=c.clan WHERE c.wk=? AND c.pts>0 ORDER BY c.pts DESC LIMIT 3").bind(prev).all()).results||[];
+  for(let i=0;i<L.length;i++){const a=CIT.prize[i];for(const m of await clanMembers(env,L[i].id)){await env.DB.prepare("UPDATE users SET star_bal=star_bal+? WHERE id=?").bind(a,m.id).run();
+    await env.DB.prepare("INSERT INTO star_grants(uid,amt,note,t,by) VALUES(?,?,?,?,0)").bind(m.id,a,"Лига цитаделей, "+(i+1)+" место клана",now).run();await notify(env,m.id,"🏆 Ваш клан «"+L[i].name+"» — "+(i+1)+" место в Лиге цитаделей за неделю! +"+a+" ⭐ каждому")}}
+  if(L.length&&env.BOT_TOKEN)try{await tgApi(env,"sendMessage",{chat_id:CHANNEL,text:"🏰 ИТОГИ ЛИГИ ЦИТАДЕЛЕЙ ЗА НЕДЕЛЮ\n\n"+L.map((x,i)=>["🥇","🥈","🥉"][i]+" «"+x.name+"» — "+x.pts.toLocaleString("ru")+" очков · +"+CIT.prize[i]+" ⭐ каждому").join("\n")+"\n\nНовая неделя осад уже началась! 👉 @VoinyEpohBot"})}catch(e){}
+}catch(e){console.error("citwk",e&&e.message)}finally{citWkBusy=false}}
 async function clanMembers(env,cid){return (await env.DB.prepare("SELECT id,COALESCE(nick,name) AS name,vip_until FROM users WHERE clan=? ORDER BY id").bind(cid).all()).results}
 async function clanBoss(env,cid,week,n){let B=await env.DB.prepare("SELECT * FROM clan_boss WHERE clan=? AND week=?").bind(cid,week).first();
   if(!B){await env.DB.prepare("INSERT OR IGNORE INTO clan_boss(clan,week,lvl,hp) VALUES(?,?,1,?)").bind(cid,week,clanHp(n,1)).run();B=await env.DB.prepare("SELECT * FROM clan_boss WHERE clan=? AND week=?").bind(cid,week).first()}return B}
@@ -9422,7 +9492,7 @@ async function hallApi(env,me,a,p){
 }
 async function clanTop(env,week){return cached("clantop"+week,10e3,async()=>(await env.DB.prepare("SELECT c.id,c.name,c.h,(SELECT group_concat(item) FROM hall_owned WHERE clan=c.id AND active=1) hall,COALESCE(b.total,0) AS total,COALESCE(b.kills,0) AS kills,(SELECT COUNT(*) FROM users u WHERE u.clan=c.id) AS n FROM clans c LEFT JOIN clan_boss b ON b.clan=c.id AND b.week=? ORDER BY total DESC,c.id LIMIT 30").bind(week).all()).results)}
 async function clanDoJoin(env,uid,cid,C,inviter,u){
-  const r=await env.DB.prepare("UPDATE users SET clan=? WHERE id=? AND clan=0 AND (SELECT COUNT(*) FROM users WHERE clan=?)<?").bind(cid,uid,cid,CLAN.max).run();if(r.meta.changes!==1)fail("В клане уже "+CLAN.max+" человек или игрок уже в клане");
+  const cmx=await clanMaxOf(env,cid);const r=await env.DB.prepare("UPDATE users SET clan=? WHERE id=? AND clan=0 AND (SELECT COUNT(*) FROM users WHERE clan=?)<?").bind(cid,uid,cid,cmx).run();if(r.meta.changes!==1)fail("В клане уже "+cmx+" человек или игрок уже в клане");
   if(inviter>0&&inviter!==uid&&!u.ref&&(u.created||0)>=EV.start&&(u.created||0)<EV.end){
     const I=await env.DB.prepare("SELECT clan FROM users WHERE id=?").bind(inviter).first();
     if(I&&I.clan===cid)await env.DB.prepare("UPDATE users SET ref=? WHERE id=? AND (ref IS NULL OR ref=0)").bind(inviter,uid).run()}
@@ -9462,7 +9532,7 @@ async function clanApi(env,me,a,p){if(a==="clan_cw"||a==="clan_cw_hit")return aw
     const clan=await env.DB.prepare("SELECT id,name,owner FROM clans WHERE id=?").bind(id).first();
     if(!clan)fail("Клан не найден");
     const count=await env.DB.prepare("SELECT COUNT(*) AS n FROM users WHERE clan=?").bind(id).first();
-    return {id,name:clan.name,full:count.n>=CLAN.max,...await clanRecruitView(env,clan)};
+    return {id,name:clan.name,full:count.n>=await clanMaxOf(env,id),...await clanRecruitView(env,clan)};
   }
   if(a==="clan_recruit_set"){
     if(!u.clan)fail("Ты не в клане");
@@ -9505,7 +9575,7 @@ async function clanApi(env,me,a,p){if(a==="clan_cw"||a==="clan_cw_hit")return aw
     const invited=await env.DB.prepare("SELECT 1 FROM clan_inv i JOIN clans c ON c.id=i.clan WHERE i.clan=? AND i.uid=? AND i.t>? AND (i.from_uid=c.owner OR i.from_uid=c.deputy)").bind(cid,me.id,now-3*864e5).first();
     const leadLink=inviter>0&&(inviter===C.owner||inviter===(C.deputy||-1));
     if(!invited&&!leadLink){
-      if(((await env.DB.prepare("SELECT COUNT(*) AS n FROM users WHERE clan=?").bind(cid).first())||{}).n>=CLAN.max)fail("В клане уже "+CLAN.max+" человек");
+      if(((await env.DB.prepare("SELECT COUNT(*) AS n FROM users WHERE clan=?").bind(cid).first())||{}).n>=await clanMaxOf(env,cid))fail("В клане уже нет мест — постройте Дома в цитадели");
       const old=await env.DB.prepare("SELECT clan,t FROM clan_req WHERE uid=?").bind(me.id).first();if(old&&old.clan===cid&&now-old.t<36e5)fail("Заявка уже отправлена — жди ответа главы клана");
       await env.DB.prepare("INSERT INTO clan_req(uid,clan,inv,t) VALUES(?,?,?,?) ON CONFLICT(uid) DO UPDATE SET clan=excluded.clan,inv=excluded.inv,t=excluded.t").bind(me.id,cid,inviter,now).run();
       const nm=await nameOf(env,me.id);for(const m of [C.owner,C.deputy].filter(Boolean))await notify(env,m,"📨 "+nm+" хочет вступить в клан «"+C.name+"».\n\nОткрой клан — там заявки: принять или отклонить.","🛡 Заявки клана",PAGE+"?clan=1");
@@ -9546,7 +9616,7 @@ async function clanApi(env,me,a,p){if(a==="clan_cw"||a==="clan_cw_hit")return aw
     const myName=await nameOf(env,me.id);
     if(a==="clan_invite"){const key=nickKey(String(p.nick||"").trim().replace(/^@/,"").replace(/\s+/g,"_"));if(!key)fail("Напиши ник игрока");const t=await env.DB.prepare("SELECT id,clan,COALESCE(nick,name) AS name FROM users WHERE nick_key=?").bind(key).first();
       if(!t)fail("Игрока с таким ником нет");if(t.id===me.id)fail("Это ты 🙂");if(t.clan===C.id)fail(t.name+" уже в твоём клане");
-      if(((await env.DB.prepare("SELECT COUNT(*) AS n FROM users WHERE clan=?").bind(C.id).first())||{}).n>=CLAN.max)fail("В клане уже "+CLAN.max+" человек");
+      if(((await env.DB.prepare("SELECT COUNT(*) AS n FROM users WHERE clan=?").bind(C.id).first())||{}).n>=await clanMaxOf(env,C.id))fail("В клане уже нет мест — постройте Дома в цитадели");
       await env.DB.prepare("INSERT INTO clan_inv(clan,uid,from_uid,t) VALUES(?,?,?,?) ON CONFLICT(clan,uid) DO UPDATE SET from_uid=excluded.from_uid,t=excluded.t").bind(C.id,t.id,me.id,now).run();
       await notify(env,t.id,"🛡 "+myName+" зовёт тебя в клан «"+C.name+"»!\n\nВместе бейте общего босса недели: за победу каждому сундук с прокрутками и монетами, а топ-3 клана недели получают ещё больше."+(t.clan?"\n\nЧтобы вступить, сначала выйди из своего клана.":""),"🛡 Открыть приглашение",PAGE+"?clan=1");
       return {name:t.name}}
@@ -11987,7 +12057,7 @@ let qz10Busy=false;async function qz10Tick(env){const now=Date.now(),Q=QZ10;if(q
   if(W){notify(env,W.id,"🏆 Ты выиграл викторину в чате! «Ошибка печати» «"+cn+"» уже в твоей коллекции 🎉","🎴 Открыть").catch(()=>{});
    await recruitSend(env,"qz1210:res",ch,txt+"\n\n👉 @VoinyEpohBot",false)}
  }catch(e){console.error("qz1210",e&&e.message)}finally{qz10Busy=false}}
-let snowPostBusy=false;async function snowPostTick(env){const now=Date.now();if(snowPostBusy)return;snowPostBusy=true;try{await tp5Tick(env);await qz10Tick(env);await playDollar(env);await adBonusTick(env);await ttSpinTick(env);await treasTick(env);await drmTick(env);await ph14Tick(env);if(Date.now()<Date.UTC(2026,11,14,15))await blastRun(env,SETP);if(Date.now()<Date.UTC(2026,11,14,20,30)&&(await kvGet(env,"blast:sets_1214")||{}).ch)await blastRun(env,FXP);await zsTick(env);await wtTick(env);await towerChampFix1213(env);await wbsTick(env);await provinceTick(env);for(const P of SNOW_POSTS)if(now>=P.at&&now<P.at+P.window)await blastRun(env,P);for(const P of TITAN_POSTS)if(now>=P.at&&now<P.at+P.window)await blastRun(env,P);for(const P of TREAS_POSTS)if(now>=P.at&&now<P.at+P.window)await blastRun(env,P);for(const P of CQ15_POSTS)if(now>=P.at&&now<P.at+P.window)await blastRun(env,P);await cq15Tick(env);await s2PollTick(env);await fxOffTick(env);{const B=R30_REACTIONS.find(R=>R.id==="react-1215-day");if(B&&Date.now()<Date.UTC(2026,11,15,21)&&await kvClaim(env,"react_force:react-1215-day")){const st=await kvGet(env,"blast:"+B.id);if(st&&st.mid&&st.rev!==1){st.rc=Math.max(st.rc||0,B.goal);await kvSet(env,"blast:"+B.id,st);const ok=await reactionCodePost(env,B,st);for(const a of ADMINS)await notify(env,a,ok?"✅ Код ДЕНЬ1512 выложен под дневной раздачей (принудительно).":"⚠️ Не удалось выложить ДЕНЬ1512 — проверь пост.","⚔️ Открыть")}}}await p70Tick(env);await upd1215Tick(env);await duncTick(env);await goldcTick(env);await s2vTick(env);if(env.BOT_TOKEN&&!(env.DEV==="1"&&!env.NOTIFY_TEST)&&await kvClaim(env,"bottext:1215")){await tgApi(env,"setMyShortDescription",{short_description:BOT_TEXT.short});await tgApi(env,"setMyDescription",{description:BOT_TEXT.desc})}await cwarTick(env);await dec15Posts(env);await rt15Tick(env);for(const P of NUT_POSTS)if(now>=P.at&&now<P.at+P.window)await blastRun(env,P);await snowRaffleTick(env)}catch(e){console.error("snow",e)}finally{snowPostBusy=false}}
+let snowPostBusy=false;async function snowPostTick(env){const now=Date.now();if(snowPostBusy)return;snowPostBusy=true;try{await tp5Tick(env);await qz10Tick(env);await playDollar(env);await adBonusTick(env);await ttSpinTick(env);await treasTick(env);await drmTick(env);await ph14Tick(env);if(Date.now()<Date.UTC(2026,11,14,15))await blastRun(env,SETP);if(Date.now()<Date.UTC(2026,11,14,20,30)&&(await kvGet(env,"blast:sets_1214")||{}).ch)await blastRun(env,FXP);await zsTick(env);await wtTick(env);await towerChampFix1213(env);await wbsTick(env);await provinceTick(env);for(const P of SNOW_POSTS)if(now>=P.at&&now<P.at+P.window)await blastRun(env,P);for(const P of TITAN_POSTS)if(now>=P.at&&now<P.at+P.window)await blastRun(env,P);for(const P of TREAS_POSTS)if(now>=P.at&&now<P.at+P.window)await blastRun(env,P);for(const P of CQ15_POSTS)if(now>=P.at&&now<P.at+P.window)await blastRun(env,P);await cq15Tick(env);await s2PollTick(env);await fxOffTick(env);{const B=R30_REACTIONS.find(R=>R.id==="react-1215-day");if(B&&Date.now()<Date.UTC(2026,11,15,21)&&await kvClaim(env,"react_force:react-1215-day")){const st=await kvGet(env,"blast:"+B.id);if(st&&st.mid&&st.rev!==1){st.rc=Math.max(st.rc||0,B.goal);await kvSet(env,"blast:"+B.id,st);const ok=await reactionCodePost(env,B,st);for(const a of ADMINS)await notify(env,a,ok?"✅ Код ДЕНЬ1512 выложен под дневной раздачей (принудительно).":"⚠️ Не удалось выложить ДЕНЬ1512 — проверь пост.","⚔️ Открыть")}}}await p70Tick(env);await upd1215Tick(env);await duncTick(env);await goldcTick(env);await citWeekTick(env);await s2vTick(env);if(env.BOT_TOKEN&&!(env.DEV==="1"&&!env.NOTIFY_TEST)&&await kvClaim(env,"bottext:1215")){await tgApi(env,"setMyShortDescription",{short_description:BOT_TEXT.short});await tgApi(env,"setMyDescription",{description:BOT_TEXT.desc})}await cwarTick(env);await dec15Posts(env);await rt15Tick(env);for(const P of NUT_POSTS)if(now>=P.at&&now<P.at+P.window)await blastRun(env,P);await snowRaffleTick(env)}catch(e){console.error("snow",e)}finally{snowPostBusy=false}}
 /* 🥜 ЩЕЛКУНЧИК — «Волшебный орех»: игроки шлют орехи с желанием, хозяин каждый день до Нового года раскалывает три
    (с каждого экземпляра): игроку 30 прокруток, хозяину +10 за орех. Одному игроку — не чаще раза в 2 дня. */
 async function nutOwners(env){return (await env.DB.prepare("SELECT c.id,c.no,c.owner AS uid,COALESCE(NULLIF(u.nick,''),u.name,'Игрок') AS name FROM cards c JOIN users u ON u.id=c.owner WHERE c.h=? ORDER BY c.no").bind(NUT_H).all()).results}
@@ -14536,6 +14606,7 @@ async function handle(req,env){{
         return J({ok:true,res:{day:new Date(d0+3*3600e3).toISOString().slice(0,10),total:rows.length,nicks:best.map(b=>b.nick),best}})}
       if(/^quiz_/.test(a))fail("Викторина удалена из игры");
       if(/^tr_/.test(a)){const res=await tradeApi(env,me,a,p);return J({ok:true,res,S:a==="tr_list"||a==="tr_cards"?undefined:await stateFor(env,me)})}
+      if(/^cit_(get|give|build|eng|daily|hit)$/.test(a)){const res=await citApi(env,me,a,p);return J({ok:true,res,S:a==="cit_get"?undefined:await stateFor(env,me)})}
       if(/^clan_/.test(a)){const res=await clanApi(env,me,a,p);return J({ok:true,res,S:(a==="clan_info"||a==="clan_join_info"||a==="clan_recruit_set")?undefined:await stateFor(env,me)})}
       if(/^live_/.test(a))return J({ok:true,res:await liveApi(env,me,a,p)});if(/^ref3_/.test(a))return J({ok:true,res:await ref3Api(env,me,a,p)});if(/^rs_/.test(a))return J({ok:true,res:await rsApi(env,me,a,p)});if(a==="adm_dash"){if(!isAdmin(env,me.id))fail("Нет доступа");return J({ok:true,res:await admDash(env)})}if(/^rf_/.test(a))return J({ok:true,res:await rfApi(env,me,a,p)});if(a==="cat_info")return J({ok:true,res:await catInfo(env)});if(/^vc_/.test(a))return J({ok:true,res:await vcApi(env,me,a,p)});if(/^ft_/.test(a))return J({ok:true,res:await ftApi(env,me,a,p)});if(/^vt_/.test(a)){const res=await voteApi(env,me,a,p);return J({ok:true,res,S:res&&res.hit?await stateFor(env,me):undefined})}if(/^rd_/.test(a)){const res=await riddleApi(env,me,a,p);return J({ok:true,res,S:res&&res.hit?await stateFor(env,me):undefined})}if(a==="comeback_spin"){const r=await doAction(env,me,a,p);return J({ok:true,...r})}if(a==="promo_use"||a==="promo_x2"||/^pcode_/.test(a)){const res=await promoApi(env,me,a,p);return J({ok:true,res,S:a==="promo_use"?await stateFor(env,me):undefined})}
       if(a==="roc_state"||a==="roc_bet"||a==="roc_out"){const res=await rocApi(env,me,a,p);return J({ok:true,res,S:a==="roc_state"?undefined:await stateFor(env,me)})}
