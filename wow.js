@@ -649,10 +649,11 @@ function cqOrder(cs,S0){const P=[[0,1,2],[0,2,1],[1,0,2],[1,2,0],[2,0,1],[2,1,0]
 function cqStageSheet(n){const S0=conqStage(n),V=cqView(),C=CONQ_CH[S0.ch],W=cqEra(S0.weak),st=V.s[n]||0;
   let sq=cqSel?cqSel.map(id=>S.cards.find(c=>c.id===id)).filter(Boolean):cqAuto(n);if(sq.length===3)sq=cqOrder(sq,S0);
   const odds=j=>{if(!sq[j])return "";const r=conqPow(sq[j],S0.weak)/S0.foes[j].p;return r>1.12?"win":r>.88?"mid":"lose"};
-  const R=S0.r,rw=n<V.c?(st<3?'<div class="cqrw">Пройдено '+"★".repeat(st)+' — за ★★★ ещё <b>+1 🎴</b></div>':'<div class="cqrw">Пройдено на ★★★ — можно повторить для заданий сезона</div>'):
-    '<div class="cqrw">Награда: <b>+'+fmtN(R.cash)+' 🪙</b> · <b>+'+fmtN(R.runes)+' 🪙</b>'+(R.sp?' · <b>+'+R.sp+' 🎴</b>':"")+(R.card!=null?' · <b class="cqcard" style="--c:'+HT[R.card].c+'">🃏 '+HT[R.card].k.replace(/ый$/,"ая").replace(/ий$/,"ая")+' карточка</b>':"")+'</div>';
+  const TR=S0.tr?'<div class="cqrw">'+S0.tr.ic+' <b>'+S0.tr.n+'</b>: '+S0.tr.d+'</div>':"";
+  const R=S0.r,rw=TR+(n<V.c?(st<3?'<div class="cqrw">Пройдено '+"★".repeat(st)+' — за ★★★ ещё <b>+1 🎴</b></div>':'<div class="cqrw">Пройдено на ★★★ — можно повторить для заданий сезона</div>'):
+    '<div class="cqrw">Награда: <b>+'+fmtN(R.cash)+' 🪙</b> · <b>+'+fmtN(R.runes)+' 🪙</b>'+(R.sp?' · <b>+'+R.sp+' 🎴</b>':"")+(R.card!=null?' · <b class="cqcard" style="--c:'+HT[R.card].c+'">🃏 '+HT[R.card].k.replace(/ый$/,"ая").replace(/ий$/,"ая")+' карточка</b>':"")+'</div>');
   const d=wSheet('<div class="cqsh" style="--b0:'+C.bg[0]+';--b1:'+C.bg[1]+'"><div class="cqsh-h"><small>'+C.n+' · точка '+(S0.i+1)+(S0.boss?" · БОСС":"")+'</small><h3>'+S0.name+'</h3></div>'+
-    '<div class="cqvs"><div class="cqrow foes">'+S0.foes.map((F,j)=>'<div class="cqfoe'+(S0.boss&&j===1?" big":"")+'"><div class="pt">'+portrait(F.h,null,true)+'</div><span>'+HEROES[F.h][0]+'</span><b>⚔ '+fmtN(F.p)+'</b></div>').join("")+'</div>'+
+    '<div class="cqvs"><div class="cqrow foes">'+S0.foes.map((F,j)=>'<div class="cqfoe'+(S0.boss&&j===1?" big":"")+'"><div class="pt">'+portrait(F.h,null,true)+'</div><span>'+HEROES[F.h][0]+'</span><b>⚔ '+(S0.tr&&S0.tr.k==="fog"&&n>=V.c?"??":fmtN(F.p))+'</b></div>').join("")+'</div>'+
     '<div class="cqmid">'+[0,1,2].map(j=>'<i class="'+odds(j)+'"></i>').join("")+'</div>'+
     '<div class="cqrow mine">'+[0,1,2].map(j=>sq[j]?'<div class="cqme">'+miniSlot(sq[j])+'<b>⚔ '+fmtN(conqPow(sq[j],S0.weak))+(ERA_OF[sq[j].h]===S0.weak?' <em>+30%</em>':"")+'</b></div>':'<div class="cqme empty">Нет воина</div>').join("")+'</div></div>'+
     '<div class="cqweak">'+W.ic+' Слабость: воины эпохи «'+W.n+'» бьют здесь на 30% сильнее</div>'+rw+

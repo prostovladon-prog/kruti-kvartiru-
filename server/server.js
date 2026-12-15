@@ -11652,7 +11652,7 @@ async function handle(req,env){{
       if(/^quiz_/.test(a))fail("Викторина удалена из игры");
       if(/^tr_/.test(a)){const res=await tradeApi(env,me,a,p);return J({ok:true,res,S:a==="tr_list"||a==="tr_cards"?undefined:await stateFor(env,me)})}
       /* 🎁 16.12: «Забрать всё» — собирает все готовые награды по очереди; что не готово — пропускается */
-      if(a==="today_all"){const got=[];for(const [k,n] of [["castle_get","🏰 Замок"],["hof_claim","🏛 Зал славы"],["camp_collect","🛡 Оруженосец"],["streak","🔥 Серия входов"],["vip_daily","👑 VIP-сундук"],["dg_nest","🐉 Гнездо"],["dg_gift","🐉 Подарок дракона"],["hh_claim","🎁 Час подарков"]])
+      if(a==="today_all"){const got=[];for(const [k,n] of [["castle_get","🏰 Замок"],["hof_claim","🏛 Зал славы"],["camp_collect","🛡 Оруженосец"],["streak","🔥 Серия входов"],["vip_daily","👑 VIP-сундук"],["dg_nest","🐉 Гнездо"],["dg_gift","🐉 Подарок дракона"],["hh_claim","🎁 Час подарков"],["conq_inc","🗺 Земли Покорения"]])
           try{const r=(await doAction(env,me,k,{})).res||{};got.push({k,n,g:r.got||r.gain||r.cash||0,sp:r.sp||0,sh:r.sh||0})}catch(e){}
         try{const r=await citApi(env,me,"cit_daily",{});got.push({k:"cit",n:"🏰 Цитадель",g:r.cash||0,sp:r.sp||0})}catch(e){}
         return J({ok:true,res:{got},S:await stateFor(env,me)})}

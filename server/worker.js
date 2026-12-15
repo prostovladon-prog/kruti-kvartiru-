@@ -1560,8 +1560,13 @@ const cpow=c=>[0,1,2,3,4].reduce((a,i)=>a+eff(c,i),0);
 function conqStage(n){const ch=Math.floor(n/CONQ.per),i=n%CONQ.per,C=CONQ_CH[ch],E=ERAS.find(x=>x.k===C.k),P=Math.round(CONQ.base*Math.pow(CONQ.grow,n)),boss=i===CONQ.per-1;
   const hs=E.h.slice().sort((a,b)=>HEROES[a][2]-HEROES[b][2]),top=hs[hs.length-1];
   const foes=[0,1,2].map(j=>{const h=boss&&j===1?top:hs[(i*3+j*2)%hs.length];return {h,p:Math.round(P*(boss?(j===1?1.3:1.05):[.9,1,1.1][j])*(boss?CONQ.boss:1))}});
-  return {n,ch,i,name:C.st[i],boss,foes,weak:C.weak,
-   r:{cash:Math.round(60+n*30),runes:500+n*150,sp:boss?5+ch*2:(i===3?3:0),card:boss?CONQ.cards[ch]:null}}}
+  const tr=i===0?null:CQ_TR[(n*7+3)%CQ_TR.length];   /* 16.12: у точек есть особенности — проходятся подбором отряда, а не только силой */
+  return {n,ch,i,name:C.st[i],boss,foes,weak:C.weak,tr,era:C.k,
+   r:{cash:Math.round((60+n*30)*3),runes:(500+n*150)*3,sp:(boss?5+ch*2:(i===3?3:0))*2,card:boss?CONQ.cards[ch]:null}}}
+const CQ_TR=[{k:"shield",ic:"🛡",n:"Стена щитов",d:"враг +25%, но если у твоего воина Скорость — лучшая характеристика, враг −10%"},{k:"ambush",ic:"🏹",n:"Засада",d:"первый враг бьёт ×1,6"},
+  {k:"banner",ic:"🚩",n:"Знамя эпохи",d:"нужен хотя бы 1 воин эпохи этой главы, иначе отряд −25%"},{k:"fog",ic:"🌫",n:"Туман",d:"силу врагов не видно до боя"},{k:"duel",ic:"⚔️",n:"Дуэль",d:"бьётся только первый воин — один раунд решает всё"}];
+/* ежедневный доход с пройденных точек кампании: 2 000 🪙 за точку и 1 🎴 за каждую главу */
+const conqInc=Q=>({cash:2000*(Q.c|0),sp:Math.floor((Q.c|0)/CONQ.per)});
 function conqDay(st,now){const Q=st.conq||(st.conq={c:0,s:{},d:"",t:0});const d=mskDay(now);if(Q.d!==d){Q.d=d;Q.t=0;Q.x=0;Q.b=0}Q.x=Q.x||0;Q.b=Q.b||0;return Q}
 /* факелы: 5 в день (VIP +2) + заработанные сегодня (задания дня) + купленные за золото (1 000, 2 000, 4 000… до 5 в день) */
 const conqLeft=(st,Q)=>Math.max(0,conqTorch(st)+(Q.x||0)-Q.t), conqBuyPrice=Q=>CONQ.buy*Math.pow(2,Q.b||0);
@@ -2312,8 +2317,11 @@ const ACTIONS={
     if(conqLeft(st,Q)<=0)fail("Факелы закончились. Купи ещё за золото или выполни задание дня — за каждое +1 🔥");
     const ids=[...new Set(p.ids||[])].slice(0,3);if(ids.length!==3)fail("Выбери 3 воинов в отряд");const me=ids.map(id=>notHalf(battleCard(G,id),"Половинки не воюют"));
     const S=conqStage(n),dk=dgBonus(st,ctx.now);Q.t++;
-    const rounds=S.foes.map((F,j)=>{const a=Math.round(conqPow(me[j],S.weak)*(1+dk)*(.88+Math.random()*.24)),b=Math.round(F.p*(.88+Math.random()*.24));return {a,b,w:a>b?1:0,h:F.h,id:me[j].id,bonus:ERA_OF[me[j].h]===S.weak?1:0}});
-    const w=rounds.filter(r=>r.w).length,win=w>=2,stars=win?w:0;let reward=null,first=false,perfect=false;
+    const T=S.tr&&S.tr.k,ban=T==="banner"&&!me.some(c=>ERA_OF[c.h]===S.era)?.75:1;
+    const rounds=S.foes.map((F,j)=>{let fp=F.p;if(T==="shield"){const e=[0,1,2,3,4].map(i=>eff(me[j],i));fp*=e[2]>=Math.max(...e)?.9:1.25}if(T==="ambush"&&j===0)fp*=1.6;
+      const a=Math.round(conqPow(me[j],S.weak)*ban*(1+dk)*(.88+Math.random()*.24)),b=Math.round(fp*(.88+Math.random()*.24));return {a,b,w:a>b?1:0,h:F.h,id:me[j].id,bonus:ERA_OF[me[j].h]===S.weak?1:0}});
+    if(T==="duel"){rounds[1].w=rounds[0].w;rounds[2].w=rounds[0].w;rounds[1].a=rounds[2].a=0;rounds[1].b=rounds[2].b=0}
+    const w=rounds.filter(r=>r.w).length,win=w>=2,stars=win?(T==="duel"?3:w):0;let reward=null,first=false,perfect=false;
     me.forEach((c,j)=>addXp(ctx,c,rounds[j].w?25:10));
     if(win){passAdd(st,ctx,"conq",1);const old=Q.s[n]||0;
       if(n===Q.c){first=true;Q.c=n+1;const r=S.r,C=camp(st,ctx.now);reward={cash:r.cash,runes:r.runes,sp:r.sp};earn(st,r.cash);C.runes+=r.runes;st.spins+=r.sp;
@@ -2322,6 +2330,8 @@ const ACTIONS={
       if(stars===3&&old<3){perfect=true;st.spins+=1;reward=reward||{};reward.sp3=1}
       Q.s[n]=Math.max(old,stars)}
     return {rounds,win,stars,reward,first,perfect,n,left:conqLeft(st,Q),dk}},
+  conq_inc(G){const {st,ctx}=G,Q=conqDay(st,ctx.now),d=mskDay(ctx.now);if(!(Q.c>0))fail("Пройди хотя бы одну точку Покорения");if(st.cqInc===d)fail("Доход с земель Покорения сегодня уже забран");
+    st.cqInc=d;const I=conqInc(Q);earn(st,I.cash);st.spins+=I.sp;return {got:I.cash,sp:I.sp}},
   conq_buy(G){const {st,ctx}=G;const Q=conqDay(st,ctx.now);if(Q.b>=CONQ.buyMax)fail("Сегодня уже куплено "+CONQ.buyMax+" факелов. Завтра снова");const pr=conqBuyPrice(Q),C=camp(st,ctx.now);
     if(C.runes<pr)fail("Нужно "+pr.toLocaleString("ru")+" золота — потренируйся в лагере");C.runes-=pr;Q.b++;Q.x++;return {price:pr,left:conqLeft(st,Q),bought:Q.b}},
 
@@ -14645,7 +14655,7 @@ async function handle(req,env){{
       if(/^quiz_/.test(a))fail("Викторина удалена из игры");
       if(/^tr_/.test(a)){const res=await tradeApi(env,me,a,p);return J({ok:true,res,S:a==="tr_list"||a==="tr_cards"?undefined:await stateFor(env,me)})}
       /* 🎁 16.12: «Забрать всё» — собирает все готовые награды по очереди; что не готово — пропускается */
-      if(a==="today_all"){const got=[];for(const [k,n] of [["castle_get","🏰 Замок"],["hof_claim","🏛 Зал славы"],["camp_collect","🛡 Оруженосец"],["streak","🔥 Серия входов"],["vip_daily","👑 VIP-сундук"],["dg_nest","🐉 Гнездо"],["dg_gift","🐉 Подарок дракона"],["hh_claim","🎁 Час подарков"]])
+      if(a==="today_all"){const got=[];for(const [k,n] of [["castle_get","🏰 Замок"],["hof_claim","🏛 Зал славы"],["camp_collect","🛡 Оруженосец"],["streak","🔥 Серия входов"],["vip_daily","👑 VIP-сундук"],["dg_nest","🐉 Гнездо"],["dg_gift","🐉 Подарок дракона"],["hh_claim","🎁 Час подарков"],["conq_inc","🗺 Земли Покорения"]])
           try{const r=(await doAction(env,me,k,{})).res||{};got.push({k,n,g:r.got||r.gain||r.cash||0,sp:r.sp||0,sh:r.sh||0})}catch(e){}
         try{const r=await citApi(env,me,"cit_daily",{});got.push({k:"cit",n:"🏰 Цитадель",g:r.cash||0,sp:r.sp||0})}catch(e){}
         return J({ok:true,res:{got},S:await stateFor(env,me)})}
