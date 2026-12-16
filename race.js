@@ -6,6 +6,7 @@ let TKS=null,tkActT=Date.now(),tkPingAt=0;const $$=id=>document.getElementById(i
 const E=t=>String(t==null?"":t).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const tkT=ms=>{ms=Math.max(0,ms);const d=Math.floor(ms/864e5),h=Math.floor(ms%864e5/36e5),m=Math.floor(ms%36e5/6e4),s=Math.floor(ms%6e4/1e3);return (d?d+" д ":"")+(d||h?h+" ч ":"")+(d?"":m+" мин ")+(d||h?"":s+" с")};
 const NOW=()=>Date.now()+(TKS?TKS.off:0);
+const tkDay=()=>{try{return new Date(TKS.end+3*36e5).getUTCDate()+" декабря"}catch(e){return "сегодня"}};
 const phase=()=>{if(!TKS)return -1;const n=NOW();return n<TKS.start?0:n<TKS.end?1:2};
 const shown=()=>TKS&&!TKS.wb&&NOW()<TKS.end+864e5;
 async function ping(force){if(typeof S==="undefined"||!S||!ONLINE||document.hidden)return;const now=Date.now();if(!force&&now-tkPingAt<30e3)return;tkPingAt=now;
@@ -30,7 +31,7 @@ function rules(){const T=TKS;if(!T)return;const m=$$("modal"),sh=$$("msheet");m.
   const how=(T.how||[]).map(h=>'<div><i>'+h[0]+'</i><span><b>'+E(h[1])+'</b><br><small>'+E(h[2])+'</small></span></div>').join("");
   const sec=(t,b)=>'<div class="tk-how"><b>'+t+'</b>'+b+'</div>',p=t=>'<p class="cln" style="text-align:left;margin:6px 0">'+t+'</p>';
   sh.innerHTML='<div class="box nickbox tkbox" id="tkrules"><small class="tk-k">🎟 ГОНКА БИЛЕТОВ</small><h3>📖 Правила</h3>'+
-   sec("⏰ Когда",p("До <b>11 декабря 22:00</b> по Минску. Засчитываем все подходящие действия с 00:00 по Минску, включая выполненные до запуска. В 22:00 таблица замирает, призы выдаются автоматически."))+
+   sec("⏰ Когда",p("До <b>"+tkDay()+" 22:00</b> по Минску. Засчитываем все подходящие действия с 00:00 по Минску, включая выполненные до запуска. В 22:00 таблица замирает, призы выдаются автоматически."))+
    sec("🏆 Призы",p(T.prizes.map((v,i)=>medal[i]+" "+E(v)).join("<br>")+"<br><br>Звёзды приходят на игровой баланс, сундук — во вкладку призов. Побеждают трое с наибольшим числом билетов. При равенстве выше тот, кто набрал итоговую сумму раньше."))+
    sec("🎟 Как получать билеты",how)+
    sec("📉 Без лимитов, но с умом",p("Жёстких лимитов почти нет: играть можно сколько хочешь. Но у каждого действия есть <b>полная цена в день</b> (×1), после неё билеты идут вдвое медленнее (×½), а потом — вчетверо (×¼). Поэтому выгоднее играть разнообразно.<br><br>Свой текущий темп по каждому действию видно в окне гонки: «×1», «×½», «×¼»."))+
@@ -42,20 +43,20 @@ function rules(){const T=TKS;if(!T)return;const m=$$("modal"),sh=$$("msheet");m.
   $$("tk-back").onclick=open;$$("tk-x2").onclick=closeModal}
 window.tkOpen=open;window.tkPing=ping;
 /* плитка в ленте «Сейчас важно» — лента над карточкой, листается вбок, карточку не двигает */
-if(typeof nowItems==="function"){const ni=nowItems;nowItems=function(){const L=ni.apply(this,arguments);try{if(shown()){const st=phase();L.unshift({k:"tk",ic:"🎟",t:"Гонка билетов",s:st===0?"старт 11 декабря":st===1?TKS.n+" 🎟 · "+(TKS.rank?"место #"+TKS.rank:"начни играть"):"итоги гонки",c:"#d02a89,#5a1a9a",hot:st===1,em:st===1&&TKS.rank&&TKS.rank<=3?medal[TKS.rank-1]:""})}}catch(e){}return L}}
+if(typeof nowItems==="function"){const ni=nowItems;nowItems=function(){const L=ni.apply(this,arguments);try{if(shown()){const st=phase();L.unshift({k:"tk",ic:"🎟",t:"Гонка билетов",s:st===0?"старт "+tkDay():st===1?TKS.n+" 🎟 · "+(TKS.rank?"место #"+TKS.rank:"начни играть"):"итоги гонки",c:"#d02a89,#5a1a9a",hot:st===1,em:st===1&&TKS.rank&&TKS.rank<=3?medal[TKS.rank-1]:""})}}catch(e){}return L}}
 /* слайд в верхней карусели (лотерея / голосование) — листается, карточку не двигает */
 try{if(typeof EVENT_BARS!=="undefined"&&!EVENT_BARS.includes("tk-slide"))EVENT_BARS.push("tk-slide")}catch(e){}
 function slide(){const sp=$$("sec-spin");if(!sp)return;let b=$$("tk-slide");if(!shown()){if(b){b.remove();try{evCar()}catch(e){}}return}
-  const st=phase(),txt='<i>🎟</i><span><b>'+(st===0?"Гонка билетов — старт 11 декабря":st===1?"Гонка билетов: у тебя "+TKS.n+" 🎟":"Гонка билетов — итоги")+'</b><small>'+(st===0?"1 день · билеты за игру · победу не купить":st===1?(TKS.rank?"место #"+TKS.rank+" · ":"")+"до финиша "+tkT(TKS.end-NOW()):"смотри победителей")+'</small></span><em>›</em>';
+  const st=phase(),txt='<i>🎟</i><span><b>'+(st===0?"Гонка билетов — старт "+tkDay():st===1?"Гонка билетов: у тебя "+TKS.n+" 🎟":"Гонка билетов — итоги")+'</b><small>'+(st===0?"1 день · билеты за игру · победу не купить":st===1?(TKS.rank?"место #"+TKS.rank+" · ":"")+"до финиша "+tkT(TKS.end-NOW()):"смотри победителей")+'</small></span><em>›</em>';
   if(!b){b=document.createElement("button");b.type="button";b.id="tk-slide";b.className="lot-bar";b.style.background="linear-gradient(135deg,#d02a89,#5a1a9a)";b.onclick=()=>open();sp.appendChild(b);b.innerHTML=txt;try{evCar()}catch(e){}return}
   if(b.innerHTML!==txt)b.innerHTML=txt}
 /* «Ещё»: баннер «Сейчас идёт» и переход в гонку */
-{const mo=window.menuOpen;if(typeof mo==="function")window.menuOpen=menuOpen=function(){const x=mo.apply(this,arguments);try{if(shown()){const box=document.querySelector("#drw .drw-b");if(box&&!box.querySelector("[data-go=tk]")){const st=phase(),b=document.createElement("button");b.type="button";b.className="drw-ban";b.dataset.go="tk";b.style.background="linear-gradient(135deg,#d02a89,#5a1a9a)";b.innerHTML='<i>🎟</i><span><b>'+(st===2?"Итоги гонки билетов":"Сейчас идёт: Гонка билетов")+'</b><small>'+(st===1?"У тебя "+TKS.n+" 🎟 · до финиша "+tkT(TKS.end-NOW()):st===0?"Старт 11 декабря · 1 день":"Смотри победителей")+'</small></span><em>›</em>';box.prepend(b)}}}catch(e){}return x};
+{const mo=window.menuOpen;if(typeof mo==="function")window.menuOpen=menuOpen=function(){const x=mo.apply(this,arguments);try{if(shown()){const box=document.querySelector("#drw .drw-b");if(box&&!box.querySelector("[data-go=tk]")){const st=phase(),b=document.createElement("button");b.type="button";b.className="drw-ban";b.dataset.go="tk";b.style.background="linear-gradient(135deg,#d02a89,#5a1a9a)";b.innerHTML='<i>🎟</i><span><b>'+(st===2?"Итоги гонки билетов":"Сейчас идёт: Гонка билетов")+'</b><small>'+(st===1?"У тебя "+TKS.n+" 🎟 · до финиша "+tkT(TKS.end-NOW()):st===0?"Старт "+tkDay()+" · 1 день":"Смотри победителей")+'</small></span><em>›</em>';box.prepend(b)}}}catch(e){}return x};
  const mg=window.menuGo;if(typeof mg==="function")window.menuGo=menuGo=function(k){if(k!=="tk")return mg.apply(this,arguments);try{menuClose()}catch(e){}if(TKS)open();else ping(true).then(()=>{if(TKS)open()})}}
 setInterval(()=>{try{ping();slide();const o=$$("tkbox");if(o&&TKS){const t=o.querySelector(".tk-tm b"),n=NOW();if(t&&n<TKS.end)t.textContent=tkT((n<TKS.start?TKS.start:TKS.end)-n)}}catch(e){}},1000);
 /* после действий — быстрее обновить счёт */
 {const _a=act;act=async function(name){const r=await _a.apply(this,arguments);if(r&&TKS&&phase()===1&&TKS.act&&(TKS.act[name]||["rk_get","rk_act","kn_duel"].includes(name)))setTimeout(()=>ping(true),400);return r}}
-if(new URLSearchParams(location.search).get("tk")||window.Telegram?.WebApp?.initDataUnsafe?.start_param==="tk1211"||new URLSearchParams(location.search).get("startapp")==="tk1211"){const t=setInterval(()=>{if(typeof S==="undefined"||!S||!ONLINE||$$("boot")||!shown())return;clearInterval(t);setTimeout(open,400)},500)}
+if(new URLSearchParams(location.search).get("tk")||window.Telegram?.WebApp?.initDataUnsafe?.start_param==="tk1211"||window.Telegram?.WebApp?.initDataUnsafe?.start_param==="tk"||new URLSearchParams(location.search).get("startapp")==="tk1211"){const t=setInterval(()=>{if(typeof S==="undefined"||!S||!ONLINE||$$("boot")||!shown())return;clearInterval(t);setTimeout(open,400)},500)}
 /* 🎟 большой блок гонки на главной — на месте прошлого конкурса (после «Испытания») */
 const HCSS=`#tkh{position:relative;overflow:hidden;border-radius:22px;margin:12px 0;padding:14px;color:#fff;background:linear-gradient(160deg,#ff3d8b 0%,#b02ad0 40%,#3a148a 75%,#160a3e 100%);box-shadow:0 0 0 3px #ffd23a,0 0 28px rgba(255,61,139,.5),0 8px 0 #0b0f22}
 #tkh:before{content:"";position:absolute;inset:-40%;background:conic-gradient(from 0deg,transparent 0 20deg,rgba(255,255,255,.1) 20deg 30deg,transparent 30deg 70deg,rgba(255,255,255,.08) 70deg 80deg,transparent 80deg 130deg,rgba(255,255,255,.1) 130deg 140deg,transparent 140deg);animation:tkhr 24s linear infinite;pointer-events:none}

@@ -2560,6 +2560,7 @@ async function openParam(p){
     if(window.twOpen)open();else document.addEventListener("DOMContentLoaded",open,{once:true});
     return;
   }
+  if(p==="clan"){setTimeout(()=>{try{goSub("clan")}catch(e){}},300);return}   /* 17.12: посты «Осадного дня» → Клан → Цитадель */
   if(p==="forbidden"){window.fpOpen?.();return}
   if(p==="topup"){openGold("flex");return}
   if(p==="duel"){setTab("duel");btView="duel";duMode=1;renderBattle();setTimeout(()=>{const e=$("stake-t");e&&e.scrollIntoView({block:"center",behavior:"smooth"})},400);return}
