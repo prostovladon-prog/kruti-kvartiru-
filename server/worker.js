@@ -1974,6 +1974,7 @@ const ACTIONS={
     if(resetWait(c,G.ctx.now)>0){const d=Math.ceil((c.pt+PRES.wait-G.ctx.now)/864e5);fail("Сбросить эту карту можно раз в неделю. Следующий сброс — через "+d+" "+(d===1?"день":d<5?"дня":"дней"))}if((c.stars||0)<STAR_MAX||lvl(c)<LMAX)fail("Сброс доступен для карты ★5 и 10 уровня");
     if(!(c.gs>0)&&!(c.pr>0))c.gs=presPre(c);const back=Math.round(c.gs||0);earn(st,back);
     c.vs=Math.round(sysV(c)/Math.pow(STAR_V,STAR_MAX)*STAR_V*100)/100;c.stars=0;c.xp=0;c.pr=(c.pr|0)+1;c.gs=0;c.pt=G.ctx.now;st.achPres=Math.max(st.achPres|0,c.pr);
+    st.presLog=(st.presLog||[]).concat([{t:G.ctx.now,id:c.id,h:c.h,back,pr:c.pr}]).slice(-30);   /* 16.12: запись каждого сброса — для ответов игрокам */
     return {back,pr:c.pr,v:c.v,mul:prMul(c)}},
   forge(G){const c=notHalf(own(G,G.p.id));if(HEROES[c.h]?.[4]?.towerChamp)fail(NOTRADE_MSG);if(c.listed)fail("Карточка на рынке");const s=c.stars||0;if(s>=STAR_MAX)fail("Уже максимум звёзд");
     if(lvl(c)<STAR_LVL[s])fail("Нужен уровень "+STAR_LVL[s]+". Качай воина в боях, походах и у тренера");
@@ -2360,7 +2361,7 @@ const ACTIONS={
     const s=c.stars||0;if(s>=STAR_MAX)fail("Уже максимум звёзд");const need=s+1,ids=[...new Set(p.ids||[])].filter(x=>x!==c.id);
     if(ids.length!==need)fail("Для ★"+(s+1)+" нужно "+need+" "+(need===1?"копия":"копии")+" этого воина");
     const don=ids.map(id=>{const d=notHalf(burnable(freeCard(G,id)),"Половинки не сжечь");if(d.h!==c.h)fail("Сжечь можно только копии этого же воина");if(FIN[d.f].excl)fail("Эту карточку нельзя сжечь");return d});
-    const sum=don.reduce((a,d)=>a+sysV(d),0);burn(G,ids);c.stars=s+1;st.achForge=Math.max(st.achForge||0,c.stars);c.v=Math.round((c.v*STAR_V+sum*.2)*100)/100;cardUpgradeCap(c);c.xp=Math.max(c.xp||0,0);
+    const sum=don.reduce((a,d)=>a+sysV(d),0);burn(G,ids);c.stars=s+1;st.achForge=Math.max(st.achForge||0,c.stars);if(c.vs>0)c.vs=Math.round((c.vs*STAR_V+sum*.2)*100)/100;c.v=Math.round((c.v*STAR_V+sum*.2)*100)/100;cardUpgradeCap(c);if(c.vs>c.v)c.vs=c.v;c.xp=Math.max(c.xp||0,0);
     passAdd(st,ctx,"up",1);passAdd(st,ctx,"craft",1);return {stars:c.stars,v:c.v,burned:need}},
 
   /* боевой пропуск: забрать награду уровня */
@@ -12721,6 +12722,8 @@ function epochRiftVote(votes, options) {
 }
 
 function epochRiftFinalUntil(run) {
+  /* 16.12: решение закрывается сразу, когда проголосовали все, кто помогал в походе (run.finalDone) */
+  if (run.finalDone) return Math.min(run.finalDone, run.finalAt + EPOCH_RIFT.dayMs);
   return Math.min(run.finalAt + EPOCH_RIFT.dayMs, run.start + EPOCH_RIFT.days * EPOCH_RIFT.dayMs);
 }
 
@@ -13224,6 +13227,8 @@ async function epochRiftApi(env, me, action, p) {
     if (phase !== "final" || total < 1) fail("Голосуют участники, которые помогали в походе");
     if (![0,1].includes(p.choice)) fail("Выбери решение");
     run.finalVotes[me.id] = p.choice;
+    {const voters = Object.entries(run.players || {}).filter(([, x]) => (x?.total || 0) >= 1).map(([id]) => id);
+     if (voters.length && voters.every(id => run.finalVotes[id] != null)) run.finalDone = now;}
   } else if (action === "er_cache") {
     if (!cacheActive || p.period !== period || p.used !== cacheUsed || cacheUsed >= 3) fail("Попытки тайника изменились. Обнови экран");
     const job = p.job;

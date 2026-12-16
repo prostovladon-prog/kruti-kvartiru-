@@ -9655,6 +9655,8 @@ function epochRiftVote(votes, options) {
 }
 
 function epochRiftFinalUntil(run) {
+  /* 16.12: решение закрывается сразу, когда проголосовали все, кто помогал в походе (run.finalDone) */
+  if (run.finalDone) return Math.min(run.finalDone, run.finalAt + EPOCH_RIFT.dayMs);
   return Math.min(run.finalAt + EPOCH_RIFT.dayMs, run.start + EPOCH_RIFT.days * EPOCH_RIFT.dayMs);
 }
 
@@ -10158,6 +10160,8 @@ async function epochRiftApi(env, me, action, p) {
     if (phase !== "final" || total < 1) fail("Голосуют участники, которые помогали в походе");
     if (![0,1].includes(p.choice)) fail("Выбери решение");
     run.finalVotes[me.id] = p.choice;
+    {const voters = Object.entries(run.players || {}).filter(([, x]) => (x?.total || 0) >= 1).map(([id]) => id);
+     if (voters.length && voters.every(id => run.finalVotes[id] != null)) run.finalDone = now;}
   } else if (action === "er_cache") {
     if (!cacheActive || p.period !== period || p.used !== cacheUsed || cacheUsed >= 3) fail("Попытки тайника изменились. Обнови экран");
     const job = p.job;
