@@ -760,9 +760,11 @@ const STAR_MAX=5, STAR_LVL=[2,4,6,8,10], STAR_V=1.3;
 /* 15.12: сброс карты (престиж). Карта ★5 и 10 уровня сбрасывается в 1 уровень и 0 звёзд, всё золото, вложенное в прокачку, возвращается.
    Взамен — вечная звезда сброса (+10% к характеристикам, +30% к оценке). До 5 сбросов = 10 звёзд. После каждого сброса прокачка дороже: ×2, ×2,25, ×2,5, ×2,75, ×3 */
 /* 16.12: прокачка дороже для всех ×1,5 (по просьбе игроков — чтобы новичок с донатом не обгонял старичков за день); после сбросов — ×2…×3 от этого */
-const PRES={wait:7*864e5,max:5,mul:[1.5,3,3.375,3.75,4.125,4.5]},prMul=c=>PRES.mul[Math.min(PRES.max,c.pr|0)]||1;
+const PRES={wait:7*864e5,per:3,max:5,mul:[1.5,3,3.375,3.75,4.125,4.5]},prMul=c=>PRES.mul[Math.min(PRES.max,c.pr|0)]||1;
 const resetDay16=now=>now>=Date.UTC(2026,11,15,21)&&now<Date.UTC(2026,11,16,21);
-const resetWait=(c,now)=>resetDay16(now)||!c.pt?0:Math.max(0,c.pt+PRES.wait-now);
+/* 18.12: 3 сброса на карту за 7 дней. Окно начинается с первого сброса (pt), pc — сколько сбросов в этом окне (старые карты: pt есть, pc нет = 1) */
+const resetUsed=(c,now)=>!c.pt||now-c.pt>=PRES.wait?0:(c.pc|0)||1;
+const resetWait=(c,now)=>resetDay16(now)||resetUsed(c,now)<PRES.per?0:Math.max(0,c.pt+PRES.wait-now);
 const forgeCost=c=>Math.round((40*Math.pow(2.2,c.stars||0)+c.v*.3)*prMul(c));
 /* сколько золота, вероятно, ушло в карту до 15.12 (тогда ещё не считали). Не больше, чем оценка карты потеряет при сбросе */
 function presPre(c){const s=c.stars||0;let t=0;const x={xp:0,h:c.h};while(x.xp<Math.min(c.xp||0,25*(LMAX-1)*(LMAX-1))){t+=Math.round(40*Math.pow(lvl(x),1.6));x.xp+=50}
@@ -1971,9 +1973,9 @@ const ACTIONS={
   /* сброс карты: нужна ★5 и 10 уровень. Золото за прокачку — обратно, звезда сброса — навсегда */
   card_reset(G){const {st}=G,c=notHalf(own(G,G.p.id));if(c.safe)fail("🔒 Карточка под замком. Сними замок в альбоме, чтобы сбросить её");if(c.listed)fail("Карточка на рынке");if(c.away)fail("Карточка в походе или заблокирована");if(FIN[c.f]&&FIN[c.f].excl||c.f===9||isCollab(c))fail("Эту карточку сбросить нельзя");
     if((c.pr|0)>=PRES.max)fail("Уже 5 сбросов — это максимум");
-    if(resetWait(c,G.ctx.now)>0){const d=Math.ceil((c.pt+PRES.wait-G.ctx.now)/864e5);fail("Сбросить эту карту можно раз в неделю. Следующий сброс — через "+d+" "+(d===1?"день":d<5?"дня":"дней"))}if((c.stars||0)<STAR_MAX||lvl(c)<LMAX)fail("Сброс доступен для карты ★5 и 10 уровня");
+    if(resetWait(c,G.ctx.now)>0){const d=Math.ceil((c.pt+PRES.wait-G.ctx.now)/864e5);fail("Сбросить эту карту можно "+PRES.per+" раза за 7 дней. Следующий сброс — через "+d+" "+(d===1?"день":d<5?"дня":"дней"))}if((c.stars||0)<STAR_MAX||lvl(c)<LMAX)fail("Сброс доступен для карты ★5 и 10 уровня");
     if(!(c.gs>0)&&!(c.pr>0))c.gs=presPre(c);const back=Math.round(c.gs||0);earn(st,back);
-    c.vs=Math.round(sysV(c)/Math.pow(STAR_V,STAR_MAX)*STAR_V*100)/100;c.stars=0;c.xp=0;c.pr=(c.pr|0)+1;c.gs=0;c.pt=G.ctx.now;st.achPres=Math.max(st.achPres|0,c.pr);
+    c.vs=Math.round(sysV(c)/Math.pow(STAR_V,STAR_MAX)*STAR_V*100)/100;c.stars=0;c.xp=0;c.pr=(c.pr|0)+1;c.gs=0;{const u=resetUsed(c,G.ctx.now);if(!u){c.pt=G.ctx.now;c.pc=1}else c.pc=u+1}st.achPres=Math.max(st.achPres|0,c.pr);
     st.presLog=(st.presLog||[]).concat([{t:G.ctx.now,id:c.id,h:c.h,back,pr:c.pr}]).slice(-30);   /* 16.12: запись каждого сброса — для ответов игрокам */
     return {back,pr:c.pr,v:c.v,mul:prMul(c)}},
   forge(G){const c=notHalf(own(G,G.p.id));if(HEROES[c.h]?.[4]?.towerChamp)fail(NOTRADE_MSG);if(c.listed)fail("Карточка на рынке");const s=c.stars||0;if(s>=STAR_MAX)fail("Уже максимум звёзд");

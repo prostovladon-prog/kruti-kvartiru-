@@ -29,7 +29,7 @@ async function checkInit(initData,token){
 let schemaOk=false;
 /* Миграции базы. На бесплатном тарифе Cloudflare одно обращение может сделать не больше 50 запросов к базе,
    поэтому сначала смотрим, что уже есть (2 запроса), и выполняем только недостающее. Номер версии хранится в kv. */
-const SCHEMA_V=111;const NEWB_MS=3*864e5;
+const SCHEMA_V=112;const NEWB_MS=3*864e5;
 const MIGRATIONS=[
     /* 15.12: сброс карты (престиж): pr — сколько раз сброшена (0–5), gs — золото, вложенное в прокачку с прошлого сброса (возвращается при сбросе) */
     /* 15.12: рынок вещей дракона */
@@ -187,6 +187,7 @@ const MIGRATIONS=[
  /* 18.12: 🔒 замок на карточку. Игрок сам ставит его в альбоме; пока замок стоит, карточку нельзя продать, слить, отдать,
     проиграть, обменять, выставить на рынок или поставить на кон — это держит сама база, для любого старого и нового кода */
  "ALTER TABLE cards ADD COLUMN safe INTEGER NOT NULL DEFAULT 0",
+ "ALTER TABLE cards ADD COLUMN pc INTEGER NOT NULL DEFAULT 0",   /* 18.12: сколько сбросов в текущем 7-дневном окне (окно — от cards.pt) */
  "CREATE TRIGGER IF NOT EXISTS cards_safe_own BEFORE UPDATE OF owner ON cards WHEN OLD.safe=1 AND NEW.owner IS NOT OLD.owner BEGIN SELECT RAISE(ABORT,'SAFE_CARD'); END",
  "CREATE TRIGGER IF NOT EXISTS cards_safe_del BEFORE DELETE ON cards WHEN OLD.safe=1 BEGIN SELECT RAISE(ABORT,'SAFE_CARD'); END",
  "CREATE TRIGGER IF NOT EXISTS cards_safe_busy BEFORE UPDATE OF list_price,room_id,stk_t ON cards WHEN OLD.safe=1 AND (NEW.list_price IS NOT NULL OR NEW.room_id IS NOT NULL OR COALESCE(NEW.stk_t,0)>0) BEGIN SELECT RAISE(ABORT,'SAFE_CARD'); END"];
@@ -207,7 +208,7 @@ async function ensureSchemaBase(env){if(schemaOk)return;
   // Do not mark the migration complete if either promo column is still missing.
   await env.DB.prepare("SELECT xmul FROM promo LIMIT 0").all();
   /* 16.12: не отмечать схему готовой, пока нет новых колонок и таблиц (иначе ошибка миграции проглатывалась) */
-  await env.DB.prepare("SELECT pr,gs,vs,pt,safe FROM cards LIMIT 0").all();
+  await env.DB.prepare("SELECT pr,gs,vs,pt,pc,safe FROM cards LIMIT 0").all();
   for(const t of ["cards_safe_own","cards_safe_del","cards_safe_busy"])if(!(await env.DB.prepare("SELECT 1 FROM sqlite_master WHERE type='trigger' AND name=?").bind(t).first())){console.error(t+" missing, retry");return}for(const t of ["dg_lots","dg_swaps","cit","cit_log","cit_hits","cit_score"])await env.DB.prepare("SELECT 1 FROM "+t+" LIMIT 0").all();
   await env.DB.prepare("SELECT xmul FROM promo_uses LIMIT 0").all();
   // три карточки «Основатель» в казне игры (владелец -1). Если номер уже занят, берём запасной
@@ -222,7 +223,7 @@ async function ensureSchemaBase(env){if(schemaOk)return;
 async function gsockOf(env,uid){try{const u=await env.DB.prepare("SELECT json_extract(state,'$.gsock') AS g FROM users WHERE id=?").bind(uid).first();return u&&u.g?JSON.parse(u.g):{}}catch(e){return {}}}
 async function withGems(env,uid,c){try{if(c&&uid){const u=await env.DB.prepare("SELECT json_extract(state,'$.gsock') AS g FROM users WHERE id=?").bind(uid).first();const g=u&&u.g?(JSON.parse(u.g)[c.id]||[]):[];if(g.length)c.gm=g}}catch(e){}return c}
 const SAFE_MSG="🔒 Карточка под замком. Сними замок в альбоме, если правда хочешь её отдать";
-function rowToCard(r){return {nick:r.nick||undefined,id:r.id,h:r.h,f:r.f,no:r.no,sn:r.sn,hue:r.hue,v:r.v,stats:JSON.parse(r.stats),xp:r.xp,wins:r.wins,stars:r.stars||0,pr:r.pr||0,gs:r.gs||0,vs:r.vs||0,pt:r.pt||0,sig:r.how==="conqfin"?"🗺 За Покорение эпох":undefined,frame:r.frame,part:r.part||0,cust:r.nice===2?1:0,
+function rowToCard(r){return {nick:r.nick||undefined,id:r.id,h:r.h,f:r.f,no:r.no,sn:r.sn,hue:r.hue,v:r.v,stats:JSON.parse(r.stats),xp:r.xp,wins:r.wins,stars:r.stars||0,pr:r.pr||0,gs:r.gs||0,vs:r.vs||0,pt:r.pt||0,pc:r.pc||0,sig:r.how==="conqfin"?"🗺 За Покорение эпох":undefined,frame:r.frame,part:r.part||0,cust:r.nice===2?1:0,
   away:r.away,dest:r.dest,listed:r.list_price!=null?1:0,listPrice:r.list_price||0,lock:r.room_id?1:0,safe:r.safe?1:0}}
 const pub=c=>({nick:c.nick||undefined,sig:c.sig,id:c.id,h:c.h,f:c.f,no:c.no,sn:c.sn,hue:c.hue,v:c.v,stats:c.stats,xp:c.xp,wins:c.wins,stars:c.stars||0,pr:c.pr||0,frame:c.frame,part:c.part||0,cust:c.cust?1:0});
 /* ---------- акция: пригласи N друзей за время акции → VIP на неделю ---------- */
@@ -1547,8 +1548,8 @@ async function doAction0(env,me,name,p,extra){try{await xhLoad(env)}catch(e){}le
       if(typeof c.id==="string"){ins.push(env.DB.prepare(`INSERT INTO cards(owner,h,f,no,sn,nice,hue,v,stats,xp,wins,stars,frame,away,dest,created,part,how) SELECT ?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,? WHERE ${guard}`)
         .bind(me.id,c.h,c.f,c.no,c.sn,c.cust?2:(classify(c.sn)||dayEdition(c.h))?1:0,c.hue,c.v,JSON.stringify(c.stats),c.xp|0,c.wins|0,c.stars|0,c.frame||null,c.away||0,c.dest??null,ctx.now,c.part|0,c.how||null,me.id,nv));continue}
       keep.add(c.id);
-      if(before.get(c.id)!==JSON.stringify(c))stm.push(env.DB.prepare(`UPDATE cards SET xp=?,wins=?,stars=?,v=?,frame=?,away=?,dest=?,pr=?,gs=?,vs=?,pt=? WHERE id=? AND owner=? AND ${guard}`)
-        .bind(c.xp|0,c.wins|0,c.stars|0,c.v,c.frame||null,c.away||0,c.dest??null,c.pr|0,+c.gs||0,+c.vs||0,+c.pt||0,c.id,me.id,me.id,nv));
+      if(before.get(c.id)!==JSON.stringify(c))stm.push(env.DB.prepare(`UPDATE cards SET xp=?,wins=?,stars=?,v=?,frame=?,away=?,dest=?,pr=?,gs=?,vs=?,pt=?,pc=? WHERE id=? AND owner=? AND ${guard}`)
+        .bind(c.xp|0,c.wins|0,c.stars|0,c.v,c.frame||null,c.away||0,c.dest??null,c.pr|0,+c.gs||0,+c.vs||0,+c.pt||0,c.pc|0,c.id,me.id,me.id,nv));
     }
     stm.push(env.DB.prepare(`INSERT INTO stats(day,k,n) SELECT ?,?,1 WHERE ${guard} ON CONFLICT(day,k) DO UPDATE SET n=n+1`).bind(dayOf(ctx.now),"a_"+name,me.id,nv));
     if(name==="open"||name==="open_multi"){const sn=out.cards.filter(c=>typeof c.id==="string").length;if(sn>0){
