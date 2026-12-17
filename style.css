@@ -4410,3 +4410,15 @@ body.pw-open .toast{z-index:2147483002}
 @keyframes cpwk{0%{transform:scale(.3);opacity:0}20%{transform:scale(1.1);opacity:1}100%{transform:scale(.8);opacity:.2}}
 #cp-ar.cp-hot{box-shadow:inset 0 0 0 4px #ff3b30,inset 0 0 40px rgba(255,59,48,.6)}#cp-ar.cp-hot::after{content:"🔥 НЕ БЕЙ!";position:absolute;top:8px;left:50%;transform:translateX(-50%);font-weight:900;color:#ff3b30;z-index:7;text-shadow:0 2px 0 #000}
 #cp-stat[data-ser]::after{content:" · " attr(data-ser);color:#ffd23a}
+
+/* 18.12: 🔒 замок на карточке */
+.minic .safe-b{position:absolute;left:5%;top:9%;z-index:6;font-style:normal;font-size:calc(40px*var(--z,.3));line-height:1;filter:drop-shadow(0 1px 3px rgba(0,0,0,.9));pointer-events:none}
+.cmenu .cm-safe{border-color:#e0a800;color:#7a5200;font-weight:800}
+/* 18.12: 🏅 Конкурсы дня */
+.c18 .c18-s{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);border-radius:14px;padding:10px 12px;margin:8px 0;text-align:left}
+.c18 .c18-h{display:block;font-size:16px}.c18 .c18-t{display:block;opacity:.7;margin:2px 0 6px}.c18 .c18-p{font-size:13px;opacity:.85;margin:4px 0}
+.c18 .c18-k div{display:flex;justify-content:space-between;gap:8px;font-size:13px;padding:3px 0;border-bottom:1px dashed rgba(255,255,255,.08)}
+.c18 .c18-my{margin:8px 0 4px}.c18 .c18-my b{color:#ffd23a}
+.c18 .c18-top{list-style:none;padding:0;margin:6px 0}.c18 .c18-top li{display:flex;align-items:center;gap:6px;font-size:13px;padding:4px 6px;border-radius:8px}
+.c18 .c18-top li.me{background:rgba(255,210,58,.15)}.c18 .c18-top i{font-style:normal;width:26px}.c18 .c18-top span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.c18 .c18-top em{font-style:normal;color:#ffd23a;font-size:12px;margin-left:4px}

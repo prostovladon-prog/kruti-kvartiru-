@@ -1450,7 +1450,7 @@ function battleCard(G,id){const c=freeCard(G,id);if(FIN[c.f].excl)fail(FIN[c.f].
 function burnable(c){if(birthdayPrint(c))fail("Праздничную карту можно выставить на рынок, но нельзя сжечь или продать системе");if(noTrade(c))fail(NOTRADE_MSG);if(FIN[c.f].collab)fail("Бесценную карточку нельзя продать системе или сжечь. Её можно только выставить на рынок — цену ставишь ты");if(FIN[c.f].excl)fail("«Основателя» нельзя продать системе или сжечь. Его можно выставить на рынок");if(HEROES[c.h][4].one)fail("Легенду 1 из 1 нельзя продать системе или сжечь — только на рынке");return c}
 function addCard(G,c){if(G.cards.length>=capOf(G.st))fail("Коллекция заполнена ("+capOf(G.st)+"). Продай лишнее или расширь место");G.cards.push(c);noteCard(G.st,c)}
 /* карточка уходит из игры: её номер и место в тираже освобождаются и снова могут выпасть в прокрутках */
-function burn(G,ids){G.cards.forEach(x=>{if(ids.includes(x.id)&&G.ctx.release)G.ctx.release(x)});G.cards=G.cards.filter(x=>!ids.includes(x.id))}
+function burn(G,ids){if(G.cards.some(x=>ids.includes(x.id)&&x.safe))fail("🔒 Карточка под замком. Сними замок в альбоме, если правда хочешь её отдать");G.cards.forEach(x=>{if(ids.includes(x.id)&&G.ctx.release)G.ctx.release(x)});G.cards=G.cards.filter(x=>!ids.includes(x.id))}
 function pay(st,n){if(st.cash<n)fail("Не хватает "+Math.ceil(n-st.cash)+" 🪙");st.cash=Math.round((st.cash-n)*100)/100}
 function earn(st,n){st.cash=Math.round((st.cash+n)*100)/100}
 function aiPick(card,ex){let best=-1,bv=-1;for(let i=0;i<5;i++){if(ex.includes(i))continue;const v=eff(card,i)*(.85+Math.random()*.3);if(v>bv){bv=v;best=i}}return best}
@@ -1735,7 +1735,9 @@ const citWall=l=>Math.round(60000*Math.pow(1.6,l|0)),citTower=l=>Math.min(.5,.04
 const dunEnemy=d=>Math.round(1500*Math.pow(1.13,d-1));
 const dunGold=d=>Math.round(1500*d*Math.pow(1.04,d));
 function dunSt(st,now){const D=st.dun||(st.dun={max:0,d:"",n:0,inv:[],nid:0,eq:{}});const t=today(now);if(D.d!==t){D.d=t;D.n=0}return D}
-function dunTries(st){return DUN.tries+(vipTier(st)?DUN.vip:0)}
+/* 18.12: конкурс «Золотая жила» — всем +3 попытки в Подземелье на день */
+const DUN_BONUS={from:Date.UTC(2026,11,17,21),end:Date.UTC(2026,11,18,21),n:3};
+function dunTries(st,now){const t=now||Date.now();return DUN.tries+(vipTier(st)?DUN.vip:0)+(t>=DUN_BONUS.from&&t<DUN_BONUS.end?DUN_BONUS.n:0)}
 function dunGems(st){let n=0;for(const k in st.gsock||{})for(const g of st.gsock[k]||[])n+=1+(+String(g).slice(1)||0);return n}
 function dunSquad(cards){return (cards||[]).filter(c=>!c.away&&!c.part&&!c.listed&&HEROES[c.h]&&!(FIN[c.f]&&FIN[c.f].excl)).map(c=>({c,p:[0,1,2,3,4].reduce((a,i)=>a+eff(c,i),0)})).sort((a,b)=>b.p-a.p).slice(0,3)}
 function dunPow(st,cards){return Math.round(dunSquad(cards).reduce((a,x)=>a+x.p,0)*(1+DUN.gemB*dunGems(st)))}
@@ -1869,7 +1871,7 @@ const ACTIONS={
   sellmany(G){const ids=[...new Set(G.p.ids||[])].slice(0,60);if(!ids.length)fail("Выбери карточки");
     const list=ids.map(id=>burnable(freeCard(G,id))),got=Math.round(list.reduce((a,c)=>a+sysV(c)*QUICK,0)*(hhIs(G.ctx.now,"coin")?1.5:1)*100)/100;burn(G,ids);earn(G.st,got);return {got,n:list.length}},
 
-  sellcommon(G){const list=G.cards.filter(c=>!away(c)&&c.f===0&&HEROES[c.h][2]===0);if(!list.length)fail("Обычных карточек нет");
+  sellcommon(G){const list=G.cards.filter(c=>!away(c)&&!c.safe&&c.f===0&&HEROES[c.h][2]===0);if(!list.length)fail("Обычных карточек нет");
     const got=Math.round(list.reduce((a,c)=>a+sysV(c)*QUICK,0)*100)/100;burn(G,list.map(c=>c.id));earn(G.st,got);return {got,n:list.length}},
 
   craft(G){const {st,ctx,p}=G;const ids=[...new Set(p.ids||[])];if(!ids.length||ids.length>5)fail("Выбери от 1 до 5 карточек");
@@ -1967,7 +1969,7 @@ const ACTIONS={
   train(G){const c=notHalf(own(G,G.p.id));if(c.listed)fail("Карточка на рынке");if(lvl(c)>=LMAX)fail("Максимальный уровень");const k0=trainCost(c);pay(G.st,k0);presTrack(c,k0);addXp(G.ctx,c,50);
     const to=Math.min(LMAX,G.p.to|0);let n=1;while(to&&lvl(c)<to&&n<500&&G.st.cash>=trainCost(c)){const k=trainCost(c);pay(G.st,k);presTrack(c,k);addXp(G.ctx,c,50);n++}return {n,lv:lvl(c)}},
   /* сброс карты: нужна ★5 и 10 уровень. Золото за прокачку — обратно, звезда сброса — навсегда */
-  card_reset(G){const {st}=G,c=notHalf(own(G,G.p.id));if(c.listed)fail("Карточка на рынке");if(c.away)fail("Карточка в походе или заблокирована");if(FIN[c.f]&&FIN[c.f].excl||c.f===9||isCollab(c))fail("Эту карточку сбросить нельзя");
+  card_reset(G){const {st}=G,c=notHalf(own(G,G.p.id));if(c.safe)fail("🔒 Карточка под замком. Сними замок в альбоме, чтобы сбросить её");if(c.listed)fail("Карточка на рынке");if(c.away)fail("Карточка в походе или заблокирована");if(FIN[c.f]&&FIN[c.f].excl||c.f===9||isCollab(c))fail("Эту карточку сбросить нельзя");
     if((c.pr|0)>=PRES.max)fail("Уже 5 сбросов — это максимум");
     if(resetWait(c,G.ctx.now)>0){const d=Math.ceil((c.pt+PRES.wait-G.ctx.now)/864e5);fail("Сбросить эту карту можно раз в неделю. Следующий сброс — через "+d+" "+(d===1?"день":d<5?"дня":"дней"))}if((c.stars||0)<STAR_MAX||lvl(c)<LMAX)fail("Сброс доступен для карты ★5 и 10 уровня");
     if(!(c.gs>0)&&!(c.pr>0))c.gs=presPre(c);const back=Math.round(c.gs||0);earn(st,back);
@@ -2474,12 +2476,12 @@ const ACTIONS={
   pw_claim(G){const {st,ctx,cards}=G,P=st.pw||(st.pw={s:ctx.now,n:0});const i=P.n;if(i>=PW.length)fail("Путь воина пройден!");const day=Math.floor((ctx.now-P.s)/864e5)+1;if(i+1>day)fail("Следующая глава откроется завтра");
     const C=PW[i];if(C.ok&&!C.ok(st,cards))fail("Сначала выполни: "+C.t);P.n++;st.spins+=C.sp;if(C.cash)earn(st,C.cash);if(C.guar)st.guar=(st.guar||0)+1;return {i,sp:C.sp,cash:C.cash||0,guar:C.guar||0}},
   /* 🔥 героический режим Покорения: пройденная точка ещё раз — враги ×1,7, награда один раз */
-  dun_run(G){const {st,ctx,cards}=G,D=dunSt(st,ctx.now);if(D.n>=dunTries(st))fail("Попытки в подземелье закончились — завтра ещё "+dunTries(st)+(vipTier(st)?"":" (с VIP +"+DUN.vip+")"));
+  dun_run(G){const {st,ctx,cards}=G,D=dunSt(st,ctx.now);if(D.n>=dunTries(st,ctx.now))fail("Попытки в подземелье закончились — завтра ещё "+(DUN.tries+(vipTier(st)?DUN.vip:0))+(vipTier(st)?"":" (с VIP +"+DUN.vip+")"));
     const d=Math.max(1,Math.min((D.max|0)+1,G.p.d|0||((D.max|0)+1)));const sq=dunSquad(cards);if(sq.length<3)fail("Нужно 3 свободные карты");
     D.n++;const P=dunPow(st,cards),E=dunEnemy(d),roll=P*(.85+Math.random()*.3),win=roll>=E;let gold=0,item=null,deeper=false;
     if(win){gold=dunGold(d)*(d<=(D.max|0)?.5:1)*(omenIs(ctx.now,"dun")?2:1);gold=Math.round(gold);earn(st,gold);if(d>(D.max|0)){D.max=d;D.mt=ctx.now;deeper=true}
       if(Math.random()<Math.min(.6,.3+d*.01)){if((D.inv||[]).length>=DUN.invMax){const r=dunRoll(d);const g2=DUN.R[r].dis;earn(st,g2);gold+=g2}else{D.nid=(D.nid||0)+1;item={id:D.nid,s:DUN.slots[Math.floor(Math.random()*3)].k,r:dunRoll(d)};D.inv.push(item)}}}
-    return {d,win,P,E,gold,item,deeper,left:dunTries(st)-D.n,max:D.max,squad:sq.map(x=>x.c.id)}},
+    return {d,win,P,E,gold,item,deeper,left:dunTries(st,ctx.now)-D.n,max:D.max,squad:sq.map(x=>x.c.id)}},
   dun_equip(G){const {st}=G,D=dunSt(st,G.ctx.now),c=own(G,G.p.card),it=(D.inv||[]).find(x=>x.id===(G.p.id|0));if(!it)fail("Вещь не найдена");if(c.part)fail("На половинку нельзя");
     for(const k in D.eq){D.eq[k]=D.eq[k].filter(x=>x!==it.id);if(!D.eq[k].length)delete D.eq[k]}
     const L=(D.eq[c.id]||[]).filter(id=>{const x=D.inv.find(y=>y.id===id);return x&&x.s!==it.s});L.push(it.id);D.eq[c.id]=L;return {ok:1}},
