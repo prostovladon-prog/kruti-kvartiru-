@@ -1738,7 +1738,7 @@ const dunEnemy=d=>Math.round(1500*Math.pow(1.13,d-1));
 const dunGold=d=>Math.round(1500*d*Math.pow(1.04,d));
 function dunSt(st,now){const D=st.dun||(st.dun={max:0,d:"",n:0,inv:[],nid:0,eq:{}});const t=today(now);if(D.d!==t){D.d=t;D.n=0}return D}
 /* 18.12: конкурс «Золотая жила» — всем +3 попытки в Подземелье на день */
-const DUN_BONUS={from:Date.UTC(2026,11,17,21),end:Date.UTC(2026,11,18,21),n:3};
+const DUN_BONUS={from:Date.UTC(2026,11,17,21),end:Date.UTC(2026,11,19,21),n:3};   // 19.12 — повтор «Золотой жилы»
 function dunTries(st,now){const t=now||Date.now();return DUN.tries+(vipTier(st)?DUN.vip:0)+(t>=DUN_BONUS.from&&t<DUN_BONUS.end?DUN_BONUS.n:0)}
 function dunGems(st){let n=0;for(const k in st.gsock||{})for(const g of st.gsock[k]||[])n+=1+(+String(g).slice(1)||0);return n}
 function dunSquad(cards){return (cards||[]).filter(c=>!c.away&&!c.part&&!c.listed&&HEROES[c.h]&&!(FIN[c.f]&&FIN[c.f].excl)).map(c=>({c,p:[0,1,2,3,4].reduce((a,i)=>a+eff(c,i),0)})).sort((a,b)=>b.p-a.p).slice(0,3)}

@@ -1740,7 +1740,7 @@ const dunEnemy=d=>Math.round(1500*Math.pow(1.13,d-1));
 const dunGold=d=>Math.round(1500*d*Math.pow(1.04,d));
 function dunSt(st,now){const D=st.dun||(st.dun={max:0,d:"",n:0,inv:[],nid:0,eq:{}});const t=today(now);if(D.d!==t){D.d=t;D.n=0}return D}
 /* 18.12: конкурс «Золотая жила» — всем +3 попытки в Подземелье на день */
-const DUN_BONUS={from:Date.UTC(2026,11,17,21),end:Date.UTC(2026,11,18,21),n:3};
+const DUN_BONUS={from:Date.UTC(2026,11,17,21),end:Date.UTC(2026,11,19,21),n:3};   // 19.12 — повтор «Золотой жилы»
 function dunTries(st,now){const t=now||Date.now();return DUN.tries+(vipTier(st)?DUN.vip:0)+(t>=DUN_BONUS.from&&t<DUN_BONUS.end?DUN_BONUS.n:0)}
 function dunGems(st){let n=0;for(const k in st.gsock||{})for(const g of st.gsock[k]||[])n+=1+(+String(g).slice(1)||0);return n}
 function dunSquad(cards){return (cards||[]).filter(c=>!c.away&&!c.part&&!c.listed&&HEROES[c.h]&&!(FIN[c.f]&&FIN[c.f].excl)).map(c=>({c,p:[0,1,2,3,4].reduce((a,i)=>a+eff(c,i),0)})).sort((a,b)=>b.p-a.p).slice(0,3)}
@@ -3868,11 +3868,12 @@ async function towerTourReady(env,me){
    В каждом бою игрок выбирает стойку и отвечает на загадку — это даёт бонус к силе. */
 const ARN_DEC15={id:"arena-20261215",regOpen:Date.UTC(2026,11,14,21,1),open:Date.UTC(2026,11,15,18,0),regClose:Date.UTC(2026,11,15,18,15)};
 const ARN_DEC17={id:"arena-20261217",regOpen:Date.UTC(2026,11,16,21,1),open:Date.UTC(2026,11,17,18,0),regClose:Date.UTC(2026,11,17,18,15)};
+const ARN_DEC18={id:"arena-20261218",regOpen:Date.UTC(2026,11,17,21,1),open:Date.UTC(2026,11,18,18,0),regClose:Date.UTC(2026,11,18,18,15)};
 const ARN_NEXT={
-  id:"arena-20261218",
-  regOpen:Date.UTC(2026,11,17,21,1),     // 18.12 00:01 Minsk — запись открыта весь день
-  open:Date.UTC(2026,11,18,18,0),        // 18.12 21:00 Minsk — старт турнира
-  regClose:Date.UTC(2026,11,18,18,15),   // 18.12 21:15 Minsk
+  id:"arena-20261219",
+  regOpen:Date.UTC(2026,11,18,21,1),     // 19.12 00:01 Minsk — запись открыта весь день
+  open:Date.UTC(2026,11,19,18,0),        // 19.12 21:00 Minsk — старт турнира
+  regClose:Date.UTC(2026,11,19,18,15),   // 19.12 21:15 Minsk
   max:30,min:1,gap:45e3,len:7*60e3,
   prizes:[
     {p:1,st:200,vip:7,keys:3,txt:"200 ⭐ + VIP 7 дней + 3 ключа + титул и рамка «Чемпион Арены» + 30 🎴"},
@@ -3895,7 +3896,7 @@ const ARN_DEC14={
   regClose:Date.UTC(2026,11,14,18,15)
 };
 function arnEdition(now=Date.now()){
-  return now>=ARN_DEC13.regOpen&&now<ARN_DEC14.regOpen?ARN_DEC13:now>=ARN_DEC14.regOpen&&now<ARN_DEC15.regOpen?ARN_DEC14:now>=ARN_DEC15.regOpen&&now<ARN_DEC17.regOpen?ARN_DEC15:now>=ARN_DEC17.regOpen&&now<ARN_NEXT.regOpen?ARN_DEC17:ARN_NEXT;
+  return now>=ARN_DEC13.regOpen&&now<ARN_DEC14.regOpen?ARN_DEC13:now>=ARN_DEC14.regOpen&&now<ARN_DEC15.regOpen?ARN_DEC14:now>=ARN_DEC15.regOpen&&now<ARN_DEC17.regOpen?ARN_DEC15:now>=ARN_DEC17.regOpen&&now<ARN_DEC18.regOpen?ARN_DEC17:now>=ARN_DEC18.regOpen&&now<ARN_NEXT.regOpen?ARN_DEC18:ARN_NEXT;
 }
 const ARN={
   ...ARN_NEXT,
@@ -4247,7 +4248,7 @@ async function arnFinish(env,A){
 }
 let arnBusy=0;
 async function arnResPost(env,text){const kb={inline_keyboard:[[{text:"⚔️ Арена",url:"https://t.me/VoinyEpohBot?startapp=arena"}]]};
-  const art=ARN.id===ARN_DEC13.id?"assets/b3/bg.jpg":ARN.id===ARN_DEC14.id?"event-assets/dec14-arena-res.jpg?t=1":ARN.id===ARN_DEC15.id?"event-assets/dec15-arena-res.jpg":ARN.id===ARN_DEC17.id?"event-assets/arena-2026-12-17-res.jpg":"event-assets/arena-2026-12-18-res.jpg";
+  const art=ARN.id===ARN_DEC13.id?"assets/b3/bg.jpg":ARN.id===ARN_DEC14.id?"event-assets/dec14-arena-res.jpg?t=1":ARN.id===ARN_DEC15.id?"event-assets/dec15-arena-res.jpg":ARN.id===ARN_DEC17.id?"event-assets/arena-2026-12-17-res.jpg":ARN.id===ARN_DEC18.id?"event-assets/arena-2026-12-18-res.jpg":"event-assets/arena-2026-12-19-res.jpg";
   let r=await tgApi(env,"sendPhoto",{chat_id:env.CHANNEL||CHANNEL,photo:"https://raw.githubusercontent.com/prostovladon-prog/kruti-kvartiru-/main/"+art,caption:text.slice(0,1024),reply_markup:kb});
   if(!r||!r.ok)await tgApi(env,"sendMessage",{chat_id:env.CHANNEL||CHANNEL,text,reply_markup:kb})}
 async function arnTick(env){
@@ -4545,6 +4546,7 @@ async function doAction0(env,me,name,p,extra){try{await xhLoad(env)}catch(e){}le
       ctx.dmCh=dmChance(ctx.now);
       if((st.nOp||0)>=29)ctx.firstPrintReserved=new Set((await env.DB.prepare("SELECT CAST(substr(item,12) AS INTEGER) AS h FROM payments WHERE item GLOB 'firstprint_*' AND "+FP_HOLD).bind(Date.now()-PAY_HOLD).all()).results.map(r=>r.h));
     if(ctx.firstPrintReserved&&DC18H!=null&&dc18Near(ctx.now))ctx.firstPrintReserved.add(+DC18H);
+    if(ctx.firstPrintReserved&&DC19H!=null&&dc19Near(ctx.now))ctx.firstPrintReserved.add(+DC19H);
     }if(name==="dg_hatch")ctx.dgFr=await dgFriends(env,me.id);if(name==="thief_farm"){await xhLoad(env,1);ctx.thiefAvailable=(await dcLeft(env,0,THIEF_H)).spin>0}
     if(name==="dsp_roll"){await xhLoad(env,1);const C=[];for(const X of DCS)if((p.h!==THIEF_H||X.h===THIEF_H)&&dcOn(X.h)&&!(X.lk&&Date.now()<X.lk)&&(await dcLeft(env,0,X.h)).spin>0)C.push(X);if(p.h!==THIEF_H&&C.some(X=>X.h!==THIEF_H)){const i=C.findIndex(X=>X.h===THIEF_H);if(i>=0)C.splice(i,1)}if(!C.length)fail("Карту дня уже забрали или её время закончилось — Особый прокрут сохранён");const X=C.find(x=>x.h===WORLD_THIEF_H)||C[Math.floor(Math.random()*C.length)];ctx.dayH=X.h;ctx.dayCh=dcChance(X);if(ctx.dayCh===1&&X.gAt){const g=await env.DB.prepare("INSERT OR IGNORE INTO kv(k,v) VALUES(?,?)").bind("dc:g:"+X.h+":"+X.at,JSON.stringify({uid:me.id,t:Date.now()})).run();if(!(g.meta&&g.meta.changes))ctx.dayCh=repeatDaySpin(dayEdition(X.h))?.000001:(X.ch||DSP.ch)}if(C.every(D=>repeatDaySpin(dayEdition(D.h))))ctx.dayCh*=C.length}
     const before=new Map(cards.map(c=>[c.id,JSON.stringify(c)]));
@@ -4587,6 +4589,8 @@ async function doAction0(env,me,name,p,extra){try{await xhLoad(env)}catch(e){}le
       stm.push(...gateWinSql(env,me.id,ctx.now,"duel",ctx.oppUid,nv));
     if(ctx.now>=MB18.from&&ctx.now<MB18.end){const k=(name==="duel"||name==="fduel")&&!ctx.recovery&&!p.mode&&out.res.w>out.res.l?"fight":name==="tower_fight"&&out.res.win?"tower":name==="wb_dmg"?"boss":name==="dun_run"&&out.res.win?"dun":name==="conq_fight"&&out.res.win?"conq":null;const q=k&&mb18Sql(env,me.id,k,1,ctx.now,nv);if(q)stm.push(q)}
     if(name==="dun_run"&&out.res.gold>0&&ctx.now>=DUNF18.from&&ctx.now<DUNF18.end)stm.push(env.DB.prepare(`INSERT INTO act_u(d,k,uid,n) SELECT '2026-12-18','dunf18',?,? WHERE ${guard} ON CONFLICT(d,k,uid) DO UPDATE SET n=n+excluded.n`).bind(me.id,Math.round(out.res.gold),me.id,nv));
+    if(ctx.now>=MB19.from&&ctx.now<MB19.end){const k=(name==="duel"||name==="fduel")&&!ctx.recovery&&!p.mode&&out.res.w>out.res.l?"fight":name==="tower_fight"&&out.res.win?"tower":name==="wb_dmg"?"boss":name==="dun_run"&&out.res.win?"dun":name==="conq_fight"&&out.res.win?"conq":null;const q=k&&mb19Sql(env,me.id,k,1,ctx.now,nv);if(q)stm.push(q)}
+    if(name==="dun_run"&&out.res.gold>0&&ctx.now>=DUNF19.from&&ctx.now<DUNF19.end)stm.push(env.DB.prepare(`INSERT INTO act_u(d,k,uid,n) SELECT '2026-12-19','dunf19',?,? WHERE ${guard} ON CONFLICT(d,k,uid) DO UPDATE SET n=n+excluded.n`).bind(me.id,Math.round(out.res.gold),me.id,nv));
     if(ctx.now>=CQ15.from&&ctx.now<CQ15.to){const pts=(name==="open"||name==="open_multi")?(out.res.cards?.length||(out.res.card?1:0)):name==="wb_dmg"?CQ15.boss:(name==="tower_fight"&&out.res.win)?CQ15.tower:0;if(pts>0)stm.push(cq15Add(env,me.id,pts))}
     if(huntLive(ctx.now)){
       if((name==="duel"||name==="fduel")&&!ctx.recovery&&!p.mode&&ctx.oppUid>0&&ctx.oppUid!==me.id&&out.res.w>out.res.l)
@@ -8001,6 +8005,7 @@ async function xhLoad(env,force){if(!force&&Date.now()-XHT<15e3)return;XHT=Date.
     DCS.unshift({h:GATE_H,at:GATE_DAY.start,until:GATE_DAY.end,stars:GATE_DAY.stars,ch:DSP.ch});
   try{for(const T of ((await kvGet(env,"ice-queen:thaw"))||[]))if(Date.now()<T.until+36e5&&!DCS.some(D=>D.h===T.h&&Date.now()<D.until))DCS.push({h:T.h,at:T.at,until:T.until,stars:T.stars,so:1,ch:DSP.ch,thaw:1})}catch(e){}
   /* 18.12: карта дня — невыбитая «Ошибка печати» из «Первого Оттиска» (одна на всю игру) */
+  try{if(dc19Near()){const h=await dc19Pick(env);if(h!=null&&HEROES[h])DCS.unshift({h,at:DC19.at,until:DC19.until,stars:DC19.stars,ch:DSP.ch,one:1})}}catch(e){console.error("dc19",e&&e.message)}
   try{if(dc18Near()){const h=await dc18Pick(env);if(h!=null&&HEROES[h])DCS.unshift({h,at:DC18.at,until:DC18.until,stars:DC18.stars,ch:DSP.ch,one:1})}}catch(e){console.error("dc18",e&&e.message)}
   const worldThiefIndex=DCS.findIndex(x=>x.h===WORLD_THIEF_H);
   if(worldThiefIndex>0)DCS.unshift(...DCS.splice(worldThiefIndex,1));
@@ -8556,7 +8561,8 @@ const FP_HOLD="(status IN ('paid','done','fp_refund') OR (status='new' AND creat
 async function fpLeft(env,item,except=0,now=Date.now()){
  const P=fpProduct(item);if(!P)return 0;
  if(P.firstPrint&&await env.DB.prepare("SELECT 1 FROM cards WHERE h=? AND f=4").bind(P.firstPrint).first())return 0;
- if(P.firstPrint&&P.firstPrint===DC18H&&dc18Near(now))return 0;   // 18.12: эта карта сегодня — карта дня
+ if(P.firstPrint&&P.firstPrint===DC18H&&dc18Near(now))return 0;
+ if(P.firstPrint&&P.firstPrint===DC19H&&dc19Near(now))return 0;   // 18.12: эта карта сегодня — карта дня
  const row=await env.DB.prepare("SELECT COUNT(*) AS n FROM payments WHERE item=? AND id<>? AND "+FP_HOLD)
   .bind(item,except,now-PAY_HOLD).first();
  return Math.max(0,P.run-(row?.n||0));
@@ -10601,6 +10607,10 @@ const WBGO={id:"wb_start_2911",at:WB_START,photo:"event-assets/winter-launch-now
  chan:"❄️ ЗИМНЯЯ БИТВА ЭПОХ НАЧАЛАСЬ!\n\nСнежинки уже капают за каждую прокрутку, бой, Башню, рыцаря и дракона. Впереди 31 ступень с наградами. На последней — мифическая Снегурочка!\n\n🎅 С этой минуты в каждой прокрутке может выпасть Дед Мороз — «Ошибка печати» 1 из 1.\n\n🟡 30 новых золотых героев уже в Малом и Королевском сундуках. ⚔️ В кланах — новый «Раскол эпох». 🎁 Зимние наборы ждут в Сокровищнице.\n\nПравила — кнопка «📖 Правила» в игре 👉 @VoinyEpohBot"};
 async function upd29Tick(env){const now=Date.now();if(now>=WBGO.at&&tkLive(now,WBE))await blastRun(env,WBGO)}
 const R30_REACTIONS=[
+ /* 19.12: три раздачи «20 реакций → 40 прокруток первым 20» (10:00, 13:00, 20:00 Минск); через 45 минут код выходит сам (d18Tick) */
+ ...[["am",7,"УТРО1912","☀️ УТРЕННЯЯ",1],["noon",10,"ОБЕД1912","🍲 ОБЕДЕННАЯ",2],["eve",17,"ВЕЧЕР1912","🌙 ВЕЧЕРНЯЯ",3]].map(([k,h,code,t,n])=>({id:"react-1219-"+k,on:true,at:Date.UTC(2026,11,19,h),until:Date.UTC(2026,11,19,h+2),code,
+  codeUntil:Date.UTC(2026,11,19,21),goal:20,mx:20,sp:40,cash:0,photo:"event-assets/react-2026-12-19-"+n+".jpg",photoK:"event-assets/react-2026-12-19-code.jpg",
+  btn:"⚔️ Открыть игру",chan:t+" РАЗДАЧА: 20 РЕАКЦИЙ = 40 ПРОКРУТОК!\n\nЖми реакцию под этим постом. Как только их станет 20, бот сам ответит сюда промокодом.\n\n🎁 Первые 20 игроков, которые введут код, получат по 40 прокруток.\n\nКод вводится в игре: ☰ Ещё → 🎟 Промокод 👇"})),
  /* 18.12: три раздачи «20 реакций → 40 прокруток первым 20» (10:00, 13:00, 20:00 Минск); через 45 минут код выходит сам (d18Tick) */
  ...[["am",7,"УТРО1812","☀️ УТРЕННЯЯ",1],["noon",10,"ОБЕД1812","🍲 ОБЕДЕННАЯ",2],["eve",17,"ВЕЧЕР1812","🌙 ВЕЧЕРНЯЯ",3]].map(([k,h,code,t,n])=>({id:"react-1218-"+k,on:true,at:Date.UTC(2026,11,18,h),until:Date.UTC(2026,11,18,h+2),code,
   codeUntil:Date.UTC(2026,11,18,21),goal:20,mx:20,sp:40,cash:0,photo:"event-assets/react-2026-12-18-"+n+".jpg",photoK:"event-assets/react-2026-12-18-code.jpg",
@@ -12278,7 +12288,7 @@ let qz10Busy=false;async function qz10Tick(env){const now=Date.now(),Q=QZ10;if(q
   if(W){notify(env,W.id,"🏆 Ты выиграл викторину в чате! «Ошибка печати» «"+cn+"» уже в твоей коллекции 🎉","🎴 Открыть").catch(()=>{});
    await recruitSend(env,"qz1210:res",ch,txt+"\n\n👉 @VoinyEpohBot",false)}
  }catch(e){console.error("qz1210",e&&e.message)}finally{qz10Busy=false}}
-let snowPostBusy=false;async function snowPostTick(env){const now=Date.now();if(snowPostBusy)return;snowPostBusy=true;try{await tp5Tick(env);await qz10Tick(env);await playDollar(env);await adBonusTick(env);await ttSpinTick(env);await treasTick(env);await drmTick(env);await ph14Tick(env);if(Date.now()<Date.UTC(2026,11,14,15))await blastRun(env,SETP);if(Date.now()<Date.UTC(2026,11,14,20,30)&&(await kvGet(env,"blast:sets_1214")||{}).ch)await blastRun(env,FXP);await zsTick(env);await wtTick(env);await towerChampFix1213(env);await wbsTick(env);await provinceTick(env);for(const P of SNOW_POSTS)if(now>=P.at&&now<P.at+P.window)await blastRun(env,P);for(const P of TITAN_POSTS)if(now>=P.at&&now<P.at+P.window)await blastRun(env,P);for(const P of TREAS_POSTS)if(now>=P.at&&now<P.at+P.window)await blastRun(env,P);for(const P of CQ15_POSTS)if(now>=P.at&&now<P.at+P.window)await blastRun(env,P);await cq15Tick(env);await s2PollTick(env);await fxOffTick(env);{const B=R30_REACTIONS.find(R=>R.id==="react-1215-day");if(B&&Date.now()<Date.UTC(2026,11,15,21)&&await kvClaim(env,"react_force:react-1215-day")){const st=await kvGet(env,"blast:"+B.id);if(st&&st.mid&&st.rev!==1){st.rc=Math.max(st.rc||0,B.goal);await kvSet(env,"blast:"+B.id,st);const ok=await reactionCodePost(env,B,st);for(const a of ADMINS)await notify(env,a,ok?"✅ Код ДЕНЬ1512 выложен под дневной раздачей (принудительно).":"⚠️ Не удалось выложить ДЕНЬ1512 — проверь пост.","⚔️ Открыть")}}}await p70Tick(env);await upd1215Tick(env);await duncTick(env);await goldcTick(env);await d17Tick(env);await d18Tick(env);await pos18Tick(env);await citWeekTick(env);await s2vTick(env);if(env.BOT_TOKEN&&!(env.DEV==="1"&&!env.NOTIFY_TEST)&&await kvClaim(env,"bottext:1215")){await tgApi(env,"setMyShortDescription",{short_description:BOT_TEXT.short});await tgApi(env,"setMyDescription",{description:BOT_TEXT.desc})}await cwarTick(env);await dec15Posts(env);await rt15Tick(env);for(const P of NUT_POSTS)if(now>=P.at&&now<P.at+P.window)await blastRun(env,P);await snowRaffleTick(env)}catch(e){console.error("snow",e)}finally{snowPostBusy=false}}
+let snowPostBusy=false;async function snowPostTick(env){const now=Date.now();if(snowPostBusy)return;snowPostBusy=true;try{await tp5Tick(env);await qz10Tick(env);await playDollar(env);await adBonusTick(env);await ttSpinTick(env);await treasTick(env);await drmTick(env);await ph14Tick(env);if(Date.now()<Date.UTC(2026,11,14,15))await blastRun(env,SETP);if(Date.now()<Date.UTC(2026,11,14,20,30)&&(await kvGet(env,"blast:sets_1214")||{}).ch)await blastRun(env,FXP);await zsTick(env);await wtTick(env);await towerChampFix1213(env);await wbsTick(env);await provinceTick(env);for(const P of SNOW_POSTS)if(now>=P.at&&now<P.at+P.window)await blastRun(env,P);for(const P of TITAN_POSTS)if(now>=P.at&&now<P.at+P.window)await blastRun(env,P);for(const P of TREAS_POSTS)if(now>=P.at&&now<P.at+P.window)await blastRun(env,P);for(const P of CQ15_POSTS)if(now>=P.at&&now<P.at+P.window)await blastRun(env,P);await cq15Tick(env);await s2PollTick(env);await fxOffTick(env);{const B=R30_REACTIONS.find(R=>R.id==="react-1215-day");if(B&&Date.now()<Date.UTC(2026,11,15,21)&&await kvClaim(env,"react_force:react-1215-day")){const st=await kvGet(env,"blast:"+B.id);if(st&&st.mid&&st.rev!==1){st.rc=Math.max(st.rc||0,B.goal);await kvSet(env,"blast:"+B.id,st);const ok=await reactionCodePost(env,B,st);for(const a of ADMINS)await notify(env,a,ok?"✅ Код ДЕНЬ1512 выложен под дневной раздачей (принудительно).":"⚠️ Не удалось выложить ДЕНЬ1512 — проверь пост.","⚔️ Открыть")}}}await p70Tick(env);await upd1215Tick(env);await duncTick(env);await goldcTick(env);await d17Tick(env);await d18Tick(env);await d19Tick(env);await pos18Tick(env);await citWeekTick(env);await s2vTick(env);if(env.BOT_TOKEN&&!(env.DEV==="1"&&!env.NOTIFY_TEST)&&await kvClaim(env,"bottext:1215")){await tgApi(env,"setMyShortDescription",{short_description:BOT_TEXT.short});await tgApi(env,"setMyDescription",{description:BOT_TEXT.desc})}await cwarTick(env);await dec15Posts(env);await rt15Tick(env);for(const P of NUT_POSTS)if(now>=P.at&&now<P.at+P.window)await blastRun(env,P);await snowRaffleTick(env)}catch(e){console.error("snow",e)}finally{snowPostBusy=false}}
 /* 🥜 ЩЕЛКУНЧИК — «Волшебный орех»: игроки шлют орехи с желанием, хозяин каждый день до Нового года раскалывает три
    (с каждого экземпляра): игроку 30 прокруток, хозяину +10 за орех. Одному игроку — не чаще раза в 2 дня. */
 async function nutOwners(env){return (await env.DB.prepare("SELECT c.id,c.no,c.owner AS uid,COALESCE(NULLIF(u.nick,''),u.name,'Игрок') AS name FROM cards c JOIN users u ON u.id=c.owner WHERE c.h=? ORDER BY c.no").bind(NUT_H).all()).results}
@@ -12445,6 +12455,55 @@ async function dec15Posts(env){const now=Date.now();for(const P of dec15Plan()){
   if(!env.BOT_TOKEN||(env.DEV==="1"&&!env.NOTIFY_TEST))continue;
   await recruitSend(env,P.id,env.CHANNEL||CHANNEL,P.text.slice(0,1024),"https://raw.githubusercontent.com/prostovladon-prog/kruti-kvartiru-/main/event-assets/"+P.photo+".jpg",
     {inline_keyboard:[[{text:P.btn,url:"https://t.me/VoinyEpohBot?startapp="+P.tab}]]},"post:20261215:"+P.id)}}
+/* ===== 📅 19.12 (повтор 18.12, все конкурсы с 00:00). Все посты с фото и с промежутками, ни одного одновременного (Минск):
+   09:00 🏅 «Многоборье» · 09:10 🔒 замок и 3 сброса · 09:30 ⚔️ Арена · 10:00 ☀️ раздача · 11:00 ⛏ «Золотая жила» · 13:00 🍲 раздача · 15:00 🏟 Арена · 16:00 🏅 · 17:00 ⛏
+   18:00 🌙 карта дня · 20:00 🌙 раздача · 20:30 ⏳ Арена · 21:00 Арена (итоги — сами) · 22:05 🏆 Многоборье · 22:20 🏆 Золотая жила
+   (давно не заходившим — личные коды на 50 ⭐ в 09:00 и 19:30, это ЛС, не канал; старые автопосты 11:40/17:30/19:00/21:00/22:00 не пересекаются) */
+const d19=(h,m=0)=>Date.UTC(2026,11,19,h-3,m);
+const IMG19=n=>"https://raw.githubusercontent.com/prostovladon-prog/kruti-kvartiru-/main/event-assets/"+n+".jpg";
+/* 🏅 «Многоборье»: очки за разное, у каждого вида потолок + 10 очков за каждый освоенный вид. Топ-5: 600/300/200/100/100 ⭐ */
+const MB19={from:d19(0),end:d19(22),prizes:[600,300,200,100,100],bonus:10,
+  kinds:{fight:{n:"⚔️ победа в обычном бою",p:1,cap:40},tower:{n:"🗼 этаж Башни",p:3,cap:45},boss:{n:"🌋 удар по мировому боссу",p:3,cap:30},dun:{n:"⛏ победа в Подземелье",p:2,cap:20},conq:{n:"🗺 победа в Покорении",p:2,cap:40}}};
+/* ⛏ «Золотая жила»: больше всех золота из забегов в Подземелье с 11:00 до 22:00; сегодня +3 попытки всем. Топ-5: 500/300/200/100/100 ⭐ */
+const DUNF19={from:d19(0),end:d19(22),prizes:[500,300,200,100,100],extra:3};
+function mb19Sql(env,uid,k,n,now,nv){const K=MB19.kinds[k];if(!K||now<MB19.from||now>=MB19.end||!(n>0))return null;
+  return env.DB.prepare("INSERT INTO act_u(d,k,uid,n) SELECT '2026-12-19',?,?,? WHERE (SELECT ver FROM users WHERE id=?)=? ON CONFLICT(d,k,uid) DO UPDATE SET n=MIN(?,n+excluded.n)").bind("mb19:"+k,uid,Math.min(K.cap,n*K.p),uid,nv,K.cap)}
+async function mb19Top(env,n){const ks=Object.keys(MB19.kinds).map(k=>"mb19:"+k);
+  return ((await env.DB.prepare("SELECT a.uid AS id,COALESCE(u.nick,u.name) AS name,SUM(a.n)+?*COUNT(*) AS s,COUNT(*) AS kinds FROM act_u a JOIN users u ON u.id=a.uid AND u.banned=0 WHERE a.d='2026-12-19' AND a.k IN ("+ks.map(()=>"?").join(",")+") AND a.n>0 GROUP BY a.uid ORDER BY s DESC,a.uid ASC LIMIT ?").bind(MB19.bonus,...ks,n).all()).results)||[]}
+async function dunf19Top(env,n){return ((await env.DB.prepare("SELECT a.uid AS id,COALESCE(u.nick,u.name) AS name,a.n AS g FROM act_u a JOIN users u ON u.id=a.uid AND u.banned=0 WHERE a.d='2026-12-19' AND a.k='dunf19' AND a.n>0 ORDER BY a.n DESC,a.uid ASC LIMIT ?").bind(n).all()).results)||[]}
+async function d19Contests(env,me){const now=Date.now(),[mb,df]=await Promise.all([cached("mb19top",10000,()=>mb19Top(env,10)),cached("dunf19top",10000,()=>dunf19Top(env,10))]);
+  const mine=(await env.DB.prepare("SELECT k,n FROM act_u WHERE d='2026-12-19' AND uid=? AND (k LIKE 'mb19:%' OR k='dunf19')").bind(me.id).all()).results||[],my={};for(const r of mine)my[r.k]=r.n;
+  return {mb:{on:now>=MB19.from&&now<MB19.end,from:MB19.from,end:MB19.end,prizes:MB19.prizes,bonus:MB19.bonus,kinds:Object.entries(MB19.kinds).map(([k,K])=>({k,n:K.n,p:K.p,cap:K.cap,my:my["mb19:"+k]||0})),top:mb.map((x,i)=>({place:i+1,name:x.name||"Игрок",s:x.s,me:x.id===me.id?1:0}))},
+    df:{on:now>=DUNF19.from&&now<DUNF19.end,from:DUNF19.from,end:DUNF19.end,prizes:DUNF19.prizes,extra:DUNF19.extra,my:my.dunf19||0,top:df.map((x,i)=>({place:i+1,name:x.name||"Игрок",g:x.g,me:x.id===me.id?1:0}))}}}
+/* 🌙 карта дня 18.12 — невыбитая «Ошибка печати» 1/1 из «Первого Оттиска»; сервер выбирает её сам один раз и держит, пока идёт карта дня */
+const DC19={at:d19(18),until:Date.UTC(2026,11,19,20,59),stars:2999};let DC19H=null;
+const dc19Near=(t=Date.now())=>t>=DC19.at-20*36e5&&t<DC19.until+36e5;
+async function dc19Pick(env){if(DC19H!=null)return DC19H;const v=await kvGet(env,"dc1219:h");if(v!=null)return DC19H=v;if(!dc19Near()||Date.now()>=DC19.until)return null;
+  const prev=await kvGet(env,"dc1218:h");for(const h of FIRST_PRINT)if(h!=prev&&await fpLeft(env,firstPrintItem(h))>0){await env.DB.prepare("INSERT OR IGNORE INTO kv(k,v) VALUES('dc1219:h',?)").bind(String(h)).run();return DC19H=await kvGet(env,"dc1219:h")}
+  return null}
+function d19Plan(h){const dc=h!=null&&HEROES[h]?HEROES[h][0]:"Ошибка печати",AR="🥇 200 ⭐ + VIP 7 дней + 3 ключа + титул «Чемпион Арены»\n🥈 100 ⭐ + VIP 3 дня + 2 ключа\n🥉 50 ⭐ + 1 ключ\n5–8 место — 25 🎴, остальным — 15 🎴";
+ const mbk=Object.values(MB19.kinds).map(K=>K.n+" — "+K.p+" (до "+K.cap+")").join("\n");return [
+ {id:"mb-start",at:d19(9),photo:"mb-2026-12-19",tab:"",btn:"🏅 Играть",text:"🏅 КОНКУРС «МНОГОБОРЬЕ» — 1300 ⭐!\n\nС 00:00 до 22:00 по Минску — всё, что ты сделал с полуночи, уже засчитано. Побеждает не тот, кто крутит одно и то же, а тот, кто умеет всё. Очки:\n"+mbk+"\n\n➕ За каждый вид, в котором есть хоть одно очко, — ещё +10. Максимум — 225.\n\n🥇 600 ⭐ · 🥈 300 ⭐ · 🥉 200 ⭐ · 4–5 место — по 100 ⭐\n\nСвои очки и топ: ☰ Ещё → 🏅 Конкурсы дня.\n\n👉 @VoinyEpohBot"},
+ {id:"arena-open",at:d19(9,30),photo:"arena-2026-12-19",tab:"arena",btn:"⚔️ Записаться",text:"⚔️ ЗАПИСЬ НА АРЕНУ ОТКРЫТА!\n\nТурнир сегодня в 21:00 по Минску, 30 мест. Собери отряд из трёх карт и займи место в сетке. Связки героев (одна эпоха, один класс) дают отряду до +40% силы!\n\n"+AR+"\n\n👉 @VoinyEpohBot"},
+ {id:"dun-start",at:d19(11),photo:"dunf-2026-12-19",tab:"",btn:"⛏ В Подземелье",text:"⛏ КОНКУРС «ЗОЛОТАЯ ЖИЛА» — 1200 ⭐!\n\nС 00:00 до 22:00 по Минску фарми — забеги с полуночи уже засчитаны Подземелье. Считается всё золото, которое ты вынес из забегов.\n\n🎁 Сегодня всем +3 попытки в Подземелье!\n\n🥇 500 ⭐ · 🥈 300 ⭐ · 🥉 200 ⭐ · 4–5 место — по 100 ⭐\n\nСовет: глубже — больше золота, а снаряжение из сундуков подземелья усиливает отряд.\n\nКак: ☰ Ещё → ⛏ Подземелье.\n\n👉 @VoinyEpohBot"},
+ {id:"arena-mid",at:d19(15),photo:"arena-2026-12-19",tab:"arena",btn:"⚔️ Занять место",text:"🏟 АРЕНА СЕГОДНЯ В 21:00\n\nМеста в сетке из 30 бойцов разбирают с утра. Успей записаться!\n\n"+AR+"\n\n👉 @VoinyEpohBot"},
+ {id:"mb-mid",at:d19(16),photo:"mb-2026-12-19-mid",tab:"",btn:"🏅 Добрать очки",text:"🏅 «МНОГОБОРЬЕ»: ДО ФИНИША 6 ЧАСОВ\n\nПроверь, в каких видах у тебя ещё 0: каждый новый вид — сразу +10 очков. Мировой босс проснётся в 19:00 — это до 30 очков.\n\n🥇 600 · 🥈 300 · 🥉 200 · 100 · 100 ⭐\n\nОчки и топ: ☰ Ещё → 🏅 Конкурсы дня.\n\n👉 @VoinyEpohBot"},
+ {id:"dun-mid",at:d19(17),photo:"dunf-2026-12-19-mid",tab:"",btn:"⛏ Фармить",text:"⛏ «ЗОЛОТАЯ ЖИЛА» В РАЗГАРЕ!\n\nНе забудь все попытки — сегодня их на 3 больше. Каждый забег приносит золото и шанс на снаряжение.\n\n🥇 500 · 🥈 300 · 🥉 200 · 100 · 100 ⭐\n\nДо 22:00 по Минску.\n\n👉 @VoinyEpohBot"},
+ {id:"dc-start",at:d19(18),photo:"dc-2026-12-19",tab:"dcard",btn:"🌙 Карта дня",text:"🌙 КАРТА ДНЯ — «"+dc+"»!\n\n«Ошибка печати» из серии «Первый Оттиск» — 1 из 1, второй такой не будет никогда. Её ещё никто не выбил.\n\n🎰 Выбить в Особом прокруте или ⭐ забрать за "+DC19.stars+" звёзд — кто первый, того и карта.\n\nТолько сегодня с 18:00 до 23:59 по Минску.\n\n👉 @VoinyEpohBot"},
+ {id:"arena-soon",at:d19(20,30),photo:"arena-2026-12-19-soon",tab:"arena",btn:"⚔️ Проверить отряд",text:"🏟 ДО АРЕНЫ 30 МИНУТ\n\nПроверь три карты и порядок выхода. Если ещё не записан — место может быть свободно до 21:15.\n\n👉 @VoinyEpohBot"}]}
+let d19Busy=false;async function d19Tick(env){const now=Date.now();if(d19Busy||now<d19(0)||now>d19(23,59)||!env.BOT_TOKEN||(env.DEV==="1"&&!env.NOTIFY_TEST))return;d19Busy=true;try{
+  const CH=env.CHANNEL||CHANNEL,kb=(t,tab)=>({inline_keyboard:[[{text:t,url:"https://t.me/VoinyEpohBot"+(tab?"?startapp="+tab:"")}]]}),h=await dc19Pick(env);
+  for(const P of d19Plan(h))if(now>=P.at&&now<P.at+45*6e4)await recruitSend(env,P.id,CH,P.text.slice(0,1024),IMG19(P.photo),kb(P.btn,P.tab),"post:20261219:"+P.id);
+  for(const B of R30_REACTIONS)if(String(B.id).startsWith("react-1219-")&&now>=B.at+45*6e4&&now<B.until){const st=await kvGet(env,"blast:"+B.id);
+    if(st&&st.mid&&st.rev!==1&&await kvClaim(env,"react_auto:"+B.id)){st.rc=Math.max(st.rc||0,B.goal||20);await kvSet(env,"blast:"+B.id,st);await reactionCodePost(env,B,st)}}
+  /* итоги: список фиксируется один раз, каждому платится отдельно */
+  for(const [C,key,title,top,fmtX,at,img] of [[MB19,"mb19","«Многоборье»",mb19Top,x=>x.s+" очк.",d19(22,5),"mb-2026-12-19-res"],[DUNF19,"dunf19","«Золотая жила»",dunf19Top,x=>Number(x.g).toLocaleString("ru")+" 🪙",d19(22,20),"dunf-2026-12-19-res"]]){
+    if(now<at)continue;let W=await kvGet(env,key+":list");if(!W){W=await top(env,5);await kvSet(env,key+":list",W)}
+    for(let i=0;i<W.length;i++){const x=W[i],a=C.prizes[i];if(!(await kvClaim(env,key+":p:"+x.id)))continue;
+      await env.DB.batch([env.DB.prepare("UPDATE users SET star_bal=star_bal+? WHERE id=?").bind(a,x.id),env.DB.prepare("INSERT INTO star_grants(uid,amt,note,t,by) VALUES(?,?,?,?,0)").bind(x.id,a,"Конкурс "+title+", "+(i+1)+" место",now)]);
+      await notify(env,x.id,"🏆 Ты "+(i+1)+" место в конкурсе "+title+" ("+fmtX(x)+")! +"+a+" ⭐ уже на балансе.")}
+    if(now<at+40*6e4&&W.length)await recruitSend(env,key+"-res",CH,("🏆 ИТОГИ КОНКУРСА "+title.toUpperCase()+"\n\n"+W.map((x,i)=>["🥇","🥈","🥉","4️⃣","5️⃣"][i]+" "+(x.name||"Игрок")+" — "+fmtX(x)+" · +"+C.prizes[i]+" ⭐").join("\n")+"\n\nЗвёзды уже на балансе победителей. Спасибо всем! 🔥\n\n👉 @VoinyEpohBot").slice(0,1024),IMG19(img),kb("⚔️ Открыть игру",""),"post:20261219:"+key+"-res")}
+}catch(e){console.error("d19",e&&e.message)}finally{d19Busy=false}}
 /* ===== 📅 18.12. Все посты с фото и с промежутками, ни одного одновременного (Минск):
    09:00 🏅 «Многоборье» · 09:10 🔒 замок и 3 сброса · 09:30 ⚔️ Арена · 10:00 ☀️ раздача · 11:00 ⛏ «Золотая жила» · 13:00 🍲 раздача · 15:00 🏟 Арена · 16:00 🏅 · 17:00 ⛏
    18:00 🌙 карта дня · 20:00 🌙 раздача · 20:30 ⏳ Арена · 21:00 Арена (итоги — сами) · 22:05 🏆 Многоборье · 22:20 🏆 Золотая жила
@@ -12579,6 +12638,9 @@ const RT15={until:Date.UTC(2026,11,17,20,59),waves:[{n:1,at:Date.UTC(2026,11,15,
   /* 16.12: ещё два личных кода давно не заходившим (3+ дня): 09:00 и 18:30 Минск */
   {n:3,at:Date.UTC(2026,11,16,6),code:"ВЕРНИСЬ16",sp:50,st:50,t:"🛠 Пока тебя не было, игра сильно обновилась: больше золота, сброс карт до 10★, Подземелье со снаряжением, бои на карту только с живыми игроками.\n\n🎁 Твой личный промокод ВЕРНИСЬ16: +50 прокруток и +50 ⭐ на баланс.\nВвод: ☰ Ещё → 🎟 Промокод.\n\nА сегодня: 💎 конкурс «Покоритель глубин» на 1400 ⭐ и ⚔️ Война кланов 3×3 в 20:00."},
   /* 18.12: давно не заходившим (3+ дня) — личные коды на 50 ⭐: утром 09:00 и вечером 19:30 (вечерний — только тем, кто так и не зашёл) */
+  /* 19.12: то же для давно не заходивших — 50 ⭐ утром 09:00 и вечером 19:30 */
+  {n:7,at:Date.UTC(2026,11,19,6),code:"ВЕРНИСЬ19",sp:0,st:50,until:Date.UTC(2026,11,19,20,59),t:"☀️ Давно тебя не было! Держи подарок.\n\n🎁 Личный промокод ВЕРНИСЬ19: +50 ⭐ на баланс.\nВвод: ☰ Ещё → 🎟 Промокод.\n\nСегодня в игре: 🏅 «Многоборье» и ⛏ «Золотая жила» на звёзды, 🌙 карта дня — «Ошибка печати» 1 из 1 и 🏟 Арена в 21:00. Код действует до 23:59 по Минску."},
+  {n:8,at:Date.UTC(2026,11,19,16,30),code:"ВЕЧЕР19",sp:0,st:50,until:Date.UTC(2026,11,19,20,59),t:"🌙 Ещё один подарок — только сегодня.\n\n🎁 Личный промокод ВЕЧЕР19: +50 ⭐ на баланс.\nВвод: ☰ Ещё → 🎟 Промокод.\n\nУспей: 🌙 карта дня до 23:59, 🏟 Арена в 21:00. Код действует до 23:59 по Минску."},
   {n:5,at:Date.UTC(2026,11,18,6),code:"ВЕРНИСЬ18",sp:0,st:50,until:Date.UTC(2026,11,18,20,59),t:"☀️ Давно тебя не было! Держи подарок.\n\n🎁 Личный промокод ВЕРНИСЬ18: +50 ⭐ на баланс.\nВвод: ☰ Ещё → 🎟 Промокод.\n\nСегодня в игре: 🏅 «Многоборье» и ⛏ «Золотая жила» на звёзды, 🌙 карта дня — «Ошибка печати» 1 из 1 и 🏟 Арена в 21:00. Код действует до 23:59 по Минску."},
   {n:6,at:Date.UTC(2026,11,18,16,30),code:"ВЕЧЕР18",sp:0,st:50,until:Date.UTC(2026,11,18,20,59),t:"🌙 Ещё один подарок — только сегодня.\n\n🎁 Личный промокод ВЕЧЕР18: +50 ⭐ на баланс.\nВвод: ☰ Ещё → 🎟 Промокод.\n\nУспей: 🌙 карта дня до 23:59, 🏟 Арена в 21:00. Код действует до 23:59 по Минску."},
   {n:4,at:Date.UTC(2026,11,16,15,30),code:"ВЕЧЕР16",sp:70,st:100,t:"🌙 Последний шанс сегодня! Подарок побольше.\n\n🎁 Личный промокод ВЕЧЕР16: +70 прокруток и +100 ⭐ на баланс.\nВвод: ☰ Ещё → 🎟 Промокод.\n\nДо 22:00 успей в 💎 Подземелье — топ-5 получат до 700 ⭐, а в 20:00 ⚔️ Война кланов 3×3."}]};
@@ -14801,7 +14863,7 @@ async function handle(req,env){{
     }
     if(a==="pos18_get")return J({ok:true,res:await pos18Get(env,me)});
     if(a==="pos18_vote"){let r;try{r=await pos18Vote(env,me,p)}catch(e){if(e instanceof GameError)return J({ok:false,err:e.message});throw e}const S2=r.S;delete r.S;return J({ok:true,res:r,S:S2||await stateFor(env,me)})}
-    if(a==="d18_get")return J({ok:true,res:await d18Contests(env,me)});
+    if(a==="d18_get")return J({ok:true,res:Date.now()>=Date.UTC(2026,11,18,21)?await d19Contests(env,me):await d18Contests(env,me)});
     if(a==="card_safe"){const id=Math.floor(+p.id),on=p.on?1:0;
       if(on){const r=await env.DB.prepare("UPDATE cards SET safe=1,stk_t=0,stk_u=0 WHERE id=? AND owner=? AND safe=0 AND list_price IS NULL AND room_id IS NULL AND COALESCE(away,0)=0").bind(id,me.id).run();
         if(r.meta.changes!==1){const c=await env.DB.prepare("SELECT safe,list_price,room_id,away FROM cards WHERE id=? AND owner=?").bind(id,me.id).first();
