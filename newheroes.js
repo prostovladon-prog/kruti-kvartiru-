@@ -1,130 +1,398 @@
-/* 🎨 20.12: собственные портреты 16 героев новых эпох («Пепельный легион», «Эпоха открытий») — нарисованы целиком,
-   в отдельном стиле, чтобы не повторять черты прежних героев. Подключаются через DETAILED[имя] (как «Сын сёгуна»). */
+/* 🎨 20.12: собственные портреты 16 героев новых эпох («Пепельный легион», «Эпоха открытий»).
+   Нарисованы целиком (объём, свет, тени, анимация), не из общих деталей — подключаются через DETAILED[имя]. */
 (function(){
 if(typeof DETAILED==="undefined")return;
-const K="#120a18";   // контур
-const S=(d,f,w,extra)=>`<path d="${d}" fill="${f}" stroke="${K}" stroke-width="${w||3}" stroke-linejoin="round" stroke-linecap="round"${extra||""}/>`;
+const K="#160c1c";
+/* --- примитивы --- */
+const P=(d,f,w,x)=>`<path d="${d}" fill="${f}" stroke="${K}" stroke-width="${w==null?3:w}" stroke-linejoin="round" stroke-linecap="round"${x||""}/>`;
+const F=(d,f,o)=>`<path d="${d}" fill="${f}"${o!=null?` opacity="${o}"`:""}/>`;
 const L=(d,c,w,o)=>`<path d="${d}" fill="none" stroke="${c}" stroke-width="${w||2}" stroke-linecap="round" stroke-linejoin="round"${o!=null?` opacity="${o}"`:""}/>`;
-/* ---------- ФОНЫ ---------- */
-function bgAsh(u){let e="";for(let i=0;i<14;i++){const x=(i*53)%196+2,y=40+(i*37)%150,r=1.2+(i%3)*.7,d=(3+i%4)+"s";e+=`<circle cx="${x}" cy="${y}" r="${r}" fill="#ffb347"><animate attributeName="cy" values="${y};${y-70}" dur="${d}" repeatCount="indefinite"/><animate attributeName="opacity" values="1;0" dur="${d}" repeatCount="indefinite"/></circle>`}
-  return `<defs><linearGradient id="ab${u}" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#1a0606"/><stop offset=".55" stop-color="#5a1208"/><stop offset="1" stop-color="#ff6a1a"/></linearGradient>
-   <radialGradient id="ag${u}" cx=".5" cy=".95" r=".7"><stop stop-color="#ffb347" stop-opacity=".85"/><stop offset="1" stop-color="#ff3b1a" stop-opacity="0"/></radialGradient></defs>
-   <rect width="200" height="200" fill="url(#ab${u})"/><rect width="200" height="200" fill="url(#ag${u})"/>
-   <g fill="#2a0a06" opacity=".9"><path d="M0 150 L18 128 L30 140 L44 112 L60 138 L72 126 L84 150 V200 H0Z"/><path d="M118 150 L132 120 L146 136 L160 104 L176 132 L190 118 L200 132 V200 H118Z"/></g>
-   <g fill="#3a1a14" opacity=".55"><ellipse cx="40" cy="40" rx="50" ry="14"><animate attributeName="cx" values="30;60;30" dur="14s" repeatCount="indefinite"/></ellipse><ellipse cx="160" cy="62" rx="44" ry="11"><animate attributeName="cx" values="170;140;170" dur="11s" repeatCount="indefinite"/></ellipse></g>${e}`}
-function bgSea(u){return `<defs><linearGradient id="sb${u}" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#1b2a5a"/><stop offset=".5" stop-color="#e07a4a"/><stop offset=".62" stop-color="#ffd27a"/><stop offset=".63" stop-color="#1f5f86"/><stop offset="1" stop-color="#0b2f4a"/></linearGradient></defs>
-   <rect width="200" height="200" fill="url(#sb${u})"/><circle cx="150" cy="118" r="22" fill="#fff0b0" opacity=".9"/>
-   <g fill="none" stroke="#ffe6a8" stroke-width="1.2" opacity=".45" transform="translate(36 52)"><circle r="26"/><circle r="17"/><path d="M0 -32 L4 -4 L32 0 L4 4 L0 32 L-4 4 L-32 0 L-4 -4Z" fill="#ffe6a8" fill-opacity=".25"/><animateTransform attributeName="transform" type="rotate" values="0 36 52;360 36 52" dur="60s" repeatCount="indefinite" additive="sum"/></g>
-   <g stroke="#bfe6ff" stroke-width="2" fill="none" opacity=".7" stroke-linecap="round"><path d="M0 140 Q10 136 20 140 T40 140 T60 140"><animateTransform attributeName="transform" type="translate" values="0 0;8 0;0 0" dur="5s" repeatCount="indefinite"/></path><path d="M130 150 Q140 146 150 150 T170 150 T190 150"><animateTransform attributeName="transform" type="translate" values="0 0;-8 0;0 0" dur="6s" repeatCount="indefinite"/></path></g>
-   <g transform="translate(160 96)" stroke="${K}" stroke-width="1.5"><path d="M-10 18 L10 18 L7 24 L-7 24Z" fill="#4a2a14"/><path d="M0 -6 L0 18" stroke-width="1.5"/><path d="M1 -4 L12 14 L1 14Z" fill="#fff4dc"/><path d="M-1 -2 L-9 14 L-1 14Z" fill="#fff4dc"/></g>`}
-/* ---------- ТЕЛО и ГОЛОВА ---------- */
-const bodyPlate=(c1,c2)=>S("M42 205 Q44 160 68 146 Q100 136 132 146 Q156 160 158 205Z",c1)+L("M70 160 Q100 172 130 160 M64 180 Q100 194 136 180",c2,3);
-const bodyCoat=(c1,c2,btn)=>S("M40 205 Q42 158 70 145 L100 160 L130 145 Q158 158 160 205Z",c1)+S("M84 150 L100 205 L116 150 L100 160Z",c2,2.5)+(btn?`<g fill="${btn}" stroke="${K}" stroke-width="1.5"><circle cx="100" cy="175" r="3"/><circle cx="100" cy="188" r="3"/></g>`:"");
-const neck=sk=>S("M88 124 L88 148 L112 148 L112 124Z",sk,2.5);
-/* пепельные: угловатая голова, трещины-угли, глаза-щели */
-function ashHead(sk,eye,jaw){const h=jaw?"M70 92 L76 64 L100 54 L124 64 L130 92 L122 120 L100 132 L78 120Z":"M72 90 L78 62 L100 56 L122 62 L128 90 L118 122 L100 128 L82 122Z";
-  return S(h,sk)+L("M84 104 L90 112 L86 120 M116 74 L110 84 L118 92",'#ff7a2a',2,.9)+
-   `<g><path d="M80 88 L96 92 L80 96Z M120 88 L104 92 L120 96Z" fill="${eye}" stroke="${K}" stroke-width="1.5"/><animate attributeName="opacity" values="1;.55;1" dur="2.4s" repeatCount="indefinite"/></g>`+
-   `<circle cx="88" cy="92" r="9" fill="${eye}" opacity=".25"/><circle cx="112" cy="92" r="9" fill="${eye}" opacity=".25"/>`+L("M90 112 L110 112",K,2.5)}
-/* открыватели: овальное лицо, нос, глаза с бликом */
-function discHead(sk,o){o=o||{};const eyeC=o.eye||"#3a5a8a";
-  return S("M74 88 Q74 58 100 56 Q126 58 126 88 Q126 120 100 130 Q74 120 74 88Z",sk)+
-   S("M72 92 Q66 90 66 98 Q68 106 76 104Z M128 92 Q134 90 134 98 Q132 106 124 104Z",sk,2.5)+
-   `<g stroke="${K}" stroke-width="1.6"><ellipse cx="89" cy="92" rx="6" ry="5" fill="#fff"/><ellipse cx="111" cy="92" rx="6" ry="5" fill="#fff"/><circle cx="90" cy="93" r="3.2" fill="${eyeC}"/><circle cx="112" cy="93" r="3.2" fill="${eyeC}"/></g><circle cx="91" cy="91.5" r="1.1" fill="#fff"/><circle cx="113" cy="91.5" r="1.1" fill="#fff"/>`+
-   L(o.brow||"M82 83 Q89 79 96 83 M104 83 Q111 79 118 83",o.bc||"#3a2414",2.6)+
-   L("M100 94 Q97 104 99 108 Q102 109 104 107",K,2)+
-   (o.smile?L("M91 116 Q100 122 109 116",K,2.4):L("M92 117 Q100 119 108 117",K,2.4))+
-   (o.blush?`<ellipse cx="82" cy="106" rx="5" ry="3" fill="#ff8a8a" opacity=".45"/><ellipse cx="118" cy="106" rx="5" ry="3" fill="#ff8a8a" opacity=".45"/>`:"")}
-const wrap=(bg,body,u,cls)=>`<svg viewBox="0 0 200 200" class="pt nh ${cls||""}" aria-hidden="true">${bg}<g>${body}</g></svg>`;
+const lg=(id,st,v,x2)=>`<linearGradient id="${id}" x1="0" y1="0" x2="${v?0:(x2||1)}" y2="${v?1:(x2?0:1)}">${st.map((c,i)=>`<stop offset="${(i/(st.length-1)).toFixed(2)}" stop-color="${c}"/>`).join("")}</linearGradient>`;
+const rg=(id,st,cx,cy,r)=>`<radialGradient id="${id}" cx="${cx||.5}" cy="${cy||.5}" r="${r||.5}">${st.map((c,i)=>{const [col,op]=c.split("@");return `<stop offset="${(i/(st.length-1)).toFixed(2)}" stop-color="${col}"${op?` stop-opacity="${op}"`:""}/>`}).join("")}</radialGradient>`;
+const anim=(a,v,d)=>`<animate attributeName="${a}" values="${v}" dur="${d}" repeatCount="indefinite"/>`;
+const sway=(v,d)=>`<animateTransform attributeName="transform" type="rotate" values="${v}" dur="${d}" repeatCount="indefinite" additive="sum"/>`;
+const mv=(v,d)=>`<animateTransform attributeName="transform" type="translate" values="${v}" dur="${d}" repeatCount="indefinite" additive="sum"/>`;
+/* общие defs: золото, сталь, свечение, растр, виньетка */
+function base(u){return lg("gd"+u,["#fff3b8","#f0c050","#b87818","#6a3a08"])+lg("st"+u,["#f4f8ff","#aab6c8","#5c6880","#2a3044"])+
+ lg("dk"+u,["#3a3442","#1c1822","#0c0a10"])+
+ `<filter id="bl${u}" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.2"/></filter>`+
+ `<filter id="bb${u}" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="5"/></filter>`+
+ `<pattern id="ht${u}" width="5" height="5" patternUnits="userSpaceOnUse"><circle cx="2.5" cy="2.5" r=".8" fill="#fff"/></pattern>`+
+ rg("vg"+u,["#000@0","#000@0","#000@.55"],.5,.45,.75)}
+const finish=u=>`<rect width="200" height="200" fill="url(#vg${u})"/>`;
+/* --- ЛИЦО: объёмная голова с тенями --- */
+const HEAD={
+ oval:"M74 90 C74 66 86 56 100 56 C114 56 126 66 126 90 C126 111 116 128 100 131 C84 128 74 111 74 90Z",
+ square:"M73 88 C73 65 86 55 100 55 C114 55 127 65 127 88 L125 109 C121 123 111 131 100 132 C89 131 79 123 75 109Z",
+ long:"M77 88 C77 64 88 54 100 54 C112 54 123 64 123 88 C123 113 114 131 100 135 C86 131 77 113 77 88Z",
+ young:"M73 93 C73 68 86 58 100 58 C114 58 127 68 127 93 C127 114 115 128 100 129 C85 128 73 114 73 93Z",
+ gaunt:"M76 86 C76 63 88 54 100 54 C112 54 124 63 124 86 C124 100 121 112 114 123 C109 130 104 133 100 133 C96 133 91 130 86 123 C79 112 76 100 76 86Z"};
+function face(u,o){
+ const h=HEAD[o.shape||"oval"],s=o.skin,cid="fc"+u;
+ let r=`<defs>${rg("sk"+u,[s[0],s[1],s[2]],.42,.38,.7)}<clipPath id="${cid}"><path d="${h}"/></clipPath></defs>`;
+ // уши
+ if(o.ears!==false)r+=P("M76 86 C67 82 64 93 67 100 C69 106 74 107 78 103Z",`url(#sk${u})`,2.6)+P("M124 86 C133 82 136 93 133 100 C131 106 126 107 122 103Z",`url(#sk${u})`,2.6)+L("M71 91 Q69 96 73 101 M129 91 Q131 96 127 101",s[2],1.8,.8);
+ // шея
+ r+=P("M88 120 L87 146 Q100 152 113 146 L112 120Z",`url(#sk${u})`,2.6)+F("M88 122 L88 136 Q100 141 112 132 L112 122Z",s[2],.55);
+ r+=`<path d="${h}" fill="url(#sk${u})"/>`;
+ // тени в клипе
+ r+=`<g clip-path="url(#${cid})">`+
+  F("M112 56 C130 70 132 110 104 134 L130 134 L130 56Z",s[2],.45)+   // правая сторона
+  F("M70 70 Q100 60 130 70 L130 50 L70 50Z",s[2],.35)+                // под волосами
+  F("M80 102 Q84 114 92 118 Q84 116 78 106Z",s[2],.35)+               // скула
+  `<ellipse cx="86" cy="76" rx="9" ry="5" fill="#fff" opacity=".18"/>`+ // блик на лбу
+  (o.inner||"")+`</g>`;
+ r+=`<path d="${h}" fill="none" stroke="${K}" stroke-width="3" stroke-linejoin="round"/>`;
+ // глаза
+ const ey=o.ey||92;
+ if(o.glow){
+  r+=`<g>${anim("opacity","1;.6;1","2.2s")}<ellipse cx="88" cy="${ey}" rx="9" ry="5" fill="${o.glow}" filter="url(#bl${u})"/><ellipse cx="112" cy="${ey}" rx="9" ry="5" fill="${o.glow}" filter="url(#bl${u})"/></g>`+
+   P(`M80 ${ey} Q88 ${ey-6} 96 ${ey+1} Q88 ${ey+4} 80 ${ey}Z M120 ${ey} Q112 ${ey-6} 104 ${ey+1} Q112 ${ey+4} 120 ${ey}Z`,o.glow,2)+
+   F(`M84 ${ey} Q88 ${ey-2.5} 92 ${ey} Q88 ${ey+1.5} 84 ${ey}Z M116 ${ey} Q112 ${ey-2.5} 108 ${ey} Q112 ${ey+1.5} 116 ${ey}Z`,"#fffbe0");
+ }else if(o.eyes!==false){
+  const ir=o.iris||"#4a6a9a";
+  r+=`<defs>${rg("ir"+u,["#fff",ir,"#101020"],.4,.35,.6)}</defs>`;
+  for(const x of [88,112]){const m=x<100?-1:1;
+   r+=F(`M${x-8} ${ey} Q${x} ${ey-7} ${x+8} ${ey} Q${x} ${ey+5} ${x-8} ${ey}Z`,"#fbf6f0")+
+    `<circle cx="${x+ (o.look||0)}" cy="${ey}" r="3.9" fill="url(#ir${u})"/><circle cx="${x+(o.look||0)}" cy="${ey}" r="1.7" fill="#0a0812"/><circle cx="${x+(o.look||0)-1.3}" cy="${ey-1.4}" r="1.1" fill="#fff"/>`+
+    L(`M${x-9} ${ey+.5} Q${x} ${ey-8} ${x+9} ${ey-.5}`,K,2.8)+L(`M${x-6} ${ey+3.5} Q${x} ${ey+5.5} ${x+6} ${ey+3}`,s[2],1.3,.8)+
+    (o.lash?L(`M${x+8*m} ${ey-1} l${3*m} -3 M${x+5*m} ${ey-4} l${2*m} -3`,K,1.6):"")+
+    (o.old?L(`M${x+10*m} ${ey+1} l${4*m} -1 M${x+10*m} ${ey+4} l${4*m} 1`,s[2],1.2):"")}
+  r+=`<g opacity="0">${anim("opacity","0;0;1;0","4.5s")}${F(`M79 ${ey-1} Q88 ${ey-7} 97 ${ey-1} Q88 ${ey+5} 79 ${ey-1}Z M103 ${ey-1} Q112 ${ey-7} 121 ${ey-1} Q112 ${ey+5} 103 ${ey-1}Z`,s[1])}${L(`M80 ${ey+1} Q88 ${ey+4} 96 ${ey+1} M104 ${ey+1} Q112 ${ey+4} 120 ${ey+1}`,K,2.2)}</g>`;
+ }
+ // брови
+ const bc=o.bc||"#3a2414",B={
+  calm:`M79 84 Q88 79 97 83 L96 85 Q88 82 80 86Z M121 84 Q112 79 103 83 L104 85 Q112 82 120 86Z`,
+  angry:`M78 80 L97 86 L96 89 L79 84Z M122 80 L103 86 L104 89 L121 84Z`,
+  bushy:`M77 85 Q86 76 98 83 L97 87 Q88 82 78 89Z M123 85 Q114 76 102 83 L103 87 Q112 82 122 89Z`,
+  raised:`M80 82 Q88 76 96 80 L96 82 Q88 79 80 84Z M120 84 Q112 79 104 82 L104 84 Q112 82 120 86Z`,
+  thin:`M81 84 Q88 80 95 83 M119 84 Q112 80 105 83`};
+ const bk=o.brow||"calm";r+=bk==="thin"?L(B.thin,bc,1.8):P(B[bk],bc,1.2);
+ // нос
+ r+=L(`M101 ${ey+2} Q99 ${ey+10} 96 ${ey+14} Q99 ${ey+17} 103 ${ey+16}`,s[2],2.2)+F(`M102 ${ey+3} L106 ${ey+14} Q104 ${ey+16} 101 ${ey+15}Z`,s[2],.45)+`<ellipse cx="97" cy="${ey+11}" rx="1.6" ry="2.4" fill="#fff" opacity=".35"/>`;
+ // рот
+ const M={smile:`M90 115 Q100 123 110 115`,grim:`M91 117 Q100 115 109 117`,smirk:`M91 117 Q102 119 110 113`,open:`M90 114 Q100 126 110 114 Q100 118 90 114Z`,soft:`M93 116 Q100 119 107 116`};
+ const mk=o.mouth||"grim";
+ r+=mk==="open"?P(M.open,"#5a1418",2.2)+F("M93 116 Q100 120 107 116 Q100 118 93 116Z","#fff"):L(M[mk],K,2.4)+L("M95 121 Q100 123 105 121",s[2],1.6,.6);
+ if(o.lips)r+=P("M92 116 Q100 112 108 116 Q100 122 92 116Z",o.lips,1.4);
+ if(o.blush)r+=`<ellipse cx="82" cy="106" rx="6" ry="3.5" fill="#ff7a7a" opacity=".35"/><ellipse cx="118" cy="106" rx="6" ry="3.5" fill="#ff7a7a" opacity=".35"/>`;
+ return r+(o.top||"");
+}
+/* --- ФОНЫ --- */
+function bgAsh(u,v){
+ let r=`<defs>${lg("ab"+u,v.sky,1)}${rg("ag"+u,[v.glow+"@.9",v.glow+"@0"],.5,1,.75)}</defs><rect width="200" height="200" fill="url(#ab${u})"/><rect width="200" height="200" fill="url(#ag${u})"/>`;
+ if(v.volcano)r+=F("M40 200 L78 104 L92 112 L104 100 L118 110 L160 200Z","#1a0806")+`<path d="M86 108 Q98 96 110 106 L104 118 Q96 112 88 118Z" fill="#ff7a1a" filter="url(#bl${u})">${anim("opacity",".6;1;.6","1.6s")}</path>`+L("M96 110 Q94 140 82 170 M104 112 Q112 150 126 190","#ff5a10",3,.8);
+ if(v.city)r+=`<g fill="#14060a">${[[0,130,18,70],[16,112,14,88],[30,122,20,78],[150,118,16,82],[164,104,18,96],[182,126,18,74]].map(a=>`<rect x="${a[0]}" y="${a[1]}" width="${a[2]}" height="${a[3]}"/>`).join("")}<path d="M16 112 L23 96 L30 112Z M164 104 L173 86 L182 104Z"/></g><g fill="#ff9a2a">${anim("opacity",".5;1;.5","2.8s")}<rect x="20" y="124" width="3" height="5"/><rect x="168" y="116" width="3" height="5"/><rect x="186" y="136" width="3" height="5"/><rect x="36" y="134" width="3" height="5"/></g>`;
+ if(v.ridge)r+=F("M0 150 L22 120 L36 132 L52 108 L70 136 L86 126 L100 150 L118 116 L140 136 L160 100 L182 130 L200 118 V200 H0Z","#200806",.95);
+ if(v.smoke)r+=`<g fill="#3a1e1a" opacity=".55">${[[30,40,46,13,14],[160,58,40,11,11],[100,24,56,10,17]].map(a=>`<ellipse cx="${a[0]}" cy="${a[1]}" rx="${a[2]}" ry="${a[3]}">${anim("cx",`${a[0]-12};${a[0]+12};${a[0]-12}`,a[4]+"s")}</ellipse>`).join("")}</g>`;
+ if(v.ring)r+=`<circle cx="100" cy="92" r="70" fill="none" stroke="${v.ring}" stroke-width="1.4" stroke-dasharray="3 6" opacity=".7">${sway("0 100 92;360 100 92","50s")}</circle><circle cx="100" cy="92" r="58" fill="none" stroke="${v.ring}" stroke-width=".8" opacity=".5"/>`;
+ r+=`<rect width="200" height="140" fill="url(#ht${u})" opacity=".07"/>`;
+ for(let i=0;i<16;i++){const x=(i*47+11)%196+2,y=60+(i*41)%140,rr=.9+(i%3)*.6,d=(3+i%5)+"s";r+=`<circle cx="${x}" cy="${y}" r="${rr}" fill="${i%3?"#ffb347":"#fff0a0"}">${anim("cy",`${y};${y-90}`,d)}${anim("opacity","1;0",d)}</circle>`}
+ return r;
+}
+function bgSea(u,v){
+ v=v||{};const sky=v.sky||["#22285e","#7a3a6a","#e8784a","#ffd27a"];
+ let r=`<defs>${lg("sb"+u,sky,1)}${lg("sw"+u,v.sea||["#2a7aa6","#103a5a"],1)}${rg("sn"+u,["#fffbe0","#ffe08a@.9","#ffb04a@0"])}</defs><rect width="200" height="200" fill="url(#sb${u})"/>`;
+ if(v.aurora)r+=`<g opacity=".75" filter="url(#bl${u})"><path d="M0 40 Q50 10 100 44 T200 30" fill="none" stroke="#5affc0" stroke-width="10">${anim("d","M0 40 Q50 10 100 44 T200 30;M0 34 Q50 24 100 34 T200 40;M0 40 Q50 10 100 44 T200 30","9s")}</path><path d="M0 66 Q60 40 120 62 T200 54" fill="none" stroke="#7a8aff" stroke-width="7"/></g>`+`<g fill="#fff">${[[20,20],[60,14],[140,22],[176,12],[110,8],[34,60],[180,70]].map(a=>`<circle cx="${a[0]}" cy="${a[1]}" r=".9">${anim("opacity",".3;1;.3",(2+a[0]%3)+"s")}</circle>`).join("")}</g>`;
+ if(v.sun!==false)r+=`<circle cx="${v.sx||148}" cy="${v.sy||112}" r="34" fill="url(#sn${u})">${anim("r","31;37;31","5s")}</circle>`;
+ if(v.dunes){r+=F("M0 132 Q40 112 90 128 T200 120 V200 H0Z","#c8783a")+F("M0 150 Q60 130 120 148 T200 140 V200 H0Z","#9a5428");
+  r+=`<g fill="#3a1e14">${mv("0 0;-20 0;0 0","20s")}${[0,18,36].map(x=>`<g transform="translate(${130+x} 124)"><path d="M-6 0 Q-6 -6 -2 -7 Q0 -12 3 -7 Q7 -7 7 0Z"/><path d="M-5 0 v5 M5 0 v5" stroke="#3a1e14" stroke-width="1.4"/><path d="M7 -3 l3 -6 2 1" stroke="#3a1e14" stroke-width="1.6" fill="none"/></g>`).join("")}</g>`}
+ else if(v.domes)r+=`<path d="M0 128 H200 V200 H0Z" fill="url(#sw${u})"/><g fill="#2a1a3a">${[[20,10],[44,14],[160,12],[182,9]].map(a=>`<rect x="${a[0]-a[1]/2}" y="${128-30}" width="${a[1]}" height="30"/><path d="M${a[0]-a[1]/2-2} ${98} Q${a[0]} ${80} ${a[0]+a[1]/2+2} ${98}Z"/><path d="M${a[0]} 80 v-8" stroke="#2a1a3a" stroke-width="1.5"/>`).join("")}</g>`;
+ else{r+=`<path d="M0 126 H200 V200 H0Z" fill="url(#sw${u})"/>`+`<path d="M110 128 Q150 126 190 128 L190 132 Q150 136 110 132Z" fill="#fff0b0" opacity=".45">${anim("opacity",".25;.55;.25","3s")}</path>`;
+  r+=`<g stroke="#bfe6ff" stroke-width="1.6" fill="none" opacity=".55" stroke-linecap="round">${mv("0 0;8 0;0 0","5s")}<path d="M6 142 q8 -4 16 0 t16 0 M150 156 q8 -4 16 0 t16 0 M60 170 q8 -4 16 0 t16 0"/></g>`;
+  if(v.ship!==false)r+=`<g transform="translate(${v.shx||52} 116) scale(.9)">${mv("0 0;0 -1.5;0 0","3s")}${P("M-16 10 L16 10 L12 17 L-12 17Z","#4a2a14",1.5)}${L("M0 -18 V10","#2a1a10",1.5)}${P("M1 -16 Q13 -6 1 6Z","#fff4dc",1.2)}${P("M-1 -12 Q-11 -3 -1 6Z","#fff4dc",1.2)}${P("M0 -18 l7 2 -7 2Z","#c8102e",1)}</g>`}
+ if(v.rose!==false)r+=`<g transform="translate(${v.rx||40} ${v.ry||44})" opacity=".45">${sway("0;360","80s")}<circle r="24" fill="none" stroke="#ffe6a8" stroke-width="1"/><circle r="16" fill="none" stroke="#ffe6a8" stroke-width=".8" stroke-dasharray="2 2"/><path d="M0 -30 L4 -4 L30 0 L4 4 L0 30 L-4 4 L-30 0 L-4 -4Z" fill="#ffe6a8" fill-opacity=".35" stroke="#ffe6a8" stroke-width=".8"/></g>`;
+ r+=`<rect width="200" height="126" fill="url(#ht${u})" opacity=".06"/>`;
+ return r;
+}
+const wrap=(u,defs,bg,body)=>`<svg viewBox="0 0 200 200" class="pt nh" aria-hidden="true"><defs>${base(u)}${defs||""}</defs>${bg}${body}${finish(u)}</svg>`;
 const D={};
-/* ===================== 👹 ПЕПЕЛЬНЫЙ ЛЕГИОН ===================== */
-D["Пепельный пехотинец"]=u=>wrap(bgAsh(u),
-  S("M128 60 L136 200",'#5a4a42',4)+S("M131 40 L141 66 L128 64Z",'#c8c0b8')+bodyPlate('#4a3a36','#ff7a2a')+neck('#8a8480')+ashHead('#9a948e','#ff5a1a')+
-  S("M66 84 Q70 48 100 46 Q130 48 134 84 L124 80 Q100 70 76 80Z",'#3a2e2a')+S("M96 46 L100 30 L104 46Z",'#ff5a1a',2)+L("M76 80 L124 80",'#1a0e0a',3),u);
-D["Искромёт"]=u=>wrap(bgAsh(u),
-  bodyCoat('#5a2a1a','#3a1a10')+neck('#8a8480')+ashHead('#a39c96','#ffd23a')+
-  S("M70 70 Q100 40 130 70 L124 76 Q100 62 76 76Z",'#2a1a14')+L("M74 74 L126 74",'#ff7a2a',3)+
-  `<g transform="translate(150 70)">${S("M-14 0 L14 0 L10 26 L-10 26Z",'#3a2a22')}${S("M-8 -6 Q0 -20 8 -6 Q0 2 -8 -6Z",'#ffb347',2)}<circle r="5" cy="-8" fill="#fff4b0"><animate attributeName="r" values="4;7;4" dur="1.2s" repeatCount="indefinite"/></circle></g>`+S("M140 96 L150 84",'#8a8480',6),u);
-D["Жрица золы"]=u=>wrap(bgAsh(u),
-  S("M58 205 Q62 150 100 140 Q138 150 142 205Z",'#2a0a12')+L("M80 160 L100 205 L120 160",'#ff7a2a',2.5)+neck('#b0a8a0')+
-  S("M64 100 Q60 60 100 50 Q140 60 136 100 L136 160 L122 150 L120 96 Q100 80 80 96 L78 150 L64 160Z",'#1a1010')+ashHead('#bdb5ad','#ff9a3a')+
-  S("M74 64 L84 44 L94 60 L100 38 L106 60 L116 44 L126 64 Q100 56 74 64Z",'#c8a040',2.5)+`<circle cx="100" cy="58" r="4" fill="#ff3b1a" stroke="${K}" stroke-width="1.5"/>`+
-  S("M152 60 L152 200",'#3a2a22',4)+`<g transform="translate(152 52)"><circle r="10" fill="#ff6a1a" stroke="${K}" stroke-width="2"/><circle r="5" fill="#fff0a0"><animate attributeName="r" values="4;7;4" dur="2s" repeatCount="indefinite"/></circle></g>`,u);
-D["Огненный гончий"]=u=>wrap(bgAsh(u),
-  bodyCoat('#3a2a26','#1a1010')+neck('#8a8480')+ashHead('#8f8983','#ff3b1a',1)+
-  S("M66 80 L58 40 L84 66 Z M134 80 L142 40 L116 66Z",'#2a1a16')+S("M70 76 Q100 50 130 76 Q100 66 70 76Z",'#2a1a16')+
-  L("M60 96 L50 92 M60 104 L48 106 M140 96 L150 92 M140 104 L152 106",'#ff7a2a',2)+
-  S("M146 120 L176 92 L172 120 L182 116 L160 150Z",'#c8c0b8')+S("M140 150 L160 124",'#4a3a32',6),u);
-D["Тёмный знаменосец"]=u=>wrap(bgAsh(u),
-  S("M150 20 L150 200",'#2a1a14',4)+`<path d="M152 24 L192 30 L182 46 L192 62 L152 58Z" fill="#7a0a0a" stroke="${K}" stroke-width="2.5"><animate attributeName="d" values="M152 24 L192 30 L182 46 L192 62 L152 58Z;M152 24 L190 34 L184 48 L190 64 L152 58Z;M152 24 L192 30 L182 46 L192 62 L152 58Z" dur="2.6s" repeatCount="indefinite"/></path><path d="M168 36 l4 8 8 1 -6 6 2 8 -8 -4 -8 4 2 -8 -6 -6 8 -1Z" fill="#ff7a2a" stroke="${K}" stroke-width="1"/>`+
-  bodyPlate('#2a2226','#ff5a1a')+neck('#8a8480')+ashHead('#9a948e','#ff7a2a')+
-  S("M68 86 L72 52 L100 42 L128 52 L132 86 L120 82 L118 62 L100 56 L82 62 L80 82Z",'#1a1418')+S("M84 46 L80 24 L92 42 M116 46 L120 24 L108 42",'#1a1418',2.5),u);
-D["Пепельный рыцарь"]=u=>wrap(bgAsh(u),
-  S("M150 40 L160 150",'#c8c0b8',7)+S("M142 150 L172 146",'#4a3a32',5)+bodyPlate('#3a2e2a','#ff7a2a')+
-  S("M68 120 Q66 60 100 52 Q134 60 132 120 L118 128 L82 128Z",'#4a4040')+`<path d="M78 90 L122 90 L122 98 L78 98Z" fill="#1a0a06" stroke="${K}" stroke-width="2"/><path d="M82 94 L118 94" stroke="#ff7a1a" stroke-width="3"><animate attributeName="stroke-opacity" values="1;.4;1" dur="1.8s" repeatCount="indefinite"/></path>`+
-  L("M100 54 L100 88 M84 106 L90 120 M116 106 L110 120",'#ff7a2a',2)+S("M92 52 Q100 30 108 52",'#ff5a1a',2.5)+
-  S("M36 130 L64 124 L66 170 L50 182 L34 170Z",'#2a2226')+`<circle cx="50" cy="150" r="7" fill="#ff5a1a" stroke="${K}" stroke-width="2"/>`,u);
-D["Генерал Пепла"]=u=>wrap(bgAsh(u),
-  S("M44 140 Q20 170 14 205 L60 205Z M156 140 Q180 170 186 205 L140 205Z",'#5a0808')+bodyPlate('#2a1a1a','#ffb347')+
-  S("M60 150 L44 138 L52 160Z M140 150 L156 138 L148 160Z",'#c8a040',2.5)+neck('#7a746e')+ashHead('#8a847e','#ffb347',1)+
-  S("M70 84 L66 56 L84 64 L100 44 L116 64 L134 56 L130 84 L118 74 L100 70 L82 74Z",'#c8a040',2.5)+
-  S("M72 64 Q50 46 46 22 Q62 40 80 58Z M128 64 Q150 46 154 22 Q138 40 120 58Z",'#2a1a14')+
-  S("M84 116 Q100 140 116 116 Q100 126 84 116Z",'#2a1a14',2)+S("M150 70 Q170 110 158 160 L150 160 Q160 112 142 74Z",'#d8d0c8',2.5),u);
-D["Повелитель Пепла"]=u=>wrap(bgAsh(u),
-  `<circle cx="100" cy="88" r="70" fill="#ff3b1a" opacity=".22"><animate attributeName="r" values="62;76;62" dur="3s" repeatCount="indefinite"/></circle>`+
-  S("M30 205 Q40 140 100 128 Q160 140 170 205Z",'#1a0406')+L("M60 170 Q100 150 140 170",'#ff5a1a',3)+
-  S("M156 30 L156 200",'#1a1014',4)+S("M146 34 L156 10 L166 34 L160 30 L156 46 L152 30Z",'#ff5a1a',2)+
-  neck('#6a6460')+ashHead('#7a7470','#fff0a0',1)+
-  S("M66 74 L60 30 L78 56 L88 24 L100 52 L112 24 L122 56 L140 30 L134 74 Q100 62 66 74Z",'#1a0a0a',3)+
-  `<g fill="#ff5a1a" stroke="${K}" stroke-width="1.5"><circle cx="60" cy="30" r="3"/><circle cx="88" cy="24" r="3"/><circle cx="112" cy="24" r="3"/><circle cx="140" cy="30" r="3"/></g>`+
-  L("M80 120 L86 128 L92 120 L100 130 L108 120 L114 128 L120 120",'#ff7a2a',2),u);
-/* ===================== 🧭 ЭПОХА ОТКРЫТИЙ ===================== */
-D["Юнга"]=u=>wrap(bgSea(u),
-  bodyCoat('#f4f0e6','#2a4a8a')+L("M48 168 L152 168 M46 182 L154 182",'#2a4a8a',4)+neck('#f2c8a0')+discHead('#f2c8a0',{smile:1,blush:1,eye:'#2a6aa8'})+
-  S("M72 80 Q74 56 100 54 Q126 56 128 80 Q112 70 100 74 Q86 70 72 80Z",'#c84a3a')+S("M126 72 L142 66 L134 82Z",'#c84a3a',2.5)+
-  S("M150 120 Q166 130 160 150 Q150 170 136 160",'#f4e2b4',2.5)+L("M140 128 Q156 134 152 150",'#8a6a3a',2),u);
-D["Картограф"]=u=>wrap(bgSea(u),
-  bodyCoat('#5a3a24','#3a2416',"#d8b060")+neck('#e8bc94')+discHead('#e8bc94',{eye:'#4a3a2a',brow:"M82 84 Q89 82 96 84 M104 84 Q111 82 118 84"})+
-  `<g fill="none" stroke="${K}" stroke-width="2"><circle cx="89" cy="92" r="9"/><circle cx="111" cy="92" r="9"/><path d="M98 92 L102 92"/></g>`+
-  S("M84 118 Q100 136 116 118 Q100 126 84 118Z",'#a8a8a8',2)+S("M76 72 Q80 52 100 52 Q120 52 124 72 Q100 64 76 72Z",'#6a6a6a')+
-  S("M30 140 L80 132 L84 176 L34 184Z",'#f4e2b4',2.5)+L("M40 150 Q52 144 62 156 T78 150 M42 168 L54 160 L66 170",'#8a5a2a',1.8)+
-  S("M146 118 L170 84 L174 88 L150 122Z",'#f4f0e6',2)+S("M168 82 L178 72 L178 86Z",'#2a4a8a',1.5),u);
-D["Марко Поло"]=u=>wrap(bgSea(u),
-  bodyCoat('#8a1a2a','#c8a040',"#c8a040")+neck('#eebf96')+discHead('#eebf96',{eye:'#5a3a1a',smile:1})+
-  S("M80 116 Q100 140 120 116 Q110 126 100 126 Q90 126 80 116Z",'#5a3a1a',2)+
-  S("M68 78 Q70 50 100 46 Q130 50 132 78 Q118 70 100 70 Q82 70 68 78Z",'#2a5a8a')+S("M66 78 Q100 92 134 78 L132 86 Q100 98 68 86Z",'#c8a040',2.5)+`<circle cx="100" cy="50" r="5" fill="#c8102e" stroke="${K}" stroke-width="1.5"/>`+
-  S("M140 130 L176 120 L178 136 L142 146Z",'#f4e2b4',2.5)+`<g fill="#c8102e" stroke="${K}" stroke-width="1.5"><circle cx="142" cy="138" r="5"/><circle cx="177" cy="128" r="5"/></g>`,u);
-D["Афанасий Никитин"]=u=>wrap(bgSea(u),
-  bodyCoat('#2a5a3a','#1a3a24',"#d8b060")+L("M70 190 Q100 200 130 190",'#d8b060',3)+neck('#ecc09a')+discHead('#ecc09a',{eye:'#3a5a3a'})+
-  S("M76 108 Q76 146 100 150 Q124 146 124 108 Q112 122 100 122 Q88 122 76 108Z",'#8a6a3a')+L("M90 128 L92 142 M100 130 L100 146 M110 128 L108 142",'#5a3a1a',1.5)+
-  S("M70 74 Q70 40 100 36 Q130 40 130 74 Z",'#c8102e')+S("M64 80 Q66 64 100 64 Q134 64 136 80 Q134 92 100 90 Q66 92 64 80Z",'#7a5a3a')+L("M72 74 Q100 82 128 74",'#5a3a1a',2,.7)+
-  S("M150 60 L156 200",'#5a3a22',4)+S("M146 56 Q156 44 166 56 Q156 64 146 56Z",'#d8b060',2),u);
-D["Эрик Рыжий"]=u=>wrap(bgSea(u),
-  S("M36 205 Q40 150 70 142 L100 156 L130 142 Q160 150 164 205Z",'#6a4a2a')+S("M50 150 Q60 136 72 146 Q84 136 96 148 Q108 136 120 148 Q132 136 144 148 Q152 140 156 152 L150 160 L50 160Z",'#d8c8a8',2.5)+
-  neck('#f0c4a0')+discHead('#f0c4a0',{eye:'#2a7aa8',bc:"#c4501a",brow:"M80 82 L96 86 M104 86 L120 82"})+
-  S("M72 100 Q70 140 86 160 L94 146 L100 166 L106 146 L114 160 Q130 140 128 100 Q118 118 100 118 Q82 118 72 100Z",'#d8541a')+
-  L("M88 120 Q90 140 86 152 M112 120 Q110 140 114 152",'#8a2a0a',2)+S("M72 86 Q66 52 100 48 Q134 52 128 86 Q122 62 100 60 Q78 62 72 86Z",'#d8541a')+
-  S("M38 120 L60 112 L64 170 L42 176Z",'#c43a1a')+`<circle cx="51" cy="144" r="6" fill="#d8b060" stroke="${K}" stroke-width="2"/>`,u);
-D["Васко да Гама"]=u=>wrap(bgSea(u),
-  bodyCoat('#1a3a8a','#c8a040',"#c8a040")+S("M84 146 Q100 160 116 146 L112 156 Q100 166 88 156Z",'#f4f0e6',2)+neck('#e8b890')+discHead('#e8b890',{eye:'#3a2a1a'})+
-  S("M78 110 Q78 144 100 152 Q122 144 122 110 Q112 124 100 124 Q88 124 78 110Z",'#2a1a0e')+L("M84 108 Q100 102 116 108",'#2a1a0e',4)+
-  S("M58 78 Q100 60 142 78 L134 84 Q100 72 66 84Z",'#1a1a2a')+S("M76 78 Q80 44 100 42 Q120 44 124 78Z",'#1a1a2a')+L("M78 72 L122 72",'#c8a040',3)+
-  `<path d="M120 50 Q150 26 162 48 Q146 40 126 58Z" fill="#f4f0e6" stroke="${K}" stroke-width="2"/>`+
-  S("M150 150 L180 120 L184 124 L154 154Z",'#c8c0b8',2)+S("M144 154 L156 142",'#c8a040',5),u);
-D["Фернан Магеллан"]=u=>wrap(bgSea(u),
-  S("M40 205 Q44 158 70 146 Q100 138 130 146 Q156 158 160 205Z",'#c8c8d0')+L("M62 166 Q100 178 138 166 M58 186 Q100 198 142 186",'#7a7a8a',3)+
-  S("M44 144 L64 140 L60 170 L42 168Z M156 144 L136 140 L140 170 L158 168Z",'#9a9aa8',2.5)+neck('#e4b48c')+discHead('#e4b48c',{eye:'#2a4a6a',brow:"M82 84 L96 82 M104 82 L118 84"})+
-  S("M80 110 Q82 138 100 146 Q118 138 120 110 Q110 122 100 122 Q90 122 80 110Z",'#3a2a1a')+
-  S("M60 80 Q66 52 100 48 Q134 52 140 80 Q100 70 60 80Z",'#d8d8e0')+S("M56 82 Q100 66 144 82 L148 86 Q100 74 52 86Z",'#b8b8c4',2.5)+S("M96 48 Q100 22 120 28 Q104 34 104 48Z",'#d8d8e0',2.5)+
-  S("M140 112 L184 98 L186 108 L142 122Z",'#c8a040',2.5)+`<ellipse cx="185" cy="103" rx="3" ry="6" fill="#7ad7ff" stroke="${K}" stroke-width="1.5"/>`,u);
-D["Христофор Колумб"]=u=>wrap(bgSea(u),
-  `<circle cx="100" cy="86" r="64" fill="#ffd23a" opacity=".2"><animate attributeName="r" values="58;70;58" dur="3.4s" repeatCount="indefinite"/></circle>`+
-  S("M34 205 Q38 152 70 142 L100 158 L130 142 Q162 152 166 205Z",'#8a1a1a')+S("M86 150 L100 205 L114 150 L100 160Z",'#c8a040',2.5)+L("M50 170 Q60 160 70 172 M150 170 Q140 160 130 172",'#c8a040',3)+
-  neck('#f0c8a2')+discHead('#f0c8a2',{eye:'#2a5a8a',smile:1})+
-  S("M70 88 Q66 64 74 56 Q86 72 84 96 Z M130 88 Q134 64 126 56 Q114 72 116 96Z",'#e8e0d0')+
-  S("M54 72 Q100 30 146 72 Q128 62 100 64 Q72 62 54 72Z",'#2a1a3a')+S("M54 72 Q100 80 146 72 Q140 82 100 84 Q60 82 54 72Z",'#2a1a3a',2.5)+L("M62 74 Q100 82 138 74",'#c8a040',2.5)+
-  `<path d="M88 44 L100 30 L112 44" fill="none" stroke="#c8a040" stroke-width="3"/>`+
-  S("M24 60 L24 200",'#5a3a22',4)+`<path d="M26 64 L60 70 L54 84 L60 98 L26 94Z" fill="#f4f0e6" stroke="${K}" stroke-width="2.5"/><path d="M36 74 L48 86 M48 74 L36 86" stroke="#2a6a2a" stroke-width="3"/>`+
-  `<g transform="translate(158 140)"><circle r="16" fill="#c8a040" stroke="${K}" stroke-width="2.5"/><circle r="11" fill="#f4e2b4" stroke="${K}" stroke-width="1.5"/><path d="M0 -9 L3 0 L0 9 L-3 0Z" fill="#c8102e"><animateTransform attributeName="transform" type="rotate" values="0;25;-15;0" dur="4s" repeatCount="indefinite"/></path></g>`,u);
+const ASHSK=["#cfc8c0","#958d86","#4e4642"];
+const cracks=(c)=>L("M82 70 L88 78 L85 86 M118 100 L112 108 L116 118 M94 124 L98 128",c||"#ff7a2a",1.8)+`<g>${anim("opacity",".4;1;.4","2.6s")}${L("M82 70 L88 78 L85 86 M118 100 L112 108 L116 118",c||"#ffcf6a",.8)}</g>`;
+
+/* ====================== 👹 ПЕПЕЛЬНЫЙ ЛЕГИОН ====================== */
+// 1. Пехотинец: железная шапка-котелок, лицо замотано пепельным шарфом, копьё с зазубринами
+D["Пепельный пехотинец"]=u=>wrap(u,lg("c1"+u,["#6a5e58","#3a3230","#1a1414"],1)+lg("sc"+u,["#a89a90","#6a5c56","#3a302c"],1),
+ bgAsh(u,{sky:["#120404","#4a0e06","#a8300c","#ff7a20"],glow:"#ff6a1a",ridge:1,smoke:1}),
+ `<g>${sway("-2 134 120;2 134 120;-2 134 120","4s")}${P("M134 20 L140 200","#4a3a30",4)}${P("M131 6 L146 36 L136 32 L138 44 L128 30Z","url(#st"+u+")",2.5)}${L("M131 40 L144 38","#c8102e",3)}</g>`+
+ P("M30 205 Q34 156 66 144 Q100 134 134 144 Q166 156 170 205Z","url(#c1"+u+")")+L("M52 168 Q100 186 148 168","#ff6a1a",2.5,.7)+
+ `<g fill="url(#st${u})" stroke="${K}" stroke-width="2">${[54,74,126,146].map(x=>`<circle cx="${x}" cy="${x<100?158:158}" r="3"/>`).join("")}</g>`+
+ P("M36 150 Q52 138 70 146 L66 172 Q48 168 36 176Z M164 150 Q148 138 130 146 L134 172 Q152 168 164 176Z","#4a403c")+
+ face(u,{shape:"square",skin:ASHSK,glow:"#ff8a2a",brow:"angry",bc:"#2a2020",mouth:"grim",inner:cracks()})+
+ /* шарф */
+ P("M70 106 Q100 96 130 106 L132 128 Q118 142 100 144 Q82 142 68 128Z","url(#sc"+u+")")+L("M74 114 Q100 106 126 114 M72 124 Q100 116 128 124 M80 134 Q100 128 120 134","#3a302c",1.8)+
+ `<path d="M124 124 Q148 132 156 150 Q140 146 128 138Z" fill="url(#sc${u})" stroke="${K}" stroke-width="2.5">${sway("0 126 126;6 126 126;0 126 126","3s")}</path>`+
+ /* котелок */
+ P("M62 84 Q66 50 100 46 Q134 50 138 84 Q100 74 62 84Z","url(#st"+u+")")+P("M56 86 Q100 72 144 86 L146 92 Q100 80 54 92Z","#5c6880",2.6)+L("M78 60 Q90 52 104 52","#fff",2,.6)+L("M100 46 V78","#2a3044",1.5,.6)+
+ `<g fill="#2a3044">${[70,84,116,130].map(x=>`<circle cx="${x}" cy="85" r="1.6"/>`).join("")}</g>`+L("M116 58 L122 66 L118 72","#2a1a10",1.8));
+
+// 2. Искромёт: лысый, латунные очки-гогглы, кожаный фартук, горшок с огнём на фитиле
+D["Искромёт"]=u=>wrap(u,lg("ap"+u,["#9a5a2a","#6a3414","#3a1a08"],1)+rg("gl"+u,["#fffbe0","#ffc04a","#ff5a10@0"]),
+ bgAsh(u,{sky:["#1a0a04","#5a1a06","#c8501a","#ffb04a"],glow:"#ffa030",city:1,smoke:1}),
+ P("M28 205 Q32 156 64 144 Q100 136 136 144 Q168 156 172 205Z","#4a3c38")+P("M66 146 L134 146 L140 205 L60 205Z","url(#ap"+u+")")+
+ L("M66 150 L50 140 M134 150 L150 140","#3a1a08",4)+`<g fill="url(#gd${u})" stroke="${K}" stroke-width="1.6"><rect x="94" y="160" width="12" height="8" rx="2"/></g>`+
+ `<g fill="#3a1a08" stroke="${K}" stroke-width="2"><rect x="56" y="170" width="10" height="20" rx="2"/><rect x="134" y="170" width="10" height="20" rx="2"/></g>`+
+ face(u,{shape:"oval",skin:["#d8cec4","#a49890","#5a4e48"],eyes:false,brow:"raised",bc:"#4a3c36",mouth:"smirk",
+  inner:F("M74 60 Q100 52 126 60 L126 72 Q100 64 74 72Z","#fff",.15)+`<g fill="#3a2a24" opacity=".55">${[[84,108],[116,104],[90,122],[110,124]].map(a=>`<circle cx="${a[0]}" cy="${a[1]}" r="2"/>`).join("")}</g>`})+
+ /* гогглы */
+ P("M70 88 Q100 82 130 88 L130 96 Q100 90 70 96Z","#3a2414",2)+
+ [88,112].map(x=>`<circle cx="${x}" cy="92" r="11" fill="url(#gd${u})" stroke="${K}" stroke-width="2.6"/><circle cx="${x}" cy="92" r="7.5" fill="url(#gl${u})" stroke="${K}" stroke-width="1.8">${anim("r","7;8;7","1.4s")}</circle><path d="M${x-4} 88 l3 -2" stroke="#fff" stroke-width="2" stroke-linecap="round"/>`).join("")+
+ L("M74 70 Q78 62 84 62","#fff",2,.5)+
+ /* огненный горшок */
+ `<g transform="translate(160 108)">${sway("-6;6;-6","2.4s")}${P("M-14 -4 Q-16 18 0 20 Q16 18 14 -4Z","#2a2226",2.6)}${P("M-15 -6 H15 V0 H-15Z","url(#gd"+u+")",2)}${L("M-10 8 Q0 12 10 8","#ff7a2a",1.6)}${L("M0 -6 Q-4 -16 4 -22","#c8a070",2)}<circle cx="4" cy="-23" r="6" fill="#ffc04a" filter="url(#bl${u})">${anim("r","4;8;4",".6s")}</circle><circle cx="4" cy="-23" r="2.4" fill="#fffbe0"/></g>`+
+ P("M134 150 Q148 130 150 118","none",0)+P("M132 152 Q146 136 150 124 L158 128 Q154 144 140 158Z","#a49890",2.6));
+
+// 3. Жрица золы: длинные пепельные волосы, костяная корона, татуировки-угли, кадило с дымом
+D["Жрица золы"]=u=>wrap(u,lg("hr"+u,["#f4eee8","#bdb4ac","#7a706a"],1)+lg("rb"+u,["#4a0e1a","#2a0610","#120208"],1),
+ bgAsh(u,{sky:["#0e0410","#3a0a24","#8a1e2a","#e0602a"],glow:"#ff4a3a",ring:"#ffb070",smoke:1}),
+ /* волосы сзади */
+ `<path d="M66 70 Q54 120 50 186 L78 176 Q72 130 80 96Z M134 70 Q146 120 150 186 L122 176 Q128 130 120 96Z" fill="url(#hr${u})" stroke="${K}" stroke-width="2.6">${anim("d","M66 70 Q54 120 50 186 L78 176 Q72 130 80 96Z M134 70 Q146 120 150 186 L122 176 Q128 130 120 96Z;M66 70 Q50 120 46 186 L76 178 Q72 130 80 96Z M134 70 Q150 120 154 186 L124 178 Q128 130 120 96Z;M66 70 Q54 120 50 186 L78 176 Q72 130 80 96Z M134 70 Q146 120 150 186 L122 176 Q128 130 120 96Z","5s")}</path>`+
+ L("M62 100 Q56 140 56 178 M70 96 Q64 140 66 172 M138 100 Q144 140 144 178 M130 96 Q136 140 134 172","#8a807a",1.4,.8)+
+ P("M44 205 Q48 160 76 148 Q100 140 124 148 Q152 160 156 205Z","url(#rb"+u+")")+L("M84 152 Q100 172 116 152","url(#gd"+u+")",3)+P("M96 168 L100 160 L104 168 L100 176Z","#ff5a2a",1.6)+
+ `<g fill="none" stroke="url(#gd${u})" stroke-width="1.6">${[0,1,2].map(i=>`<path d="M${60+i*4} ${170+i*8} Q100 ${180+i*8} ${140-i*4} ${170+i*8}"/>`).join("")}</g>`+
+ face(u,{shape:"long",skin:["#e4dcd6","#b0a6a0","#6a5e5a"],glow:"#ffa040",brow:"thin",bc:"#7a706a",lips:"#5a1a24",mouth:"soft",
+  inner:L("M80 100 l-3 8 l3 6 M120 100 l3 8 l-3 6 M100 60 v10","#ff6a2a",1.8)+`<g>${anim("opacity",".3;1;.3","3s")}${L("M80 100 l-3 8 l3 6 M120 100 l3 8 l-3 6 M100 60 v10","#ffd080",.8)}</g>`})+
+ /* чёлка */
+ P("M72 84 Q70 56 100 52 Q130 56 128 84 Q118 66 100 64 Q90 72 80 70 Q76 76 72 84Z","url(#hr"+u+")",2.6)+L("M84 58 Q90 66 86 74 M104 56 Q112 62 114 72","#7a706a",1.4)+
+ /* костяная корона */
+ `<g fill="#efe6d4" stroke="${K}" stroke-width="2">${[[-24,10],[-14,18],[-5,24],[5,24],[14,18],[24,10]].map(a=>`<path d="M${100+a[0]-3} 58 L${100+a[0]} ${58-a[1]} L${100+a[0]+3} 58Z"/>`).join("")}</g>`+P("M74 60 Q100 50 126 60 L126 64 Q100 54 74 64Z","#c8b890",1.8)+`<circle cx="100" cy="56" r="3.6" fill="#ff3a2a" stroke="${K}" stroke-width="1.5"/>`+
+ /* кадило */
+ `<g transform="translate(158 60)">${sway("-10 0 -40;10 0 -40;-10 0 -40","3.2s")}${L("M0 -40 V0","url(#gd"+u+")",1.6)}${P("M-10 2 Q0 -4 10 2 L8 14 Q0 18 -8 14Z","url(#gd"+u+")",2)}<circle cy="8" r="3" fill="#ff7a2a">${anim("opacity",".4;1;.4","1s")}</circle></g>`+
+ `<g fill="#9a8a8a" opacity=".5" filter="url(#bl${u})">${[0,1,2].map(i=>`<circle cx="158" cy="64" r="${5+i*2}">${anim("cy","66;20","4s")}${anim("cx",`158;${150+i*8}`,"4s")}${anim("opacity",".7;0","4s")}<animate attributeName="r" values="4;12" dur="4s" begin="${i*1.3}s" repeatCount="indefinite"/></circle>`).join("")}</g>`);
+
+// 4. Огненный гончий: капюшон из шкуры с черепом волка, боевая раскраска, когти
+D["Огненный гончий"]=u=>wrap(u,lg("fur"+u,["#5a4a44","#3a2c28","#1a1210"],1)+lg("bn"+u,["#f4ead8","#c8b898","#7a6a50"],1),
+ bgAsh(u,{sky:["#0c0404","#3a0a04","#9a2a08","#ff6a10"],glow:"#ff5a10",ridge:1}),
+ `<g fill="#ff6a10" filter="url(#bb${u})" opacity=".6">${anim("opacity",".35;.75;.35","1.8s")}<ellipse cx="100" cy="70" rx="56" ry="40"/></g>`+
+ P("M24 205 Q28 150 62 138 Q100 128 138 138 Q172 150 176 205Z","url(#fur"+u+")")+L("M40 170 l8 -6 M50 184 l8 -6 M150 170 l-8 -6 M140 184 l-8 -6 M70 150 l4 -6 M130 150 l-4 -6","#7a6a60",2)+
+ face(u,{shape:"gaunt",skin:["#bab2aa","#857c76","#433a36"],glow:"#ff4a1a",brow:"angry",bc:"#1a1210",mouth:"open",
+  inner:F("M76 88 L124 88 L122 98 L78 98Z","#1a0e0e",.75)+L("M86 104 L82 124 M114 104 L118 124","#c8301a",3,.9)})+
+ /* шкура-капюшон с черепом */
+ P("M58 108 Q50 64 74 44 L100 36 L126 44 Q150 64 142 108 Q132 84 124 72 Q100 62 76 72 Q68 84 58 108Z","url(#fur"+u+")")+
+ P("M74 50 L64 22 L86 40Z M126 50 L136 22 L114 40Z","url(#fur"+u+")",2.6)+
+ P("M78 64 Q76 40 100 34 Q124 40 122 64 Q112 74 100 76 Q88 74 78 64Z","url(#bn"+u+")",2.6)+
+ P("M84 54 Q90 48 96 54 Q90 60 84 54Z M116 54 Q110 48 104 54 Q110 60 116 54Z","#1a0e0e",1.6)+
+ `<g>${anim("opacity",".5;1;.5","1.8s")}<circle cx="90" cy="54" r="2" fill="#ff6a10"/><circle cx="110" cy="54" r="2" fill="#ff6a10"/></g>`+
+ P("M94 66 L100 62 L106 66 L100 70Z","#3a2a20",1.4)+`<g fill="#fff8e8" stroke="${K}" stroke-width="1.2">${[88,94,106,112].map(x=>`<path d="M${x-2} 72 L${x} 80 L${x+2} 72Z"/>`).join("")}</g>`+
+ /* когти */
+ `<g transform="translate(160 120)">${sway("-4;6;-4","2s")}${P("M-16 30 Q-20 10 -6 0 L14 2 Q22 18 10 34Z","#857c76",2.6)}${[-8,0,8].map(x=>P(`M${x-3} 2 Q${x} -20 ${x+8} -26 Q${x+4} -12 ${x+4} 2Z`,"url(#st"+u+")",2)).join("")}</g>`);
+
+// 5. Тёмный знаменосец: высокий острый капюшон, лицо в тени, знамя с огненным знаком
+D["Тёмный знаменосец"]=u=>wrap(u,lg("hd"+u,["#3a2e3a","#1e1620","#0a060c"],1)+lg("fl"+u,["#a01414","#6a0808","#3a0404"],0,1),
+ bgAsh(u,{sky:["#0a0408","#2a0812","#6a1810","#d05018"],glow:"#ff4a1a",city:1,smoke:1}),
+ P("M150 12 L152 200","#2a1a14",4)+P("M146 10 L151 0 L156 10Z","url(#gd"+u+")",2)+
+ `<path d="M153 16 Q176 12 196 22 L188 44 L198 66 Q174 60 153 66Z" fill="url(#fl${u})" stroke="${K}" stroke-width="2.6">${anim("d","M153 16 Q176 12 196 22 L188 44 L198 66 Q174 60 153 66Z;M153 16 Q174 22 194 16 L190 40 L196 70 Q176 66 153 66Z;M153 16 Q176 12 196 22 L188 44 L198 66 Q174 60 153 66Z","2.6s")}</path>`+
+ `<g transform="translate(172 41)"><path d="M0 -12 Q8 -2 3 6 Q8 4 7 -2 Q12 6 4 12 Q0 14 -4 12 Q-12 6 -7 -2 Q-8 4 -3 6 Q-8 -2 0 -12Z" fill="#ffa030" stroke="${K}" stroke-width="1.2">${anim("opacity",".7;1;.7","1.2s")}</path></g>`+
+ P("M26 205 Q30 154 64 140 Q100 130 136 140 Q170 154 174 205Z","url(#hd"+u+")")+L("M100 140 V205","#000",2,.5)+
+ P("M86 150 L100 164 L114 150 L110 146 L100 156 L90 146Z","url(#gd"+u+")",2)+
+ /* капюшон */
+ P("M56 150 Q48 96 68 64 Q84 30 100 6 Q116 30 132 64 Q152 96 144 150 Q128 136 122 120 Q100 138 78 120 Q72 136 56 150Z","url(#hd"+u+")")+
+ L("M100 10 Q96 40 90 70 M100 10 Q106 40 112 70","#4a3a4a",1.6,.7)+
+ P("M74 120 Q70 76 100 62 Q130 76 126 120 Q112 132 100 132 Q88 132 74 120Z","#050308",2.4)+
+ `<g>${anim("opacity","1;.5;1","2.4s")}<ellipse cx="89" cy="96" rx="9" ry="4" fill="#ff5a1a" filter="url(#bl${u})"/><ellipse cx="111" cy="96" rx="9" ry="4" fill="#ff5a1a" filter="url(#bl${u})"/>${P("M82 96 Q89 92 96 97 Q89 99 82 96Z M118 96 Q111 92 104 97 Q111 99 118 96Z","#ffb04a",1.4)}</g>`+
+ L("M86 118 Q100 112 114 118","#ff5a1a",1.4,.4));
+
+// 6. Пепельный рыцарь: глухой шлем-ведро с трещинами-лавой, плюмаж-пламя, горящий меч
+D["Пепельный рыцарь"]=u=>wrap(u,lg("hm"+u,["#9a929a","#5a5460","#26222c"],0,1)+lg("sw"+u,["#fff8d0","#ffb040","#ff4a10"],1),
+ bgAsh(u,{sky:["#100404","#400c06","#a02a0a","#ff8a20"],glow:"#ff7020",volcano:1,smoke:1}),
+ `<g>${sway("-3 150 170;3 150 170;-3 150 170","3s")}${P("M146 20 L154 20 L156 150 L144 150Z","url(#st"+u+")",2.6)}<path d="M150 22 L150 148" stroke="url(#sw${u})" stroke-width="4" filter="url(#bl${u})">${anim("opacity",".5;1;.5","1.2s")}</path>${P("M132 150 H168 V158 H132Z","url(#gd"+u+")",2.4)}${P("M146 158 H154 V184 H146Z","#3a2414",2.4)}<circle cx="150" cy="188" r="5" fill="url(#gd${u})" stroke="${K}" stroke-width="2"/></g>`+
+ P("M28 205 Q30 152 64 140 Q100 130 136 140 Q170 152 172 205Z","url(#hm"+u+")")+
+ P("M34 148 Q48 126 74 134 L70 166 Q50 162 34 172Z M166 148 Q152 126 126 134 L130 166 Q150 162 166 172Z","url(#st"+u+")",2.8)+
+ L("M40 156 Q54 146 70 148 M160 156 Q146 146 130 148","#2a3044",2)+L("M76 166 Q100 178 124 166 M80 186 Q100 196 120 186","#ff6a1a",2.6,.8)+
+ /* шлем */
+ P("M68 128 L66 78 Q66 50 100 46 Q134 50 134 78 L132 128 Q100 138 68 128Z","url(#hm"+u+")")+
+ L("M100 48 V128","#2a2430",2.4)+L("M74 66 Q84 54 96 52","#fff",2.4,.5)+
+ P("M72 90 L128 90 L126 100 L74 100Z","#0a0406",2)+`<path d="M78 95 H122" stroke="#ff8a20" stroke-width="3" filter="url(#bl${u})">${anim("opacity",".5;1;.5","1.6s")}</path>`+L("M80 95 H120","#ffe080",1.2)+
+ `<g fill="#0a0406">${[84,92,100,108,116].map(x=>`<rect x="${x-1.5}" y="106" width="3" height="10" rx="1"/>`).join("")}</g>`+
+ L("M110 58 L116 70 L110 80 M84 108 L80 120","#ff6a1a",2)+
+ /* плюмаж-пламя */
+ `<g>${P("M92 48 Q86 24 100 4 Q102 22 112 18 Q118 34 108 48Z","#ff6a1a",2.4)}${F("M97 46 Q94 30 101 18 Q104 30 108 28 Q110 38 104 46Z","#ffd060")}${anim("opacity",".85;1;.85",".8s")}</g>`);
+
+// 7. Генерал Пепла: шрам через глаз, пепельная борода в косах, рогатый венец, череп на наплечнике, плащ
+D["Генерал Пепла"]=u=>wrap(u,lg("cp"+u,["#8a1010","#4a0606","#1e0202"],1)+lg("ar"+u,["#4a3e3a","#2a2220","#120e0e"],1)+lg("bd"+u,["#e8e0d8","#a8a098","#686058"],1),
+ bgAsh(u,{sky:["#0a0204","#300606","#801a0a","#e05a1a"],glow:"#ff5a1a",ridge:1,smoke:1,ring:"#ffb050"}),
+ `<path d="M40 140 Q10 170 4 205 L80 205Z M160 140 Q190 170 196 205 L120 205Z" fill="url(#cp${u})" stroke="${K}" stroke-width="3">${anim("d","M40 140 Q10 170 4 205 L80 205Z M160 140 Q190 170 196 205 L120 205Z;M40 140 Q6 172 0 205 L80 205Z M160 140 Q194 172 200 205 L120 205Z;M40 140 Q10 170 4 205 L80 205Z M160 140 Q190 170 196 205 L120 205Z","4s")}</path>`+
+ P("M34 205 Q36 152 66 140 Q100 130 134 140 Q164 152 166 205Z","url(#ar"+u+")")+L("M60 172 Q100 190 140 172","url(#gd"+u+")",3)+
+ P("M28 150 Q40 120 76 132 L72 160 Q48 154 28 166Z M172 150 Q160 120 124 132 L128 160 Q152 154 172 166Z","url(#ar"+u+")",2.8)+
+ L("M34 152 Q52 132 74 138 M166 152 Q148 132 126 138","url(#gd"+u+")",2.4)+
+ `<g transform="translate(48 142)">${P("M-9 -2 Q-9 -12 0 -12 Q9 -12 9 -2 Q9 4 4 6 L4 9 H-4 V6 Q-9 4 -9 -2Z","#efe6d4",1.8)}<circle cx="-3.5" cy="-4" r="2.4" fill="#1a0a0a"/><circle cx="3.5" cy="-4" r="2.4" fill="#1a0a0a"/><circle cx="-3.5" cy="-4" r="1" fill="#ff5a1a">${anim("opacity",".3;1;.3","2s")}</circle><circle cx="3.5" cy="-4" r="1" fill="#ff5a1a">${anim("opacity",".3;1;.3","2s")}</circle></g>`+
+ face(u,{shape:"square",skin:["#c4bcb4","#8e8680","#4a423e"],glow:"#ffc040",brow:"bushy",bc:"#d8d0c8",mouth:"grim",inner:cracks()+L("M80 76 L96 108","#5a1a10",3)+L("M80 76 L96 108","#ff6a2a",1)})+
+ /* борода в косах */
+ P("M74 106 Q74 132 88 142 L92 176 L100 170 L108 176 L112 142 Q126 132 126 106 Q114 122 100 122 Q86 122 74 106Z","url(#bd"+u+")",2.6)+
+ L("M80 112 Q86 126 92 132 M120 112 Q114 126 108 132 M96 124 V140 M104 124 V140","#686058",1.4)+
+ `<g fill="url(#gd${u})" stroke="${K}" stroke-width="1.4"><rect x="88" y="150" width="7" height="5" rx="1"/><rect x="105" y="150" width="7" height="5" rx="1"/></g>`+
+ P("M86 114 Q100 108 114 114 Q100 118 86 114Z","#a8a098",1.6)+
+ /* рогатый венец */
+ P("M70 74 Q72 52 100 48 Q128 52 130 74 Q100 64 70 74Z","#1a1416",2.8)+
+ P("M72 70 Q44 64 40 36 Q50 52 62 50 Q56 40 60 30 Q68 50 80 60Z M128 70 Q156 64 160 36 Q150 52 138 50 Q144 40 140 30 Q132 50 120 60Z","url(#bd"+u+")",2.6)+
+ L("M50 50 l4 -2 M56 58 l4 -2 M150 50 l-4 -2 M144 58 l-4 -2","#686058",1.4)+
+ P("M84 54 L90 36 L96 52 L100 32 L104 52 L110 36 L116 54Z","url(#gd"+u+")",2.2)+`<circle cx="100" cy="56" r="3.4" fill="#ff3a1a" stroke="${K}" stroke-width="1.4"/>`);
+
+// 8. Повелитель Пепла: обсидиановая кожа с лавовыми жилами, корона из живого огня, сияющий взгляд
+D["Повелитель Пепла"]=u=>wrap(u,lg("ob"+u,["#3a3036","#1a1418","#060406"],1)+lg("fi"+u,["#fffbd0","#ffb030","#ff3a10","#a00808"],1)+lg("lr"+u,["#2a0a10","#140408","#000"],1),
+ bgAsh(u,{sky:["#060104","#24040a","#6a0e08","#d03a10"],glow:"#ff3a10",volcano:1,ring:"#ff7a30"}),
+ `<circle cx="100" cy="84" r="66" fill="#ff3a10" opacity=".25" filter="url(#bb${u})">${anim("r","58;72;58","3s")}</circle>`+
+ P("M18 205 Q22 146 64 134 Q100 124 136 134 Q178 146 182 205Z","url(#lr"+u+")")+
+ P("M22 150 Q30 118 72 128 L76 150 Q50 146 22 166Z M178 150 Q170 118 128 128 L124 150 Q150 146 178 166Z","url(#ob"+u+")",2.8)+
+ `<g fill="url(#ob${u})" stroke="${K}" stroke-width="2.4">${[[32,124,24],[52,118,30],[168,124,24],[148,118,30]].map(a=>`<path d="M${a[0]-5} ${a[1]+8} L${a[0]} ${a[1]-a[2]} L${a[0]+5} ${a[1]+8}Z"/>`).join("")}</g>`+
+ L("M60 170 Q80 156 100 172 Q120 156 140 170 M70 190 Q100 176 130 190","#ff5a10",2.4,.9)+
+ face(u,{shape:"gaunt",skin:["#4a4248","#241e24","#0a080a"],glow:"#fff4b0",brow:"angry",bc:"#000",mouth:"smirk",ears:false,
+  inner:`<g>${anim("opacity",".5;1;.5","2s")}${L("M78 70 L86 82 L82 96 L88 108 M122 72 L114 84 L120 100 L112 114 M100 58 L98 72 L102 80 M92 124 L96 130 M108 124 L104 130","#ff5a10",2.4)}${L("M78 70 L86 82 L82 96 L88 108 M122 72 L114 84 L120 100 L112 114 M100 58 L98 72 L102 80","#ffd060",.9)}</g>`})+
+ P("M72 92 Q68 70 76 60 L74 84Z M128 92 Q132 70 124 60 L126 84Z","url(#ob"+u+")",2)+
+ /* огненная корона */
+ `<g>${[[-24,26],[-12,38],[0,50],[12,38],[24,26]].map((a,i)=>`<path d="M${100+a[0]-8} 64 Q${100+a[0]-6} ${64-a[1]*.5} ${100+a[0]} ${64-a[1]} Q${100+a[0]+6} ${64-a[1]*.5} ${100+a[0]+8} 64Z" fill="url(#fi${u})" stroke="${K}" stroke-width="2">${anim("d",`M${100+a[0]-8} 64 Q${100+a[0]-6} ${64-a[1]*.5} ${100+a[0]} ${64-a[1]} Q${100+a[0]+6} ${64-a[1]*.5} ${100+a[0]+8} 64Z;M${100+a[0]-8} 64 Q${100+a[0]-10} ${64-a[1]*.6} ${100+a[0]+3} ${64-a[1]-6} Q${100+a[0]+4} ${64-a[1]*.4} ${100+a[0]+8} 64Z;M${100+a[0]-8} 64 Q${100+a[0]-6} ${64-a[1]*.5} ${100+a[0]} ${64-a[1]} Q${100+a[0]+6} ${64-a[1]*.5} ${100+a[0]+8} 64Z`,(.9+i*.17).toFixed(2)+"s")}</path>`).join("")}</g>`+
+ P("M72 66 Q100 56 128 66 L128 72 Q100 62 72 72Z","url(#ob"+u+")",2.4)+`<g fill="#ff5a10">${[82,100,118].map(x=>`<circle cx="${x}" cy="66" r="2.4">${anim("opacity",".5;1;.5","1.4s")}</circle>`).join("")}</g>`);
+
+/* ====================== 🧭 ЭПОХА ОТКРЫТИЙ ====================== */
+const FAIR=["#ffe6d0","#f2c4a0","#c88a64"],TAN=["#f6d2ae","#d8a07a","#9a6040"],RUDDY=["#ffdccc","#eeb69c","#b87460"],OLIVE=["#f0cfa8","#cc9a70","#8a5a3a"];
+// 1. Юнга: вихрастые соломенные волосы, веснушки, тельняшка, шейный платок, попугай на плече
+D["Юнга"]=u=>wrap(u,lg("hy"+u,["#fff0a0","#e8b840","#a87418"],1),
+ bgSea(u,{shx:40}),
+ P("M30 205 Q34 156 66 144 L100 152 L134 144 Q166 156 170 205Z","#f4f4f8")+`<g clip-path="url(#tc${u})"><defs><clipPath id="tc${u}"><path d="M30 205 Q34 156 66 144 L100 152 L134 144 Q166 156 170 205Z"/></clipPath></defs>${[158,170,182,194].map(y=>`<path d="M20 ${y} Q100 ${y+10} 180 ${y}" stroke="#1e3a8a" stroke-width="5" fill="none"/>`).join("")}</g>`+
+ L("M30 205 Q34 156 66 144 L100 152 L134 144 Q166 156 170 205",K,3)+
+ P("M74 142 L100 160 L126 142 L118 150 L100 172 L82 150Z","#d8282c",2.6)+P("M94 158 L100 170 L106 158Z","#a81418",1.6)+
+ face(u,{shape:"young",skin:FAIR,iris:"#3a8ad8",brow:"raised",bc:"#b8862a",mouth:"smile",blush:1,
+  inner:`<g fill="#c87a4a" opacity=".7">${[[82,104],[86,108],[80,110],[118,104],[114,108],[120,110],[98,100]].map(a=>`<circle cx="${a[0]}" cy="${a[1]}" r="1.1"/>`).join("")}</g>`})+
+ /* вихры */
+ P("M70 88 Q64 60 82 52 Q86 40 100 46 Q112 36 120 50 Q136 52 132 78 L130 92 Q126 74 118 70 Q112 78 102 72 Q94 80 86 72 Q78 78 74 92Z","url(#hy"+u+")",2.6)+
+ L("M84 58 Q90 64 88 72 M104 50 Q108 60 102 70 M118 56 Q120 64 116 72","#a87418",1.6)+P("M96 46 Q98 34 108 32 Q104 40 106 46Z","url(#hy"+u+")",2.2)+
+ /* попугай */
+ `<g transform="translate(148 132)">${sway("-4;4;-4","1.6s")}${P("M-12 6 Q-14 -14 0 -20 Q12 -18 12 -4 Q10 10 -2 14Z","#2ab84a",2.4)}${P("M-6 10 L-14 32 L-2 16Z","#1a8a3a",2)}${P("M6 -14 Q16 -14 16 -6 L8 -8Z","#ffc020",1.8)}${P("M-12 -6 Q-22 4 -16 14 Q-8 8 -6 -2Z","#2a6ad8",2)}<circle cx="2" cy="-11" r="3.2" fill="#fff" stroke="${K}" stroke-width="1.4"/><circle cx="3" cy="-11" r="1.5" fill="${K}"/>${P("M-4 -20 Q-2 -28 4 -26 Q0 -22 0 -18Z","#ff3a2a",1.4)}</g>`);
+
+// 2. Картограф: лысина с седыми прядями, круглые очки, перо за ухом, циркуль над картой
+D["Картограф"]=u=>wrap(u,lg("cl"+u,["#5a3a6a","#3a2246","#1e1026"],1)+lg("pp"+u,["#fff4d8","#f0dcae","#c8a870"],1),
+ bgSea(u,{sky:["#1a1e46","#4a2a5a","#b8604a","#f0b070"],rx:160,ry:40,ship:false}),
+ P("M28 205 Q32 156 64 144 L100 150 L136 144 Q168 156 172 205Z","url(#cl"+u+")")+P("M82 146 Q100 160 118 146 L114 156 Q100 166 86 156Z","#f4f0e6",2)+
+ L("M64 150 L72 205 M136 150 L128 205","url(#gd"+u+")",2.4)+
+ face(u,{shape:"long",skin:RUDDY,iris:"#6a5a3a",brow:"bushy",bc:"#e8e8ee",mouth:"soft",old:1,
+  inner:L("M84 66 Q100 62 116 66 M86 72 Q100 69 114 72","#b87460",1.2,.6)+`<ellipse cx="100" cy="66" rx="16" ry="6" fill="#fff" opacity=".25"/>`})+
+ /* седые пряди и бородка */
+ P("M74 98 Q64 78 72 66 Q70 84 80 88Z M126 98 Q136 78 128 66 Q130 84 120 88Z","#eeeef4",2.4)+
+ P("M90 122 Q100 146 110 122 Q100 128 90 122Z","#eeeef4",2.2)+
+ /* очки */
+ `<g fill="#cfe8ff" fill-opacity=".25" stroke="url(#gd${u})" stroke-width="2.6"><circle cx="88" cy="92" r="10"/><circle cx="112" cy="92" r="10"/></g>`+L("M98 91 Q100 88 102 91 M78 90 L72 88 M122 90 L128 88","#8a5a18",2)+L("M82 86 l4 -3 M106 86 l4 -3","#fff",1.6,.8)+
+ /* перо за ухом */
+ `<g transform="translate(130 80) rotate(30)">${P("M0 0 Q8 -26 2 -46 Q-6 -24 0 0Z","#f4f4f8",2)}${L("M0 0 Q3 -24 2 -44","#9a9aaa",1)}</g>`+
+ /* карта и циркуль */
+ P("M14 150 L70 140 L76 196 L18 204Z","url(#pp"+u+")",2.6)+L("M24 160 Q36 152 46 164 T68 158 M26 178 Q40 170 52 182 L66 176","#8a4a1a",1.6)+`<g fill="none" stroke="#c8102e" stroke-width="1.6" stroke-dasharray="2 2"><path d="M30 186 Q44 168 58 170"/></g>`+P("M56 168 l4 4 M60 168 l-4 4","none",1.6)+
+ `<g transform="translate(46 150)">${sway("-8;8;-8","3s")}${L("M0 0 L-10 30 M0 0 L10 30","url(#st"+u+")",3)}<circle r="4" fill="url(#gd${u})" stroke="${K}" stroke-width="1.6"/></g>`+
+ P("M52 140 Q60 130 72 136 L70 150Z","#eeb69c",2.4));
+
+// 3. Марко Поло: венецианский бархатный берет, короткая тёмная борода, меховой воротник, золотая пайцза; пустыня с караваном
+D["Марко Поло"]=u=>wrap(u,lg("vl"+u,["#c82a3a","#8a1020","#4a0610"],1)+lg("fr"+u,["#f4e8d4","#c8b090","#8a7050"],1),
+ bgSea(u,{sky:["#2a2a6a","#a04a5a","#f09050","#ffd890"],dunes:1,sx:58,sy:104,rose:false}),
+ P("M26 205 Q30 156 64 144 L100 152 L136 144 Q170 156 174 205Z","url(#vl"+u+")")+
+ L("M60 168 Q100 180 140 168 M56 186 Q100 198 144 186","#ffd060",2,.7)+
+ P("M48 150 Q60 134 82 140 Q100 156 118 140 Q140 134 152 150 Q140 160 122 156 Q100 170 78 156 Q60 160 48 150Z","url(#fr"+u+")",2.6)+
+ L("M58 150 l4 3 M70 150 l3 4 M130 150 l-3 4 M142 150 l-4 3","#8a7050",1.4)+
+ /* пайцза */
+ L("M90 156 L100 176 L110 156","url(#gd"+u+")",1.8)+P("M92 176 H108 V198 H92Z","url(#gd"+u+")",2.2)+`<circle cx="100" cy="181" r="2.4" fill="none" stroke="#6a3a08" stroke-width="1.4"/>`+L("M96 188 H104 M96 192 H104","#6a3a08",1.4)+
+ face(u,{shape:"oval",skin:OLIVE,iris:"#5a3a1a",brow:"calm",bc:"#2a1a10",mouth:"smirk",look:1})+
+ /* волосы до плеч + борода */
+ P("M74 84 Q66 112 72 132 Q76 120 78 108Z M126 84 Q134 112 128 132 Q124 120 122 108Z","#2a1a10",2.4)+
+ P("M76 104 Q76 132 100 140 Q124 132 124 104 Q116 120 100 122 Q84 120 76 104Z","#2a1a10",2.6)+P("M88 114 Q100 108 112 114 Q100 117 88 114Z","#2a1a10",1.6)+F("M92 119 Q100 124 108 119 Q100 121 92 119Z","#c86a5a")+
+ /* берет */
+ `<g>${P("M64 76 Q56 50 92 42 Q132 36 146 58 Q140 72 124 72 Q100 64 76 76Z","url(#vl"+u+")",2.8)}${L("M84 48 Q100 42 120 44","#ff8a9a",2,.6)}${P("M70 76 Q100 66 130 74 L130 80 Q100 72 70 82Z","#4a0610",2.2)}<circle cx="128" cy="58" r="4" fill="url(#gd${u})" stroke="${K}" stroke-width="1.6"/>${P("M130 56 Q150 36 160 44 Q148 46 134 60Z","#f4f4f8",1.8)}</g>`);
+
+// 4. Афанасий Никитин: высокая меховая шапка, окладистая русая борода, кафтан с галуном, книга «Хожение»
+D["Афанасий Никитин"]=u=>wrap(u,lg("kf"+u,["#3a7a5a","#1e5a3a","#0e3020"],1)+lg("ft"+u,["#8a6a4a","#5a4028","#2a1a10"],1)+lg("bk"+u,["#9a3a1a","#6a2010"],1),
+ bgSea(u,{sky:["#1a2a5a","#5a4a7a","#e0905a","#ffe0a0"],domes:1,sx:100,sy:100,rx:30,ry:30}),
+ P("M26 205 Q30 154 64 142 L100 150 L136 142 Q170 154 174 205Z","url(#kf"+u+")")+
+ L("M100 150 V205","url(#gd"+u+")",4)+`<g fill="url(#gd${u})" stroke="${K}" stroke-width="1.4">${[166,180,194].map(y=>`<rect x="94" y="${y-3}" width="12" height="5" rx="2"/>`).join("")}</g>`+
+ L("M60 154 Q64 180 58 205 M140 154 Q136 180 142 205","url(#gd"+u+")",2.4)+
+ face(u,{shape:"long",skin:FAIR,iris:"#4a7a5a",brow:"bushy",bc:"#8a5a2a",mouth:"soft",old:1})+
+ /* борода и усы */
+ P("M74 100 Q70 140 84 158 Q92 170 100 172 Q108 170 116 158 Q130 140 126 100 Q118 120 100 122 Q82 120 74 100Z","#a8743a",2.8)+
+ L("M84 120 Q86 140 90 156 M100 126 V168 M116 120 Q114 140 110 156 M92 124 Q94 140 96 162 M108 124 Q106 140 104 162","#6a4420",1.4)+
+ P("M84 114 Q92 106 100 112 Q108 106 116 114 Q108 118 100 116 Q92 118 84 114Z","#a8743a",1.8)+
+ P("M74 92 Q72 70 82 70 L80 96Z M126 92 Q128 70 118 70 L120 96Z","#a8743a",2)+
+ /* меховая шапка */
+ P("M70 74 Q66 30 100 24 Q134 30 130 74Z","#b8302a",2.8)+L("M84 36 Q96 28 110 30","#ff7a6a",2,.5)+
+ P("M64 76 Q64 60 100 60 Q136 60 136 76 Q136 88 100 86 Q64 88 64 76Z","url(#ft"+u+")",2.8)+
+ L("M70 70 l3 6 M80 66 l2 7 M92 64 l1 7 M108 64 l-1 7 M120 66 l-2 7 M130 70 l-3 6","#2a1a10",1.4)+
+ /* книга */
+ `<g transform="translate(154 150) rotate(-10)">${P("M-20 -16 L20 -16 L20 18 L-20 18Z","url(#bk"+u+")",2.6)}${P("M-16 -12 H16 V14 H-16Z","none",1)}${L("M0 -16 V18","#3a0a04",2)}<path d="M-10 -4 l4 -4 4 4 -4 4Z M6 -4 l4 -4 4 4 -4 4Z" fill="url(#gd${u})" stroke="${K}" stroke-width="1"/></g>`+
+ P("M132 152 Q142 140 150 144 L144 160Z","#f2c4a0",2.4));
+
+// 5. Эрик Рыжий: огненная грива и борода в косах, меховой плащ с застёжкой, топор на плече; северное сияние
+D["Эрик Рыжий"]=u=>wrap(u,lg("rh"+u,["#ffb060","#e0541a","#8a2a08"],1)+lg("wf"+u,["#d8d4cc","#9a948a","#5a544c"],1)+lg("tu"+u,["#4a6a8a","#2a3a5a","#121a2a"],1),
+ bgSea(u,{sky:["#04081c","#0e2048","#1e4a6a","#4a7a8a"],sea:["#1a4a6a","#061a2a"],aurora:1,sun:false,shx:150,rose:false}),
+ `<g>${sway("-2 46 190;2 46 190;-2 46 190","3.6s")}${P("M44 200 L60 80","#6a4424",4.5)}${P("M58 70 Q34 62 30 86 Q42 94 54 100 Q60 86 66 82Z","url(#st"+u+")",2.6)}${L("M36 80 Q44 84 52 92","#fff",1.6,.6)}</g>`+
+ P("M24 205 Q28 152 62 140 L100 148 L138 140 Q172 152 176 205Z","url(#tu"+u+")")+
+ P("M26 160 Q30 136 66 130 Q100 146 134 130 Q170 136 174 160 Q150 152 130 158 Q100 168 70 158 Q50 152 26 160Z","url(#wf"+u+")",2.8)+
+ L("M40 148 l4 6 M54 142 l3 6 M146 142 l-3 6 M160 148 l-4 6","#5a544c",1.6)+
+ `<g transform="translate(100 172)"><circle r="9" fill="url(#gd${u})" stroke="${K}" stroke-width="2.2"/><path d="M-5 -3 L0 -7 L5 -3 L5 3 L0 7 L-5 3Z" fill="none" stroke="#6a3a08" stroke-width="1.6"/></g>`+
+ /* грива сзади */
+ P("M70 70 Q50 100 56 144 L76 128 Q70 104 78 86Z M130 70 Q150 100 144 144 L124 128 Q130 104 122 86Z","url(#rh"+u+")",2.6)+
+ face(u,{shape:"square",skin:RUDDY,iris:"#2a8ab8",brow:"angry",bc:"#c4501a",mouth:"grim",
+  inner:L("M112 66 L120 80","#c86a5a",2.4)})+
+ /* борода в две косы */
+ P("M74 104 Q72 130 86 140 L88 176 L96 170 L100 140 L104 170 L112 176 L114 140 Q128 130 126 104 Q116 122 100 122 Q84 122 74 104Z","url(#rh"+u+")",2.8)+
+ L("M84 146 l6 4 M84 156 l6 4 M84 166 l6 4 M116 146 l-6 4 M116 156 l-6 4 M116 166 l-6 4","#8a2a08",1.6)+
+ `<g fill="url(#st${u})" stroke="${K}" stroke-width="1.4"><rect x="84" y="170" width="9" height="5" rx="1.5"/><rect x="107" y="170" width="9" height="5" rx="1.5"/></g>`+
+ P("M84 114 Q92 106 100 112 Q108 106 116 114 Q120 120 114 120 Q106 116 100 117 Q94 116 86 120 Q80 120 84 114Z","url(#rh"+u+")",1.8)+
+ /* растрёпанная макушка */
+ P("M70 86 Q62 56 84 46 Q100 36 118 46 Q140 56 130 86 Q126 70 116 64 Q110 72 100 66 Q90 72 84 64 Q74 70 70 86Z","url(#rh"+u+")",2.6)+
+ L("M80 54 Q86 62 84 70 M100 44 Q104 54 100 64 M120 54 Q116 62 118 70","#8a2a08",1.6)+L("M76 70 Q74 78 78 86","#ffd090",1.4,.6));
+
+// 6. Васко да Гама: чёрная бархатная шапка с пером, длинная раздвоенная борода, крест ордена, астролябия
+D["Васко да Гама"]=u=>wrap(u,lg("bv"+u,["#3a3a4a","#1e1e2a","#0a0a12"],1)+lg("db"+u,["#4a3a30","#2a1e18","#120c08"],1),
+ bgSea(u,{sky:["#14183a","#3a2a5a","#c0504a","#ffb070"],shx:150,rx:34,ry:40}),
+ P("M26 205 Q30 154 64 142 L100 150 L136 142 Q170 154 174 205Z","url(#bv"+u+")")+
+ L("M48 160 Q60 154 72 160 M128 160 Q140 154 152 160 M46 176 Q60 170 74 176 M126 176 Q140 170 154 176","url(#gd"+u+")",2,.8)+
+ /* воротник-брыжи */
+ P("M72 140 Q76 132 84 136 Q90 130 100 134 Q110 130 116 136 Q124 132 128 140 Q124 150 116 146 Q110 152 100 148 Q90 152 84 146 Q76 150 72 140Z","#f4f0ea",2.2)+
+ /* крест */
+ `<g transform="translate(100 182)">${P("M-3 -14 H3 V-4 H13 V4 H3 V14 H-3 V4 H-13 V-4 H-3Z","#c8102e",2)}${P("M-1.2 -10 H1.2 V10 H-1.2Z M-9 -1.2 H9 V1.2 H-9Z","#fff",0)}</g>`+
+ face(u,{shape:"long",skin:TAN,iris:"#3a2a1a",brow:"angry",bc:"#1a120c",mouth:"grim"})+
+ /* раздвоенная борода */
+ P("M76 100 Q72 136 84 156 L94 178 L100 158 L106 178 L116 156 Q128 136 124 100 Q114 120 100 122 Q86 120 76 100Z","url(#db"+u+")",2.8)+
+ L("M86 128 Q90 148 94 170 M114 128 Q110 148 106 170 M100 128 V154","#6a5444",1.3)+
+ P("M82 116 Q92 106 100 112 Q108 106 118 116 Q110 114 100 117 Q90 114 82 116Z","url(#db"+u+")",1.8)+
+ /* шапка с пером */
+ P("M66 80 Q64 46 100 42 Q136 46 134 80 Q100 70 66 80Z","url(#bv"+u+")",2.8)+P("M60 82 Q100 66 140 82 L138 88 Q100 76 62 88Z","#2a2a3a",2.4)+L("M74 52 Q90 44 108 46","#fff",2,.35)+
+ `<g>${sway("-4 124 56;4 124 56;-4 124 56","2.8s")}${P("M120 58 Q140 22 170 26 Q150 34 128 64Z","#f4f0ea",2.2)}${L("M124 60 Q144 34 164 28","#c8c0b8",1)}</g>`+`<circle cx="122" cy="62" r="4" fill="url(#gd${u})" stroke="${K}" stroke-width="1.6"/>`+
+ /* астролябия */
+ `<g transform="translate(160 150)">${P("M-2 -24 h4 v6 h-4Z","url(#gd"+u+")",1.6)}<circle r="18" fill="url(#gd${u})" stroke="${K}" stroke-width="2.6"/><circle r="12" fill="none" stroke="#6a3a08" stroke-width="1.4"/><g>${sway("0;360","14s")}${L("M-16 0 H16","#3a1a04",2)}<circle r="2.4" fill="#3a1a04"/></g>${L("M0 -16 V16","#6a3a08",1)}</g>`+
+ P("M134 158 Q146 146 150 156 L140 168Z","#d8a07a",2.4));
+
+// 7. Фернан Магеллан: стальной морион с гребнем, кираса, аккуратная борода клинышком, подзорная труба; глобус
+D["Фернан Магеллан"]=u=>wrap(u,lg("bs"+u,["#2a3a5a","#1a2440","#0a1020"],1)+rg("gb"+u,["#9ad8ff","#3a8ac8","#1a3a6a"],.35,.35,.7),
+ bgSea(u,{sky:["#0e1a3a","#2a3a6a","#8a5a7a","#f0a070"],shx:44,rx:160,ry:44}),
+ P("M26 205 Q30 154 64 142 Q100 132 136 142 Q170 154 174 205Z","url(#st"+u+")")+
+ L("M100 142 Q96 170 100 205","#2a3044",2)+L("M60 164 Q100 180 140 164","#2a3044",2)+L("M64 150 Q78 146 90 148","#fff",2.4,.6)+
+ `<g fill="url(#gd${u})" stroke="${K}" stroke-width="1.4">${[[56,170],[144,170],[66,188],[134,188]].map(a=>`<circle cx="${a[0]}" cy="${a[1]}" r="2.6"/>`).join("")}</g>`+
+ P("M30 150 Q40 130 70 136 L68 160 Q48 156 30 168Z M170 150 Q160 130 130 136 L132 160 Q152 156 170 168Z","url(#st"+u+")",2.6)+
+ P("M84 140 Q100 132 116 140 L112 148 Q100 142 88 148Z","url(#bs"+u+")",2)+
+ face(u,{shape:"oval",skin:OLIVE,iris:"#2a4a6a",brow:"calm",bc:"#2a1a10",mouth:"grim",look:2})+
+ P("M84 110 Q86 132 100 142 Q114 132 116 110 Q110 120 100 121 Q90 120 84 110Z","#2a1a10",2.4)+P("M86 114 Q100 106 114 114 Q100 118 86 114Z","#2a1a10",1.6)+
+ P("M74 82 Q70 96 74 104 L78 90Z M126 82 Q130 96 126 104 L122 90Z","#2a1a10",1.8)+
+ /* морион */
+ P("M54 86 Q60 80 74 80 Q76 50 100 48 Q124 50 126 80 Q140 80 146 86 Q150 76 140 70 L134 74 Q130 46 100 40 Q70 46 66 74 L60 70 Q50 76 54 86Z","url(#st"+u+")",2.8)+
+ P("M100 18 Q120 28 116 48 L100 46 L84 48 Q80 28 100 18Z","url(#st"+u+")",2.6)+L("M90 30 Q100 24 108 28","#fff",2,.7)+L("M76 66 Q86 54 98 52","#fff",2.4,.6)+
+ `<g fill="url(#gd${u})" stroke="${K}" stroke-width="1.2">${[70,84,116,130].map(x=>`<circle cx="${x}" cy="80" r="2"/>`).join("")}</g>`+
+ /* подзорная труба */
+ `<g transform="translate(150 120) rotate(-24)">${P("M-26 -5 H6 V5 H-26Z","url(#gd"+u+")",2.2)}${P("M6 -6 H22 V6 H6Z","#3a2414",2.2)}${P("M22 -7 H34 V7 H22Z","url(#gd"+u+")",2.2)}<ellipse cx="34" cy="0" rx="2.4" ry="6" fill="#7ad7ff" stroke="${K}" stroke-width="1.4">${anim("fill","#7ad7ff;#e8fbff;#7ad7ff","2s")}</ellipse></g>`+
+ P("M124 128 Q134 118 140 128 L132 140Z","#cc9a70",2.4));
+
+// 8. Христофор Колумб: длинные светлые волосы до плеч, без бороды, тёмная шапочка, алая мантия, глобус в руке, флаг открытия
+D["Христофор Колумб"]=u=>wrap(u,lg("rm"+u,["#d0303a","#901420","#4a0810"],1)+lg("hl"+u,["#f4dca8","#c8a070","#8a6a40"],1)+rg("gl"+u,["#a8e8ff","#3a9ad8","#1a4a8a"],.35,.35,.7),
+ bgSea(u,{sky:["#1a1a4a","#7a3a6a","#ff8a5a","#ffe6a0"],sx:100,sy:116,shx:150,rx:160,ry:38}),
+ `<circle cx="100" cy="86" r="62" fill="#ffd23a" opacity=".18" filter="url(#bb${u})">${anim("r","56;68;56","3.4s")}</circle>`+
+ `<g>${P("M30 200 L32 40","#5a3a22",4)}<path d="M33 44 Q50 38 66 46 L62 60 L68 74 Q50 68 33 74Z" fill="#f4f0ea" stroke="${K}" stroke-width="2.4">${anim("d","M33 44 Q50 38 66 46 L62 60 L68 74 Q50 68 33 74Z;M33 44 Q50 50 68 44 L64 60 L66 76 Q50 76 33 74Z;M33 44 Q50 38 66 46 L62 60 L68 74 Q50 68 33 74Z","2.6s")}</path>${L("M42 50 L58 68 M58 50 L42 68","#2a8a3a",3.4)}${P("M28 40 L32 30 L36 40Z","url(#gd"+u+")",1.6)}</g>`+
+ P("M26 205 Q30 152 64 140 L100 150 L136 140 Q170 152 174 205Z","url(#rm"+u+")")+
+ P("M84 146 L100 205 L116 146 L100 158Z","#f4e8d0",2.4)+L("M90 160 L100 196 L110 160","url(#gd"+u+")",1.6)+
+ L("M48 162 Q58 150 70 162 M152 162 Q142 150 130 162","url(#gd"+u+")",2.6)+
+ /* волосы сзади до плеч */
+ P("M72 74 Q60 110 64 146 Q74 150 80 142 Q76 116 80 92Z M128 74 Q140 110 136 146 Q126 150 120 142 Q124 116 120 92Z","url(#hl"+u+")",2.6)+
+ L("M68 110 Q68 128 72 142 M132 110 Q132 128 128 142","#8a6a40",1.4)+
+ face(u,{shape:"long",skin:FAIR,iris:"#3a7ac8",brow:"raised",bc:"#9a7a4a",mouth:"smile",look:-1})+
+ /* чёлка и шапочка */
+ P("M74 86 Q72 62 100 58 Q128 62 126 86 Q118 72 108 72 Q100 78 92 72 Q82 72 74 86Z","url(#hl"+u+")",2.4)+
+ P("M74 66 Q76 40 100 38 Q124 40 126 66 Q100 58 74 66Z","#2a1a2a",2.8)+L("M84 46 Q96 40 110 42","#fff",1.8,.35)+
+ /* глобус в руке */
+ `<g transform="translate(150 152)"><circle r="18" fill="url(#gl${u})" stroke="${K}" stroke-width="2.6"/><g clip-path="url(#gc${u})"><defs><clipPath id="gc${u}"><circle r="17"/></clipPath></defs><g fill="#5ac85a" stroke="#1a5a2a" stroke-width="1">${mv("-30 0;10 0","10s")}<path d="M-8 -10 Q0 -14 6 -6 Q4 2 -4 4 Q-10 -2 -8 -10Z M14 2 Q22 0 24 8 Q18 14 12 8Z M-30 -6 Q-22 -12 -18 -2 Q-24 6 -30 -6Z M30 -10 Q38 -14 42 -4 Q36 4 30 -10Z"/></g></g>${L("M-18 0 Q0 6 18 0 M0 -18 Q8 0 0 18","#fff",1,.5)}${L("M-22 -4 Q-24 18 0 22","url(#gd"+u+")",2.6)}<ellipse cx="-7" cy="-8" rx="5" ry="3" fill="#fff" opacity=".45"/></g>`+
+ P("M128 170 Q136 160 146 166 L140 178Z","#f2c4a0",2.4));
+
 for(const k in D)DETAILED[k]=D[k];
 })();
