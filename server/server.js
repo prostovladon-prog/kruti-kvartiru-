@@ -2827,7 +2827,14 @@ async function devWatched(env,uid){const now=Date.now();if(!DEVW||now-DEVWt>6e4)
 async function devLog(env,req,me){if(!me||(me.dev&&!env.DEVLOG_TEST))return;const ip=(req.headers.get("cf-connecting-ip")||(req.headers.get("x-forwarded-for")||"").split(",")[0]||req.headers.get("x-real-ip")||"").trim(),ua=req.headers.get("user-agent")||"",scr=String(req.headers.get("X-Scr")||"").replace(/[^\w.@x|-]/g,"").slice(0,40);
   const key=me.id+"|"+ip+"|"+ua+"|"+scr,now=Date.now(),was=DEVL.get(me.id),w=await devWatched(env,me.id);if(was&&was.k===key&&now-was.t<(w?3e5:6e5))return;DEVL.set(me.id,{k:key,t:now});if(DEVL.size>50000)DEVL.clear();
   await env.DB.prepare("INSERT INTO dev_log(uid,ip,ua,scr,dev,first,last,n) VALUES(?,?,?,?,?,?,?,1) ON CONFLICT(uid,ip,ua,scr) DO UPDATE SET last=excluded.last,n=n+1").bind(me.id,ip?dvHash(env,"ip|"+ip):"-",dvHash(env,"ua|"+ua),scr,dvModel(ua),now,now).run();
-  if(w)await env.DB.prepare("INSERT INTO dev_raw(uid,t,ip,ua,scr,dev) VALUES(?,?,?,?,?,?)").bind(me.id,now,ip.slice(0,64),ua.slice(0,300),scr,dvModel(ua)).run()}
+  if(w){await env.DB.prepare("INSERT INTO dev_raw(uid,t,ip,ua,scr,dev) VALUES(?,?,?,?,?,?)").bind(me.id,now,ip.slice(0,64),ua.slice(0,300),scr,dvModel(ua)).run();
+    /* 👁 сразу сообщаем админу о входе игрока под наблюдением (не чаще раза в 10 мин, или сразу если сменился IP/устройство) */
+    const lk="devw:"+me.id,last=await kvGet(env,lk);if(!last||last.k!==key||now-(last.t||0)>6e5){await kvSet(env,lk,{k:key,t:now});
+      const ih=ip?dvHash(env,"ip|"+ip):"-",uh=dvHash(env,"ua|"+ua),same=((await env.DB.prepare("SELECT DISTINCT d.uid,u.nick,u.name,(d.ip=?) AS sip,(d.ua=? AND d.scr=? AND d.scr<>'') AS sdev FROM dev_log d LEFT JOIN users u ON u.id=d.uid WHERE d.uid<>? AND (d.ip=? OR (d.ua=? AND d.scr=? AND d.scr<>'')) LIMIT 10").bind(ih,uh,scr,me.id,ih,uh,scr).all()).results||[]);
+      const U=await env.DB.prepare("SELECT nick,name FROM users WHERE id=?").bind(me.id).first()||{};
+      const txt="👁 ВХОД ПОД НАБЛЮДЕНИЕМ\n"+(U.nick||U.name||me.name||"без ника")+" (id "+me.id+")\n🕐 "+dvD(now)+" (Минск)\n🌐 IP "+(ip||"?")+"\n📱 "+dvModel(ua)+(scr?" · "+scr:"")+
+        (same.length?"\n\n⚠️ Совпадения:\n"+same.map(r=>(r.sip&&r.sdev?"🔴 ":r.sdev?"🟠 ":"🟡 ")+(r.nick||r.name||"без ника")+" (id "+r.uid+") — "+[r.sip?"тот же IP":"",r.sdev?"то же устройство":""].filter(Boolean).join(" + ")).join("\n"):"\n\nСовпадений с другими аккаунтами пока нет.")+"\n\nЖурнал: /log "+me.id;
+      for(const ad of ADMINS)try{await tgApi(env,"sendMessage",{chat_id:ad,text:txt})}catch(e){}}}}
 const dvD=t=>t?new Date(t+3*36e5).toISOString().slice(0,16).replace("T"," "):"?";
 async function devUser(env,q){q=String(q||"").trim().replace(/^@/,"");if(!q)return null;const all=async(sql,...a)=>(await env.DB.prepare(sql).bind(...a).all()).results||[];
   const V=[...new Set([q,q.toLowerCase(),q.toUpperCase(),q[0].toUpperCase()+q.slice(1).toLowerCase()])],ph=V.map(()=>"?").join(",");
