@@ -751,6 +751,22 @@ const rint=(a,b)=>Math.round(a+Math.random()*(b-a));
 /* ---------- уровни ---------- */
 function lvl(c){return Math.min(LMAX,1+Math.floor(Math.sqrt((c.xp||0)/25)))}
 function lvlNext(c){const l=lvl(c);return l>=LMAX?null:25*l*l}
+/* 20.12: 🧭 ЭКСПЕДИЦИИ — отдельно от Походов. 6 экспедиций в день (общие для всех, по эпохам), отряд из 3 карт, слоты 3 (+1 VIP).
+   3 условия: 2+ героя эпохи и два из (сила отряда / весовая категория / «все не выше редкой» / «есть эпик+»). Звёзды = выполненные условия (минимум 1).
+   Награда: копия героя на выбор из 3 героев эпохи (на 3★ — две), золото, Эссенция. Эпоха недели — копий ×2. Каждую экспедицию — один раз в день. */
+const XPD={from:"2026-12-20",slots:3,vip:1,dur:[2,4,8,12,2,4],gold:8000,ess:3,pow:{2:2500,4:4000,8:6000,12:9000},
+  conds:[{k:"pow",n:p=>"сила отряда от "+p.toLocaleString("ru")},{k:"heavy",n:()=>"есть 🔥 тяжёлый вес"},{k:"light",n:()=>"есть 🪶 лёгкий вес"},{k:"low",n:()=>"все карты не выше Редкой"},{k:"epic",n:()=>"есть Эпическая или выше"}]};
+const xpdRnd=s=>()=>(s=(s*48271)%2147483647)/2147483647;
+const xpdHeroes=(era,maxR)=>HEROES.map((H,i)=>i).filter(i=>HEROES[i][1]===era&&isBase(i)&&HEROES[i][2]<=maxR&&!HEROES[i][4].nc&&!HEROES[i][4].day&&!HEROES[i][4].don&&!HEROES[i][4].collab&&!HEROES[i][4].one);
+function xpdDay(now){const d=mskDay(now),n=Math.floor(Date.parse(d)/864e5),r=xpdRnd(n%2147483646+1),eras=EOW.list.filter(e=>xpdHeroes(e,2).length>=3).sort(()=>r()-.5),out=[];
+  for(let i=0;i<6;i++){const h=XPD.dur[i],era=eras[i%eras.length],ks=XPD.conds.map(c=>c.k).sort(()=>r()-.5).filter((k,j,a)=>!(k==="low"&&a.slice(0,j).includes("epic"))&&!(k==="epic"&&a.slice(0,j).includes("low"))).slice(0,2);
+    const mr=h>=12?3:2,pool=xpdHeroes(era,mr),opt=[];for(let t=0;t<40&&opt.length<3&&opt.length<pool.length;t++){const x=pool[Math.floor(r()*pool.length)];if(!opt.includes(x))opt.push(x)}
+    out.push({i,h,era,ks,pw:XPD.pow[h],opt})}return out}
+function xpdStars(X,cards){const m=[cards.filter(c=>HEROES[c.h][1]===X.era).length>=2];
+  for(const k of X.ks)m.push(k==="pow"?towerSquadPow(cards)>=X.pw:k==="heavy"?cards.some(c=>wclass(c.h)===2):k==="light"?cards.some(c=>wclass(c.h)===0):k==="low"?cards.every(c=>HEROES[c.h][2]<=1):cards.some(c=>HEROES[c.h][2]>=2));
+  return {met:m,stars:Math.max(1,m.filter(Boolean).length)}}
+const xpdSlots=st=>XPD.slots+(vipTier(st)?XPD.vip:0);
+function xpdSt(st,now){const d=mskDay(now);const X=st.xpd||(st.xpd={d,done:[],run:[]});if(X.d!==d){X.d=d;X.done=[]}X.run=X.run||[];return X}
 /* 20.12: 🌟 Вознесение — после 5-го сброса. Обычные карты до V, «Ошибка печати» до X. Ступень: копии героя (по нарастающей) + Эссенция эпохи + золото.
    +3% силы и +8% к оценке за ступень. I — светящаяся рамка, III — переливающийся фон, V — подпись владельца, X — титул героя. */
 const ASC={pow:.03,val:1.08,copies:[5,10,15,20,25,30,35,40,45,50],ess:[50,100,200,350,500,700,900,1200,1500,2000],gold:[1e6,2e6,4e6,7e6,1e7,1.5e7,2e7,3e7,4e7,5e7],
@@ -1461,7 +1477,7 @@ function noteCard(st,c){st.best=Math.max(st.best||0,HEROES[c.h][2]);st.bestFin=M
 
 /* ---------- помощники для действий ---------- */
 function own(G,id){const c=G.cards.find(x=>x.id===id);if(!c)fail("Карточка не найдена");return c}
-function freeCard(G,id){const c=own(G,id);if(c.dest==="won"&&c.away&&c.away<=G.ctx.now){c.away=0;c.dest=null}if(c.lock)fail("Эта карточка сейчас в бою на арене");if(c.away)fail(c.dest==="won"?"🔒 Карта выиграна в бою на карточку: ещё "+Math.max(1,Math.ceil((c.away-G.ctx.now)/36e5))+" ч её нельзя продать, подарить, обменять, отправить в поход или в другие бои — у соперника есть право на реванш":c.dest==="frost"?"🧊 Эта карта заморожена Ледяной Королевой — она растает и вернётся в игру":/^map:/.test(String(c.dest||""))?"Этот воин охраняет регион на карте мира":"Этот воин в походе");if(c.listed)fail("Эта карточка выставлена на рынок");return c}
+function freeCard(G,id){const c=own(G,id);if(c.dest==="won"&&c.away&&c.away<=G.ctx.now){c.away=0;c.dest=null}if(c.lock)fail("Эта карточка сейчас в бою на арене");if(c.away)fail(c.dest==="won"?"🔒 Карта выиграна в бою на карточку: ещё "+Math.max(1,Math.ceil((c.away-G.ctx.now)/36e5))+" ч её нельзя продать, подарить, обменять, отправить в поход или в другие бои — у соперника есть право на реванш":c.dest==="frost"?"🧊 Эта карта заморожена Ледяной Королевой — она растает и вернётся в игру":/^map:/.test(String(c.dest||""))?"Этот воин охраняет регион на карте мира":/^xp:/.test(String(c.dest||""))?"Этот воин в Экспедиции":"Этот воин в походе");if(c.listed)fail("Эта карточка выставлена на рынок");return c}
 /* «Основатель» — трофей: не дерётся и не сгорает, только рынок, витрина и походы */
 /* подарочная карточка «Ошибка печати» № 000010 (приз за 10 друзей): не продаётся, не меняется, не сжигается, в боях «на карточку» не участвует */
 const PRIZE_SN="000010", noTrade=c=>!!c&&(c.f===4&&String(c.sn)===PRIZE_SN||c.f===9||!!(HEROES[c.h]&&(HEROES[c.h][4].bro||HEROES[c.h][4].towerChamp))||c.h===DEDM);   /* 13.12: Дед Мороз не передаётся */
@@ -1978,10 +1994,10 @@ const ACTIONS={
     return {card,t:M.t}},
 
   exp_start(G){const {st,ctx,p}=G;const c=notHalf(freeCard(G,p.id)),d=p.dest|0;if(!DEST[d])fail("Нет такого похода");
-    const slots=EX_SLOTS+(st.mapDay===today(ctx.now)?1:0);if(G.cards.filter(x=>x.away&&x.dest!=="frost"&&x.dest!=="won"&&!/^map:/.test(String(x.dest||""))).length>=slots)fail("Все места для походов заняты");
+    const slots=EX_SLOTS+(st.mapDay===today(ctx.now)?1:0);if(G.cards.filter(x=>x.away&&x.dest!=="frost"&&x.dest!=="won"&&!/^(map|xp):/.test(String(x.dest||""))).length>=slots)fail("Все места для походов заняты");
     c.away=ctx.now+DEST[d].ms;c.dest=d;return {}},
   exp_rush(G){if(!G.ctx.test&&!G.ctx.admin)fail("Ускорение доступно только в тестовом режиме");const c=own(G,G.p.id);if(c.dest==="won")fail("Это не поход");if(c.dest==="frost"||/^map:/.test(String(c.dest||"")))fail("Этот воин охраняет регион");if(!c.away)fail("Воин не в походе");c.away=G.ctx.now-1;return {}},
-  exp_claim(G){const {st,ctx}=G;const c=own(G,G.p.id);if(!c.away)fail("Воин не в походе");if(c.dest==="won")fail("Это не поход: карта заблокирована после боя на карточку");if(c.dest==="frost")fail("🧊 Эта карта заморожена Ледяной Королевой");if(/^map:/.test(String(c.dest||"")))fail("Этот воин охраняет регион на карте мира");if(c.away>ctx.now)fail("Воин ещё в пути");
+  exp_claim(G){const {st,ctx}=G;const c=own(G,G.p.id);if(!c.away)fail("Воин не в походе");if(c.dest==="won")fail("Это не поход: карта заблокирована после боя на карточку");if(c.dest==="frost")fail("🧊 Эта карта заморожена Ледяной Королевой");if(/^map:/.test(String(c.dest||"")))fail("Этот воин охраняет регион на карте мира");if(/^xp:/.test(String(c.dest||"")))fail("Этот отряд в Экспедиции — забери его во вкладке «Экспедиции»");if(c.away>ctx.now)fail("Воин ещё в пути");
     const D=DEST[c.dest]||DEST[0],money=rint(D.m[0],D.m[1]),sp=Math.floor(D.sp)+(Math.random()<D.sp%1?1:0);
     earn(st,money);addXp(ctx,c,D.xp);st.spins+=sp;c.away=0;c.dest=null;let card=null;
     if(Math.random()<D.card&&G.cards.length<capOf(st)){card=rollCard(ctx,false);addCard(G,card)}
@@ -1990,6 +2006,18 @@ const ACTIONS={
   train(G){const c=notHalf(own(G,G.p.id));if(c.listed)fail("Карточка на рынке");if(lvl(c)>=LMAX)fail("Максимальный уровень");const k0=trainCost(c);pay(G.st,k0);presTrack(c,k0);addXp(G.ctx,c,50);
     const to=Math.min(LMAX,G.p.to|0);let n=1;while(to&&lvl(c)<to&&n<500&&G.st.cash>=trainCost(c)){const k=trainCost(c);pay(G.st,k);presTrack(c,k);addXp(G.ctx,c,50);n++}return {n,lv:lvl(c)}},
   /* сброс карты: нужна ★5 и 10 уровень. Золото за прокачку — обратно, звезда сброса — навсегда */
+  xpd_send(G){const {st,ctx,p}=G,X=xpdSt(st,ctx.now),L=xpdDay(ctx.now),E=L[p.i|0];if(!E)fail("Нет такой экспедиции");if(X.done.includes(E.i)||X.run.some(r=>r.d===X.d&&r.i===E.i))fail("Эта экспедиция сегодня уже пройдена");
+    if(X.run.length>=xpdSlots(st))fail("Все отряды в пути — дождись возвращения ("+xpdSlots(st)+" слота"+(vipTier(st)?"":", с VIP — "+(XPD.slots+XPD.vip))+")");
+    const ids=[...new Set(Array.isArray(p.ids)?p.ids:[])];if(ids.length!==3)fail("Нужен отряд из 3 карт");const cs=ids.map(id=>freeCard(G,id));for(const c of cs)notHalf(c);
+    const S=xpdStars(E,cs);for(const c of cs){c.away=ctx.now+E.h*36e5;c.dest="xp:"+X.d+":"+E.i}X.run.push({d:X.d,i:E.i,ids,end:ctx.now+E.h*36e5,stars:S.stars,era:E.era,h:E.h,opt:E.opt});return {stars:S.stars,end:ctx.now+E.h*36e5}},
+  xpd_claim(G){const {st,ctx,p}=G,X=xpdSt(st,ctx.now),k=X.run.findIndex(r=>r.d===p.d&&r.i===(p.i|0));if(k<0)fail("Такой экспедиции нет");const R=X.run[k];if(R.end>ctx.now)fail("Отряд ещё в пути");
+    const pick=p.h==null?R.opt[0]:p.h|0;if(!R.opt.includes(pick))fail("Выбери одного из трёх героев");
+    const n=(R.stars>=3?2:1)*(R.era===eowEra(R.end)?2:1),gold=XPD.gold*R.h*R.stars,ess=XPD.ess*R.h*R.stars,got=[];
+    if(G.cards.length+n>capOf(st))fail("Коллекция заполнена — освободи "+n+" мест");
+    for(let j=0;j<n;j++){const c=makeCard(ctx,pick,0);addCard(G,c);got.push(c)}
+    for(const id of R.ids){const c=G.cards.find(x=>x.id===id);if(c&&String(c.dest||"").startsWith("xp:")){c.away=0;c.dest=null;addXp(ctx,c,20*R.h)}}
+    earn(st,gold);st.ess=st.ess||{};st.ess[R.era]=(st.ess[R.era]||0)+ess;X.run.splice(k,1);if(R.d===X.d&&!X.done.includes(R.i))X.done.push(R.i);
+    return {cards:got,gold,ess,era:R.era,n}},
   card_asc(G){const {st,ctx,p}=G,c=notHalf(own(G,p.id));if(!canAsc(c))fail("Эту карточку вознести нельзя");if((c.pr|0)<PRES.max)fail("Вознесение открывается после "+PRES.max+"-го сброса карты");
     if(c.listed)fail("Карточка на рынке");if(c.away)fail("Карточка в походе или заблокирована");const k=(c.asc|0)+1;if(k>ascMax(c))fail(c.f===4?"Это высшая ступень — X":"Обычная карта возносится до V. Выше — только «Ошибка печати»");
     const era=HEROES[c.h][1],need=ASC.copies[k-1],ess=ASC.ess[k-1],gold=ASC.gold[k-1];st.ess=st.ess||{};

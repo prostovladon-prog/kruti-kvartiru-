@@ -4424,7 +4424,7 @@ body.pw-open .toast{z-index:2147483002}
 .c18 .c18-top em{font-style:normal;color:#ffd23a;font-size:12px;margin-left:4px}
 /* 18.12: 🔱 голосование «Посейдон» */
 .p18 .p18-s{opacity:.85;font-size:13px;margin:2px 0 8px}.p18 .p18-l{display:grid;grid-template-columns:1fr 1fr;gap:6px;max-height:56vh;overflow:auto;margin-bottom:8px}
-.p18 .p18-o{position:relative;overflow:hidden;display:flex;align-items:center;justify-content:space-between;gap:4px;padding:9px 10px;border-radius:10px;border:1px solid rgba(80,170,255,.45);background:rgba(20,60,110,.35);color:#fff;font-weight:700;font-size:13px;text-align:left}
+.p18 .p18-o{position:relative;overflow:hidden;display:flex;align-items:center;justify-content:space-between;gap:4px;padding:9px 10px;border-radius:10px;border:1px solid rgba(80,170,255,.45);background:rgba(20,60,110,.35);color:inherit;font-weight:700;font-size:13px;text-align:left}
 .p18 .p18-o span,.p18 .p18-o b{position:relative;z-index:1}.p18 .p18-o span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .p18 .p18-o i{position:absolute;left:0;top:0;bottom:0;background:rgba(80,170,255,.28)}.p18 .p18-o.me{border-color:#ffd23a;box-shadow:0 0 0 1px #ffd23a inset}.p18 .p18-o[disabled]{opacity:1}
 .c18 .c18-thr{position:relative;height:22px;border-radius:11px;background:rgba(255,255,255,.08);overflow:hidden;margin:6px 0}.c18 .c18-thr i{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,#1f8a5b,#3ddc84)}.c18 .c18-thr span{position:relative;display:block;font-size:12px;line-height:22px;padding:0 8px}
@@ -4436,7 +4436,7 @@ body.pw-open .toast{z-index:2147483002}
 .nb .nb-d.open{opacity:1;border-color:#3ddc84}.nb .nb-d.done{opacity:.6}
 .nb .nb-d ul{margin:4px 0;padding-left:18px;font-size:13px}.nb .nb-d li.ok{color:#3ddc84}.nb .nb-d small{display:block;opacity:.85}
 .nb .nb-st{display:block;font-style:normal;margin-top:6px;font-size:13px}.nb .nb-go{margin-top:6px;width:100%}
-.nb .nb-pick{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:6px}.nb .nb-h{border-radius:10px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.06);color:#fff;font-weight:700;font-size:12px;padding:6px 4px}
+.nb .nb-pick{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:6px}.nb .nb-h{border-radius:10px;border:1px solid rgba(127,127,127,.35);background:rgba(127,127,127,.1);color:inherit;font-weight:700;font-size:12px;padding:6px 4px}
 .nb .nb-h small{display:block;font-weight:400;opacity:.7;font-size:10px}.nb .nb-h.on{border-color:#ffd23a;box-shadow:0 0 0 1px #ffd23a inset}
 /* 20.12: 🌟 Вознесение и 🔥 Горнило */
 .face.asc1,.face.asc2{box-shadow:0 0 0 2px #ffd60a,0 0 18px rgba(255,214,10,.55)}
@@ -4456,4 +4456,11 @@ body.pw-open .toast{z-index:2147483002}
 .eow .eow-era{font-size:22px;font-weight:900;color:#ffd23a;margin:4px 0}.eow .eow-p{font-size:13px;text-align:left;opacity:.92}.eow .eow-p small{opacity:.7}
 .eow .eow-l{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0;max-height:30vh;overflow:auto}.eow .eow-l span{font-size:12px;padding:3px 7px;border-radius:8px;background:rgba(255,255,255,.06);opacity:.7}.eow .eow-l span.on{opacity:1;background:rgba(61,220,132,.15)}
 .eow .eow-cal{text-align:left;margin:8px 0;font-size:13px}.eow .eow-cal div{display:flex;justify-content:space-between;padding:3px 0;border-bottom:1px dashed rgba(255,255,255,.1)}
-.lh .lh-l{display:flex;flex-direction:column;gap:4px;max-height:32vh;overflow:auto}.lh .lh-c{display:flex;justify-content:space-between;align-items:center;padding:7px 10px;border-radius:9px;border:1px solid rgba(255,255,255,.15);background:rgba(255,255,255,.05);color:#fff;text-align:left;font-size:13px}.lh .lh-c small{display:block;opacity:.65;font-size:11px}
+.lh .lh-l{display:flex;flex-direction:column;gap:4px;max-height:32vh;overflow:auto}.lh .lh-c{display:flex;justify-content:space-between;align-items:center;padding:7px 10px;border-radius:9px;border:1px solid rgba(127,127,127,.35);background:rgba(127,127,127,.1);color:inherit;text-align:left;font-size:13px}.lh .lh-c small{display:block;opacity:.65;font-size:11px}
+/* 20.12: 🧭 Экспедиции */
+.xpd .xpd-p{font-size:13px;text-align:left;opacity:.92}.xpd .xpd-s{text-align:left;margin:8px 0}.xpd .xpd-s>b{display:block;margin-bottom:4px}
+.xpd .xpd-e,.xpd .xpd-r{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 10px;border-radius:10px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);margin:4px 0;cursor:pointer}
+.xpd .xpd-r{flex-direction:column;align-items:stretch;cursor:default}.xpd .xpd-e.off{opacity:.5;cursor:default}.xpd .xpd-e small,.xpd .xpd-r small{display:block;font-size:11px;opacity:.75;margin-top:2px}.xpd .xpd-e em{font-style:normal;white-space:nowrap;font-size:12px}
+.xpd .xpd-pick{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;font-size:12px;margin:4px 0}.xpd .xpd-h{border-radius:8px;border:1px solid rgba(127,127,127,.35);background:rgba(127,127,127,.1);color:inherit;font-size:12px;font-weight:700;padding:5px 3px}.xpd .xpd-h.on{border-color:#ffd23a;box-shadow:0 0 0 1px #ffd23a inset}.xpd .xpd-h small{display:block;font-weight:400;opacity:.7;font-size:10px}
+.xpd .xpd-c{list-style:none;padding:0;text-align:left;font-size:13px}.xpd .xpd-c li{padding:3px 0;opacity:.7}.xpd .xpd-c li.ok{opacity:1;color:#3ddc84}
+.xpd .xpd-l{display:flex;flex-direction:column;gap:4px;max-height:40vh;overflow:auto;margin:6px 0}.xpd .xpd-c1{display:flex;justify-content:space-between;align-items:center;padding:6px 10px;border-radius:9px;border:1px solid rgba(127,127,127,.35);background:rgba(127,127,127,.1);color:inherit;text-align:left;font-size:13px}.xpd .xpd-c1 small{display:block;opacity:.65;font-size:11px}.xpd .xpd-c1.on{border-color:#3ddc84;background:rgba(61,220,132,.15)}

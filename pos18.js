@@ -21,7 +21,7 @@ window.pos18Open=open;
 {const mg=window.menuGo;if(typeof mg==="function")window.menuGo=menuGo=function(k){if(k!=="pos18")return mg.apply(this,arguments);open()}}
 {const mo=window.menuOpen;if(typeof mo==="function")window.menuOpen=menuOpen=function(){const x=mo.apply(this,arguments);try{if(on()){const box=document.querySelector("#drw .drw-b");if(box&&!box.querySelector("[data-go=pos18]")){const b=document.createElement("button");b.type="button";b.className="drw-ban";b.dataset.go="pos18";b.style.background="linear-gradient(135deg,#0a6fa8,#0b2a5a)";b.innerHTML='<i>🔱</i><span><b>Кто заберёт Посейдона?</b><small>'+(now()<P18.end?"Голосуй до 20:00 · +10 🎴":"Голосование закончилось")+'</small></span><em>›</em>';box.insertBefore(b,box.firstChild)}}}catch(e){}return x}}
 /* вход по кнопке из канала + одна подсказка за день (тост, без окна) */
-let tries=0;const boot=setInterval(()=>{if(++tries>40){clearInterval(boot);return}if(!on()||!window.S||!S.id&&!S.cards)return;clearInterval(boot);
+let tries=0;const boot=setInterval(()=>{if(++tries>40){clearInterval(boot);return}if(!on()||typeof S==="undefined"||!S||!S.id&&!S.cards)return;clearInterval(boot);
   let sp="";try{sp=window.Telegram?.WebApp?.initDataUnsafe?.start_param||new URLSearchParams(location.search).get("startapp")||""}catch(e){}
   if(sp==="pos"){setTimeout(open,900);return}
   try{if(now()<P18.end&&localStorage.getItem("pos18tip")!=="1"){localStorage.setItem("pos18tip","1");setTimeout(()=>{try{toast("🔱 Голосование: кто заберёт Посейдона? +10 🎴 — в меню «Ещё»")}catch(e){}},4000)}}catch(e){}},500);
