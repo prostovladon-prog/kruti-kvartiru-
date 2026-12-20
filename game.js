@@ -26,6 +26,7 @@ const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
 const tg=window.Telegram&&window.Telegram.WebApp;
 const DEV_USER=new URLSearchParams(location.search).get("dev");
 /* initData берём у Telegram, а если его скрипт не загрузился (VPN, плохая сеть) — из адреса: Telegram кладёт его в #tgWebAppData */
+const SCR_FP=(()=>{try{return Math.round(screen.width)+"x"+Math.round(screen.height)+"@"+(+(window.devicePixelRatio||1)).toFixed(2)+"|"+((tg&&tg.platform)||"web")}catch(e){return ""}})();
 const INIT=(tg&&tg.initData)||(()=>{try{return new URLSearchParams(location.hash.slice(1)).get("tgWebAppData")||""}catch(e){return ""}})();
 const INITP=new URLSearchParams(INIT);const IN_TG=!!INIT||/tgWebApp/.test(location.hash);
 const ONLINE=!!API_URL&&!!(INIT||DEV_USER);
@@ -58,7 +59,7 @@ async function act(name,p,timeoutMs){
   try{let out;
     if(ONLINE){
       if(timeoutMs){abort=new AbortController();timer=setTimeout(()=>abort.abort(),timeoutMs)}
-      const r=await fetch(API_URL.replace(/\/$/,"")+"/api",{method:"POST",headers:{"Content-Type":"application/json","X-Init-Data":INIT||"","X-Dev-User":DEV_USER||""},body:JSON.stringify({a:name,p:p||{}}),signal:abort?abort.signal:undefined});
+      const r=await fetch(API_URL.replace(/\/$/,"")+"/api",{method:"POST",headers:{"Content-Type":"application/json","X-Init-Data":INIT||"","X-Dev-User":DEV_USER||"","X-Scr":SCR_FP},body:JSON.stringify({a:name,p:p||{}}),signal:abort?abort.signal:undefined});
       let j;try{j=await r.json()}catch(e){throw new GameError(r.status===429||r.status>=500?"Сервер перегружен, попробуй через пару минут":"Нет связи с сервером. Попробуй ещё раз")}
       if(!j.ok)throw new GameError(j.err||"Ошибка сервера");if(j.S)S=j.S;out=j.res||{};
     }else{

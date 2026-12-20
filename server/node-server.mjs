@@ -71,7 +71,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.a
     try {
       const chunks = []; for await (const c of req) chunks.push(c);
       const body = chunks.length ? Buffer.concat(chunks) : undefined;
-      const headers = new Headers(); for (const [k, v] of Object.entries(req.headers)) if (v != null) headers.set(k, Array.isArray(v) ? v.join(", ") : v);
+      const headers = new Headers(); for (const [k, v] of Object.entries(req.headers)) if (v != null) headers.set(k, Array.isArray(v) ? v.join(", ") : v); if (!headers.get("x-forwarded-for") && !headers.get("x-real-ip") && req.socket && req.socket.remoteAddress) headers.set("x-real-ip", String(req.socket.remoteAddress).replace(/^::ffff:/, ""));
       const proto = req.headers["x-forwarded-proto"] || "https";
       const request = new Request(proto + "://" + (req.headers.host || "localhost") + req.url, { method: req.method, headers, body: req.method === "GET" || req.method === "HEAD" ? undefined : body });
       const r = await worker.fetch(request, env);

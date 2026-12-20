@@ -8,7 +8,7 @@
      DEV        — "1" разрешает вход без Telegram через ?dev=123 (только для проверки, перед запуском убери) */
 
 const CORS={"Access-Control-Allow-Origin":"*","Access-Control-Allow-Methods":"GET, POST, OPTIONS",
-  "Access-Control-Allow-Headers":"Content-Type, X-Init-Data, X-Dev-User, X-Dev-Start","Access-Control-Max-Age":"86400"};
+  "Access-Control-Allow-Headers":"Content-Type, X-Init-Data, X-Dev-User, X-Dev-Start, X-Scr","Access-Control-Max-Age":"86400"};
 const J=(o,s=200)=>new Response(JSON.stringify(o),{status:s,headers:{...CORS,"Content-Type":"application/json; charset=utf-8"}});
 
 /* ---------- проверка, что запрос пришёл из Telegram ---------- */
@@ -29,8 +29,8 @@ async function checkInit(initData,token){
 let schemaOk=false;
 /* Миграции базы. На бесплатном тарифе Cloudflare одно обращение может сделать не больше 50 запросов к базе,
    поэтому сначала смотрим, что уже есть (2 запроса), и выполняем только недостающее. Номер версии хранится в kv. */
-const SCHEMA_V=118;const NEWB_MS=3*864e5;
-const MIGRATIONS=[
+const SCHEMA_V=119;const NEWB_MS=3*864e5;
+const MIGRATIONS=["CREATE TABLE IF NOT EXISTS dev_log (uid INTEGER NOT NULL, ip TEXT NOT NULL, ua TEXT NOT NULL, scr TEXT NOT NULL DEFAULT '', dev TEXT, first INTEGER, last INTEGER, n INTEGER NOT NULL DEFAULT 1, PRIMARY KEY(uid,ip,ua,scr))","CREATE INDEX IF NOT EXISTS dev_log_ip ON dev_log(ip)","CREATE INDEX IF NOT EXISTS dev_log_ua ON dev_log(ua,scr)","CREATE TABLE IF NOT EXISTS dev_watch (uid INTEGER PRIMARY KEY, t INTEGER)","CREATE TABLE IF NOT EXISTS dev_raw (id INTEGER PRIMARY KEY AUTOINCREMENT, uid INTEGER NOT NULL, t INTEGER NOT NULL, ip TEXT, ua TEXT, scr TEXT, dev TEXT)","CREATE INDEX IF NOT EXISTS dev_raw_uid ON dev_raw(uid,t)",
     /* 15.12: сброс карты (престиж): pr — сколько раз сброшена (0–5), gs — золото, вложенное в прокачку с прошлого сброса (возвращается при сбросе) */
     /* 15.12: рынок вещей дракона */
     "CREATE TABLE IF NOT EXISTS dg_lots (id INTEGER PRIMARY KEY AUTOINCREMENT, seller INTEGER NOT NULL, item TEXT NOT NULL, price INTEGER NOT NULL, created INTEGER NOT NULL)",
@@ -2816,6 +2816,44 @@ async function dwsPostTick(env){const now=Date.now();if(now<Date.UTC(2026,11,7,4
   await blastRun(env,{id:"dws-launch",photo:"event-assets/diac-sheet-3.jpg",btn:"🏪 Открыть мастерскую",url:"https://t.me/VoinyEpohBot?startapp=diac",chan:DWS_POST})}
 
 /* 🔎 /acc <ник или id> — сводка по одному аккаунту за сегодня (Минск). Только для админов, в личке бота */
+/* 20.12 🕵️ Проверка твинков. Для всех: раз в 10 мин на игрока — хэш IP, хэш браузера, экран и модель устройства (сам IP не храним).
+   Для игроков «под наблюдением» (/watch id) — полный журнал: время, IP, браузер, экран, устройство — как доказательство.
+   Команды админа в боте: /twin ник|id · /watch id · /unwatch id · /log id */
+const DEVL=new Map();let DEVW=null,DEVWt=0;
+function dvHash(env,x){let h=0x811c9dc5;const s=String(env.BOT_TOKEN||"").slice(-12)+"|"+x;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)>>>0}let g=5381;for(let i=0;i<s.length;i++)g=(Math.imul(g,33)+s.charCodeAt(i))>>>0;return h.toString(36)+g.toString(36)}
+function dvModel(ua){ua=String(ua||"");let m;if(m=ua.match(/iPhone OS ([\d_]+)/))return "iPhone · iOS "+m[1].replace(/_/g,".");if(m=ua.match(/iPad.*OS ([\d_]+)/))return "iPad · iOS "+m[1].replace(/_/g,".");
+  if(m=ua.match(/Android ([\d.]+);\s*([^;)]+?)(?:\sBuild|\))/))return "Android "+m[1]+" · "+m[2].trim();if(/Android/.test(ua))return "Android";if(/Windows/.test(ua))return "Windows · "+(ua.match(/(Chrome|Firefox|Edg|OPR)\/\d+/)||["браузер"])[0];if(/Mac OS X/.test(ua))return "Mac";if(/Linux/.test(ua))return "Linux";return ua.slice(0,40)||"?"}
+async function devWatched(env,uid){const now=Date.now();if(!DEVW||now-DEVWt>6e4){DEVW=new Set(((await env.DB.prepare("SELECT uid FROM dev_watch").all()).results||[]).map(r=>r.uid));DEVWt=now}return DEVW.has(uid)}
+async function devLog(env,req,me){if(!me||(me.dev&&!env.DEVLOG_TEST))return;const ip=(req.headers.get("cf-connecting-ip")||(req.headers.get("x-forwarded-for")||"").split(",")[0]||req.headers.get("x-real-ip")||"").trim(),ua=req.headers.get("user-agent")||"",scr=String(req.headers.get("X-Scr")||"").replace(/[^\w.@x|-]/g,"").slice(0,40);
+  const key=me.id+"|"+ip+"|"+ua+"|"+scr,now=Date.now(),was=DEVL.get(me.id),w=await devWatched(env,me.id);if(was&&was.k===key&&now-was.t<(w?3e5:6e5))return;DEVL.set(me.id,{k:key,t:now});if(DEVL.size>50000)DEVL.clear();
+  await env.DB.prepare("INSERT INTO dev_log(uid,ip,ua,scr,dev,first,last,n) VALUES(?,?,?,?,?,?,?,1) ON CONFLICT(uid,ip,ua,scr) DO UPDATE SET last=excluded.last,n=n+1").bind(me.id,ip?dvHash(env,"ip|"+ip):"-",dvHash(env,"ua|"+ua),scr,dvModel(ua),now,now).run();
+  if(w)await env.DB.prepare("INSERT INTO dev_raw(uid,t,ip,ua,scr,dev) VALUES(?,?,?,?,?,?)").bind(me.id,now,ip.slice(0,64),ua.slice(0,300),scr,dvModel(ua)).run()}
+const dvD=t=>t?new Date(t+3*36e5).toISOString().slice(0,16).replace("T"," "):"?";
+async function devUser(env,q){q=String(q||"").trim().replace(/^@/,"");if(!q)return null;const all=async(sql,...a)=>(await env.DB.prepare(sql).bind(...a).all()).results||[];
+  const V=[...new Set([q,q.toLowerCase(),q.toUpperCase(),q[0].toUpperCase()+q.slice(1).toLowerCase()])],ph=V.map(()=>"?").join(",");
+  return (/^\d{4,}$/.test(q)?await all("SELECT id,nick,name,created FROM users WHERE id=?",+q):await all("SELECT id,nick,name,created FROM users WHERE nick IN ("+ph+") LIMIT 1",...V))[0]||(/^\d{4,}$/.test(q)?{id:+q}:null)}
+const dvNm=x=>(x.nick||x.name||"без ника")+" (id "+x.id+")";
+async function devAdmin(env,cmd,arg){const u=await devUser(env,arg);if(!u)return "Напиши так: "+cmd+" 123456789 (id) или ник";
+  if(cmd==="/watch"){await env.DB.prepare("INSERT OR REPLACE INTO dev_watch(uid,t) VALUES(?,?)").bind(u.id,Date.now()).run();DEVW=null;return "👁 Под наблюдением: "+dvNm(u)+"\nТеперь каждый вход записывается полностью: время, IP, браузер, экран, устройство. Смотреть: /log "+u.id}
+  if(cmd==="/unwatch"){await env.DB.prepare("DELETE FROM dev_watch WHERE uid=?").bind(u.id).run();DEVW=null;return "Наблюдение снято: "+dvNm(u)}
+  if(cmd==="/log"){const R=(await env.DB.prepare("SELECT t,ip,dev,scr,ua FROM dev_raw WHERE uid=? ORDER BY t DESC LIMIT 25").bind(u.id).all()).results||[];
+    if(!R.length)return "📒 "+dvNm(u)+": записей пока нет. Он должен зайти в игру после /watch.";
+    return "📒 Журнал входов "+dvNm(u)+" (последние "+R.length+", время Минск):\n\n"+R.map(r=>dvD(r.t)+" · IP "+(r.ip||"?")+" · "+(r.dev||"?")+(r.scr?" · "+r.scr:"")).join("\n")+"\n\nПоследний браузер: "+(R[0].ua||"?")}
+  return twinCheck(env,u)}
+async function twinCheck(env,u){const all=async(sql,...a)=>(await env.DB.prepare(sql).bind(...a).all()).results||[];
+  const F=await all("SELECT ip,ua,scr,dev,first,last,n FROM dev_log WHERE uid=? ORDER BY last DESC LIMIT 30",u.id);
+  let t="🕵️ ПРОВЕРКА: "+dvNm(u)+"\n\n";
+  if(!F.length)return t+"Пока нет данных об устройствах — запись идёт с обновления 20.12. Пусть игрок зайдёт в игру, потом повтори /twin.";
+  t+="📱 Его устройства ("+F.length+"):\n"+F.slice(0,6).map(f=>"• "+(f.dev||"?")+(f.scr?" · "+f.scr:"")+" — входов "+f.n+", последний "+dvD(f.last)).join("\n")+"\n\n";
+  const ips=[...new Set(F.map(f=>f.ip).filter(x=>x!=="-"))],uas=[...new Set(F.map(f=>f.ua+"\u0001"+f.scr))];const M=new Map();
+  const add=(uid,k)=>{if(uid===u.id)return;const x=M.get(uid)||{ip:0,dev:0};x[k]++;M.set(uid,x)};
+  for(let i=0;i<ips.length;i+=50){const part=ips.slice(i,i+50);for(const r of await all("SELECT DISTINCT uid,ip FROM dev_log WHERE ip IN ("+part.map(()=>"?").join(",")+")",...part))add(r.uid,"ip")}
+  for(const k of uas.slice(0,30)){const [ua,scr]=k.split("\u0001");for(const r of await all("SELECT DISTINCT uid FROM dev_log WHERE ua=? AND scr=? AND scr<>''",ua,scr))add(r.uid,"dev")}
+  if(!M.size)return t+"✅ Совпадений с другими аккаунтами нет.";
+  const ids=[...M.keys()].slice(0,40),UU=new Map((await all("SELECT id,nick,name,created FROM users WHERE id IN ("+ids.map(()=>"?").join(",")+")",...ids)).map(x=>[x.id,x]));
+  const L=ids.map(id=>({id,...M.get(id),u:UU.get(id)||{id}})).sort((a,b)=>(b.ip&&b.dev)-(a.ip&&a.dev)||b.ip+b.dev-a.ip-a.dev);
+  t+="⚠️ Совпадения ("+M.size+"):\n"+L.slice(0,25).map(x=>(x.ip&&x.dev?"🔴 ":x.dev?"🟠 ":"🟡 ")+dvNm(x.u)+" — "+[x.ip?"тот же IP":"",x.dev?"то же устройство и экран":""].filter(Boolean).join(" + ")).join("\n");
+  return t+"\n\n🔴 IP + устройство — почти наверняка твинк\n🟠 то же устройство (модель, система, экран) — признак, но у одинаковых телефонов (особенно iPhone) бывает и у разных людей\n🟡 только IP — может быть семья, общий Wi-Fi или мобильный интернет"}
 async function accSummary(env,q,dayT){q=String(q||"").trim().replace(/^@/,"");if(!q)return "Напиши так: /acc СпорВлад (ник) или /acc 123456789 (id)";
   const one=async(sql,...a)=>(await env.DB.prepare(sql).bind(...a).first())||{},all=async(sql,...a)=>(await env.DB.prepare(sql).bind(...a).all()).results||[];
   /* SQLite не сравнивает кириллицу без учёта регистра — пробуем варианты написания */
@@ -5999,6 +6037,7 @@ async function onUpdate(env,upd){
   if(cmd==="/terms")return tgApi(env,"sendMessage",{chat_id:m.chat.id,text:"📜 Пользовательское соглашение и политика конфиденциальности: "+PAGE+"terms.html"});
   if(/^\/paysupport(?:@[A-Za-z0-9_]+)?$/i.test(cmd))return tgApi(env,"sendMessage",{chat_id:m.chat.id,text:"⭐ Поддержка платежей и возвраты\n\nЕсли покупка не выдана или возникла другая проблема с оплатой, напиши @voinyepohbotadmn. Укажи свой игровой ID: "+m.from.id+", дату, название покупки и идентификатор операции из Telegram → Настройки → Мои звёзды. Не присылай пароли, коды входа и данные банковской карты.\n\nМы проверим оплату и выдачу; при обоснованном возврате Telegram Stars возвращаются через Telegram. Игровой баланс — внутренняя валюта игры, он не является личным балансом Telegram Stars.\n\nУсловия: "+PAGE+"terms.html",reply_markup:{inline_keyboard:[[{text:"Поддержка платежей",url:"https://t.me/voinyepohbotadmn"}]]}});
   try{await env.DB.prepare("UPDATE users SET pm=1 WHERE id=?").bind(m.from.id).run()}catch(e){}   // написал боту: можно присылать напоминания
+  if((cmd==="/twin"||cmd==="/watch"||cmd==="/unwatch"||cmd==="/log")&&isAdmin(env,m.from.id)){let txt;try{txt=await devAdmin(env,cmd,text.replace(/^\/\w+(@\S+)?\s*/i,""))}catch(e){txt="Ошибка: "+(e&&e.message||e)}return tgApi(env,"sendMessage",{chat_id:m.chat.id,text:String(txt).slice(0,4000)})}
   if(cmd==="/acc"&&isAdmin(env,m.from.id)){let txt;try{txt=await accSummary(env,text.replace(/^\/acc(@\S+)?\s*/i,""))}catch(e){txt="Ошибка сводки: "+(e&&e.message||e)}return tgApi(env,"sendMessage",{chat_id:m.chat.id,text:txt})}
   if(cmd==="/invite"){
     const link="https://t.me/"+(env.BOT_USERNAME||"VoinyEpohBot")+"?startapp=r_"+m.from.id;
@@ -12118,6 +12157,7 @@ async function handle(req,env){{
     let body;try{body=await req.json()}catch(e){return J({ok:false,err:"Плохой запрос"},400)}
     const a=String(body.a||""),p=body.p||{};
     if(a==="open"||a==="open_multi")CLREQ.set(req,{uid:me.id,n:a==="open"?1:Math.max(1,Math.min(50,+p.n||1))});
+    devLog(env,req,me).catch(()=>{});
     if(a&&!ACT_SKIP.test(a))env.DB.prepare("INSERT INTO act_u(d,k,uid,n) VALUES(?,?,?,1) ON CONFLICT(d,k,uid) DO UPDATE SET n=n+1").bind(dayOf(Date.now()),a.slice(0,32),me.id).run().catch(()=>{});
 
     if(/^b3_(get|cr|setup|rep|find|attack)$/.test(a)){try{const res=await b3Api(env,me,a,p);return J(a==="b3_attack"?{ok:true,res,S:await stateFor(env,me)}:{ok:true,res})}catch(e){if(e instanceof GameError)return J({ok:false,err:e.message});throw e}}
