@@ -4438,3 +4438,21 @@ body.pw-open .toast{z-index:2147483002}
 .nb .nb-st{display:block;font-style:normal;margin-top:6px;font-size:13px}.nb .nb-go{margin-top:6px;width:100%}
 .nb .nb-pick{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:6px}.nb .nb-h{border-radius:10px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.06);color:#fff;font-weight:700;font-size:12px;padding:6px 4px}
 .nb .nb-h small{display:block;font-weight:400;opacity:.7;font-size:10px}.nb .nb-h.on{border-color:#ffd23a;box-shadow:0 0 0 1px #ffd23a inset}
+/* 20.12: 🌟 Вознесение и 🔥 Горнило */
+.face.asc1,.face.asc2{box-shadow:0 0 0 2px #ffd60a,0 0 18px rgba(255,214,10,.55)}
+.face.asc3,.face.asc4,.face.asc5,.face.asc6,.face.asc7,.face.asc8,.face.asc9{box-shadow:0 0 0 2px #ffd60a,0 0 26px rgba(255,214,10,.75);background-image:linear-gradient(120deg,rgba(255,214,10,0) 30%,rgba(255,240,180,.28) 50%,rgba(255,214,10,0) 70%);background-size:250% 100%;animation:ascShine 3.5s linear infinite}
+.face.asc10{box-shadow:0 0 0 3px #ff2e63,0 0 34px rgba(255,46,99,.8),0 0 60px rgba(255,214,10,.6);background-image:linear-gradient(120deg,rgba(255,46,99,0) 25%,rgba(255,220,120,.35) 50%,rgba(255,46,99,0) 75%);background-size:250% 100%;animation:ascShine 2.5s linear infinite}
+@keyframes ascShine{0%{background-position:150% 0}100%{background-position:-50% 0}}
+.face .asc-b{position:absolute;right:6%;top:13%;z-index:7;font-weight:900;font-size:calc(42px*var(--z,.3));color:#ffd60a;text-shadow:0 1px 3px #000,0 0 8px rgba(255,214,10,.8);pointer-events:none}
+.face .asc-sig{position:absolute;left:0;right:0;bottom:3%;z-index:7;text-align:center;font-style:italic;font-weight:700;font-size:calc(30px*var(--z,.3));color:#ffe9a8;text-shadow:0 1px 3px #000;pointer-events:none}
+.cmenu .cm-asc{border-color:#e0a800;color:#7a5200;font-weight:800}
+.asc-box .asc-p,.frg .asc-p{font-size:13px;opacity:.9;text-align:left}.asc-box .asc-l{list-style:none;padding:0;text-align:left}.asc-box .asc-l li{padding:6px 8px;border-radius:8px;background:rgba(255,255,255,.06);margin:4px 0}.asc-box .asc-l li.ok{color:#3ddc84}.asc-box .asc-l small{display:block;opacity:.7;font-size:11px}
+.frg .frg-ess{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.frg .frg-ess span{font-size:12px;padding:3px 8px;border-radius:10px;background:rgba(255,120,40,.15);border:1px solid rgba(255,120,40,.4)}
+.frg .frg-f,.frg .frg-b{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}.frg .frg-f select{flex:1;min-width:30%}
+.frg .frg-l{max-height:42vh;overflow:auto;display:flex;flex-direction:column;gap:4px;margin:6px 0}
+.frg .frg-i{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:8px;background:rgba(255,255,255,.05);text-align:left;font-size:13px}.frg .frg-i span{flex:1}.frg .frg-i small{display:block;opacity:.65;font-size:11px}.frg .frg-i.on{background:rgba(255,120,40,.2)}.frg .frg-i.gold{border:1px solid #ffcc33}.frg .frg-i b{color:#ff9a3c}
+.frg .frg-i{display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:flex-start!important;text-align:left!important;width:auto!important}.frg .frg-i input{width:20px!important;height:20px;margin:0!important;flex:0 0 auto}.frg .frg-i span{text-align:left!important;display:block}.frg .frg-i b{flex:0 0 auto;margin:0!important}
+/* 20.12: 🏛 Эпоха недели */
+.eow .eow-era{font-size:22px;font-weight:900;color:#ffd23a;margin:4px 0}.eow .eow-p{font-size:13px;text-align:left;opacity:.92}.eow .eow-p small{opacity:.7}
+.eow .eow-l{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0;max-height:30vh;overflow:auto}.eow .eow-l span{font-size:12px;padding:3px 7px;border-radius:8px;background:rgba(255,255,255,.06);opacity:.7}.eow .eow-l span.on{opacity:1;background:rgba(61,220,132,.15)}
+.eow .eow-cal{text-align:left;margin:8px 0;font-size:13px}.eow .eow-cal div{display:flex;justify-content:space-between;padding:3px 0;border-bottom:1px dashed rgba(255,255,255,.1)}

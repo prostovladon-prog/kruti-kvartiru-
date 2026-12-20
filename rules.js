@@ -749,7 +749,24 @@ const rint=(a,b)=>Math.round(a+Math.random()*(b-a));
 /* ---------- уровни ---------- */
 function lvl(c){return Math.min(LMAX,1+Math.floor(Math.sqrt((c.xp||0)/25)))}
 function lvlNext(c){const l=lvl(c);return l>=LMAX?null:25*l*l}
-function eff(c,i){return Math.round((c.stats||[])[i]*(1+.04*(lvl(c)-1))*(1+.1*((c.stars||0)+(c.pr||0)))*gemMul(c))}
+/* 20.12: 🌟 Вознесение — после 5-го сброса. Обычные карты до V, «Ошибка печати» до X. Ступень: копии героя (по нарастающей) + Эссенция эпохи + золото.
+   +3% силы и +8% к оценке за ступень. I — светящаяся рамка, III — переливающийся фон, V — подпись владельца, X — титул героя. */
+const ASC={pow:.03,val:1.08,copies:[5,10,15,20,25,30,35,40,45,50],ess:[50,100,200,350,500,700,900,1200,1500,2000],gold:[1e6,2e6,4e6,7e6,1e7,1.5e7,2e7,3e7,4e7,5e7],
+  roman:["","I","II","III","IV","V","VI","VII","VIII","IX","X"],epi:["Неувядающий","Несокрушимый","Вечный","Бессмертный","Пламенный","Громовержец","Непобедимый","Легендарный","Сияющий","Владыка эпох"]};
+/* 20.12: 🏛 Эпоха недели — с понедельника 21.12 по кругу (Минск). Герои эпохи: +10% силы только в PvE (Башня, Покорение, Подземелье, боссы),
+   +50% Эссенции в Горниле. На Арену, ставки и PvP не влияет. Шансы прокруток не меняются. */
+const EOW={from:"2026-12-21",pow:.1,ess:1.5,list:["Мифы Греции","Средние века","Япония","Древний Египет","Мифы Скандинавии","Древний Рим","Зимние легенды","Мифы Индии","Легенды Британии","Древний мир"],
+  pve:new Set(["tower_fight","conq_fight","dun_run","wb_dmg","boss_hit","boss_squad"])};
+function eowEra(now,plus){const w=Math.floor((Date.parse(mskWeek(now))-Date.parse(EOW.from))/(7*864e5))+(plus|0);return w<0?null:EOW.list[w%EOW.list.length]}
+let EOW_NOW=null;   // эпоха недели для текущего PvE-действия (ставит runAction)
+const eowMul=c=>EOW_NOW&&HEROES[c.h]&&HEROES[c.h][1]===EOW_NOW?1+EOW.pow:1;
+const ascMax=c=>c.f===4?10:5, ascMul=c=>1+ASC.pow*(c.asc|0), ascTitle=c=>(c.asc|0)>=10?HEROES[c.h][0]+" "+ASC.epi[c.h%ASC.epi.length]:"";
+const canAsc=c=>!(FIN[c.f]&&FIN[c.f].excl)&&!isCollab(c)&&c.f!==9;
+/* 🔥 Горнило: лишние карты → Эссенция эпохи героя. Нельзя: «Ошибка печати» и выше, карты дня, «Первый Оттиск», эксклюзивы, под замком */
+const ESS_R=[1,2,4,8,15],ESS_F=[1,2,5,12];
+const essOf=(c,now)=>{const H=HEROES[c.h],b=Math.min(50,ESS_R[H[2]||0]*(ESS_F[c.f]||0));return H[1]===eowEra(now||Date.now())?Math.round(b*EOW.ess):b};
+const canMelt=c=>{const H=HEROES[c.h];return c.f<=3&&!H[4].day&&!H[4].firstPrint&&!H[4].one&&!H[4].don&&!H[4].collab&&!H[4].nc&&!(FIN[c.f]&&FIN[c.f].excl)&&!c.safe&&!c.away&&!c.listed&&!isCollab(c)};
+function eff(c,i){return Math.round((c.stats||[])[i]*(1+.04*(lvl(c)-1))*(1+.1*((c.stars||0)+(c.pr||0)))*gemMul(c)*ascMul(c)*eowMul(c))}
 /* ⚔️ БОИ НА КАРТОЧКУ (08.12, правила от игроков): соперник подбирается по сумме характеристик (с уровнем, звёздами и гемами) ±STK_D;
    реванш — 24 ч, своей картой с суммой ±STK_D от проигранной, до RV_TRIES попыток; выигранная у игрока карта 24 ч заблокирована (WON_LOCK) */
 const BOT_D=[22,27];   /* 10.12: бот на карточку — сумма от −22 до +5 к твоей (было ±50) */
@@ -1396,7 +1413,7 @@ const EMP={rar:[10,25,60,150,400],fin:[1,1.6,3,6,12,15,15,8,14],coll:500,dg:60,
   R:[{n:"Племя",ic:"⛺",p:0},{n:"Деревня",ic:"🛖",p:600},{n:"Город",ic:"🏘",p:2500},{n:"Крепость",ic:"🏰",p:7000},{n:"Королевство",ic:"👑",p:18000},{n:"Империя",ic:"🏛",p:45000},{n:"Легенда эпох",ic:"🌟",p:120000}],
   trib:[150,400,1000,2500,6000,15000,40000],tribSp:[0,0,1,1,2,3,5],inc:.05,
   reg:[2,2,3,3,4,4,5],hof:[0,0,0,1,1,2,2],att:[0,0,0,0,1,1,2]};
-function cardPow(c){const H=HEROES[c.h];if(!H)return 0;const F=EMP.fin[c.f]||1;return Math.round(EMP.rar[H[2]||0]*F*(1+.06*(lvl(c)-1))*(1+.12*((c.stars||0)+(c.pr||0)))*(c.part?.5:1)*gemMul(c))}
+function cardPow(c){const H=HEROES[c.h];if(!H)return 0;const F=EMP.fin[c.f]||1;return Math.round(EMP.rar[H[2]||0]*F*(1+.06*(lvl(c)-1))*(1+.12*((c.stars||0)+(c.pr||0)))*(c.part?.5:1)*gemMul(c)*ascMul(c)*eowMul(c))}
 function empPower(st,cards){let p=0;for(const c of cards||[])p+=cardPow(c);p+=hofColl(cards||[])*EMP.coll;if(st&&st.dg)p+=(st.dg.lv||0)*EMP.dg;return p}
 /* 🎨 темы оформления и 🖼 аватар (герой из своей коллекции) */
 const THEMES=[{k:"stars",n:"✨ Звёздная ночь",c:["#6a4aff","#05031a"],prem:1},{k:"goldp",n:"✨ Чистое золото",c:["#d4a017","#3a2600"],prem:1},{k:"neon",n:"✨ Неон",c:["#ff2ad0","#12002a"],prem:1},{k:"",n:"Классика",c:["#2f63ff","#1d44c8"]},{k:"night",n:"Ночь",c:["#3a2a8a","#140d3a"]},{k:"royal",n:"Королевская",c:["#8a6410","#2a1a05"]},{k:"forest",n:"Лес",c:["#1f8a55","#0b3a24"]},
@@ -1971,6 +1988,17 @@ const ACTIONS={
   train(G){const c=notHalf(own(G,G.p.id));if(c.listed)fail("Карточка на рынке");if(lvl(c)>=LMAX)fail("Максимальный уровень");const k0=trainCost(c);pay(G.st,k0);presTrack(c,k0);addXp(G.ctx,c,50);
     const to=Math.min(LMAX,G.p.to|0);let n=1;while(to&&lvl(c)<to&&n<500&&G.st.cash>=trainCost(c)){const k=trainCost(c);pay(G.st,k);presTrack(c,k);addXp(G.ctx,c,50);n++}return {n,lv:lvl(c)}},
   /* сброс карты: нужна ★5 и 10 уровень. Золото за прокачку — обратно, звезда сброса — навсегда */
+  card_asc(G){const {st,ctx,p}=G,c=notHalf(own(G,p.id));if(!canAsc(c))fail("Эту карточку вознести нельзя");if((c.pr|0)<PRES.max)fail("Вознесение открывается после "+PRES.max+"-го сброса карты");
+    if(c.listed)fail("Карточка на рынке");if(c.away)fail("Карточка в походе или заблокирована");const k=(c.asc|0)+1;if(k>ascMax(c))fail(c.f===4?"Это высшая ступень — X":"Обычная карта возносится до V. Выше — только «Ошибка печати»");
+    const era=HEROES[c.h][1],need=ASC.copies[k-1],ess=ASC.ess[k-1],gold=ASC.gold[k-1];st.ess=st.ess||{};
+    const cp=G.cards.filter(x=>x.h===c.h&&x.id!==c.id&&x.f<=2&&!x.safe&&!x.away&&!x.listed&&!(x.pr|0)&&!(x.asc|0)).sort((a,b)=>a.f-b.f||(a.stars||0)-(b.stars||0)||lvl(a)-lvl(b));
+    if(cp.length<need)fail("Нужно "+need+" копий героя «"+HEROES[c.h][0]+"» (обычные, блестящие или голограммы, без сбросов и замка). Есть "+cp.length);
+    if((st.ess[era]||0)<ess)fail("Нужно "+ess+" Эссенции эпохи «"+era+"». Есть "+(st.ess[era]||0)+". Получить — в Горниле");if(st.cash<gold)fail("Нужно "+gold.toLocaleString("ru")+" 🪙");
+    burn(G,cp.slice(0,need).map(x=>x.id));st.ess[era]-=ess;st.cash-=gold;c.asc=k;c.v=Math.round(c.v*ASC.val);if(k>=5&&!c.asb)c.asb=String(ctx.name||"").slice(0,24)||"Воин";
+    return {asc:k,v:c.v,title:ascTitle(c)}},
+  ess_melt(G){const {st,p}=G,ids=[...new Set((Array.isArray(p.ids)?p.ids:[]))].slice(0,200);if(!ids.length)fail("Выбери карты");st.ess=st.ess||{};const got={};let n=0;
+    for(const id of ids){const c=G.cards.find(x=>x.id===id);if(!c)fail("Карточки нет в коллекции");if(!canMelt(c))fail("«"+HEROES[c.h][0]+"» нельзя переплавить");const e=essOf(c,G.ctx.now);if(!e)fail("«"+HEROES[c.h][0]+"» не даёт Эссенции");const era=HEROES[c.h][1];got[era]=(got[era]||0)+e;n+=e}
+    burn(G,ids);for(const k in got)st.ess[k]=(st.ess[k]||0)+got[k];return {got,n,cards:ids.length}},
   card_reset(G){const {st}=G,c=notHalf(own(G,G.p.id));if(c.safe)fail("🔒 Карточка под замком. Сними замок в альбоме, чтобы сбросить её");if(c.listed)fail("Карточка на рынке");if(c.away)fail("Карточка в походе или заблокирована");if(FIN[c.f]&&FIN[c.f].excl||c.f===9||isCollab(c))fail("Эту карточку сбросить нельзя");
     if((c.pr|0)>=PRES.max)fail("Уже 5 сбросов — это максимум");
     if(resetWait(c,G.ctx.now)>0){const d=Math.ceil((c.pt+PRES.wait-G.ctx.now)/864e5);fail("Сбросить эту карту можно "+PRES.per+" раза за 7 дней. Следующий сброс — через "+d+" "+(d===1?"день":d<5?"дня":"дней"))}if((c.stars||0)<STAR_MAX||lvl(c)<LMAX)fail("Сброс доступен для карты ★5 и 10 уровня");
@@ -2526,7 +2554,9 @@ ACTIONS.dg_wish=function(G){const {st,ctx}=G,D=st.dg;if(!D)fail("Сначала 
 /* прогресс желаний — от обычных действий */
 {const H={dg_tap:(r,p)=>["tap",r&&r.n||0],dg_feed:()=>["feed",1],dga_apply:()=>["fight",1],open:()=>["spin",1],open_multi:r=>["spin",r&&r.cards?r.cards.length:0],dg_exp:()=>["exp",1],dg_play:()=>["play",1]};
   for(const k in H){const f=ACTIONS[k];if(!f)continue;ACTIONS[k]=function(G){const r=f.apply(this,arguments);try{const [w,n]=H[k](r,G.p);dgWishAdd(G.st,G.ctx.now,w,n)}catch(e){}return r}}}
-function runAction(name,st,cards,ctx,p){const A=ACTIONS[name];if(!A)fail("Неизвестное действие");touch(st,ctx.now);capInit(st,cards,ctx.now);if(st.eraAll&&!(st.titles||[]).includes("keeper")){st.titles=st.titles||[];st.titles.push("keeper")}   /* титул «Хранитель эпох» тем, кто собрал эпохи до его появления */const G={st,cards,ctx,p:p||{}};gemAnn(st,cards);dunAnn(st,cards);if(ctx.dcLive===false&&st.dsp)st.dsp=0;   /* особые прокруты живут только пока идёт карта дня: копить заранее нельзя */
+/* 20.12: эпоха недели действует только внутри PvE-действия и сразу снимается — фоновые расчёты (Арена, турниры) её не видят */
+function runAction(name,st,cards,ctx,p){EOW_NOW=EOW.pve.has(name)?eowEra(ctx.now):null;try{return runAction0(name,st,cards,ctx,p)}finally{EOW_NOW=null}}
+function runAction0(name,st,cards,ctx,p){const A=ACTIONS[name];if(!A)fail("Неизвестное действие");touch(st,ctx.now);capInit(st,cards,ctx.now);if(st.eraAll&&!(st.titles||[]).includes("keeper")){st.titles=st.titles||[];st.titles.push("keeper")}   /* титул «Хранитель эпох» тем, кто собрал эпохи до его появления */const G={st,cards,ctx,p:p||{}};gemAnn(st,cards);dunAnn(st,cards);if(ctx.dcLive===false&&st.dsp)st.dsp=0;   /* особые прокруты живут только пока идёт карта дня: копить заранее нельзя */
   /* 15.12: золото Лагеря = золото. Старые золото один раз переходят в золото 1:1; дальше на время действия золото «зеркалят» золото,
      а всё, что действие добавило или списало в рунах, после него переносится в золото. Математика Лагеря и Таверны не меняется */
   const RG0=st.camp;let rm0=0;if(RG0){if(!RG0.gold){earn(st,Math.max(0,Math.floor(RG0.runes||0)));RG0.gold=1}RG0.runes=rm0=Math.max(0,Math.floor(st.cash||0))}
