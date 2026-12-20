@@ -2124,6 +2124,7 @@ const ACTIONS={
     if(W.leg){if(G.cards.length<capOf(st)){const pool=HEROES.map((H,k)=>k).filter(k=>HEROES[k][2]===3);card=makeCard(ctx,pool[Math.floor(Math.random()*pool.length)],0);addCard(G,card)}else{st.guar=(st.guar||0)+1;earn(st,250000)}}
     return {i,card}},
   /* призы турнира: только сервер */
+  lh_title(G){if(!G.ctx.tour)fail("Неизвестное действие");const st=G.st;st.titles=(st.titles||[]).filter(t=>t!=="lastHero");if(G.p.on)st.titles.push("lastHero");else if(st.title==="lastHero")st.title=null;return {}},
   tour_prize(G){if(!G.ctx.tour)fail("Неизвестное действие");const {st,p}=G;if(p.cash)earn(st,p.cash);if(p.sp)st.spins+=p.sp;if(p.ink)st.ink=(st.ink||0)+p.ink;if(p.guar)st.guar=(st.guar||0)+p.guar;return {}},
 
   /* итог живого боя на арене: только сервер (ctx.pvp) */
@@ -2753,6 +2754,7 @@ TITLES.arena={n:"Чемпион Арены",ic:"⚔️",price:0,ex:1};
 /* 🏆 конкурс TikTok 27–28.11: рамка и титул «Легенда» — только призы */
 FRAMES.legend={k:"Легенда",cost:0,only:"legend",bg:"conic-gradient(from 45deg,#fff3b0,#ffd23a,#ff3d8b,#8a2ae0,#ffd23a,#fff3b0)"};
 TITLES.legend={n:"Легенда",ic:"🌟",price:0,ex:1};
+TITLES.lastHero={n:"Последний герой",ic:"🗡",price:0,ex:1};   /* 20.12: последнему выжившему — до следующего такого конкурса */
 function towerOf(st,now){
   if(!st.tower||typeof st.tower!=="object")st.tower={};
   const t=st.tower,wk=mskWeek(now),d=mskDay(now);
@@ -3091,6 +3093,8 @@ function knRoll(rnd,ctx){const now=ctx.now,night=knNight(now),week=knWeekSet(now
 /* ходы: s — удар силой, d — защита, c — хитрость. Сила бьёт хитрость, хитрость обходит защиту, защита держит силу */
 const KN_MOVES={s:"🗡 Удар",d:"🛡 Защита",c:"🎭 Хитрость"};
 const knBeats=(a,b)=>(a==="s"&&b==="c")||(a==="c"&&b==="d")||(a==="d"&&b==="s");
+/* 20.12: ⚖️ предел силы в поединках рыцарей: до порога (сила 3-го места в топе) — полностью, выше — половина прироста. Только поединки */
+const KN_CAP={place:3,k:.5};const knBp=(p,t)=>!t||p<=t?p:Math.round(t+(p-t)*KN_CAP.k);
 const KN_DUEL={free:10,price:30000,max:40,perOpp:3,win:10,lose:2,def:3,upset:5,combo:1.5,bro:1.2,foodMax:5,foodSend:3};
 const KN_HONOR=[[5000,"Хранитель чести"],[2000,"Рыцарь чести"],[800,"Благородный"],[200,"Достойный"],[0,"Новобранец"]];
 const knHonorT=h=>KN_HONOR.find(x=>(h|0)>=x[0])[1];
