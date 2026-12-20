@@ -621,6 +621,8 @@ const NEW_ERA_DISC=[
  ["Фернан Магеллан","Эпоха открытий",3,"Повёл флот вокруг света. Мир оказался круглым — и огромным.",{base:1,helm:"musket",plume:"#ffd23a",weapon:"sword",shield:"round",shc:"#c49a1a",armor:"plate",cape:"#0a2a6a",beard:"#2a1a0a",x:["waves"],hue:210,skin:0,glow:"#7fd0ff",p:[7,6,6,6,7]}],
  ["Христофор Колумб","Эпоха открытий",4,"Плыл в Индию — открыл Новый Свет.",{base:1,helm:"crownsea",weapon:"banner",armor:"plate",cape:"#8a1a1a",x:["waves","aura"],glow:"#ffd23a",hue:40,skin:0,p:[8,7,8,8,9]}]];
 const ASH_H=NEW_ERA_ASH.map(H=>HEROES.push(H)-1),DISC_H=NEW_ERA_DISC.map(H=>HEROES.push(H)-1);
+/* списки BASE и ALBUM собраны выше — дописываем новых героев (номера в альбоме, альбом, счётчики). Достижение «Коллекционер» — по прежнему NHEROES, проще не стало сложнее */
+BASE.push(...ASH_H,...DISC_H);ALBUM.push(...ASH_H,...DISC_H);
 const TREAS_DAY={name:"Хранитель Сокровищ",start:Date.UTC(2026,11,15,15),end:Date.UTC(2026,11,15,20,59),stars:3999,
  snBuy:["151201"],snSpin:["151202"],value:1616000,stats:[575,560,590,570,585],hue:42};
 const TREAS_PERK={sp:50,spMs:7*864e5,myth:2,mythMs:14*864e5,st:200},TREAS_CH=.0004;

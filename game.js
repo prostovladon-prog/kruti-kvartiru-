@@ -1309,7 +1309,7 @@ function fillFace(root,c){
   const diamondTwin=c.f===DUO_F&&H[4].diamondTwin;
   root.className="face front "+F.cls+(diamondTwin?" diamond-twin":"")+(st?" star"+st:"")+(H[4].rl?" mega":"");{let cs=root.querySelector(".cpy-stamp");if(c.f===COPY_F){if(!cs){cs=document.createElement("div");cs.className="cpy-stamp";cs.textContent="КОПИЯ";root.appendChild(cs)}}else if(cs)cs.remove()}root.style.setProperty("--hc",T.c);
   root.style.removeProperty("--edge");if(c.frame&&FRAMES[c.frame])root.dataset.frame=c.frame;else delete root.dataset.frame;
-  q(".top b").textContent=H[0];q(".top b").classList.toggle("lng",H[0].length>12);q(".top span").textContent=(H[4].zs||H[4].pg||c.h===PATRON_H)?"🔥 1 ИЗ 1":H[4].fp?"🔥 "+c.no+" ИЗ "+H[4].fp:repeatDaySpin(dayEdition(c.h))?"⚡ КАРТА ДНЯ":dayEdition(c.h)?"🔥 "+c.no+" ИЗ 2":H[4].relic?"✨ 0,0001%":isComp(c.h)?"🧩 СОСТАВНОЙ":HEROES[c.h][4].one?"🔥 1 ИЗ 1":diamondTwin?"💎 "+c.no+" ИЗ 2":HEROES[c.h][4].duo?"♊ БЛИЗНЕЦ":HEROES[c.h][4].don?"⭐ ДОНАТ":HEROES[c.h][4].fan?"👑 ФАН №"+(c.no||1):HEROES[c.h][4].dgc?"🐉 "+(HEROES.filter(H=>H[4].dgc).indexOf(HEROES[c.h])+1)+"/7":"№ "+String(baseNo(c.h)).padStart(2,"0")+"/"+NHEROES;
+  q(".top b").textContent=H[0];q(".top b").classList.toggle("lng",H[0].length>12);q(".top span").textContent=(H[4].zs||H[4].pg||c.h===PATRON_H)?"🔥 1 ИЗ 1":H[4].fp?"🔥 "+c.no+" ИЗ "+H[4].fp:repeatDaySpin(dayEdition(c.h))?"⚡ КАРТА ДНЯ":dayEdition(c.h)?"🔥 "+c.no+" ИЗ 2":H[4].relic?"✨ 0,0001%":isComp(c.h)?"🧩 СОСТАВНОЙ":HEROES[c.h][4].one?"🔥 1 ИЗ 1":diamondTwin?"💎 "+c.no+" ИЗ 2":HEROES[c.h][4].duo?"♊ БЛИЗНЕЦ":HEROES[c.h][4].don?"⭐ ДОНАТ":HEROES[c.h][4].fan?"👑 ФАН №"+(c.no||1):HEROES[c.h][4].dgc?"🐉 "+(HEROES.filter(H=>H[4].dgc).indexOf(HEROES[c.h])+1)+"/7":"№ "+String(baseNo(c.h)).padStart(2,"0")+"/"+ALBUM.length;
   q(".hero").innerHTML=portrait(c.h,c);q(".era").textContent=H[1];q(".tier").textContent=T.k;
   const pw=q(".power");pw.textContent=H[3];if(st>=3){const eb=document.createElement("b");eb.textContent="«"+epithet(c)+"» ";pw.prepend(eb)}
   q(".stats").innerHTML=["Атака","Броня","Скорость","Выносливость","Боевой дух"].map((n,i)=>`<span>${n}</span><span class="num">${c.stats?eff(c,i):"?"}</span>`).join("");
@@ -1456,7 +1456,7 @@ function renderAlbum(){
     d.querySelector("small").textContent="???";box.appendChild(d)});
   const b=$("al-dup");if(b)b.onclick=()=>{const by={};S.cards.forEach(c=>{if(sellableUI(c)&&c.f===0&&HEROES[c.h][2]<=1)(by[c.h]=by[c.h]||[]).push(c)});
     setTab("col");colPick=true;colSel.clear();Object.values(by).forEach(a=>a.sort((x,y)=>y.v-x.v).slice(1).forEach(c=>colSel.add(c.id)));renderCol();if(!colSel.size&&typeof toast=="function")toast("Лишних обычных и редких дублей нет")};
-  $("al-n").textContent=have+" из "+NHEROES;$("al-bar").style.width=have/NHEROES*100+"%";
+  $("al-n").textContent=have+" из "+ALBUM.length;$("al-bar").style.width=Math.min(100,have/ALBUM.length*100)+"%";
 }
 
 /* ---------- collection ---------- */
@@ -2431,7 +2431,7 @@ function friendsPut(F){try{localStorage.setItem("we-friends",JSON.stringify(F))}
 function openShowcase(F){const m=$("modal"),sh=$("msheet");sh.innerHTML="";m.hidden=false;
   const x=document.createElement("button");x.type="button";x.className="x";x.textContent="Закрыть";x.onclick=closeModal;sh.appendChild(x);
   const w=document.createElement("div");w.className="who";w.innerHTML="<span></span><small></small>";w.children[0].textContent="Витрина: "+champMark(F.uid)+(F.vip?"👑 ":"")+(F.pi?"🏅 ":"")+F.name;
-  w.children[1].textContent="Собрано воинов: "+F.have+" из "+NHEROES+", побед в боях: "+F.wins;sh.appendChild(w);if(F.motto){const mq=document.createElement("div");mq.className="motto";mq.textContent="«"+F.motto+"»";sh.appendChild(mq)}
+  w.children[1].textContent="Собрано воинов: "+F.have+" из "+ALBUM.length+", побед в боях: "+F.wins;sh.appendChild(w);if(F.motto){const mq=document.createElement("div");mq.className="motto";mq.textContent="«"+F.motto+"»";sh.appendChild(mq)}
   const g=document.createElement("div");g.className="show3";F.cards.forEach(c=>{const d=bigMc(c,0);d.querySelector(".v").innerHTML=`<small>${FIN[c.f].k}, ур. ${lvl(c)}</small><b class="num">${fmt(c.v)}</b>`;g.appendChild(d)});
   if(!F.cards.length){const e=document.createElement("div");e.className="mc empty";e.textContent="Пока нет карточек";g.appendChild(e)}sh.appendChild(g);
   if(F.cards.length){const info=document.createElement("div");info.className="box";info.innerHTML="<h3>Вызвать на бой</h3><p>Выбери карточку друга, потом своего воина и характеристику.</p>";
