@@ -3053,6 +3053,8 @@ const KN_SETS={
  emer:{n:"Изумрудный дракон",r:2,src:"forge"},viking:{n:"Варяг",r:2,src:"forge"},ruby:{n:"Рубиновый клинок",r:2,src:"forge"},frost:{n:"Морозный",r:2,src:"forge"},
  obsid:{n:"Обсидиан",r:3,src:"forge",night:1},imper:{n:"Император",r:3,src:"forge"},
  gold:{n:"Золотой лев",r:4,src:"forge"},
+ /* 20.12: сеты уровня «Золотого льва», которые добываются только игрой: Нашествие, Ранговая лига, Династия */
+ invasion:{n:"Доспех Нашествия",r:4,src:"award",from:"Нашествие"},league:{n:"Регалии Лиги",r:4,src:"award",from:"Ранговая лига"},dynasty:{n:"Наследие Династии",r:4,src:"award",from:"Династия"},
  titan:{n:"Небесный титан",r:5,src:"forge"},
  /* Оружейник: за монеты, без случайности, только обычная ковка */
  samurai:{n:"Сёгунат",r:2,src:"smith"},legion:{n:"Легион",r:2,src:"smith"},bogatyr:{n:"Богатырь",r:3,src:"smith"},pharaoh:{n:"Фараон",r:3,src:"smith"},
@@ -12796,6 +12798,9 @@ let nshBusy=false;async function nshTick(env){if(nshBusy||Date.now()<ROT.from)re
     for(let i=0;i<top.length;i++){const x=top[i],a=NSH.stars[i]|0;try{await doAction(env,{id:x.uid,name:x.name||"Игрок"},"inv_title",{on:1},{tour:true});
       if(a&&await kvClaim(env,NSH.id+":st:"+x.uid))await env.DB.batch([env.DB.prepare("UPDATE users SET star_bal=star_bal+? WHERE id=?").bind(a,x.uid),env.DB.prepare("INSERT INTO star_grants(uid,amt,note,t,by) VALUES(?,?,?,?,0)").bind(x.uid,a,"Нашествие: "+(i+1)+" место по вкладу",now)]);
       await notify(env,x.uid,"🛡 Ты "+(i+1)+" в топе защитников фронта! Титул «🛡 Защитник фронта»"+(a?" и +"+a+" ⭐":"")+" — твои.")}catch(e){console.error("inv title",e&&e.message)}}
+    /* 🛡 «Доспех Нашествия»: топ-10 — гарантированно, ещё 20 случайных участников с вкладом от 100 */
+    try{const luck=((await env.DB.prepare("SELECT uid FROM act_u WHERE d=? AND k='inv' AND n>=100 ORDER BY RANDOM() LIMIT 40").bind(NSH.id).all()).results||[]).map(x=>x.uid).filter(u=>!top.some(t=>t.uid===u)).slice(0,20);
+      for(const uid of top.map(x=>x.uid).concat(luck))if(await kvClaim(env,NSH.id+":kn:"+uid)){try{await knUser(env,uid);const it=await knInsert(env,uid,knAwardRoll(knRnd,"invasion"));await notify(env,uid,"🛡 За Нашествие: часть сета «Доспех Нашествия» — "+KN_SLOT_N[it.slot]+"! Она уже в арсенале рыцаря.")}catch(e){console.error("nsh kn",e&&e.message)}}}catch(e){console.error("nsh kn",e&&e.message)}
     if(live)await recruitSend(env,"inv-end",CH,("🛡 НАШЕСТВИЕ ЗАВЕРШЕНО\n\nФронт: "+Math.min(100,pc)+"% · "+T.c+" защитников.\n\nТоп-10 — титул «Защитник фронта»:\n"+top.map((x,i)=>(i+1)+". "+(x.name||"Игрок")+" — "+x.n).join("\n")+"\n\nСпасибо всем, кто держал фронт! 🔥\n\n👉 @VoinyEpohBot").slice(0,1024),img("inv-res"),kb,"post:"+NSH.id+":end")}
 }catch(e){console.error("inv",e&&e.message)}finally{nshBusy=false}}
 /* ===== 🏆 РАНГОВАЯ ЛИГА ОТРЯДОВ — сезоны по 4 недели с 21.12 =====
@@ -12838,6 +12843,7 @@ let lgBusy=false;async function lgTick(env){const now=Date.now(),s=lgSeason(now)
     for(const x of L){const ti=lgTier(x.pts,leg.has(x.uid)),R=LG.rew[ti];try{if(await kvClaim(env,"lg:r:"+(s-1)+":"+x.uid)){await doAction(env,{id:x.uid,name:x.name||"Игрок"},"prize_add",{item:R.chest,pid:"lg:"+(s-1),src:"🏆 Ранговая лига · "+(ti===4?"Легенда":LG.tiers[ti].n)},{grant:true});
         if(R.stars)await env.DB.batch([env.DB.prepare("UPDATE users SET star_bal=star_bal+? WHERE id=?").bind(R.stars,x.uid),env.DB.prepare("INSERT INTO star_grants(uid,amt,note,t,by) VALUES(?,?,?,?,0)").bind(x.uid,R.stars,"Ранговая лига: "+(ti===4?"Легенда":LG.tiers[ti].n),now)]);
         if(R.title)await doAction(env,{id:x.uid,name:x.name||"Игрок"},"lg_title",{},{tour:true});
+        if(ti>=3){await knUser(env,x.uid);for(let j=0;j<(ti===4?2:1);j++)await knInsert(env,x.uid,knAwardRoll(knRnd,"league"))}   /* 👑 «Регалии Лиги»: Алмаз — 1 часть, Легенда — 2 */
         await notify(env,x.uid,"🏆 Сезон лиги завершён: ты — "+(ti===4?"👑 Легенда":LG.tiers[ti].ic+" "+LG.tiers[ti].n)+"! Награда уже в «Призах»"+(R.stars?" и +"+R.stars+" ⭐":"")+".")}
       await env.DB.prepare("UPDATE lg SET s=?,pts=pts/2,w=0,l=0,dw=0,dl=0 WHERE uid=?").bind(s,x.uid).run()}catch(e){console.error("lg end",e&&e.message)}}}
   if(!live)return;const t0=rotDay0(now);
@@ -12850,6 +12856,7 @@ let dynBusy=false,dynAt=0;async function dynTick(env){const now=Date.now();if(dy
   const L=((await env.DB.prepare("SELECT id,COALESCE(nick,name) AS name,worth,album,dyn FROM users WHERE banned=0 AND (worth>=? OR dyn>0)").bind(DYN[0].worth).all()).results)||[];
   for(const x of L){const t=dynOf(+x.worth||0,x.album|0);if(t===(x.dyn|0))continue;
     try{await env.DB.prepare("UPDATE users SET dyn=? WHERE id=?").bind(t,x.id).run();await doAction(env,{id:x.id,name:x.name||"Игрок"},"dyn_set",{d:t},{tour:true});
+      if(t>(x.dyn|0)&&t>=3&&await kvClaim(env,"dyn:kn:"+x.id+":"+t))try{await knUser(env,x.id);const it=await knInsert(env,x.id,knAwardRoll(knRnd,"dynasty"));await notify(env,x.id,"⚜️ «Наследие Династии»: новая часть — "+KN_SLOT_N[it.slot]+"! Она уже в арсенале рыцаря.")}catch(e){console.error("dyn kn",e&&e.message)}
       if(t>(x.dyn|0)){await notify(env,x.id,"👑 Династия: ты — "+DYN[t-1].ic+" "+DYN[t-1].n+"! Бонус: "+DYN[t-1].b+". Герб и титул уже твои.");
         if(t>=5&&env.BOT_TOKEN&&!(env.DEV==="1"&&!env.NOTIFY_TEST)&&await kvClaim(env,"dyn:post:"+x.id+":"+t))await recruitSend(env,"dyn"+t,env.CHANNEL||CHANNEL,DYN[t-1].ic+" "+(x.name||"Игрок")+" — "+DYN[t-1].n.toUpperCase()+" ДИНАСТИИ!\n\nКоллекция оценена в "+Math.round(x.worth).toLocaleString("ru")+" 🪙. Новый бонус, пока держишь ступень: "+DYN[t-1].b+".\n\n👉 @VoinyEpohBot","https://raw.githubusercontent.com/prostovladon-prog/kruti-kvartiru-/main/event-assets/dyn.jpg",{inline_keyboard:[[{text:"👑 Династия",url:"https://t.me/VoinyEpohBot"}]]},"post:dyn:"+x.id+":"+t)}}catch(e){console.error("dyn",e&&e.message)}}
 }catch(e){console.error("dyn",e&&e.message)}finally{dynBusy=false}}

@@ -4,6 +4,9 @@
 if(window.__KN_UI__)return;window.__KN_UI__=1;
 const O="#0d1020";
 const KSETS={
+ invasion:{n:"Доспех Нашествия",r:"Легендарный",p:{a:"#3a2a2a",ad:"#1a0e0e",al:"#8a6a6a",t:"#ff4a1a",td:"#8a1a00",c:"#2a0a0a",cd:"#120404",pl:"#ff7a1a",gem:"#ff2e1a",bl:"#ffe8e0"},v:{helm:"horns",shoulders:"spike1",chest:"scales",legs:"scale",boots:"claw",weapon:"flamb"}},
+ league:{n:"Регалии Лиги",r:"Легендарный",p:{a:"#e8ecf4",ad:"#7a86a6",al:"#ffffff",t:"#3a2aa8",td:"#1a1260",c:"#2a1a6a",cd:"#120a30",pl:"#ffd60a",gem:"#7a5aff",bl:"#f4f0ff"},v:{helm:"wings",shoulders:"royal",chest:"crown",legs:"gem",boots:"plain",weapon:"sword"}},
+ dynasty:{n:"Наследие Династии",r:"Легендарный",p:{a:"#c9971a",ad:"#7a5a0a",al:"#ffe9a0",t:"#7a1020",td:"#3a0810",c:"#5a0a1a",cd:"#2a040a",pl:"#ffd23a",gem:"#c8102e",bl:"#fff4dc"},v:{helm:"plume",shoulders:"royal",chest:"sun",legs:"gem",boots:"plain",weapon:"broad"}},
  drake:{p:{a:"#2e8a3a",ad:"#0f4a1a",al:"#9cf0a0",t:"#ff5a1a",td:"#8a2400",c:"#1a3a12",cd:"#0a1a06",pl:"#ff7a1a",gem:"#ff3b1a",bl:"#e8ffe0"},v:{helm:"horns",shoulders:"dragon",chest:"scales",legs:"scale",boots:"claw",weapon:"flamb"}},
  champ:{p:{a:"#e8ecf4",ad:"#8a92a6",al:"#ffffff",t:"#b45aff",td:"#4a1a8a",c:"#2a1450",cd:"#120828",pl:"#ffd60a",gem:"#b45aff",bl:"#f4f0ff"},v:{helm:"wings",shoulders:"royal",chest:"crown",legs:"gem",boots:"point",weapon:"royal"}},
  glad:{p:{a:"#a8a8b0",ad:"#55555e",al:"#ececf2",t:"#c8102e",td:"#5a0814",c:"#6a3a1a",cd:"#2e180a",pl:"#c8873a",gem:"#ffd60a",bl:"#eef0f4",fur:"#7a4a20",furd:"#3a2008"},v:{helm:"crest",shoulders:"fur",chest:"lamellar",legs:"strap",boots:"fur",weapon:"broad"}},

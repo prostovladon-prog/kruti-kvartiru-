@@ -3051,6 +3051,8 @@ const KN_SETS={
  emer:{n:"Изумрудный дракон",r:2,src:"forge"},viking:{n:"Варяг",r:2,src:"forge"},ruby:{n:"Рубиновый клинок",r:2,src:"forge"},frost:{n:"Морозный",r:2,src:"forge"},
  obsid:{n:"Обсидиан",r:3,src:"forge",night:1},imper:{n:"Император",r:3,src:"forge"},
  gold:{n:"Золотой лев",r:4,src:"forge"},
+ /* 20.12: сеты уровня «Золотого льва», которые добываются только игрой: Нашествие, Ранговая лига, Династия */
+ invasion:{n:"Доспех Нашествия",r:4,src:"award",from:"Нашествие"},league:{n:"Регалии Лиги",r:4,src:"award",from:"Ранговая лига"},dynasty:{n:"Наследие Династии",r:4,src:"award",from:"Династия"},
  titan:{n:"Небесный титан",r:5,src:"forge"},
  /* Оружейник: за монеты, без случайности, только обычная ковка */
  samurai:{n:"Сёгунат",r:2,src:"smith"},legion:{n:"Легион",r:2,src:"smith"},bogatyr:{n:"Богатырь",r:3,src:"smith"},pharaoh:{n:"Фараон",r:3,src:"smith"},
