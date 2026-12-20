@@ -1437,7 +1437,7 @@ function rollCard(ctx,epic){
   let f=pick(ctx.luck?FW_LUCK:FIN.map((x,i)=>ctx.fBoost&&(i===2||i===3)?x.w*LUCK.boost:x.w));if(FIN[f].dia)f=0;f=finCap(ctx,f,h);if(ctx.fForce&&f<2)f=2;while(f>0&&ctx.issuedOf(h,f)>=FIN[f].run)f--;
   return makeCard(ctx,h,f);
 }
-function addXp(ctx,c,x){const b=lvl(c);c.xp=(c.xp||0)+x;const a=lvl(c);if(a>b)ctx.events.push({t:"lvl",h:c.h,lv:a})}
+function addXp(ctx,c,x){const b=lvl(c);c.xp=(c.xp||0)+x*(ctx&&ctx.nbw?NBW.xp:1);const a=lvl(c);if(a>b)ctx.events.push({t:"lvl",h:c.h,lv:a})}
 function noteCard(st,c){st.best=Math.max(st.best||0,HEROES[c.h][2]);st.bestFin=Math.max(st.bestFin||0,c.f);if(classify(c.sn))st.niceCount=(st.niceCount||0)+1}
 
 /* ---------- помощники для действий ---------- */
@@ -1933,7 +1933,7 @@ const ACTIONS={
     const p2=p.oppStat!=null?p.oppStat|0:aiPick(opp,[myStat]);if(p2===myStat)fail("Эту характеристику уже выбрал соперник");
     const dk=dgBonus(st,ctx.now),picks=[myStat,p2,rndPick([myStat,p2])],before=snap(me),R=fight3(me,opp,picks,dk);
     const key=String(p.key||"x")+"_"+me.h,first=!st.doneCh[key];let reward=0;
-    if(R.w>R.l&&first){const d=today(ctx.now);if(!st.dw||st.dw.d!==d)st.dw={d,m:{},sum:0};reward=Math.max(0,Math.min(duelPay(me,opp),DUEL_DAY-(st.dw.sum||0)));st.dw.sum=(st.dw.sum||0)+reward;if(reward)earn(st,reward);addXp(ctx,me,30);st.totalWins=(st.totalWins||0)+1;me.wins=(me.wins||0)+1;day(st,ctx.now).wins++;st.doneCh[key]=1}
+    if(R.w>R.l&&first){const d=today(ctx.now);if(!st.dw||st.dw.d!==d)st.dw={d,m:{},sum:0};reward=Math.max(0,Math.min(duelPay(me,opp),DUEL_DAY-(st.dw.sum||0)));st.dw.sum=(st.dw.sum||0)+reward;if(reward)earn(st,ctx.nbw?reward*NBW.gold:reward);addXp(ctx,me,30);st.totalWins=(st.totalWins||0)+1;me.wins=(me.wins||0)+1;day(st,ctx.now).wins++;st.doneCh[key]=1}
     else if(R.w<R.l&&first){addXp(ctx,me,10);st.doneCh[key]=1}
     return {me:before,opp,picks,rounds:R.rounds,w:R.w,l:R.l,reward,first}},
 
@@ -2335,6 +2335,13 @@ const ACTIONS={
     if(p.tier){card=rollTier(ctx,p.tier);card.how="chest";G.cards.push(card);noteCard(st,card)}return {card}},
 
   /* Покорение: бой отрядом из 3 воинов за точку карты */
+  nbw_claim(G){const {st,ctx,p}=G;if(!ctx.nbFrom)fail("«Путь новичка» — только для новых игроков");const cur=nbwDay(ctx.nbFrom,ctx.now),d=p.d|0;
+    if(d<1||d>NBW.days)fail("Нет такого дня");if(cur>NBW.grace)fail("«Путь новичка» уже закончилась");if(d>cur)fail("Этот день ещё не наступил — приходи завтра");
+    st.nbw=st.nbw||{c:[]};if(st.nbw.c.includes(d))fail("Награда этого дня уже у тебя");const P=NBW.plan[d-1];
+    for(const [k,v] of P.t)if((st[k]||0)<v)fail("Сначала выполни задания дня: "+NBW.tn[k]+" — "+(st[k]||0)+"/"+v);
+    let card=null;if(P.leg){const L=nbwPool(3);card=makeCard(ctx,L[Math.floor(Math.random()*L.length)],0)}
+    if(P.myth){const o=nbwMyth(ctx.nbFrom),h=p.h|0;if(!o.includes(h))fail("Выбери одну из трёх мифических карт");card=makeCard(ctx,h,0)}
+    if(card)addCard(G,card);st.spins=(st.spins||0)+(P.sp||0);if(P.cash)earn(st,P.cash);st.nbw.c.push(d);return {d,sp:P.sp||0,cash:P.cash||0,card}},
   conq_fight(G){const {st,ctx,p}=G;const Q=conqDay(st,ctx.now),n=p.n|0;if(n<0||n>=conqN())fail("Нет такой точки");if(n>Q.c)fail("Сначала пройди предыдущие точки");
     if(conqLeft(st,Q)<=0)fail("Факелы закончились. Купи ещё за золото или выполни задание дня — за каждое +1 🔥");
     const ids=[...new Set(p.ids||[])].slice(0,3);if(ids.length!==3)fail("Выбери 3 воинов в отряд");const me=ids.map(id=>notHalf(battleCard(G,id),"Половинки не воюют"));
@@ -2940,6 +2947,18 @@ const KN_RAR=[
  {k:"Легендарный",c:"#ffd60a",w:.3,base:56,steel:50,craft:0,v:300000},
  /* 14.12: выше Золотого льва — только из кузни за бесплатные ключи, за звёзды не продаётся */
  {k:"Божественный",c:"#ff2e63",w:.05,base:74,steel:80,craft:0,v:1500000}];
+/* 20.12: 🌱 «Первые 7 дней» — дорожка новичка (день 1 = день регистрации по Минску) и ускоритель на 14 дней: ×2 опыт карт, ×2 золото за победы.
+   Для всех, кто зарегистрировался с 13.12 (неделя до запуска) и позже. Дни можно забирать до 10-го дня включительно. */
+const NBW={since:Date.UTC(2026,11,12,21),days:7,grace:10,boost:14*864e5,xp:2,gold:2,
+  plan:[{sp:10,cash:20000,t:[["nOp",10],["totalWins",3]]},{sp:15,cash:30000,t:[["nOp",25],["totalWins",10]]},{sp:15,leg:1,t:[["nOp",40],["totalWins",20]]},
+        {sp:20,cash:50000,t:[["nOp",60],["totalWins",35]]},{sp:25,cash:70000,t:[["nOp",80],["totalWins",50]]},{sp:30,cash:100000,t:[["nOp",100],["totalWins",70]]},{sp:30,myth:1,t:[["nOp",120],["totalWins",90]]}],
+  tn:{nOp:"🎴 Открыть карт (всего)",totalWins:"⚔️ Побед в боях (всего)"}};
+const nbwDay=(from,now)=>Math.floor((Date.parse(mskDay(now))-Date.parse(mskDay(from)))/864e5)+1;
+const nbwPool=r=>HEROES.map((H,k)=>k).filter(k=>isBase(k)&&HEROES[k][2]===r&&!HEROES[k][4].nc&&!HEROES[k][4].one&&!HEROES[k][4].don&&!HEROES[k][4].collab);
+function nbwMyth(from){const pool=nbwPool(4),o=[];let x=Math.floor(from/1000)%2147483647||7;for(let i=0;i<200&&o.length<3&&o.length<pool.length;i++){x=(x*48271)%2147483647;const h=pool[x%pool.length];if(!o.includes(h))o.push(h)}return o}
+/* 20.12: ✨ искры кузни — 1 за каждую ковку (и за все прошлые). 100 → «Золотая» часть нужного сета и слота (до Мифического),
+   500 → «Ошибка ковки» (до Легендарного), если тираж свободен; если занят — искры не тратятся */
+const KN_SPARK={gold:100,err:500,goldMaxR:3,errMaxR:4};
 const KN_FORGE=[
  {k:"Обычная",w:89.5,cap:0,m:1,pv:1},
  {k:"Закалённая",w:8,cap:1000,m:1.06,pv:3},
