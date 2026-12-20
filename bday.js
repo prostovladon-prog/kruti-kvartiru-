@@ -20,11 +20,11 @@ function draw(){const m=document.getElementById("modal"),sh=document.getElementB
   h+='<h4 class="bd-h">🎁 Что нового</h4><div class="bd-new">'+NEW.map(([i,n,d])=>'<div><i>'+i+'</i><span><b>'+n+'</b><small>'+d+'</small></span></div>').join("")+'</div>';
   h+='<h4 class="bd-h">💝 Подарок игре на день рождения</h4><p class="bd-p">Если хочешь поддержать игру — сделай ей подарок. Все звёзды идут на развитие «Воинов Эпох»: новых героев, эпохи и ивенты. Это добровольно и <b>без игровых наград</b> — просто спасибо от тебя игре.</p>';
   h+='<div class="bd-gift">'+[25,50,100,250,500].map(n=>'<button type="button" class="bd-n" data-n="'+n+'">'+n+' ⭐</button>').join("")+'</div><div class="bd-row"><input id="bd-n" type="number" min="1" step="1" value="50" inputmode="numeric"><button type="button" class="craftbtn" id="bd-go">🎁 Подарить</button></div>';
-  h+='<button type="button" class="ghost" id="bd-x">Спасибо, к игре!</button></div>';sh.innerHTML=h;
+  h+='<button type="button" class="craftbtn" id="bd-rules" style="width:100%;margin-bottom:8px">📖 Правила обновления — что, где и как</button><button type="button" class="ghost" id="bd-x">Спасибо, к игре!</button></div>';sh.innerHTML=h;
   const inp=document.getElementById("bd-n");
   sh.querySelectorAll(".bd-n").forEach(b=>b.onclick=()=>{inp.value=b.dataset.n;sh.querySelectorAll(".bd-n").forEach(x=>x.classList.toggle("on",x===b))});
   document.getElementById("bd-go").onclick=()=>{const n=Math.floor(+inp.value||0);if(!(n>=1))return toast("Введи сумму от 1 ⭐");try{buyItem({item:"game_gift",n})}catch(e){}};
-  document.getElementById("bd-x").onclick=()=>{try{closeModal()}catch(e){m.hidden=true}};
+  document.getElementById("bd-x").onclick=()=>{try{closeModal()}catch(e){m.hidden=true}};{const r=document.getElementById("bd-rules");if(r)r.onclick=()=>{try{closeModal()}catch(e){m.hidden=true}if(window.rules2m)rules2m()}}
   try{if(typeof burst==="function")burst(3)}catch(e){}}
 function open(){if(!on())return;try{if(typeof menuClose==="function")menuClose()}catch(e){}draw()}
 window.bdayOpen=open;window.bdayDraw=draw;
