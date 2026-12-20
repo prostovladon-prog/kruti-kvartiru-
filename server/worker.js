@@ -4587,6 +4587,8 @@ async function doAction0(env,me,name,p,extra){try{await xhLoad(env)}catch(e){}le
     }
     if((name==="duel"||name==="fduel")&&!ctx.recovery&&!p.mode&&out.res.w>out.res.l)
       stm.push(...gateWinSql(env,me.id,ctx.now,"duel",ctx.oppUid,nv));
+    {const rk=(name==="duel"||name==="fduel")&&!ctx.recovery&&!p.mode&&out.res.w>out.res.l?"fight":name==="tower_fight"&&out.res.win?"tower":name==="wb_dmg"?"boss":name==="dun_run"&&out.res.win?"dun":name==="conq_fight"&&out.res.win?"conq":null;
+     const q1=rk&&rotSql(env,me.id,rk,1,ctx.now,nv);if(q1)stm.push(q1);const q2=name==="dun_run"&&out.res.gold>0&&rotSql(env,me.id,"gold",Math.round(out.res.gold),ctx.now,nv);if(q2)stm.push(q2)}   /* 📅 ротация конкурсов дня */
     if(ctx.now>=MB18.from&&ctx.now<MB18.end){const k=(name==="duel"||name==="fduel")&&!ctx.recovery&&!p.mode&&out.res.w>out.res.l?"fight":name==="tower_fight"&&out.res.win?"tower":name==="wb_dmg"?"boss":name==="dun_run"&&out.res.win?"dun":name==="conq_fight"&&out.res.win?"conq":null;const q=k&&mb18Sql(env,me.id,k,1,ctx.now,nv);if(q)stm.push(q)}
     if(name==="dun_run"&&out.res.gold>0&&ctx.now>=DUNF18.from&&ctx.now<DUNF18.end)stm.push(env.DB.prepare(`INSERT INTO act_u(d,k,uid,n) SELECT '2026-12-18','dunf18',?,? WHERE ${guard} ON CONFLICT(d,k,uid) DO UPDATE SET n=n+excluded.n`).bind(me.id,Math.round(out.res.gold),me.id,nv));
     if(ctx.now>=MB19.from&&ctx.now<MB19.end){const k=(name==="duel"||name==="fduel")&&!ctx.recovery&&!p.mode&&out.res.w>out.res.l?"fight":name==="tower_fight"&&out.res.win?"tower":name==="wb_dmg"?"boss":name==="dun_run"&&out.res.win?"dun":name==="conq_fight"&&out.res.win?"conq":null;const q=k&&mb19Sql(env,me.id,k,1,ctx.now,nv);if(q)stm.push(q)}
@@ -12288,7 +12290,7 @@ let qz10Busy=false;async function qz10Tick(env){const now=Date.now(),Q=QZ10;if(q
   if(W){notify(env,W.id,"🏆 Ты выиграл викторину в чате! «Ошибка печати» «"+cn+"» уже в твоей коллекции 🎉","🎴 Открыть").catch(()=>{});
    await recruitSend(env,"qz1210:res",ch,txt+"\n\n👉 @VoinyEpohBot",false)}
  }catch(e){console.error("qz1210",e&&e.message)}finally{qz10Busy=false}}
-let snowPostBusy=false;async function snowPostTick(env){const now=Date.now();if(snowPostBusy)return;snowPostBusy=true;try{await tp5Tick(env);await qz10Tick(env);await playDollar(env);await adBonusTick(env);await ttSpinTick(env);await treasTick(env);await drmTick(env);await ph14Tick(env);if(Date.now()<Date.UTC(2026,11,14,15))await blastRun(env,SETP);if(Date.now()<Date.UTC(2026,11,14,20,30)&&(await kvGet(env,"blast:sets_1214")||{}).ch)await blastRun(env,FXP);await zsTick(env);await wtTick(env);await towerChampFix1213(env);await wbsTick(env);await provinceTick(env);for(const P of SNOW_POSTS)if(now>=P.at&&now<P.at+P.window)await blastRun(env,P);for(const P of TITAN_POSTS)if(now>=P.at&&now<P.at+P.window)await blastRun(env,P);for(const P of TREAS_POSTS)if(now>=P.at&&now<P.at+P.window)await blastRun(env,P);for(const P of CQ15_POSTS)if(now>=P.at&&now<P.at+P.window)await blastRun(env,P);await cq15Tick(env);await s2PollTick(env);await fxOffTick(env);{const B=R30_REACTIONS.find(R=>R.id==="react-1215-day");if(B&&Date.now()<Date.UTC(2026,11,15,21)&&await kvClaim(env,"react_force:react-1215-day")){const st=await kvGet(env,"blast:"+B.id);if(st&&st.mid&&st.rev!==1){st.rc=Math.max(st.rc||0,B.goal);await kvSet(env,"blast:"+B.id,st);const ok=await reactionCodePost(env,B,st);for(const a of ADMINS)await notify(env,a,ok?"✅ Код ДЕНЬ1512 выложен под дневной раздачей (принудительно).":"⚠️ Не удалось выложить ДЕНЬ1512 — проверь пост.","⚔️ Открыть")}}}await p70Tick(env);await upd1215Tick(env);await duncTick(env);await goldcTick(env);await d17Tick(env);await d18Tick(env);await d19Tick(env);await pos18Tick(env);await citWeekTick(env);await s2vTick(env);if(env.BOT_TOKEN&&!(env.DEV==="1"&&!env.NOTIFY_TEST)&&await kvClaim(env,"bottext:1215")){await tgApi(env,"setMyShortDescription",{short_description:BOT_TEXT.short});await tgApi(env,"setMyDescription",{description:BOT_TEXT.desc})}await cwarTick(env);await dec15Posts(env);await rt15Tick(env);for(const P of NUT_POSTS)if(now>=P.at&&now<P.at+P.window)await blastRun(env,P);await snowRaffleTick(env)}catch(e){console.error("snow",e)}finally{snowPostBusy=false}}
+let snowPostBusy=false;async function snowPostTick(env){const now=Date.now();if(snowPostBusy)return;snowPostBusy=true;try{await tp5Tick(env);await qz10Tick(env);await playDollar(env);await adBonusTick(env);await ttSpinTick(env);await treasTick(env);await drmTick(env);await ph14Tick(env);if(Date.now()<Date.UTC(2026,11,14,15))await blastRun(env,SETP);if(Date.now()<Date.UTC(2026,11,14,20,30)&&(await kvGet(env,"blast:sets_1214")||{}).ch)await blastRun(env,FXP);await zsTick(env);await wtTick(env);await towerChampFix1213(env);await wbsTick(env);await provinceTick(env);for(const P of SNOW_POSTS)if(now>=P.at&&now<P.at+P.window)await blastRun(env,P);for(const P of TITAN_POSTS)if(now>=P.at&&now<P.at+P.window)await blastRun(env,P);for(const P of TREAS_POSTS)if(now>=P.at&&now<P.at+P.window)await blastRun(env,P);for(const P of CQ15_POSTS)if(now>=P.at&&now<P.at+P.window)await blastRun(env,P);await cq15Tick(env);await s2PollTick(env);await fxOffTick(env);{const B=R30_REACTIONS.find(R=>R.id==="react-1215-day");if(B&&Date.now()<Date.UTC(2026,11,15,21)&&await kvClaim(env,"react_force:react-1215-day")){const st=await kvGet(env,"blast:"+B.id);if(st&&st.mid&&st.rev!==1){st.rc=Math.max(st.rc||0,B.goal);await kvSet(env,"blast:"+B.id,st);const ok=await reactionCodePost(env,B,st);for(const a of ADMINS)await notify(env,a,ok?"✅ Код ДЕНЬ1512 выложен под дневной раздачей (принудительно).":"⚠️ Не удалось выложить ДЕНЬ1512 — проверь пост.","⚔️ Открыть")}}}await p70Tick(env);await upd1215Tick(env);await duncTick(env);await goldcTick(env);await d17Tick(env);await d18Tick(env);await d19Tick(env);await rotTick(env);await conqCompTick(env);await pos18Tick(env);await citWeekTick(env);await s2vTick(env);if(env.BOT_TOKEN&&!(env.DEV==="1"&&!env.NOTIFY_TEST)&&await kvClaim(env,"bottext:1215")){await tgApi(env,"setMyShortDescription",{short_description:BOT_TEXT.short});await tgApi(env,"setMyDescription",{description:BOT_TEXT.desc})}await cwarTick(env);await dec15Posts(env);await rt15Tick(env);for(const P of NUT_POSTS)if(now>=P.at&&now<P.at+P.window)await blastRun(env,P);await snowRaffleTick(env)}catch(e){console.error("snow",e)}finally{snowPostBusy=false}}
 /* 🥜 ЩЕЛКУНЧИК — «Волшебный орех»: игроки шлют орехи с желанием, хозяин каждый день до Нового года раскалывает три
    (с каждого экземпляра): игроку 30 прокруток, хозяину +10 за орех. Одному игроку — не чаще раза в 2 дня. */
 async function nutOwners(env){return (await env.DB.prepare("SELECT c.id,c.no,c.owner AS uid,COALESCE(NULLIF(u.nick,''),u.name,'Игрок') AS name FROM cards c JOIN users u ON u.id=c.owner WHERE c.h=? ORDER BY c.no").bind(NUT_H).all()).results}
@@ -12554,6 +12556,68 @@ let d18Busy=false;async function d18Tick(env){const now=Date.now();if(d18Busy||n
       await notify(env,x.id,"🏆 Ты "+(i+1)+" место в конкурсе "+title+" ("+fmtX(x)+")! +"+a+" ⭐ уже на балансе.")}
     if(now<at+40*6e4&&W.length)await recruitSend(env,key+"-res",CH,("🏆 ИТОГИ КОНКУРСА "+title.toUpperCase()+"\n\n"+W.map((x,i)=>["🥇","🥈","🥉","4️⃣","5️⃣"][i]+" "+(x.name||"Игрок")+" — "+fmtX(x)+" · +"+C.prizes[i]+" ⭐").join("\n")+"\n\nЗвёзды уже на балансе победителей. Спасибо всем! 🔥\n\n👉 @VoinyEpohBot").slice(0,1024),IMG18(img),kb("⚔️ Открыть игру",""),"post:20261218:"+key+"-res")}
 }catch(e){console.error("d18",e&&e.message)}finally{d18Busy=false}}
+/* ===== 📅 РОТАЦИЯ КОНКУРСОВ ДНЯ (с 20.12.2026) =====
+   Каждый день 2 конкурса из пула по календарю (виден на 7 дней вперёд), окно 00:00–22:00 по Минску, всё с полуночи засчитывается.
+   Призы: топ-5 по 200/120/80/50/50 ⭐ на конкурс (≈1000 ⭐ в день), всем, кто набрал порог участия, — «Сундук воина».
+   Счётчики — общие дневные (act_u, d=день, k="rot:*"), пишутся в doAction под той же защитой версии игрока, что и остальное.
+   Посты: 09:00 — конкурсы дня, 16:00 — середина, 22:05 — итоги, по понедельникам 08:30 — календарь недели. */
+const ROT={from:Date.UTC(2026,11,19,21),end:22,prizes:[200,120,80,50,50],chest:"warrior",
+  kinds:{
+    mb:{n:"🏅 Многоборье",d:"Очки за всё понемногу: ⚔️ победа в обычном бою — 1 (до 40), 🗼 этаж Башни — 3 (до 45), 🌋 удар по мировому боссу — 3 (до 30), ⛏ победа в Подземелье — 2 (до 20), 🗺 победа в Покорении — 2 (до 40). За каждый вид с очками ещё +10.",u:"очк.",thr:40},
+    gold:{n:"⛏ Золотая жила",d:"Всё золото, вынесенное из забегов в Подземелье.",u:"🪙",thr:40000},
+    siege:{n:"🏰 Осадный день",d:"Урон по стенам чужих цитаделей (Клан → Цитадель → Осада). Порог участия — все 3 атаки за день.",u:"урона",thr:3},
+    tower:{n:"🗼 Башенный марафон",d:"Сколько этажей Башни ты прошёл за день.",u:"этажей",thr:5},
+    conq:{n:"🗺 Мастер Покорения",d:"Победы в Покорении эпох за день.",u:"побед",thr:5},
+    fight:{n:"⚔️ Сотня побед",d:"Победы в обычных боях без ставки.",u:"побед",thr:15}},
+  cal:[["siege","fight"],["mb","gold"],["tower","conq"],["siege","mb"],["gold","fight"],["tower","mb"],["conq","siege"]]};
+const rotDay0=t=>Date.UTC(...new Date(t+3*36e5).toISOString().slice(0,10).split("-").map((x,i)=>i===1?x-1:+x))-3*36e5;
+const rotIdx=t=>Math.floor((rotDay0(t)-ROT.from)/864e5);
+const rotOf=t=>{const i=rotIdx(t);return i<0?[]:ROT.cal[((i%ROT.cal.length)+ROT.cal.length)%ROT.cal.length]};
+function rotSql(env,uid,k,n,now,nv){if(now<ROT.from||!(n>0))return null;
+  return env.DB.prepare("INSERT INTO act_u(d,k,uid,n) SELECT ?,?,?,? WHERE (SELECT ver FROM users WHERE id=?)=? ON CONFLICT(d,k,uid) DO UPDATE SET n=n+excluded.n").bind(mskDayOf(now),"rot:"+k,uid,n,uid,nv)}
+const ROT_MB=[["fight",1,40],["tower",3,45],["boss",3,30],["dun",2,20],["conq",2,40]];
+async function rotScores(env,kind,t0,n,uid){const d=mskDayOf(t0),lim=uid?"":" LIMIT "+(n|0),who=uid?" AND x.uid="+Math.floor(+uid):"";let sql;
+  if(kind==="siege")sql="SELECT x.uid,COALESCE(u.nick,u.name) AS name,x.s,x.c FROM (SELECT uid,SUM(dmg) AS s,COUNT(*) AS c,MAX(t) AS t FROM cit_log WHERE t>=? AND t<? GROUP BY uid) x JOIN users u ON u.id=x.uid AND u.banned=0 WHERE x.s>0"+who+" ORDER BY x.s DESC,x.t ASC"+lim;
+  else if(kind==="mb")sql="SELECT x.uid,COALESCE(u.nick,u.name) AS name,x.s,x.s AS c FROM (SELECT uid,SUM(CASE k "+ROT_MB.map(([k,p,c])=>"WHEN 'rot:"+k+"' THEN MIN(n*"+p+","+c+")").join(" ")+" END)+10*COUNT(*) AS s FROM act_u WHERE d='"+d+"' AND n>0 AND k IN ("+ROT_MB.map(x=>"'rot:"+x[0]+"'").join(",")+") GROUP BY uid) x JOIN users u ON u.id=x.uid AND u.banned=0 WHERE 1"+who+" ORDER BY x.s DESC,x.uid ASC"+lim;
+  else sql="SELECT x.uid,COALESCE(u.nick,u.name) AS name,x.n AS s,x.n AS c FROM act_u x JOIN users u ON u.id=x.uid AND u.banned=0 WHERE x.d='"+d+"' AND x.k='rot:"+kind+"' AND x.n>0"+who+" ORDER BY x.n DESC,x.uid ASC"+lim;
+  const st=env.DB.prepare(sql);return ((await (kind==="siege"?st.bind(rotDay0(t0),rotDay0(t0)+ROT.end*36e5):st).all()).results)||[]}
+async function rotGet(env,me){const now=Date.now(),t0=rotDay0(now),out=[];
+  for(const k of rotOf(now)){const K=ROT.kinds[k],[top,mine]=await Promise.all([cached("rot:"+k+":"+t0,10000,()=>rotScores(env,k,now,10)),rotScores(env,k,now,0,me.id)]),m=mine[0];
+    out.push({k,n:K.n,d:K.d,u:K.u,thr:K.thr,from:t0,end:t0+ROT.end*36e5,prizes:ROT.prizes,my:m?m.s:0,myc:m?m.c:0,top:top.map((x,i)=>({place:i+1,name:x.name||"Игрок",s:x.s,me:x.uid===me.id?1:0}))})}
+  const cal=[];for(let i=0;i<7;i++){const t=t0+i*864e5;cal.push({day:mskDayOf(t),ks:rotOf(t).map(k=>ROT.kinds[k].n)})}
+  return {on:now>=ROT.from,list:out,cal,chest:ROT.chest}}
+const ROT_IMG=n=>"https://raw.githubusercontent.com/prostovladon-prog/kruti-kvartiru-/main/event-assets/"+n+".jpg";
+const rotPrz=()=>"🥇 "+ROT.prizes[0]+" ⭐ · 🥈 "+ROT.prizes[1]+" ⭐ · 🥉 "+ROT.prizes[2]+" ⭐ · 4–5 место — по "+ROT.prizes[3]+" ⭐";
+let rotBusy=false;async function rotTick(env){const now=Date.now();if(rotBusy||now<ROT.from)return;rotBusy=true;try{
+  const t0=rotDay0(now),day=mskDayOf(now),ks=rotOf(now),CH=env.CHANNEL||CHANNEL,live=env.BOT_TOKEN&&!(env.DEV==="1"&&!env.NOTIFY_TEST),kb=t=>({inline_keyboard:[[{text:t,url:"https://t.me/VoinyEpohBot?startapp=c18"}]]});
+  /* в первый запуск дня — дозасчитать бои/Башню/Покорение с 00:00 из журнала билетной гонки (то, что было до обновления сервера) */
+  if(await kvClaim(env,"rot:bf:"+day)){const tb=now;for(const [g,k] of [["fight","fight"],["tower","tower"],["conq","conq"]])
+    await env.DB.prepare("INSERT INTO act_u(d,k,uid,n) SELECT ?,?,uid,COUNT(*) FROM tk_events WHERE cid=? AND g=? AND t>=? AND t<? GROUP BY uid ON CONFLICT(d,k,uid) DO UPDATE SET n=n+excluded.n").bind(day,"rot:"+k,WBE.id,g+"@"+day,t0,tb).run()}
+  if(!live)return;
+  const L=ks.map(k=>ROT.kinds[k]);
+  if(new Date(now+3*36e5).getUTCDay()===1&&now>=t0+8.5*36e5&&now<t0+9*36e5){const cal=[];for(let i=0;i<7;i++){const t=t0+i*864e5,dd=new Date(t+3*36e5);cal.push(["Пн","Вт","Ср","Чт","Пт","Сб","Вс"][(dd.getUTCDay()+6)%7]+" "+dd.toISOString().slice(8,10)+"."+dd.toISOString().slice(5,7)+" — "+rotOf(t).map(k=>ROT.kinds[k].n).join(" + "))}
+    await recruitSend(env,"rot-week",CH,("📅 КОНКУРСЫ НЕДЕЛИ\n\nКаждый день — 2 конкурса, с 00:00 до 22:00 по Минску:\n\n"+cal.join("\n")+"\n\nВ каждом: "+rotPrz()+"\n🎁 Набрал порог участия — «Сундук воина».\n\n👉 @VoinyEpohBot").slice(0,1024),ROT_IMG("rot-week"),kb("📅 Конкурсы дня"),"post:rot:week:"+day)}
+  if(now>=t0+9*36e5&&now<t0+9.75*36e5)await recruitSend(env,"rot-day",CH,("🏆 КОНКУРСЫ ДНЯ — "+L.map(K=>K.n).join(" и ")+"\n\nС 00:00 до 22:00 по Минску — всё, что ты сделал с полуночи, уже засчитано.\n\n"+L.map(K=>K.n+"\n"+K.d).join("\n\n")+"\n\nВ каждом: "+rotPrz()+"\n🎁 Набрал порог участия — «Сундук воина».\n\nОчки и топ: ☰ Ещё → 🏅 Конкурсы дня.\n\n👉 @VoinyEpohBot").slice(0,1024),ROT_IMG("rot-"+ks[0]),kb("🏅 Конкурсы дня"),"post:rot:day:"+day);
+  if(now>=t0+16*36e5&&now<t0+16.75*36e5)await recruitSend(env,"rot-mid",CH,("⏰ ДО ФИНИША КОНКУРСОВ 6 ЧАСОВ\n\n"+L.map(K=>K.n).join(" и ")+" — до 22:00 по Минску.\n\nЗагляни в топ и проверь порог участия: набрал — «Сундук воина» твой.\n\n"+rotPrz()+"\n\n👉 @VoinyEpohBot").slice(0,1024),ROT_IMG("rot-"+ks[1]),kb("🏅 Мой прогресс"),"post:rot:mid:"+day);
+  if(now>=t0+ROT.end*36e5+5*6e4){const res=[];
+    for(const k of ks){const K=ROT.kinds[k];let W=await kvGet(env,"rot:list:"+day+":"+k);if(!W){W=(await rotScores(env,k,now,5)).map(x=>({uid:x.uid,name:x.name,s:x.s}));await kvSet(env,"rot:list:"+day+":"+k,W)}
+      for(let i=0;i<W.length;i++){const x=W[i],a=ROT.prizes[i];if(!(await kvClaim(env,"rot:p:"+day+":"+k+":"+x.uid)))continue;
+        await env.DB.batch([env.DB.prepare("UPDATE users SET star_bal=star_bal+? WHERE id=?").bind(a,x.uid),env.DB.prepare("INSERT INTO star_grants(uid,amt,note,t,by) VALUES(?,?,?,?,0)").bind(x.uid,a,"Конкурс дня "+K.n+", "+(i+1)+" место",now)]);
+        await notify(env,x.uid,"🏆 Ты "+(i+1)+" место в конкурсе "+K.n+"! +"+a+" ⭐ уже на балансе.")}
+      res.push(K.n+"\n"+(W.length?W.map((x,i)=>["🥇","🥈","🥉","4️⃣","5️⃣"][i]+" "+(x.name||"Игрок")+" — "+Number(x.s).toLocaleString("ru")+" "+K.u).join("\n"):"никто не участвовал"))
+      /* сундук за порог участия — по 25 игроков за проход */
+      const q=(await rotScores(env,k,now,100000)).filter(x=>(k==="siege"?x.c:x.s)>=K.thr);let n=0;
+      for(const x of q){if(n>=25)break;if(!(await kvClaim(env,"rot:c:"+day+":"+k+":"+x.uid)))continue;n++;
+        try{await doAction(env,{id:x.uid,name:x.name||"Игрок"},"prize_add",{item:ROT.chest,pid:"rot:"+day+":"+k,src:"Конкурс дня "+K.n+" · порог участия"},{grant:true})}catch(e){console.error("rot chest",e&&e.message)}}}
+    if(now<t0+ROT.end*36e5+45*6e4)await recruitSend(env,"rot-res",CH,("🏆 ИТОГИ КОНКУРСОВ ДНЯ\n\n"+res.join("\n\n")+"\n\nЗвёзды уже на балансе, «Сундуки воина» за порог — во вкладке «Призы». Завтра — новые конкурсы!\n\n👉 @VoinyEpohBot").slice(0,1024),ROT_IMG("rot-res"),kb("📅 Что завтра"),"post:rot:res:"+day)}
+}catch(e){console.error("rot",e&&e.message)}finally{rotBusy=false}}
+/* ===== 🗺 20.12: компенсация за Покорение — всем, кто прошёл его до появления финальной награды (100 🎴 + 5 млн 🪙) ===== */
+let conqCompBusy=false;async function conqCompTick(env){if(conqCompBusy||Date.now()<ROT.from||await kvGet(env,"conqcomp:done"))return;conqCompBusy=true;try{
+  const rows=(await env.DB.prepare("SELECT id,COALESCE(nick,name) AS name FROM users WHERE banned=0 AND json_extract(state,'$.conq.c')>=? AND NOT EXISTS(SELECT 1 FROM kv WHERE k='conqfin:'||users.id) LIMIT 30").bind(conqN()).all()).results||[];
+  if(!rows.length){await kvSet(env,"conqcomp:done",1);return}
+  for(const x of rows){if(!(await kvClaim(env,"conqfin:"+x.id)))continue;
+    try{await doAction(env,{id:x.id,name:x.name||"Игрок"},"tour_prize",{sp:100,cash:5000000},{tour:true});await notify(env,x.id,"🗺 За Покорение эпох!\n\nТы прошёл Покорение до того, как появилась финальная награда, — исправляем: +100 🎴 прокруток и +5 000 000 🪙 уже у тебя. Спасибо, что играешь с нами!")}catch(e){console.error("conqcomp",e&&e.message)}}
+}catch(e){console.error("conqcomp",e&&e.message)}finally{conqCompBusy=false}}
 /* ===== 🔱 18.12: «Кто забирает Посейдона?» — голосование в канале (2 опроса по 10) и в игре (каждому голосу +10 🎴), до 20:00 Минск.
    Стартовый пост — сразу после обновления сервера, но не ближе 10 минут к другим постам дня; в 19:50 — «осталось 10 минут»;
    в 20:00 опросы в канале закрываются, админам приходят итоги (игра + канал). Плюс сразу после обновления: рассылка в бота —
@@ -14863,6 +14927,7 @@ async function handle(req,env){{
     }
     if(a==="pos18_get")return J({ok:true,res:await pos18Get(env,me)});
     if(a==="pos18_vote"){let r;try{r=await pos18Vote(env,me,p)}catch(e){if(e instanceof GameError)return J({ok:false,err:e.message});throw e}const S2=r.S;delete r.S;return J({ok:true,res:r,S:S2||await stateFor(env,me)})}
+    if(a==="rot_get")return J({ok:true,res:await rotGet(env,me)});
     if(a==="d18_get")return J({ok:true,res:Date.now()>=Date.UTC(2026,11,18,21)?await d19Contests(env,me):await d18Contests(env,me)});
     if(a==="card_safe"){const id=Math.floor(+p.id),on=p.on?1:0;
       if(on){const r=await env.DB.prepare("UPDATE cards SET safe=1,stk_t=0,stk_u=0 WHERE id=? AND owner=? AND safe=0 AND list_price IS NULL AND room_id IS NULL AND COALESCE(away,0)=0").bind(id,me.id).run();

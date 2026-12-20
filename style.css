@@ -4427,3 +4427,4 @@ body.pw-open .toast{z-index:2147483002}
 .p18 .p18-o{position:relative;overflow:hidden;display:flex;align-items:center;justify-content:space-between;gap:4px;padding:9px 10px;border-radius:10px;border:1px solid rgba(80,170,255,.45);background:rgba(20,60,110,.35);color:#fff;font-weight:700;font-size:13px;text-align:left}
 .p18 .p18-o span,.p18 .p18-o b{position:relative;z-index:1}.p18 .p18-o span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .p18 .p18-o i{position:absolute;left:0;top:0;bottom:0;background:rgba(80,170,255,.28)}.p18 .p18-o.me{border-color:#ffd23a;box-shadow:0 0 0 1px #ffd23a inset}.p18 .p18-o[disabled]{opacity:1}
+.c18 .c18-thr{position:relative;height:22px;border-radius:11px;background:rgba(255,255,255,.08);overflow:hidden;margin:6px 0}.c18 .c18-thr i{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,#1f8a5b,#3ddc84)}.c18 .c18-thr span{position:relative;display:block;font-size:12px;line-height:22px;padding:0 8px}
