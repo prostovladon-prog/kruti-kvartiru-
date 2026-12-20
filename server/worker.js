@@ -12768,7 +12768,7 @@ let rotBusy=false;async function rotTick(env){const now=Date.now();if(rotBusy||n
 /* ===== 🎂 20.12: БОЛЬШОЙ ПОСТ «2 МЕСЯЦА + БОЛЬШОЕ ОБНОВЛЕНИЕ»: фото с кратким описанием + сразу следом полный список.
    20.12 с 12:30 до 23:00 по Минску (запасное окно — 21.12 10:20–11:30), не ближе 10 минут к автопостам и не раньше 20 минут после поста о Нашествии */
 async function bday2Tick(env){const now=Date.now();if(!env.BOT_TOKEN||(env.DEV==="1"&&!env.NOTIFY_TEST))return;
-  const W=[[Date.UTC(2026,11,20,9,30),Date.UTC(2026,11,20,20)],[Date.UTC(2026,11,21,7,20),Date.UTC(2026,11,21,8,30)]];if(!W.some(([a,b])=>now>=a&&now<b))return;
+  const W=[[Date.UTC(2026,11,20,8,15),Date.UTC(2026,11,20,20)],[Date.UTC(2026,11,21,7,20),Date.UTC(2026,11,21,8,30)]];if(!W.some(([a,b])=>now>=a&&now<b))return;
   const pm=new Date(now+3*36e5).getUTCHours()*60+new Date(now+3*36e5).getUTCMinutes();if([[950,970],[1040,1060],[1130,1150],[1250,1270],[1310,1335],[690,710]].some(([a,b])=>pm>=a&&pm<b))return;
   const at=+(await kvGet(env,"inv1:at")||0);if(at&&now<at+20*6e4)return;
   if(await kvGet(env,"bday2:done"))return;if(!(await kvClaim(env,"bday2:claim")))return;const CH=env.CHANNEL||CHANNEL;
