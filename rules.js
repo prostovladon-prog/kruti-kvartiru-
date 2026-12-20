@@ -2299,9 +2299,9 @@ const ACTIONS={
     const plainH=i=>{const X=HEROES[i][4];return isBase(i)&&!X.one&&!X.comp&&!X.day&&!X.sale&&!X.collab};
     let note="";if(I.cash)earn(st,I.cash);
     /* 13.12: новые сундуки */
-    if(I.compBuilt){const have=new Set(G.cards.filter(c=>!c.part).map(c=>c.h)),pool=HEROES.map((H,i)=>i).filter(i=>isComp(i)&&!HEROES[i][4].rift&&!HEROES[i][4].diac&&!have.has(i));
+    if(I.compBuilt){const have=new Set(G.cards.filter(c=>!c.part).map(c=>c.h)),pool=HEROES.map((H,i)=>i).filter(i=>isComp(i)&&!HEROES[i][4].rift&&!HEROES[i][4].diac&&!have.has(i)&&(compFinish(i)===0||ctx.compLeft(i)>0));
       const h=pool.length?pool[Math.floor(Math.random()*pool.length)]:null;
-      if(h!=null){const a=makeHalf(ctx,h,1,0),b=makeHalf(ctx,h,2,0);a.how=b.how="imperial";G.cards.push(a,b);const keep=G.p;G.p={h};let built=null;try{built=ACTIONS.assemble(G).card}catch(e){}finally{G.p=keep}
+      if(h!=null){/* 20.12: отделка половинок = отделка воина (золотые составные — только золотые), собираем ровно эти две */const hf=compFinish(h),a=makeHalf(ctx,h,1,hf),b=makeHalf(ctx,h,2,hf);a.how=b.how="imperial";G.cards.push(a,b);const keep=G.p,oth=G.cards.filter(c=>c.h===h&&c.part&&c!==a&&c!==b);oth.forEach(c=>c.away=(c.away|0)+1e15);G.p={h};let built=null;try{built=ACTIONS.assemble(G).card}catch(e){}finally{G.p=keep;oth.forEach(c=>c.away-=1e15)}
         if(built){built.how="imperial";noteCard(st,built);got.push(built)}else{got.push(a,b)}}else st.spins+=50}
     if(I.eraC){const era=ERA_WEEK(ctx.now),plain=i=>{const X=HEROES[i][4];return isBase(i)&&!X.one&&!X.comp&&!X.day&&!X.sale&&!X.collab&&HEROES[i][1]===era},pool=HEROES.map((H,i)=>i).filter(plain);
       const have=new Set(G.cards.map(c=>c.h)),fresh=pool.filter(i=>!have.has(i)),ep=pool.filter(i=>HEROES[i][2]>=2);

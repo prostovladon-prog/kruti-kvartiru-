@@ -2301,9 +2301,9 @@ const ACTIONS={
     const plainH=i=>{const X=HEROES[i][4];return isBase(i)&&!X.one&&!X.comp&&!X.day&&!X.sale&&!X.collab};
     let note="";if(I.cash)earn(st,I.cash);
     /* 13.12: новые сундуки */
-    if(I.compBuilt){const have=new Set(G.cards.filter(c=>!c.part).map(c=>c.h)),pool=HEROES.map((H,i)=>i).filter(i=>isComp(i)&&!HEROES[i][4].rift&&!HEROES[i][4].diac&&!have.has(i));
+    if(I.compBuilt){const have=new Set(G.cards.filter(c=>!c.part).map(c=>c.h)),pool=HEROES.map((H,i)=>i).filter(i=>isComp(i)&&!HEROES[i][4].rift&&!HEROES[i][4].diac&&!have.has(i)&&(compFinish(i)===0||ctx.compLeft(i)>0));
       const h=pool.length?pool[Math.floor(Math.random()*pool.length)]:null;
-      if(h!=null){const a=makeHalf(ctx,h,1,0),b=makeHalf(ctx,h,2,0);a.how=b.how="imperial";G.cards.push(a,b);const keep=G.p;G.p={h};let built=null;try{built=ACTIONS.assemble(G).card}catch(e){}finally{G.p=keep}
+      if(h!=null){/* 20.12: отделка половинок = отделка воина (золотые составные — только золотые), собираем ровно эти две */const hf=compFinish(h),a=makeHalf(ctx,h,1,hf),b=makeHalf(ctx,h,2,hf);a.how=b.how="imperial";G.cards.push(a,b);const keep=G.p,oth=G.cards.filter(c=>c.h===h&&c.part&&c!==a&&c!==b);oth.forEach(c=>c.away=(c.away|0)+1e15);G.p={h};let built=null;try{built=ACTIONS.assemble(G).card}catch(e){}finally{G.p=keep;oth.forEach(c=>c.away-=1e15)}
         if(built){built.how="imperial";noteCard(st,built);got.push(built)}else{got.push(a,b)}}else st.spins+=50}
     if(I.eraC){const era=ERA_WEEK(ctx.now),plain=i=>{const X=HEROES[i][4];return isBase(i)&&!X.one&&!X.comp&&!X.day&&!X.sale&&!X.collab&&HEROES[i][1]===era},pool=HEROES.map((H,i)=>i).filter(plain);
       const have=new Set(G.cards.map(c=>c.h)),fresh=pool.filter(i=>!have.has(i)),ep=pool.filter(i=>HEROES[i][2]>=2);
@@ -6006,6 +6006,11 @@ async function diacAnnounce(env,me,e){const D=DIAC[e.h];if(!D)return;if(!await k
 /* 💎 анонс Алмазных пар: через 20 минут после старта «Великого призыва» (чтобы посты не слиплись), разово */
 const DIAC_POST="💎 НОВОЕ: 30 АЛМАЗНЫХ ПАР — РЕАЛЬНЫЙ ШАНС ВОРВАТЬСЯ В ТОП\n\nУ 30 золотых составных воинов появилась алмазная разновидность. На каждого героя в мире — ОДНА левая и ОДНА правая половинка.\n\n👑 Собрал пару — единственная в мире карта, в полной закалке до 34–56 млн 🪙. Это сразу верх топа.\n\n🎁 Найти: в половинках бесплатных сундуков из «Призов». Левая — 1 из 5 000, правая — 1 из 15 000.\n\n🏪 Алмазная мастерская (Донат → Мастерская): левая половинка на выбор — 1 999 / 2 499 / 2 999 ⭐. Целая пара сразу — 5 999 ⭐ (не больше двух в руки). Правые за звёзды не продаются — только найти или выкупить у нашедшего.\n\nКаждая находка и покупка — пост в канале с ником. Охота началась!\n\n👉 @VoinyEpohBot";
 async function diacLaunchTick(env){const now=Date.now();
+  /* 20.12: фикс Императорского сундука — золотые составные выдавались половинками обычной отделки (не собирались, другая цена). Делаем их золотыми. */
+  if(await kvClaim(env,"imp-gold-half-fix:1"))try{const rows=(await env.DB.prepare("SELECT id,owner,h,part,no,sn FROM cards WHERE f=0 AND part>0 AND h BETWEEN ? AND ?").bind(GOLD_COMP_FIRST,GOLD_COMP_FIRST+GOLD_COMP.length-1).all()).results||[];const who=new Set();
+    for(const r of rows){if(compFinish(r.h)!==GOLD_COMP_F)continue;await env.DB.prepare("UPDATE cards SET f=?,v=? WHERE id=? AND f=0").bind(GOLD_COMP_F,priceOf(r.h,GOLD_COMP_F,r.no,r.sn,false,r.part),r.id).run();who.add(r.owner)}
+    for(const u of who)try{await notify(env,u,"🛠 Исправили ошибку Императорского сундука: твои половинки золотых составных воинов стали золотыми, как и должны были быть. Цена пересчитана — теперь их можно собрать в Сокровищнице.")}catch(e){}
+    console.log("imp-gold-half-fix",rows.length,who.size)}catch(e){console.error("imp-gold-half-fix",e&&e.message)}
   if(await kvClaim(env,"diac-stats-fix:2"))try{for(const r of (await env.DB.prepare("SELECT id,h FROM cards WHERE f=? AND h BETWEEN ? AND ?").bind(DIA_F,GOLD_COMP_FIRST,GOLD_COMP_FIRST+GOLD_COMP.length-1).all()).results)if(DIAC[r.h])await env.DB.prepare("UPDATE cards SET stats=? WHERE id=?").bind(JSON.stringify(diacStats(r.h)),r.id).run()}catch(e){console.error("diac stats fix",e&&e.message)}
   if(now<Date.UTC(2026,11,7,4)||now>Date.UTC(2026,11,9))return;const t0=(await invStart(env))||0;if(!t0||now<t0+20*60e3)return;
   await blastRun(env,{id:"diac-launch",photo:"event-assets/diac-sheet-1.jpg",btn:"💎 Смотреть 30 пар",url:"https://t.me/VoinyEpohBot?startapp=diac",chan:DIAC_POST,
