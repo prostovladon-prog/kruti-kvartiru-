@@ -1,5 +1,6 @@
 // Проверка игрока на твинков по уже имеющимся данным (только чтение базы).
 // Запуск на VPS:  cd /opt/voiny && git pull -q && node tools/who.mjs SeFon
+// Сравнить двоих: node tools/who.mjs SeFon Bark5698
 import { DatabaseSync } from "node:sqlite";
 const q = (process.argv[2] || "").replace(/^@/, "");
 if (!q) { console.log("Напиши: node tools/who.mjs НИК_или_ID"); process.exit(0); }
@@ -10,6 +11,32 @@ const d = t => t ? new Date(+t + 3 * 36e5).toISOString().slice(0, 16).replace("T
 const nm = id => { const u = one("SELECT nick,name FROM users WHERE id=?", id); return (u ? (u.nick || u.name || "без ника") : "?") + " (" + id + ")"; };
 let U = /^\d{4,}$/.test(q) ? one("SELECT * FROM users WHERE id=?", +q) : one("SELECT * FROM users WHERE nick_key=? OR nick=? OR lower(nick)=lower(?)", q.toLowerCase(), q, q);
 if (!U) { const L = all("SELECT id,nick FROM users WHERE nick LIKE ? LIMIT 10", "%" + q + "%"); console.log("Не нашёл точно. Похожие:", L.map(x => x.nick + " (" + x.id + ")").join(", ") || "нет"); process.exit(0); }
+const q2 = (process.argv[3] || "").replace(/^@/, "");
+if (q2) {
+  const B = /^\d{4,}$/.test(q2) ? one("SELECT * FROM users WHERE id=?", +q2) : one("SELECT * FROM users WHERE nick_key=? OR nick=? OR lower(nick)=lower(?) OR name=?", q2.toLowerCase(), q2, q2, q2);
+  if (!B) { const L = all("SELECT id,nick,name FROM users WHERE nick LIKE ? OR name LIKE ? LIMIT 10", "%" + q2 + "%", "%" + q2 + "%"); console.log("Второго «" + q2 + "» не нашёл по нику. Похожие:", L.map(x => (x.nick || x.name) + " (" + x.id + ")").join(", ") || "нет", "\n(Если это @username в Telegram — в базе его нет, нужен игровой ник или id: /acc в боте или переслать его сообщение боту @userinfobot)"); process.exit(0); }
+  const a = U.id, b = B.id, pts = []; const P = (n, t) => pts.push([n, t]);
+  console.log("════════ СРАВНЕНИЕ: " + nm(a) + "  ↔  " + nm(b) + " ════════");
+  for (const X of [U, B]) { const py = one("SELECT COUNT(*) n, COALESCE(SUM(stars),0) s FROM payments WHERE uid=? AND status='done'", X.id); console.log("• " + nm(X.id) + ": создан " + d(X.created) + ", был " + d(X.seen) + ", оценка " + Math.round(X.worth || 0).toLocaleString("ru") + ", донат " + (py ? py.s : 0) + " ⭐, пригласил его: " + (X.ref ? nm(X.ref) : "—")); }
+  if (U.ref === b || B.ref === a) P(3, "один пригласил другого");
+  if (U.ref && U.ref === B.ref) P(1, "их пригласил один и тот же человек: " + nm(U.ref));
+  const dt = Math.abs((U.created || 0) - (B.created || 0)) / 6e4; if (U.created && B.created && dt < 60) P(dt < 10 ? 3 : 2, "аккаунты созданы с разницей " + Math.round(dt) + " мин");
+  const sl = all("SELECT s.seller,s.buyer,s.price,s.t,c.v FROM sales s LEFT JOIN cards c ON c.id=s.card WHERE (s.seller=? AND s.buyer=?) OR (s.seller=? AND s.buyer=?) ORDER BY s.t", a, b, b, a);
+  if (sl.length) { console.log("\n🏪 Сделки на рынке между ними: " + sl.length); let cheap = 0; for (const r of sl) { const ch = r.v > 0 && r.price < r.v * 0.3; if (ch) cheap++; console.log("   • " + nm(r.seller) + " → " + nm(r.buyer) + ": за " + Math.round(r.price).toLocaleString("ru") + (r.v ? " (оценка карты " + Math.round(r.v).toLocaleString("ru") + ")" : "") + (ch ? " ⚠️ сильно дешевле" : "") + " · " + d(r.t)); }
+    P(Math.min(4, sl.length), sl.length + " сделок на рынке между ними"); if (cheap) P(3 + cheap, cheap + " сделок сильно ниже оценки — похоже на перекачку"); }
+  const tr = all("SELECT COUNT(*) n FROM trades WHERE ((a=? AND b=?) OR (a=? AND b=?)) AND status='done'", a, b, b, a)[0]; if (tr && tr.n) P(2 * tr.n, tr.n + " обменов между ними");
+  const g = all("SELECT COUNT(*) n FROM gifts WHERE (owner=? AND from_uid=?) OR (owner=? AND from_uid=?)", a, b, b, a)[0]; if (g && g.n) P(g.n, g.n + " подарков между ними");
+  for (const T of ["nut_gift", "snow_gift", "ded_gift"]) { const r = all("SELECT COUNT(*) n FROM " + T + " WHERE (uid=? AND by=?) OR (uid=? AND by=?)", a, b, b, a)[0]; if (r && r.n) P(r.n, T + ": " + r.n); }
+  const n1 = String(U.nick || "").toLowerCase().replace(/[\d_.\-]+/g, ""), n2 = String(B.nick || "").toLowerCase().replace(/[\d_.\-]+/g, ""); if (n1.length >= 3 && n2.length >= 3 && (n1.includes(n2) || n2.includes(n1))) P(2, "похожие ники");
+  // одновременная активность по дням (оба играли в одни и те же дни/часы)
+  const ac = all("SELECT d, uid, SUM(n) n FROM act_u WHERE uid IN (?,?) GROUP BY d, uid", a, b); const da = new Set(ac.filter(x => x.uid === a).map(x => x.d)), db2 = new Set(ac.filter(x => x.uid === b).map(x => x.d));
+  const both = [...da].filter(x => db2.has(x)).length; console.log("\n📅 Дней в игре: " + nm(a) + " — " + da.size + ", " + nm(b) + " — " + db2.size + ", общих дней — " + both);
+  console.log("\n════════ ИТОГ ════════"); const sum = pts.reduce((x, y) => x + y[0], 0);
+  if (!pts.length) console.log("✅ Прямых связей между ними в базе нет (ни сделок, ни обменов, ни подарков, ни приглашения)."); else pts.forEach(x => console.log("• " + x[1] + " (+" + x[0] + ")"));
+  console.log("\n" + (sum >= 8 ? "🔴 Очень похоже на один и тот же человек" : sum >= 4 ? "🟠 Есть заметные связи — стоит разобраться" : sum ? "🟡 Связь слабая — может быть просто знакомые" : "🟢 По базе не связаны") + " (баллы " + sum + ")");
+  console.log("IP и устройства в базе не хранятся — проверка только по действиям в игре.");
+  process.exit(0);
+}
 const id = U.id, score = new Map(), why = new Map();
 const hit = (uid, pts, r) => { if (!uid || uid === id) return; score.set(uid, (score.get(uid) || 0) + pts); (why.get(uid) || why.set(uid, []).get(uid)).push(r); };
 console.log("════════ ПРОВЕРКА: " + nm(id) + " ════════");
