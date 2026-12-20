@@ -599,6 +599,28 @@ const SECRET=[
  {k:"asc5",h:HEROES.push(["Вознесённый","Тайные герои",4,"Прошёл пять ступеней — и обрёл крылья.",{sec:1,hid:1,nc:1,helm:"winged",weapon:"spear",shield:"round",armor:"plate",gold:1,cape:"#c48a12",hue:45,glow:"#ffd60a",p:[8,8,7,8,9]}])-1,c:"Вознести любую карту до ступени V",hint:"Пять ступеней вверх…"},
  {k:"lg",h:HEROES.push(["Знаменосец эпох","Тайные герои",4,"Несёт знамя той эпохи, что сейчас в силе.",{sec:1,hid:1,nc:1,helm:"crown",weapon:"banner",shield:"kite",armor:"plate",cape:"#7a1020",hue:0,glow:"#ff7a5a",p:[8,8,8,8,8]}])-1,c:"Победить в Ранговой лиге отрядом из трёх героев Эпохи недели",hint:"Знамя недели в лиге…"},
  {k:"xpd",h:HEROES.push(["Странник туманов","Тайные герои",4,"Возвращается из самых долгих походов — и всегда не один.",{sec:1,hid:1,nc:1,helm:"hood",weapon:"staff",armor:"cloth",cape:"#1f4a5a",hue:190,glow:"#7fe7ff",p:[7,7,9,7,9]}])-1,c:"Пройти 12-часовую Экспедицию на ⭐⭐⭐ в эпоху недели",hint:"Самый долгий путь под знаменем недели…"}];
+/* 20.12: 🆕 ДВЕ НОВЫЕ ЭПОХИ к обновлению «2 месяца» — обычные герои (base): выпадают в прокрутках, есть в Экспедициях, Эпохе недели, Горниле.
+   Добавлены ПОСЛЕ тайных героев (номера всех прежних героев не меняются). В Покорение НЕ добавлены (у него 7 глав — прохождение не ломается),
+   награда «Все эпохи» по-прежнему за 7 прежних серий. */
+const NEW_ERA_ASH=[
+ ["Пепельный пехотинец","Пепельный легион",0,"Шагает в строю легиона. Где прошёл — остаётся зола.",{base:1,helm:"kettle",weapon:"spear",armor:"mail",hue:0,skin:1,glow:"#ff7a3a",p:[3,3,2,3,2]}],
+ ["Искромёт","Пепельный легион",0,"Мечет горящие камни из пращи прямо через стены.",{base:1,helm:"band",weapon:"sling",armor:"pelt",hue:20,skin:2,p:[3,1,4,2,3]}],
+ ["Жрица золы","Пепельный легион",1,"Читает будущее по пеплу костров. Ни разу не ошиблась.",{base:1,female:1,hair:"long",hairc:"#1a1010",helm:"diadem",weapon:"staff",armor:"cloth",cape:"#3a0a0a",hue:10,glow:"#ff5a1a",p:[3,3,4,3,5]}],
+ ["Огненный гончий","Пепельный легион",1,"Выслеживает врага по запаху страха.",{base:1,helm:"wolfhood",weapon:"axe",armor:"pelt",hue:15,skin:1,fierce:1,p:[4,2,5,3,3]}],
+ ["Тёмный знаменосец","Пепельный легион",2,"Пока его знамя поднято, легион не отступает.",{base:1,helm:"crown",weapon:"banner",shield:"kite",armor:"plate",cape:"#2a0a0a",hue:0,glow:"#ff3b1a",p:[5,5,3,5,5]}],
+ ["Пепельный рыцарь","Пепельный легион",2,"Доспех раскалён изнутри. Касаться не рекомендуется.",{base:1,helm:"knight",weapon:"sword",shield:"tower",armor:"plate",cape:"#4a0a0a",hue:5,glow:"#ff7a1a",fierce:1,p:[5,6,3,5,4]}],
+ ["Генерал Пепла","Пепельный легион",3,"Ведёт легион через миры. Не проиграл ни одной осады.",{base:1,helm:"berserk",weapon:"saber",shield:"round",shc:"#2a0a0a",armor:"plate",cape:"#5a0808",beard:"#1a0808",x:["flames"],hue:0,glow:"#ff4a1a",fierce:1,p:[7,6,5,6,7]}],
+ ["Повелитель Пепла","Пепельный легион",4,"Тот, кто зажёг первый костёр Нашествия.",{base:1,helm:"crownhell",weapon:"bident",armor:"plate",cape:"#1a0404",beard:"#0a0404",x:["flames","aura"],glow:"#ff2e1a",hue:0,skinc:"#b8a8a8",fierce:1,p:[9,8,6,8,9]}]];
+const NEW_ERA_DISC=[
+ ["Юнга","Эпоха открытий",0,"Первым видит землю с марса. И первым получает за это от боцмана.",{base:1,helm:"band",weapon:"club",armor:"cloth",hue:200,skin:0,p:[2,2,5,2,3]}],
+ ["Картограф","Эпоха открытий",0,"Рисует мир, которого ещё нет на картах.",{base:1,helm:"hood",weapon:"staff",armor:"cloth",cape:"#2a4a6a",hue:210,skin:0,beard:"#5a3a1a",p:[2,2,3,3,5]}],
+ ["Марко Поло","Эпоха открытий",1,"Дошёл до Китая и вернулся с рассказами, которым никто не поверил.",{base:1,helm:"pileus",weapon:"sword",armor:"cloth",cape:"#8a1a2a",hue:350,skin:0,beard:"#5a3a1a",p:[3,3,4,4,5]}],
+ ["Афанасий Никитин","Эпоха открытий",1,"Тверской купец, «хождение за три моря» — до самой Индии.",{base:1,helm:"shishak",weapon:"staff",armor:"cloth",cape:"#2a5a3a",hue:140,skin:0,beard:"#7a5a2a",p:[3,3,4,4,5]}],
+ ["Эрик Рыжий","Эпоха открытий",2,"Открыл Гренландию и назвал её «зелёной», чтобы туда поехали.",{base:1,helm:"viking",weapon:"axe",shield:"round",shc:"#c43a1a",armor:"mail",beard:"#c4501a",hue:15,skin:0,fierce:1,p:[5,5,4,5,4]}],
+ ["Васко да Гама","Эпоха открытий",2,"Первым из европейцев доплыл до Индии вокруг Африки.",{base:1,helm:"musket",plume:"#ffffff",weapon:"sword",armor:"plate",cape:"#1a3a8a",beard:"#2a1a0a",hue:220,skin:0,p:[5,4,5,5,5]}],
+ ["Фернан Магеллан","Эпоха открытий",3,"Повёл флот вокруг света. Мир оказался круглым — и огромным.",{base:1,helm:"musket",plume:"#ffd23a",weapon:"sword",shield:"round",shc:"#c49a1a",armor:"plate",cape:"#0a2a6a",beard:"#2a1a0a",x:["waves"],hue:210,skin:0,glow:"#7fd0ff",p:[7,6,6,6,7]}],
+ ["Христофор Колумб","Эпоха открытий",4,"Плыл в Индию — открыл Новый Свет.",{base:1,helm:"crownsea",weapon:"banner",armor:"plate",cape:"#8a1a1a",x:["waves","aura"],glow:"#ffd23a",hue:40,skin:0,p:[8,7,8,8,9]}]];
+const ASH_H=NEW_ERA_ASH.map(H=>HEROES.push(H)-1),DISC_H=NEW_ERA_DISC.map(H=>HEROES.push(H)-1);
 const TREAS_DAY={name:"Хранитель Сокровищ",start:Date.UTC(2026,11,15,15),end:Date.UTC(2026,11,15,20,59),stars:3999,
  snBuy:["151201"],snSpin:["151202"],value:1616000,stats:[575,560,590,570,585],hue:42};
 const TREAS_PERK={sp:50,spMs:7*864e5,myth:2,mythMs:14*864e5,st:200},TREAS_CH=.0004;
@@ -778,7 +800,7 @@ function xpdDay(now){const d=mskDay(now),n=Math.floor(Date.parse(d)/864e5),r=xpd
 function xpdStars(X,cards){const m=[cards.filter(c=>HEROES[c.h][1]===X.era).length>=2];
   for(const k of X.ks)m.push(k==="pow"?towerSquadPow(cards)>=X.pw:k==="heavy"?cards.some(c=>wclass(c.h)===2):k==="light"?cards.some(c=>wclass(c.h)===0):k==="low"?cards.every(c=>HEROES[c.h][2]<=1):cards.some(c=>HEROES[c.h][2]>=2));
   return {met:m,stars:Math.max(1,m.filter(Boolean).length)}}
-const xpdSlots=st=>XPD.slots+(vipTier(st)?XPD.vip:0)+(dynT(st)>=2?1:0);
+const xpdSlots=(st,now)=>XPD.slots+(vipTier(st)?XPD.vip:0)+(dynT(st)>=2?1:0)+((st&&st.xpdPass||0)>(now||Date.now())?1:0);
 function xpdSt(st,now){const d=mskDay(now);const X=st.xpd||(st.xpd={d,done:[],run:[]});if(X.d!==d){X.d=d;X.done=[]}X.run=X.run||[];return X}
 /* 20.12: 🌟 Вознесение — после 5-го сброса. Обычные карты до V, «Ошибка печати» до X. Ступень: копии героя (по нарастающей) + Эссенция эпохи + золото.
    +3% силы и +8% к оценке за ступень. I — светящаяся рамка, III — переливающийся фон, V — подпись владельца, X — титул героя. */
@@ -786,7 +808,7 @@ const ASC={pow:.03,val:1.08,copies:[5,10,15,20,25,30,35,40,45,50],ess:[50,100,20
   roman:["","I","II","III","IV","V","VI","VII","VIII","IX","X"],epi:["Неувядающий","Несокрушимый","Вечный","Бессмертный","Пламенный","Громовержец","Непобедимый","Легендарный","Сияющий","Владыка эпох"]};
 /* 20.12: 🏛 Эпоха недели — с понедельника 21.12 по кругу (Минск). Герои эпохи: +10% силы только в PvE (Башня, Покорение, Подземелье, боссы),
    +50% Эссенции в Горниле. На Арену, ставки и PvP не влияет. Шансы прокруток не меняются. */
-const EOW={from:"2026-12-21",pow:.1,ess:1.5,list:["Мифы Греции","Средние века","Япония","Древний Египет","Мифы Скандинавии","Древний Рим","Зимние легенды","Мифы Индии","Легенды Британии","Древний мир"],
+const EOW={from:"2026-12-21",pow:.1,ess:1.5,list:["Мифы Греции","Средние века","Япония","Древний Египет","Мифы Скандинавии","Древний Рим","Зимние легенды","Мифы Индии","Легенды Британии","Древний мир","Пепельный легион","Эпоха открытий"],
   pve:new Set(["tower_fight","conq_fight","dun_run","wb_dmg","boss_hit","boss_squad"])};
 function eowEra(now,plus){const w=Math.floor((Date.parse(mskWeek(now))-Date.parse(EOW.from))/(7*864e5))+(plus|0);return w<0?null:EOW.list[w%EOW.list.length]}
 let EOW_NOW=null;   // эпоха недели для текущего PvE-действия (ставит runAction)
@@ -909,7 +931,9 @@ const UNLOCKS=[{k:"fight",n:"Бой и Лагерь",ic:"⚔️",at:10,tabs:["ta
 const CLAN_GOAL=[{n:300,sp:10,cash:50000,t:"🥉"},{n:800,sp:20,cash:100000,guar:1,t:"🥈"},{n:1500,sp:35,cash:250000,guar:2,t:"🥇"}];
 const ERAS=[{k:"mid",n:"Средневековье",ic:"⚔️",h:[0,1,2,3,6,8,12,13,24,27],sp:15,cash:1000},{k:"ant",n:"Античность",ic:"🏛",h:[4,5,7,10,15,17,19,22],sp:20,cash:2000},
  {k:"jap",n:"Япония",ic:"🏯",h:[9,18,20,21,30],sp:40,cash:10000},{k:"nor",n:"Север и Степь",ic:"🪓",h:[11,14,16,26],sp:15,cash:1500},{k:"myth",n:"Мифы и легенды",ic:"🐉",h:[23,25,28,29,31],sp:40,cash:10000},
- {k:"troy",n:"Троя и Эллада",ic:"🐴",h:[46,49,50,51,52,54,56,57,58,59],sp:40,cash:12000},{k:"emp",n:"Великие империи",ic:"👑",h:[47,48,53,55,60,61,62,63,64,65],sp:50,cash:15000}];
+ {k:"troy",n:"Троя и Эллада",ic:"🐴",h:[46,49,50,51,52,54,56,57,58,59],sp:40,cash:12000},{k:"emp",n:"Великие империи",ic:"👑",h:[47,48,53,55,60,61,62,63,64,65],sp:50,cash:15000},
+ /* 20.12: новые серии (x:1) — в награду «Все эпохи» не входят */
+ {k:"ash",n:"Пепельный легион",ic:"👹",h:ASH_H,sp:40,cash:12000,x:1},{k:"disc",n:"Эпоха открытий",ic:"🧭",h:DISC_H,sp:40,cash:12000,x:1}];
 /* кланы: до 10 человек, общий босс недели (3 удара в день на игрока), таблица кланов */
 const EPOCH_RIFT_SPONSOR = [
   {id:"scout",name:"Приказ разведчиков",stars:499,kind:"assault",power:1,desc:"Каждый рыцарь может один раз помочь текущему заданию. Лимит помощи — четверть цели."},
@@ -1237,6 +1261,11 @@ const STAR_DRAGON_CARD=HEROES.findIndex(H=>H[4].dgc&&H[2]===4);
 const STAR_DRAGON_STATS=HEROES[STAR_DRAGON_CARD][4].p.map(n=>400+n*18);
 const STAR_DRAGON_VALUE=400;
 const SHOP={
+ /* 20.12: донаты обновления «2 месяца» — без случайностей. Эссенция Эпох универсальная: подходит для Вознесения героя любой эпохи */
+ ess300:{n:"Эссенция Эпох ×300",stars:99,essU:300,d:["🔥 <b>300</b> Эссенции Эпох","подходит для 🌟 Вознесения героя любой эпохи"]},
+ ess1000:{n:"Эссенция Эпох ×1000",stars:249,essU:1000,d:["🔥 <b>1000</b> Эссенции Эпох","подходит для 🌟 Вознесения героя любой эпохи"]},
+ ascpack:{n:"Набор Вознесения",stars:499,essU:1500,cash:1e7,d:["🔥 <b>1500</b> Эссенции Эпох","🪙 <b>10 000 000</b> золота","хватает на несколько ступеней 🌟 Вознесения"]},
+ xpdpass:{n:"Пропуск Экспедиций",stars:149,xpdDays:30,d:["🧭 <b>+1</b> слот Экспедиций на <b>30 дней</b>","продлевается, если купить ещё раз"]},
  star_dragon:{n:"Звёздный дракон",stars:999,d:["Гарантированно: 1 мифическая карта","Обычная отделка · характеристики видны до покупки"]},
  ny1:{n:"Снежинка",nyb:1,stars:99,cash:4e5,frames:["ny_snow"],d:["🪙 <b>400 000</b> монет","❄️ рамка для карт <b>«Снежная»</b> навсегда"]},
  ny2:{n:"Ледяная казна",nyb:1,stars:249,cash:12e5,frames:["ny_ice"],d:["🪙 <b>1 200 000</b> монет","🧊 рамка <b>«Ледяная»</b>","выгоднее обычной казны"]},
@@ -1992,7 +2021,7 @@ const ACTIONS={
     B.hits++;B.dmg=Math.min(BOSS.hp,B.dmg+dmg);team.forEach(c=>addXp(ctx,c,20));return {dmg,crit}},
   /* 🗺 эпохи: прокрутки + монеты + ЛЕГЕНДАРНАЯ карта (блестящая); кто собрал раньше — добирает легендарку; все эпохи — мифическая и титул */
   era_claim(G){const {st,ctx}=G;st.eras=st.eras||{};st.eraL=st.eraL||{};
-    if(G.p.k==="all"){if(st.eraAll)fail("Награда уже получена");if(!ERAS.every(x=>st.eras[x.k]))fail("Собери все эпохи");st.eraAll=1;st.spins=(st.spins||0)+ERA_ALL.sp;st.titles=st.titles||[];if(!st.titles.includes("keeper"))st.titles.push("keeper");if(!st.title)st.title="keeper";
+    if(G.p.k==="all"){if(st.eraAll)fail("Награда уже получена");if(!ERAS.filter(x=>!x.x).every(x=>st.eras[x.k]))fail("Собери все эпохи");st.eraAll=1;st.spins=(st.spins||0)+ERA_ALL.sp;st.titles=st.titles||[];if(!st.titles.includes("keeper"))st.titles.push("keeper");if(!st.title)st.title="keeper";
       const pool=HEROES.map((H,k)=>k).filter(k=>isBase(k)&&HEROES[k][2]===4&&!HEROES[k][4].nc&&!HEROES[k][4].one&&!HEROES[k][4].don&&!HEROES[k][4].collab),card=makeCard(ctx,pool[Math.floor(Math.random()*pool.length)],1);addCard(G,card);return {k:"all",sp:ERA_ALL.sp,cash:0,card}}
     const E=ERAS.find(x=>x.k===G.p.k);if(!E)fail("Нет такой эпохи");const have=haveSet(G.cards);
     if(st.eras[E.k]&&st.eraL[E.k])fail("Награда уже получена");
@@ -2036,8 +2065,8 @@ const ACTIONS={
     const era=HEROES[c.h][1],need=ASC.copies[k-1],ess=ASC.ess[k-1],gold=ASC.gold[k-1];st.ess=st.ess||{};
     const cp=G.cards.filter(x=>x.h===c.h&&x.id!==c.id&&x.f<=2&&!x.safe&&!x.away&&!x.listed&&!(x.pr|0)&&!(x.asc|0)).sort((a,b)=>a.f-b.f||(a.stars||0)-(b.stars||0)||lvl(a)-lvl(b));
     if(cp.length<need)fail("Нужно "+need+" копий героя «"+HEROES[c.h][0]+"» (обычные, блестящие или голограммы, без сбросов и замка). Есть "+cp.length);
-    if((st.ess[era]||0)<ess)fail("Нужно "+ess+" Эссенции эпохи «"+era+"». Есть "+(st.ess[era]||0)+". Получить — в Горниле");if(st.cash<gold)fail("Нужно "+gold.toLocaleString("ru")+" 🪙");
-    burn(G,cp.slice(0,need).map(x=>x.id));st.ess[era]-=ess;st.cash-=gold;c.asc=k;c.v=Math.round(c.v*ASC.val);if(k>=5&&!c.asb)c.asb=String(ctx.name||"").slice(0,24)||"Воин";
+    const essE=Math.min(st.ess[era]||0,ess),essU=ess-essE;if(essU>(st.essU||0))fail("Нужно "+ess+" Эссенции эпохи «"+era+"». Есть "+(st.ess[era]||0)+(st.essU?" + "+st.essU+" универсальной":"")+". Получить — в Горниле");if(st.cash<gold)fail("Нужно "+gold.toLocaleString("ru")+" 🪙");
+    burn(G,cp.slice(0,need).map(x=>x.id));st.ess[era]=(st.ess[era]||0)-essE;if(essU)st.essU=(st.essU||0)-essU;st.cash-=gold;c.asc=k;c.v=Math.round(c.v*ASC.val);if(k>=5&&!c.asb)c.asb=String(ctx.name||"").slice(0,24)||"Воин";
     return {asc:k,v:c.v,title:ascTitle(c)}},
   ess_melt(G){const {st,p}=G,ids=[...new Set((Array.isArray(p.ids)?p.ids:[]))].slice(0,200);if(!ids.length)fail("Выбери карты");st.ess=st.ess||{};const got={};let n=0;
     for(const id of ids){const c=G.cards.find(x=>x.id===id);if(!c)fail("Карточки нет в коллекции");if(!canMelt(c))fail("«"+HEROES[c.h][0]+"» нельзя переплавить");const e=essOf(c,G.ctx.now);if(!e)fail("«"+HEROES[c.h][0]+"» не даёт Эссенции");const era=HEROES[c.h][1];got[era]=(got[era]||0)+e;n+=e}
@@ -2243,6 +2272,7 @@ const ACTIONS={
     if(!p.now&&przChest(p.item)){const r=ACTIONS.prize_add({...G,p:{item:p.item,pid:p.pid,src:p.src||przSrc(p.pid)}})||{};r.q=1;r.item=p.item;return r}
     st.pays=st.pays||[];if(st.pays.includes(p.pid))return {dup:1};
     const got=[],add=c=>{c.how=c.how||"chest";G.cards.push(c);noteCard(st,c);got.push(c)};   // купленное кладётся сверх лимита коллекции
+    if(I.essU)st.essU=(st.essU||0)+I.essU;if(I.xpdDays)st.xpdPass=Math.max(st.xpdPass||0,ctx.now)+I.xpdDays*864e5;
     if(I.sp)st.spins+=I.sp;if(I.guar)st.guar=(st.guar||0)+I.guar;if(I.once)st.newbie=1;if(I.luckH)st.luckU=Math.max(st.luckU||0,ctx.now)+I.luckH*36e5;if(I.horn)st.warXD=today(ctx.now);
     if(I.diacBuy){const h=p.h|0,D=DIAC[h];if(!D)fail("Выбери алмазного героя");const full=I.diacBuy===2;
       if(ctx.diacFree&&!(full?ctx.diacFree(h,0)&&ctx.diacFree(h,1)&&ctx.diacFree(h,2):ctx.diacFree(h,1)))fail("Эта алмазная карта уже у другого игрока");
@@ -8526,7 +8556,7 @@ async function epFree(env,item){const I=SHOP[item];if(!I||!I.epb)fail("Нет т
  for(const f of fs){taken[f]=(await env.DB.prepare("SELECT DISTINCT h FROM cards WHERE f=?").bind(f).all()).results.map(r=>r.h).filter(h=>pool.includes(h))}
  for(const x of await epPending(env)){const [h,f]=x.split(":").map(Number);if(taken[f]&&!taken[f].includes(h))taken[f].push(h)}
  return {pool,mp:I.mp,taken}}
-const GAME_GIFT={min:1};
+const GAME_GIFT={min:1,from:Date.UTC(2026,11,19,21),to:Date.UTC(2027,0,10,21)};   /* 20.12: копилка «Подарок игре» открыта на 2 месяца игры — до 11.01 */
 async function payItem(env,uid,p,except){const item=String(p.item||""),I=SHOP[item];
   if(I&&I.giftOnly)fail("Этот сундук дарят другу — выбери его в «🎁 Подарить»");
   if(fpProduct(item))return fpQuote(env,uid,item,except);
@@ -8659,7 +8689,7 @@ async function payItem(env,uid,p,except){const item=String(p.item||""),I=SHOP[it
   if(item==="support"){const n=Math.floor(+p.n||0);if(!(n>=SUP.min&&n<=SUP.max))fail("Сумма — от "+SUP.min+" до "+SUP.max+" ⭐");
     return {item,stars:n,title:"❤️ Поддержка проекта",desc:"Спасибо, что поддерживаешь «Воинов Эпох»! Звёзды идут на развитие игры: новых воинов, события и сервер. От "+SUP.title+" ⭐ — титул «Меценат» ❤️",data:{n}}}   /* n обязателен: при pre_checkout сумма проверяется ещё раз */
   if(item==="game_gift"){
-    if(!except)fail("Копилка подарков закрыта");
+    if(!except&&!(Date.now()>=GAME_GIFT.from&&Date.now()<GAME_GIFT.to))fail("Копилка подарков закрыта");
     const n=Number(p.n);
     if(!Number.isSafeInteger(n)||n<GAME_GIFT.min)fail("Введи целую сумму от "+GAME_GIFT.min+" ⭐");
     return {item,stars:n,title:"🎁 Подарок игре",desc:"Добровольная поддержка «Воинов Эпох» без игровых наград. Спасибо, что помогаешь игре развиваться!",data:{n}};
@@ -12733,9 +12763,35 @@ let rotBusy=false;async function rotTick(env){const now=Date.now();if(rotBusy||n
         try{await doAction(env,{id:x.uid,name:x.name||"Игрок"},"prize_add",{item:ROT.chest,pid:"rot:"+day+":"+k,src:"Конкурс дня "+K.n+" · порог участия"},{grant:true})}catch(e){console.error("rot chest",e&&e.message);if(!/уже/i.test(String(e&&e.message)))await env.DB.prepare("DELETE FROM kv WHERE k=?").bind(ck).run()}}}
     if(now<t0+ROT.end*36e5+45*6e4)await recruitSend(env,"rot-res",CH,("🏆 ИТОГИ КОНКУРСОВ ДНЯ\n\n"+res.join("\n\n")+"\n\nЗвёзды уже на балансе, «Сундуки воина» за порог — во вкладке «Призы». Завтра — новые конкурсы!\n\n👉 @VoinyEpohBot").slice(0,1024),ROT_IMG("rot-res"),kb("📅 Что завтра"),"post:rot:res:"+day)}
 }catch(e){console.error("rot",e&&e.message)}finally{rotBusy=false}}
-/* ===== 🎂 20.12: «Воинам Эпох — 2 месяца» — пост с изменениями дня. С 12:30 до 15:30 по Минску (свободное окно между автопостами) */
-async function bday2Tick(env){const now=Date.now();if(now<Date.UTC(2026,11,20,9,30)||now>=Date.UTC(2026,11,20,12,30)||!env.BOT_TOKEN||(env.DEV==="1"&&!env.NOTIFY_TEST))return;
-  await recruitSend(env,"bday2",env.CHANNEL||CHANNEL,"🎂 ВОИНАМ ЭПОХ — 2 МЕСЯЦА!\n\nСпасибо, что вы с нами! К празднику — большое обновление:\n\n🏅 Конкурсы дня — каждый день 2 новых конкурса, календарь на неделю вперёд в игре. Топ-5 получают звёзды, а все, кто набрал порог участия, — «Сундук воина».\n\n🌱 Путь новичка — 7 дней заданий с наградами: на 3-й день легендарная карта, на 7-й — мифическая на выбор. Плюс ускоритель на 14 дней: ×2 опыт карт и ×2 золото за победы.\n\n✨ Искры кузни — каждая ковка даёт искру, все прошлые ковки уже засчитаны. 100 ✨ — «Золотая» часть на выбор, 500 ✨ — «Ошибка ковки».\n\n🗺 Кто прошёл Покорение до финальной награды — получил 100 🎴 и 5 млн 🪙.\n\n🔒 Замок на карту и 🔁 3 сброса за 7 дней — уже в игре.\n\nДальше — Вознесение карт, Эпоха недели, «Последний герой» и Экспедиции. Если найдёте баг — пишите в чат, исправим.\n\n👉 @VoinyEpohBot","https://raw.githubusercontent.com/prostovladon-prog/kruti-kvartiru-/main/event-assets/bday2-2026-12-20.jpg",{inline_keyboard:[[{text:"⚔️ Открыть игру",url:"https://t.me/VoinyEpohBot"}]]},"post:20261220:bday2")}
+/* ===== 🎂 20.12: БОЛЬШОЙ ПОСТ «2 МЕСЯЦА + БОЛЬШОЕ ОБНОВЛЕНИЕ»: фото с кратким описанием + сразу следом полный список.
+   20.12 с 12:30 до 23:00 по Минску (запасное окно — 21.12 10:20–11:30), не ближе 10 минут к автопостам и не раньше 20 минут после поста о Нашествии */
+async function bday2Tick(env){const now=Date.now();if(!env.BOT_TOKEN||(env.DEV==="1"&&!env.NOTIFY_TEST))return;
+  const W=[[Date.UTC(2026,11,20,9,30),Date.UTC(2026,11,20,20)],[Date.UTC(2026,11,21,7,20),Date.UTC(2026,11,21,8,30)]];if(!W.some(([a,b])=>now>=a&&now<b))return;
+  const pm=new Date(now+3*36e5).getUTCHours()*60+new Date(now+3*36e5).getUTCMinutes();if([[950,970],[1040,1060],[1130,1150],[1250,1270],[1310,1335],[690,710]].some(([a,b])=>pm>=a&&pm<b))return;
+  const at=+(await kvGet(env,"inv1:at")||0);if(at&&now<at+20*6e4)return;
+  if(await kvGet(env,"bday2:done"))return;if(!(await kvClaim(env,"bday2:claim")))return;const CH=env.CHANNEL||CHANNEL;
+  const cap="🎂 «ВОИНАМ ЭПОХ» — 2 МЕСЯЦА!\n\nДва месяца назад игра была маленькой крутилкой карточек. Сегодня это целый мир — и он вырос из ваших идей, сообщений и даже найденных багов. Спасибо каждому из вас! ❤️\n\nК дню рождения — самое большое обновление за всё время: 2 новые эпохи и 16 героев, Экспедиции, Нашествие, Ранговая лига, Династия, Вознесение карт, Тайные герои и многое другое. Полный список — ниже 👇\n\nВ игре — праздничная вкладка с письмом от админа: ☰ Ещё → 🎂 Нам 2 месяца!\n\n👉 @VoinyEpohBot";
+  await tgApi(env,"sendPhoto",{chat_id:CH,photo:"https://raw.githubusercontent.com/prostovladon-prog/kruti-kvartiru-/main/event-assets/update-2m.jpg",caption:cap,reply_markup:{inline_keyboard:[[{text:"🎂 Открыть игру",url:"https://t.me/VoinyEpohBot?startapp=bday"}]]}});
+  const txt="🔥 БОЛЬШОЕ ОБНОВЛЕНИЕ «2 МЕСЯЦА» — ВСЁ, ЧТО ПОЯВИЛОСЬ\n\n"+
+  "🆕 Две новые эпохи — 16 героев\n👹 «Пепельный легион» — захватчики из Нашествия, от пехотинца до Повелителя Пепла\n🧭 «Эпоха открытий» — Марко Поло, Афанасий Никитин, Эрик Рыжий, Васко да Гама, Магеллан и Колумб\n\n"+
+  "🌟 Вознесение карт — после 5-го сброса карта растёт дальше: обычные до ступени V, «Ошибки печати» до X. Светящаяся рамка, переливающийся фон, подпись «Выковано <твоё имя>» и титул героя.\n"+
+  "🔥 Горнило — лишние карты переплавляются в Эссенцию эпохи для Вознесения. Уникальные карты переплавить нельзя.\n"+
+  "🧭 Экспедиции — отряды из 3 карт уходят по эпохам на 2–12 часов. Награда: копия героя на выбор, золото и Эссенция.\n"+
+  "👹 Нашествие — 7 дней весь сервер держит общий фронт против «Пепельного легиона». Пороги — награды всем, в финале рейд на Повелителя: последний удар — «Ошибка печати» 1 из 1.\n"+
+  "🏆 Ранговая лига — отряд защиты, 8 атак в день, ступени от Бронзы до Легенды, сезоны по 4 недели.\n"+
+  "👑 Династия — ступени за богатство коллекции: от Рыцаря до Императора, каждая с постоянным бонусом и гербом.\n"+
+  "🏛 Эпоха недели — каждую неделю герои одной эпохи сильнее в PvE.\n"+
+  "🏅 Конкурсы дня — 2 новых конкурса каждый день, календарь на неделю, сундук за участие.\n"+
+  "🗡 «Последний герой» — по субботам: один боец, раунды на выбывание, последний выживший получает титул.\n"+
+  "❓ Тайные герои — спрятаны в игре. Кто первым выполнит особое условие — получит «Ошибку печати» 1 из 1.\n"+
+  "🌱 Путь новичка — 7 дней наград и ускоритель ×2 для новых игроков.\n"+
+  "✨ Искры кузни — каждая ковка даёт искру: 100 — «Золотая» часть на выбор, 500 — «Ошибка ковки».\n"+
+  "🛡 Новые сеты рыцаря — «Доспех Нашествия», «Регалии Лиги», «Наследие Династии».\n"+
+  "🔒 Замок на карту и 🔁 3 сброса за 7 дней.\n\n"+
+  "🛒 В магазине: Эссенция Эпох, Набор Вознесения и Пропуск Экспедиций.\n\n"+
+  "Обновление большое — если найдёте баг, напишите в чат, быстро исправим. Спасибо, что играете! ⚔️\n\n👉 @VoinyEpohBot";
+  await new Promise(r=>setTimeout(r,1500));await tgApi(env,"sendMessage",{chat_id:CH,text:txt.slice(0,4000),reply_markup:{inline_keyboard:[[{text:"⚔️ Играть",url:"https://t.me/VoinyEpohBot"}]]}});
+  await kvSet(env,"bday2:done",now)}
 /* ===== 🏛 Эпоха недели: пост в понедельник в 08:00 по Минску (с 21.12) ===== */
 async function eowTick(env){const now=Date.now(),era=eowEra(now);if(!era||!env.BOT_TOKEN||(env.DEV==="1"&&!env.NOTIFY_TEST))return;const d=new Date(now+3*36e5);if(d.getUTCDay()!==1)return;const t0=rotDay0(now);if(now<t0+8*36e5||now>=t0+8.4*36e5)return;
   const L=HEROES.map((H,i)=>i).filter(i=>HEROES[i][1]===era&&isBase(i)&&!HEROES[i][4].nc&&!HEROES[i][4].day&&!HEROES[i][4].don&&!HEROES[i][4].collab&&!HEROES[i][4].one).map(i=>HEROES[i][0]);

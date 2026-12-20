@@ -5353,7 +5353,7 @@ async function epFree(env,item){const I=SHOP[item];if(!I||!I.epb)fail("Нет т
  for(const f of fs){taken[f]=(await env.DB.prepare("SELECT DISTINCT h FROM cards WHERE f=?").bind(f).all()).results.map(r=>r.h).filter(h=>pool.includes(h))}
  for(const x of await epPending(env)){const [h,f]=x.split(":").map(Number);if(taken[f]&&!taken[f].includes(h))taken[f].push(h)}
  return {pool,mp:I.mp,taken}}
-const GAME_GIFT={min:1};
+const GAME_GIFT={min:1,from:Date.UTC(2026,11,19,21),to:Date.UTC(2027,0,10,21)};   /* 20.12: копилка «Подарок игре» открыта на 2 месяца игры — до 11.01 */
 async function payItem(env,uid,p,except){const item=String(p.item||""),I=SHOP[item];
   if(I&&I.giftOnly)fail("Этот сундук дарят другу — выбери его в «🎁 Подарить»");
   if(fpProduct(item))return fpQuote(env,uid,item,except);
@@ -5486,7 +5486,7 @@ async function payItem(env,uid,p,except){const item=String(p.item||""),I=SHOP[it
   if(item==="support"){const n=Math.floor(+p.n||0);if(!(n>=SUP.min&&n<=SUP.max))fail("Сумма — от "+SUP.min+" до "+SUP.max+" ⭐");
     return {item,stars:n,title:"❤️ Поддержка проекта",desc:"Спасибо, что поддерживаешь «Воинов Эпох»! Звёзды идут на развитие игры: новых воинов, события и сервер. От "+SUP.title+" ⭐ — титул «Меценат» ❤️",data:{n}}}   /* n обязателен: при pre_checkout сумма проверяется ещё раз */
   if(item==="game_gift"){
-    if(!except)fail("Копилка подарков закрыта");
+    if(!except&&!(Date.now()>=GAME_GIFT.from&&Date.now()<GAME_GIFT.to))fail("Копилка подарков закрыта");
     const n=Number(p.n);
     if(!Number.isSafeInteger(n)||n<GAME_GIFT.min)fail("Введи целую сумму от "+GAME_GIFT.min+" ⭐");
     return {item,stars:n,title:"🎁 Подарок игре",desc:"Добровольная поддержка «Воинов Эпох» без игровых наград. Спасибо, что помогаешь игре развиваться!",data:{n}};
@@ -9560,9 +9560,35 @@ let rotBusy=false;async function rotTick(env){const now=Date.now();if(rotBusy||n
         try{await doAction(env,{id:x.uid,name:x.name||"Игрок"},"prize_add",{item:ROT.chest,pid:"rot:"+day+":"+k,src:"Конкурс дня "+K.n+" · порог участия"},{grant:true})}catch(e){console.error("rot chest",e&&e.message);if(!/уже/i.test(String(e&&e.message)))await env.DB.prepare("DELETE FROM kv WHERE k=?").bind(ck).run()}}}
     if(now<t0+ROT.end*36e5+45*6e4)await recruitSend(env,"rot-res",CH,("🏆 ИТОГИ КОНКУРСОВ ДНЯ\n\n"+res.join("\n\n")+"\n\nЗвёзды уже на балансе, «Сундуки воина» за порог — во вкладке «Призы». Завтра — новые конкурсы!\n\n👉 @VoinyEpohBot").slice(0,1024),ROT_IMG("rot-res"),kb("📅 Что завтра"),"post:rot:res:"+day)}
 }catch(e){console.error("rot",e&&e.message)}finally{rotBusy=false}}
-/* ===== 🎂 20.12: «Воинам Эпох — 2 месяца» — пост с изменениями дня. С 12:30 до 15:30 по Минску (свободное окно между автопостами) */
-async function bday2Tick(env){const now=Date.now();if(now<Date.UTC(2026,11,20,9,30)||now>=Date.UTC(2026,11,20,12,30)||!env.BOT_TOKEN||(env.DEV==="1"&&!env.NOTIFY_TEST))return;
-  await recruitSend(env,"bday2",env.CHANNEL||CHANNEL,"🎂 ВОИНАМ ЭПОХ — 2 МЕСЯЦА!\n\nСпасибо, что вы с нами! К празднику — большое обновление:\n\n🏅 Конкурсы дня — каждый день 2 новых конкурса, календарь на неделю вперёд в игре. Топ-5 получают звёзды, а все, кто набрал порог участия, — «Сундук воина».\n\n🌱 Путь новичка — 7 дней заданий с наградами: на 3-й день легендарная карта, на 7-й — мифическая на выбор. Плюс ускоритель на 14 дней: ×2 опыт карт и ×2 золото за победы.\n\n✨ Искры кузни — каждая ковка даёт искру, все прошлые ковки уже засчитаны. 100 ✨ — «Золотая» часть на выбор, 500 ✨ — «Ошибка ковки».\n\n🗺 Кто прошёл Покорение до финальной награды — получил 100 🎴 и 5 млн 🪙.\n\n🔒 Замок на карту и 🔁 3 сброса за 7 дней — уже в игре.\n\nДальше — Вознесение карт, Эпоха недели, «Последний герой» и Экспедиции. Если найдёте баг — пишите в чат, исправим.\n\n👉 @VoinyEpohBot","https://raw.githubusercontent.com/prostovladon-prog/kruti-kvartiru-/main/event-assets/bday2-2026-12-20.jpg",{inline_keyboard:[[{text:"⚔️ Открыть игру",url:"https://t.me/VoinyEpohBot"}]]},"post:20261220:bday2")}
+/* ===== 🎂 20.12: БОЛЬШОЙ ПОСТ «2 МЕСЯЦА + БОЛЬШОЕ ОБНОВЛЕНИЕ»: фото с кратким описанием + сразу следом полный список.
+   20.12 с 12:30 до 23:00 по Минску (запасное окно — 21.12 10:20–11:30), не ближе 10 минут к автопостам и не раньше 20 минут после поста о Нашествии */
+async function bday2Tick(env){const now=Date.now();if(!env.BOT_TOKEN||(env.DEV==="1"&&!env.NOTIFY_TEST))return;
+  const W=[[Date.UTC(2026,11,20,9,30),Date.UTC(2026,11,20,20)],[Date.UTC(2026,11,21,7,20),Date.UTC(2026,11,21,8,30)]];if(!W.some(([a,b])=>now>=a&&now<b))return;
+  const pm=new Date(now+3*36e5).getUTCHours()*60+new Date(now+3*36e5).getUTCMinutes();if([[950,970],[1040,1060],[1130,1150],[1250,1270],[1310,1335],[690,710]].some(([a,b])=>pm>=a&&pm<b))return;
+  const at=+(await kvGet(env,"inv1:at")||0);if(at&&now<at+20*6e4)return;
+  if(await kvGet(env,"bday2:done"))return;if(!(await kvClaim(env,"bday2:claim")))return;const CH=env.CHANNEL||CHANNEL;
+  const cap="🎂 «ВОИНАМ ЭПОХ» — 2 МЕСЯЦА!\n\nДва месяца назад игра была маленькой крутилкой карточек. Сегодня это целый мир — и он вырос из ваших идей, сообщений и даже найденных багов. Спасибо каждому из вас! ❤️\n\nК дню рождения — самое большое обновление за всё время: 2 новые эпохи и 16 героев, Экспедиции, Нашествие, Ранговая лига, Династия, Вознесение карт, Тайные герои и многое другое. Полный список — ниже 👇\n\nВ игре — праздничная вкладка с письмом от админа: ☰ Ещё → 🎂 Нам 2 месяца!\n\n👉 @VoinyEpohBot";
+  await tgApi(env,"sendPhoto",{chat_id:CH,photo:"https://raw.githubusercontent.com/prostovladon-prog/kruti-kvartiru-/main/event-assets/update-2m.jpg",caption:cap,reply_markup:{inline_keyboard:[[{text:"🎂 Открыть игру",url:"https://t.me/VoinyEpohBot?startapp=bday"}]]}});
+  const txt="🔥 БОЛЬШОЕ ОБНОВЛЕНИЕ «2 МЕСЯЦА» — ВСЁ, ЧТО ПОЯВИЛОСЬ\n\n"+
+  "🆕 Две новые эпохи — 16 героев\n👹 «Пепельный легион» — захватчики из Нашествия, от пехотинца до Повелителя Пепла\n🧭 «Эпоха открытий» — Марко Поло, Афанасий Никитин, Эрик Рыжий, Васко да Гама, Магеллан и Колумб\n\n"+
+  "🌟 Вознесение карт — после 5-го сброса карта растёт дальше: обычные до ступени V, «Ошибки печати» до X. Светящаяся рамка, переливающийся фон, подпись «Выковано <твоё имя>» и титул героя.\n"+
+  "🔥 Горнило — лишние карты переплавляются в Эссенцию эпохи для Вознесения. Уникальные карты переплавить нельзя.\n"+
+  "🧭 Экспедиции — отряды из 3 карт уходят по эпохам на 2–12 часов. Награда: копия героя на выбор, золото и Эссенция.\n"+
+  "👹 Нашествие — 7 дней весь сервер держит общий фронт против «Пепельного легиона». Пороги — награды всем, в финале рейд на Повелителя: последний удар — «Ошибка печати» 1 из 1.\n"+
+  "🏆 Ранговая лига — отряд защиты, 8 атак в день, ступени от Бронзы до Легенды, сезоны по 4 недели.\n"+
+  "👑 Династия — ступени за богатство коллекции: от Рыцаря до Императора, каждая с постоянным бонусом и гербом.\n"+
+  "🏛 Эпоха недели — каждую неделю герои одной эпохи сильнее в PvE.\n"+
+  "🏅 Конкурсы дня — 2 новых конкурса каждый день, календарь на неделю, сундук за участие.\n"+
+  "🗡 «Последний герой» — по субботам: один боец, раунды на выбывание, последний выживший получает титул.\n"+
+  "❓ Тайные герои — спрятаны в игре. Кто первым выполнит особое условие — получит «Ошибку печати» 1 из 1.\n"+
+  "🌱 Путь новичка — 7 дней наград и ускоритель ×2 для новых игроков.\n"+
+  "✨ Искры кузни — каждая ковка даёт искру: 100 — «Золотая» часть на выбор, 500 — «Ошибка ковки».\n"+
+  "🛡 Новые сеты рыцаря — «Доспех Нашествия», «Регалии Лиги», «Наследие Династии».\n"+
+  "🔒 Замок на карту и 🔁 3 сброса за 7 дней.\n\n"+
+  "🛒 В магазине: Эссенция Эпох, Набор Вознесения и Пропуск Экспедиций.\n\n"+
+  "Обновление большое — если найдёте баг, напишите в чат, быстро исправим. Спасибо, что играете! ⚔️\n\n👉 @VoinyEpohBot";
+  await new Promise(r=>setTimeout(r,1500));await tgApi(env,"sendMessage",{chat_id:CH,text:txt.slice(0,4000),reply_markup:{inline_keyboard:[[{text:"⚔️ Играть",url:"https://t.me/VoinyEpohBot"}]]}});
+  await kvSet(env,"bday2:done",now)}
 /* ===== 🏛 Эпоха недели: пост в понедельник в 08:00 по Минску (с 21.12) ===== */
 async function eowTick(env){const now=Date.now(),era=eowEra(now);if(!era||!env.BOT_TOKEN||(env.DEV==="1"&&!env.NOTIFY_TEST))return;const d=new Date(now+3*36e5);if(d.getUTCDay()!==1)return;const t0=rotDay0(now);if(now<t0+8*36e5||now>=t0+8.4*36e5)return;
   const L=HEROES.map((H,i)=>i).filter(i=>HEROES[i][1]===era&&isBase(i)&&!HEROES[i][4].nc&&!HEROES[i][4].day&&!HEROES[i][4].don&&!HEROES[i][4].collab&&!HEROES[i][4].one).map(i=>HEROES[i][0]);

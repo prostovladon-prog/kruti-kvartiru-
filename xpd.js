@@ -11,7 +11,7 @@ function X(){const d=new Date(now()+3*36e5).toISOString().slice(0,10),x=S.xpd||{
 function draw(){const m=document.getElementById("modal"),sh=document.getElementById("msheet");if(!m||!sh)return;m.hidden=false;
   const L=xpdDay(now()),x=X(),slots=xpdSlots(S),eow=eowEra(now());let h='<div class="box xpd"><h3>🧭 Экспедиции</h3>';
   if(V.sel==null){
-    h+='<p class="xpd-p">Отряды в пути: <b>'+x.run.length+' / '+slots+'</b>'+(vipTier(S)?"":" · с VIP — "+(XPD.slots+XPD.vip))+'. Каждую экспедицию можно пройти раз в день. Карты в экспедиции заняты во всех режимах.</p>';
+    h+='<p class="xpd-p">Отряды в пути: <b>'+x.run.length+' / '+slots+'</b>'+(vipTier(S)?"":" · с VIP — "+(XPD.slots+XPD.vip))+((S.xpdPass||0)>now()?' · 🧭 Пропуск до '+new Date(S.xpdPass+3*36e5).toISOString().slice(0,10).split("-").reverse().join("."):' · <a href="#" id="xpd-pass">🧭 +1 слот на 30 дней — 149 ⭐</a>')+'. Каждую экспедицию можно пройти раз в день. Карты в экспедиции заняты во всех режимах.</p>';
     if(x.run.length){h+='<section class="xpd-s"><b>🏕 В пути</b>';for(const R of x.run){const left=R.end-now(),done=left<=0;
       h+='<div class="xpd-r"><div><b>'+esc(R.era)+' · '+R.h+' ч</b> · '+"⭐".repeat(R.stars)+'<small>'+(done?"✅ Вернулись!":"ещё "+tm(left))+'</small></div>';
       if(done){h+='<div class="xpd-pick">Выбери героя:'+R.opt.map(o=>'<button type="button" class="xpd-h'+((V.pick[R.d+":"+R.i]??R.opt[0])===o?" on":"")+'" data-k="'+R.d+":"+R.i+'" data-h="'+o+'">'+esc(HEROES[o][0])+'<small>'+HT[HEROES[o][2]].k+'</small></button>').join("")+'</div><button type="button" class="craftbtn xpd-cl" data-d="'+R.d+'" data-i="'+R.i+'">Забрать награду</button>'}
@@ -32,7 +32,7 @@ function draw(){const m=document.getElementById("modal"),sh=document.getElementB
     sh.querySelectorAll(".xpd-c1").forEach(b=>b.onclick=()=>{const id=+b.dataset.id||b.dataset.id;if(V.ids.includes(id))V.ids=V.ids.filter(z=>z!==id);else if(V.ids.length<3)V.ids.push(id);draw()});
     document.getElementById("xpd-back").onclick=()=>{V.sel=null;draw()};
     document.getElementById("xpd-go").onclick=async()=>{const r=await act("xpd_send",{i:E.i,ids:V.ids});if(r){V.sel=null;V.ids=[];try{renderAll()}catch(e){}toast("🧭 Отряд ушёл · "+"⭐".repeat(r.stars))}draw()}}
-  const xb=document.getElementById("xpd-x");if(xb)xb.onclick=()=>{try{closeModal()}catch(e){m.hidden=true}}}
+  const xp=document.getElementById("xpd-pass");if(xp)xp.onclick=e=>{e.preventDefault();try{buyItem({item:"xpdpass"})}catch(err){}};const xb=document.getElementById("xpd-x");if(xb)xb.onclick=()=>{try{closeModal()}catch(e){m.hidden=true}}}
 function open(){if(typeof S==="undefined"||!S||!S.cards)return;V={sel:null,ids:[],pick:{}};try{if(typeof menuClose==="function")menuClose()}catch(e){}draw()}
 window.xpdOpen=open;
 {const mg=window.menuGo;if(typeof mg==="function")window.menuGo=menuGo=function(k){if(k!=="xpd")return mg.apply(this,arguments);open()}}
