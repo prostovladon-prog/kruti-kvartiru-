@@ -1479,7 +1479,7 @@ async function birthdayReward(env,name,st,p,now){
 }
 
 /* ---------- обычное действие: правила считают, сервер записывает всё одной пачкой ---------- */
-async function doAction(env,me,name,p,extra){const __r=await doAction0(env,me,name,p,extra);if(__r&&(name==="open"||name==="open_multi"))try{await refPayCheck(env,me.id,__r.S&&__r.S.nOp)}catch(e){console.error("refpay",e&&e.message)}if(__r&&(name==="tower_shop"||name==="tower_grant")){try{const n=(await env.DB.prepare("UPDATE cards SET nick='Хранитель Башни' WHERE owner=? AND how='tower_keeper' AND nick IS NULL").bind(me.id).run());if(n&&n.meta&&n.meta.changes&&__r.S&&Array.isArray(__r.S.cards))for(const c of __r.S.cards)if(!c.nick&&c.cust&&__r.res&&__r.res.card&&c.sn===__r.res.card.sn)c.nick="Хранитель Башни"}catch(e){}}return __r}
+async function doAction(env,me,name,p,extra){const __r=await doAction0(env,me,name,p,extra);if(__r&&!extra)secCheck(env,me,name,p||{},__r.res||{}).catch(e=>console.error("sec",e&&e.message));if(__r&&(name==="open"||name==="open_multi"))try{await refPayCheck(env,me.id,__r.S&&__r.S.nOp)}catch(e){console.error("refpay",e&&e.message)}if(__r&&(name==="tower_shop"||name==="tower_grant")){try{const n=(await env.DB.prepare("UPDATE cards SET nick='Хранитель Башни' WHERE owner=? AND how='tower_keeper' AND nick IS NULL").bind(me.id).run());if(n&&n.meta&&n.meta.changes&&__r.S&&Array.isArray(__r.S.cards))for(const c of __r.S.cards)if(!c.nick&&c.cust&&__r.res&&__r.res.card&&c.sn===__r.res.card.sn)c.nick="Хранитель Башни"}catch(e){}}return __r}
 async function doAction0(env,me,name,p,extra){try{await xhLoad(env)}catch(e){}let recruitProof;
   for(let attempt=0;attempt<8;attempt++){
     if(attempt)await new Promise(r=>setTimeout(r,Math.random()*40*attempt));  // кто-то менял игрока одновременно: ждём и пробуем снова
@@ -9657,6 +9657,7 @@ async function lgAtt(env,me,p){const now=Date.now(),d=mskDayOf(now);if(lgSeason(
   const win=wa>=2,leg=await lgLegends(env),tA=lgTier(r.pts,leg.has(me.id)),tB=lgTier(B.pts,leg.has(opp)),da=win?LG.win+(tB>tA?LG.up:0):-LG.lose,db=win?-LG.dlose:LG.dwin;
   const q=await env.DB.prepare("UPDATE lg SET pts=MAX(0,pts+?),w=w+?,l=l+?,ad=?,an=?,t=?,hist=? WHERE uid=? AND (ad IS NULL OR ad!=? OR an<?)").bind(da,win?1:0,win?0:1,d,used+1,now,JSON.stringify([{t:now,vs:B.uid,win:win?1:0,d:da}].concat((r.hist?JSON.parse(r.hist):[])).slice(0,10)),me.id,d,LG.att).run();
   if(!q.meta.changes)fail("Атаки на сегодня закончились");await env.DB.prepare("UPDATE lg SET pts=MAX(0,pts+?),dw=dw+?,dl=dl+? WHERE uid=?").bind(db,win?0:1,win?1:0,opp).run();
+  if(win&&!(await kvGet(env,"sec:lg"))){const era=eowEra(now);if(era&&A.every(c=>HEROES[c.h]&&HEROES[c.h][1]===era))await secFound(env,me,"lg")}
   return {res:{win:win?1:0,rounds,d:da,name:(await env.DB.prepare("SELECT COALESCE(nick,name) AS n FROM users WHERE id=?").bind(opp).first()||{}).n||"Игрок"},lg:await lgGet(env,me)}}
 let lgBusy=false;async function lgTick(env){const now=Date.now(),s=lgSeason(now);if(lgBusy||s<0)return;lgBusy=true;try{
   const CH=env.CHANNEL||CHANNEL,live=env.BOT_TOKEN&&!(env.DEV==="1"&&!env.NOTIFY_TEST),kb={inline_keyboard:[[{text:"🏆 Ранговая лига",url:"https://t.me/VoinyEpohBot?startapp=lg"}]]},img=n=>"https://raw.githubusercontent.com/prostovladon-prog/kruti-kvartiru-/main/event-assets/"+n+".jpg",st=LG.from+s*LG.len;
@@ -9682,6 +9683,20 @@ let dynBusy=false,dynAt=0;async function dynTick(env){const now=Date.now();if(dy
         if(t>=5&&env.BOT_TOKEN&&!(env.DEV==="1"&&!env.NOTIFY_TEST)&&await kvClaim(env,"dyn:post:"+x.id+":"+t))await recruitSend(env,"dyn"+t,env.CHANNEL||CHANNEL,DYN[t-1].ic+" "+(x.name||"Игрок")+" — "+DYN[t-1].n.toUpperCase()+" ДИНАСТИИ!\n\nКоллекция оценена в "+Math.round(x.worth).toLocaleString("ru")+" 🪙. Новый бонус, пока держишь ступень: "+DYN[t-1].b+".\n\n👉 @VoinyEpohBot","https://raw.githubusercontent.com/prostovladon-prog/kruti-kvartiru-/main/event-assets/dyn.jpg",{inline_keyboard:[[{text:"👑 Династия",url:"https://t.me/VoinyEpohBot"}]]},"post:dyn:"+x.id+":"+t)}}catch(e){console.error("dyn",e&&e.message)}}
 }catch(e){console.error("dyn",e&&e.message)}finally{dynBusy=false}}
 async function dynGet(env,me){const u=await env.DB.prepare("SELECT worth,album,dyn FROM users WHERE id=?").bind(me.id).first()||{};return {worth:+u.worth||0,album:u.album|0,dyn:u.dyn|0,tiers:DYN}}
+/* ===== ❓ ТАЙНЫЕ ГЕРОИ: проверка условий после действий (только чтение) и выдача «Ошибки печати» 1/1 первооткрывателю ===== */
+async function secFound(env,me,k){const S=SECRET.find(x=>x.k===k);if(!S||await kvGet(env,"sec:"+k))return;if(!(await kvClaim(env,"sec:claim:"+k)))return;const now=Date.now(),nm=me.nick||me.name||"Игрок";
+  try{const B=cardBody(S.h,4),sn="ТАЙ"+String(me.id).slice(-6),c0={h:S.h,f:4,no:1,sn,stats:B.stats,hue:B.hue,v:priceOf(S.h,4,1,sn,0)||500000,stars:0,xp:0};cardUpgradeCap(c0);
+    await env.DB.prepare("INSERT INTO cards(owner,h,f,no,sn,nice,hue,v,stats,xp,wins,stars,created,how,nick) SELECT ?,?,4,1,?,1,?,?,?,0,0,0,?,'secret','Первооткрыватель' WHERE NOT EXISTS(SELECT 1 FROM cards WHERE h=? AND f=4)").bind(me.id,S.h,sn,c0.hue,c0.v,JSON.stringify(c0.stats),now,S.h).run()}catch(e){console.error("sec card",e&&e.message)}
+  await kvSet(env,"sec:"+k,{uid:me.id,name:nm,t:now});
+  try{await notify(env,me.id,"❓ ТЫ ОТКРЫЛ ТАЙНОГО ГЕРОЯ — «"+HEROES[S.h][0]+"»!\n\nТы первый в мире. Награда — «Ошибка печати» 1 из 1, а твоё имя навсегда на странице героя.")}catch(e){}
+  if(env.BOT_TOKEN&&!(env.DEV==="1"&&!env.NOTIFY_TEST))try{await tgApi(env,"sendPhoto",{chat_id:env.CHANNEL||CHANNEL,photo:"https://raw.githubusercontent.com/prostovladon-prog/kruti-kvartiru-/main/event-assets/secret.jpg",caption:"❓ ОТКРЫТ ТАЙНЫЙ ГЕРОЙ — «"+HEROES[S.h][0]+"»!\n\nПервооткрыватель — "+nm+". Награда: «Ошибка печати» 1 из 1.\n\nКак открыть: "+S.c+".\n\nОстальные тайные герои всё ещё ждут — сколько их, не знает никто.\n\n👉 @VoinyEpohBot"})}catch(e){}}
+async function secCheck(env,me,name,p,res){if(Date.now()<ROT.from)return;const now=Date.now();
+  if((name==="duel"||name==="fduel")&&!p.mode&&!(await kvGet(env,"sec:mid"))){const hr=new Date(now+3*36e5).getUTCHours(),key="secmid:"+me.id+":"+mskDayOf(now);if(hr===0){const n=res.w>res.l?((await kvGet(env,key))|0)+1:0;await kvSet(env,key,n);if(n>=7)await secFound(env,me,"mid")}}
+  if(name==="conq_fight"&&res.win&&!(await kvGet(env,"sec:myth"))){const ids=[...new Set(p.ids||[])].slice(0,3);if(ids.length===3){const R=((await env.DB.prepare("SELECT h FROM cards WHERE owner=? AND id IN (?,?,?)").bind(me.id,...ids).all()).results)||[];
+    if(R.length===3){const e=R.map(x=>HEROES[x.h]&&HEROES[x.h][1]);if(e[0]&&/Миф/.test(e[0])&&e.every(x=>x===e[0]))await secFound(env,me,"myth")}}}
+  if(name==="card_asc"&&(res.asc|0)>=5)await secFound(env,me,"asc5");
+  if(name==="xpd_claim"&&(res.stars|0)>=3&&(res.h|0)>=12&&res.era&&res.era===eowEra(now))await secFound(env,me,"xpd")}
+async function secGet(env){const out=[];for(const S of SECRET){const f=await kvGet(env,"sec:"+S.k);out.push(f?{h:S.h,name:f.name,t:f.t,c:S.c}:{hint:S.hint})}return {list:out}}
 /* ===== 🗡 «ПОСЛЕДНИЙ ГЕРОЙ» (входит в ротацию конкурсов) =====
    00:00–12:00 — выбор бойца (сила фиксируется в момент выбора, менять можно до 12:00). 12:00…21:00 — 10 раундов, раз в час: случайные пары,
    автобой (сила карты как в Башне ±15% удачи), проигравший выбывает, нечётному — проход. Воскрешение: 1 раз, 10 минут, 2 млн 🪙.
@@ -12050,6 +12065,7 @@ async function handle(req,env){{
     if(a==="pos18_vote"){let r;try{r=await pos18Vote(env,me,p)}catch(e){if(e instanceof GameError)return J({ok:false,err:e.message});throw e}const S2=r.S;delete r.S;return J({ok:true,res:r,S:S2||await stateFor(env,me)})}
     if(a==="lh_get"||a==="lh_pick"||a==="lh_revive"){try{return J({ok:true,res:a==="lh_pick"?await lhPick(env,me,p):a==="lh_revive"?await lhRevive(env,me):await lhGet(env,me)})}catch(e){if(e instanceof GameError)return J({ok:false,err:e.message});throw e}}
     if(a.startsWith("lg_")){try{return J({ok:true,res:a==="lg_def"?await lgDef(env,me,p):a==="lg_opps"?await lgOpps(env,me):a==="lg_att"?await lgAtt(env,me,p):await lgGet(env,me)})}catch(e){if(e instanceof GameError)return J({ok:false,err:e.message});throw e}}
+    if(a==="sec_get")return J({ok:true,res:await secGet(env)});
     if(a==="dyn_get")return J({ok:true,res:await dynGet(env,me)});
     if(a==="nsh_get")return J({ok:true,res:await nshGet(env,me)});
     if(a==="rot_get")return J({ok:true,res:await rotGet(env,me)});

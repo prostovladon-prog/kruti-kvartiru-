@@ -4479,3 +4479,7 @@ body.pw-open .toast{z-index:2147483002}
 .dyn .dyn-cur{font-size:20px;font-weight:900;color:#c9971a;margin:4px 0}.dyn .dyn-p{font-size:13px;text-align:left;opacity:.92}
 .dyn .dyn-bar{position:relative;height:22px;border-radius:11px;background:rgba(127,127,127,.2);overflow:hidden;margin:5px 0}.dyn .dyn-bar i{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,#c9971a,#ffd23a)}.dyn .dyn-bar span{position:relative;display:block;line-height:22px;font-size:12px;font-weight:700;text-align:center}
 .dyn .dyn-l{list-style:none;padding:0;text-align:left;font-size:13px}.dyn .dyn-l li{padding:5px 8px;border-radius:8px;margin:3px 0;background:rgba(127,127,127,.08);opacity:.8}.dyn .dyn-l li.ok{opacity:1;background:rgba(201,151,26,.18)}.dyn .dyn-l small{display:block;opacity:.75;font-size:11px}
+/* 20.12: ❓ Тайные герои */
+.sec .sec-p{font-size:13px;text-align:left;opacity:.92}.sec .sec-g{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}
+.sec .sec-c{border-radius:12px;padding:10px;background:linear-gradient(160deg,#1a1030,#05030a);color:#e8e0ff;text-align:center;min-height:110px;display:flex;flex-direction:column;justify-content:center;gap:4px}
+.sec .sec-c i{font-style:normal;font-size:34px;font-weight:900}.sec .sec-c.open i{font-size:15px;color:#ffd60a}.sec .sec-c em{font-size:11px;opacity:.8}.sec .sec-c small{font-size:11px;opacity:.85}

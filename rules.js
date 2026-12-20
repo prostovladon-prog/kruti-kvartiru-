@@ -589,6 +589,14 @@ const WORLD_THIEF_DAY={
    Цена на максимальной прокачке — 6 млн. Индекс постоянный. */
 const TREAS_H=HEROES.length;
 HEROES.push(["Хранитель Сокровищ","Карта дня",4,"«Ключи сокровищницы»",{day:32,don:1,own:1,sale:1,hid:1,helm:"crown",armor:"plate",cape:"#c48a12",weapon:"staff",hue:42,glow:"#ffd36b",vcap:6000000,p:[9,9,9,9,9]}]);
+/* 20.12: ❓ ТАЙНЫЕ ГЕРОИ — 5 героев, которых нет в прокрутках. Открываются особым условием; первооткрыватель получает «Ошибку печати» 1/1.
+   ВНИМАНИЕ: добавлены строго ПОСЛЕ всех прежних героев — номера старых героев не меняются. Новых героев добавлять только ниже. */
+const SECRET=[
+ {k:"myth",h:HEROES.push(["Безымянный страж","Тайные герои",4,"Стоял у врат мифов, когда ещё не было имён.",{sec:1,hid:1,nc:1,helm:"knight",weapon:"sword",shield:"kite",armor:"plate",cape:"#16121f",hue:260,glow:"#9b5cff",fierce:1,p:[8,9,6,8,8]}])-1,c:"Победить в Покорении отрядом из трёх героев одного мифа",hint:"Мифы сильнее вместе…"},
+ {k:"mid",h:HEROES.push(["Полуночный клинок","Тайные герои",4,"Выходит на бой, когда часы бьют двенадцать.",{sec:1,hid:1,nc:1,helm:"ninja",weapon:"katana",armor:"lam",cape:"#0b1430",hue:225,glow:"#5ac8fa",p:[9,6,9,7,8]}])-1,c:"7 побед подряд в обычных боях с 00:00 до 01:00 по Минску",hint:"Он не спит, когда спят все…"},
+ {k:"asc5",h:HEROES.push(["Вознесённый","Тайные герои",4,"Прошёл пять ступеней — и обрёл крылья.",{sec:1,hid:1,nc:1,helm:"winged",weapon:"spear",shield:"round",armor:"plate",gold:1,cape:"#c48a12",hue:45,glow:"#ffd60a",p:[8,8,7,8,9]}])-1,c:"Вознести любую карту до ступени V",hint:"Пять ступеней вверх…"},
+ {k:"lg",h:HEROES.push(["Знаменосец эпох","Тайные герои",4,"Несёт знамя той эпохи, что сейчас в силе.",{sec:1,hid:1,nc:1,helm:"crown",weapon:"banner",shield:"kite",armor:"plate",cape:"#7a1020",hue:0,glow:"#ff7a5a",p:[8,8,8,8,8]}])-1,c:"Победить в Ранговой лиге отрядом из трёх героев Эпохи недели",hint:"Знамя недели в лиге…"},
+ {k:"xpd",h:HEROES.push(["Странник туманов","Тайные герои",4,"Возвращается из самых долгих походов — и всегда не один.",{sec:1,hid:1,nc:1,helm:"hood",weapon:"staff",armor:"cloth",cape:"#1f4a5a",hue:190,glow:"#7fe7ff",p:[7,7,9,7,9]}])-1,c:"Пройти 12-часовую Экспедицию на ⭐⭐⭐ в эпоху недели",hint:"Самый долгий путь под знаменем недели…"}];
 const TREAS_DAY={name:"Хранитель Сокровищ",start:Date.UTC(2026,11,15,15),end:Date.UTC(2026,11,15,20,59),stars:3999,
  snBuy:["151201"],snSpin:["151202"],value:1616000,stats:[575,560,590,570,585],hue:42};
 const TREAS_PERK={sp:50,spMs:7*864e5,myth:2,mythMs:14*864e5,st:200},TREAS_CH=.0004;
@@ -2020,7 +2028,7 @@ const ACTIONS={
     for(let j=0;j<n;j++){const c=makeCard(ctx,pick,0);addCard(G,c);got.push(c)}
     for(const id of R.ids){const c=G.cards.find(x=>x.id===id);if(c&&String(c.dest||"").startsWith("xp:")){c.away=0;c.dest=null;addXp(ctx,c,20*R.h)}}
     earn(st,gold);st.ess=st.ess||{};st.ess[R.era]=(st.ess[R.era]||0)+ess;X.run.splice(k,1);if(R.d===X.d&&!X.done.includes(R.i))X.done.push(R.i);
-    return {cards:got,gold,ess,era:R.era,n}},
+    return {cards:got,gold,ess,era:R.era,n,stars:R.stars,h:R.h}},
   card_asc(G){const {st,ctx,p}=G,c=notHalf(own(G,p.id));if(!canAsc(c))fail("Эту карточку вознести нельзя");if((c.pr|0)<PRES.max)fail("Вознесение открывается после "+PRES.max+"-го сброса карты");
     if(c.listed)fail("Карточка на рынке");if(c.away)fail("Карточка в походе или заблокирована");const k=(c.asc|0)+1;if(k>ascMax(c))fail(c.f===4?"Это высшая ступень — X":"Обычная карта возносится до V. Выше — только «Ошибка печати»");
     const era=HEROES[c.h][1],need=ASC.copies[k-1],ess=ASC.ess[k-1],gold=ASC.gold[k-1];st.ess=st.ess||{};
