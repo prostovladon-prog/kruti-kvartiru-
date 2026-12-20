@@ -29,7 +29,7 @@ async function checkInit(initData,token){
 let schemaOk=false;
 /* Миграции базы. На бесплатном тарифе Cloudflare одно обращение может сделать не больше 50 запросов к базе,
    поэтому сначала смотрим, что уже есть (2 запроса), и выполняем только недостающее. Номер версии хранится в kv. */
-const SCHEMA_V=116;const NEWB_MS=3*864e5;
+const SCHEMA_V=117;const NEWB_MS=3*864e5;
 const MIGRATIONS=[
     /* 15.12: сброс карты (престиж): pr — сколько раз сброшена (0–5), gs — золото, вложенное в прокачку с прошлого сброса (возвращается при сбросе) */
     /* 15.12: рынок вещей дракона */
@@ -196,6 +196,8 @@ const MIGRATIONS=[
  /* 20.12: 🗡 «Последний герой» — боец дня и его путь по раундам */
  /* 20.12: 👹 Нашествие — удары по Повелителю в финальном рейде (чтобы найти последний удар) */
  "CREATE TABLE IF NOT EXISTS inv_hits (id INTEGER PRIMARY KEY AUTOINCREMENT, inv TEXT NOT NULL, uid INTEGER NOT NULL, n INTEGER NOT NULL, t INTEGER NOT NULL)",
+ /* 20.12: 🏆 Ранговая лига отрядов */
+ "CREATE TABLE IF NOT EXISTS lg (uid INTEGER PRIMARY KEY, s INTEGER NOT NULL DEFAULT 0, pts INTEGER NOT NULL DEFAULT 0, def TEXT, defp INTEGER NOT NULL DEFAULT 0, w INTEGER NOT NULL DEFAULT 0, l INTEGER NOT NULL DEFAULT 0, dw INTEGER NOT NULL DEFAULT 0, dl INTEGER NOT NULL DEFAULT 0, ad TEXT, an INTEGER NOT NULL DEFAULT 0, hist TEXT, t INTEGER NOT NULL DEFAULT 0)",
  "CREATE TABLE IF NOT EXISTS lh (d TEXT NOT NULL, uid INTEGER NOT NULL, cid INTEGER, h INTEGER, f INTEGER, pow INTEGER NOT NULL DEFAULT 0, name TEXT, alive INTEGER NOT NULL DEFAULT 1, r INTEGER NOT NULL DEFAULT 0, w INTEGER NOT NULL DEFAULT 0, lost INTEGER NOT NULL DEFAULT 0, rev INTEGER NOT NULL DEFAULT 0, last TEXT, PRIMARY KEY(d,uid))",   /* 18.12: сколько сбросов в текущем 7-дневном окне (окно — от cards.pt) */
  "CREATE TRIGGER IF NOT EXISTS cards_safe_own BEFORE UPDATE OF owner ON cards WHEN OLD.safe=1 AND NEW.owner IS NOT OLD.owner BEGIN SELECT RAISE(ABORT,'SAFE_CARD'); END",
  "CREATE TRIGGER IF NOT EXISTS cards_safe_del BEFORE DELETE ON cards WHEN OLD.safe=1 BEGIN SELECT RAISE(ABORT,'SAFE_CARD'); END",
@@ -220,6 +222,7 @@ async function ensureSchemaBase(env){if(schemaOk)return;
   await env.DB.prepare("SELECT pr,gs,vs,pt,pc,safe,asc,asb FROM cards LIMIT 0").all();
   await env.DB.prepare("SELECT d,uid,alive,rev FROM lh LIMIT 0").all();
   await env.DB.prepare("SELECT inv,uid,n,t FROM inv_hits LIMIT 0").all();
+  await env.DB.prepare("SELECT uid,s,pts,def,hist FROM lg LIMIT 0").all();
   await env.DB.prepare("SELECT sk FROM kn_users LIMIT 0").all();
   for(const t of ["cards_safe_own","cards_safe_del","cards_safe_busy"])if(!(await env.DB.prepare("SELECT 1 FROM sqlite_master WHERE type='trigger' AND name=?").bind(t).first())){console.error(t+" missing, retry");return}for(const t of ["dg_lots","dg_swaps","cit","cit_log","cit_hits","cit_score"])await env.DB.prepare("SELECT 1 FROM "+t+" LIMIT 0").all();
   await env.DB.prepare("SELECT xmul FROM promo_uses LIMIT 0").all();
@@ -9231,7 +9234,7 @@ let qz10Busy=false;async function qz10Tick(env){const now=Date.now(),Q=QZ10;if(q
   if(W){notify(env,W.id,"🏆 Ты выиграл викторину в чате! «Ошибка печати» «"+cn+"» уже в твоей коллекции 🎉","🎴 Открыть").catch(()=>{});
    await recruitSend(env,"qz1210:res",ch,txt+"\n\n👉 @VoinyEpohBot",false)}
  }catch(e){console.error("qz1210",e&&e.message)}finally{qz10Busy=false}}
-let snowPostBusy=false;async function snowPostTick(env){const now=Date.now();if(snowPostBusy)return;snowPostBusy=true;try{await tp5Tick(env);await qz10Tick(env);await playDollar(env);await adBonusTick(env);await ttSpinTick(env);await treasTick(env);await drmTick(env);await ph14Tick(env);if(Date.now()<Date.UTC(2026,11,14,15))await blastRun(env,SETP);if(Date.now()<Date.UTC(2026,11,14,20,30)&&(await kvGet(env,"blast:sets_1214")||{}).ch)await blastRun(env,FXP);await zsTick(env);await wtTick(env);await towerChampFix1213(env);await wbsTick(env);await provinceTick(env);for(const P of SNOW_POSTS)if(now>=P.at&&now<P.at+P.window)await blastRun(env,P);for(const P of TITAN_POSTS)if(now>=P.at&&now<P.at+P.window)await blastRun(env,P);for(const P of TREAS_POSTS)if(now>=P.at&&now<P.at+P.window)await blastRun(env,P);for(const P of CQ15_POSTS)if(now>=P.at&&now<P.at+P.window)await blastRun(env,P);await cq15Tick(env);await s2PollTick(env);await fxOffTick(env);{const B=R30_REACTIONS.find(R=>R.id==="react-1215-day");if(B&&Date.now()<Date.UTC(2026,11,15,21)&&await kvClaim(env,"react_force:react-1215-day")){const st=await kvGet(env,"blast:"+B.id);if(st&&st.mid&&st.rev!==1){st.rc=Math.max(st.rc||0,B.goal);await kvSet(env,"blast:"+B.id,st);const ok=await reactionCodePost(env,B,st);for(const a of ADMINS)await notify(env,a,ok?"✅ Код ДЕНЬ1512 выложен под дневной раздачей (принудительно).":"⚠️ Не удалось выложить ДЕНЬ1512 — проверь пост.","⚔️ Открыть")}}}await p70Tick(env);await upd1215Tick(env);await duncTick(env);await goldcTick(env);await d17Tick(env);await d18Tick(env);await d19Tick(env);await nshTick(env);await lhTick(env);await rotTick(env);await conqCompTick(env);await bday2Tick(env);await eowTick(env);await pos18Tick(env);await citWeekTick(env);await s2vTick(env);if(env.BOT_TOKEN&&!(env.DEV==="1"&&!env.NOTIFY_TEST)&&await kvClaim(env,"bottext:1215")){await tgApi(env,"setMyShortDescription",{short_description:BOT_TEXT.short});await tgApi(env,"setMyDescription",{description:BOT_TEXT.desc})}await cwarTick(env);await dec15Posts(env);await rt15Tick(env);for(const P of NUT_POSTS)if(now>=P.at&&now<P.at+P.window)await blastRun(env,P);await snowRaffleTick(env)}catch(e){console.error("snow",e)}finally{snowPostBusy=false}}
+let snowPostBusy=false;async function snowPostTick(env){const now=Date.now();if(snowPostBusy)return;snowPostBusy=true;try{await tp5Tick(env);await qz10Tick(env);await playDollar(env);await adBonusTick(env);await ttSpinTick(env);await treasTick(env);await drmTick(env);await ph14Tick(env);if(Date.now()<Date.UTC(2026,11,14,15))await blastRun(env,SETP);if(Date.now()<Date.UTC(2026,11,14,20,30)&&(await kvGet(env,"blast:sets_1214")||{}).ch)await blastRun(env,FXP);await zsTick(env);await wtTick(env);await towerChampFix1213(env);await wbsTick(env);await provinceTick(env);for(const P of SNOW_POSTS)if(now>=P.at&&now<P.at+P.window)await blastRun(env,P);for(const P of TITAN_POSTS)if(now>=P.at&&now<P.at+P.window)await blastRun(env,P);for(const P of TREAS_POSTS)if(now>=P.at&&now<P.at+P.window)await blastRun(env,P);for(const P of CQ15_POSTS)if(now>=P.at&&now<P.at+P.window)await blastRun(env,P);await cq15Tick(env);await s2PollTick(env);await fxOffTick(env);{const B=R30_REACTIONS.find(R=>R.id==="react-1215-day");if(B&&Date.now()<Date.UTC(2026,11,15,21)&&await kvClaim(env,"react_force:react-1215-day")){const st=await kvGet(env,"blast:"+B.id);if(st&&st.mid&&st.rev!==1){st.rc=Math.max(st.rc||0,B.goal);await kvSet(env,"blast:"+B.id,st);const ok=await reactionCodePost(env,B,st);for(const a of ADMINS)await notify(env,a,ok?"✅ Код ДЕНЬ1512 выложен под дневной раздачей (принудительно).":"⚠️ Не удалось выложить ДЕНЬ1512 — проверь пост.","⚔️ Открыть")}}}await p70Tick(env);await upd1215Tick(env);await duncTick(env);await goldcTick(env);await d17Tick(env);await d18Tick(env);await d19Tick(env);await nshTick(env);await lgTick(env);await lhTick(env);await rotTick(env);await conqCompTick(env);await bday2Tick(env);await eowTick(env);await pos18Tick(env);await citWeekTick(env);await s2vTick(env);if(env.BOT_TOKEN&&!(env.DEV==="1"&&!env.NOTIFY_TEST)&&await kvClaim(env,"bottext:1215")){await tgApi(env,"setMyShortDescription",{short_description:BOT_TEXT.short});await tgApi(env,"setMyDescription",{description:BOT_TEXT.desc})}await cwarTick(env);await dec15Posts(env);await rt15Tick(env);for(const P of NUT_POSTS)if(now>=P.at&&now<P.at+P.window)await blastRun(env,P);await snowRaffleTick(env)}catch(e){console.error("snow",e)}finally{snowPostBusy=false}}
 /* 🥜 ЩЕЛКУНЧИК — «Волшебный орех»: игроки шлют орехи с желанием, хозяин каждый день до Нового года раскалывает три
    (с каждого экземпляра): игроку 30 прокруток, хозяину +10 за орех. Одному игроку — не чаще раза в 2 дня. */
 async function nutOwners(env){return (await env.DB.prepare("SELECT c.id,c.no,c.owner AS uid,COALESCE(NULLIF(u.nick,''),u.name,'Игрок') AS name FROM cards c JOIN users u ON u.id=c.owner WHERE c.h=? ORDER BY c.no").bind(NUT_H).all()).results}
@@ -9622,6 +9625,52 @@ let nshBusy=false;async function nshTick(env){if(nshBusy||Date.now()<ROT.from)re
       await notify(env,x.uid,"🛡 Ты "+(i+1)+" в топе защитников фронта! Титул «🛡 Защитник фронта»"+(a?" и +"+a+" ⭐":"")+" — твои.")}catch(e){console.error("inv title",e&&e.message)}}
     if(live)await recruitSend(env,"inv-end",CH,("🛡 НАШЕСТВИЕ ЗАВЕРШЕНО\n\nФронт: "+Math.min(100,pc)+"% · "+T.c+" защитников.\n\nТоп-10 — титул «Защитник фронта»:\n"+top.map((x,i)=>(i+1)+". "+(x.name||"Игрок")+" — "+x.n).join("\n")+"\n\nСпасибо всем, кто держал фронт! 🔥\n\n👉 @VoinyEpohBot").slice(0,1024),img("inv-res"),kb,"post:"+NSH.id+":end")}
 }catch(e){console.error("inv",e&&e.message)}finally{nshBusy=false}}
+/* ===== 🏆 РАНГОВАЯ ЛИГА ОТРЯДОВ — сезоны по 4 недели с 21.12 =====
+   Отряд защиты из 3 карт (снимок силы на момент установки), 8 атак в день. Бой слот против слота: сила карты как в Башне ±12% удачи, 2 из 3.
+   Очки: победа +20 (+5 если соперник ступенью выше), поражение −8; защита: отбился +4, проиграл −6. Ступени Бронза/Серебро/Золото/Алмаз (по 3 деления), Легенда — топ-50 от 2000.
+   Награды сезона: сундуки по ступени; звёзды только Алмазу (30) и Легенде (80 + титул). Новый сезон — очки пополам. */
+const LG={from:Date.UTC(2026,11,20,21),len:28*864e5,att:8,win:20,up:5,lose:8,dwin:4,dlose:6,legend:2000,legTop:50,
+  tiers:[{n:"Бронза",ic:"🥉",min:0},{n:"Серебро",ic:"🥈",min:400},{n:"Золото",ic:"🥇",min:900},{n:"Алмаз",ic:"💎",min:1500}],
+  rew:[{chest:"small"},{chest:"warrior"},{chest:"general"},{chest:"legend",stars:30},{chest:"legend",stars:80,title:1}]};
+const lgSeason=t=>Math.floor((t-LG.from)/LG.len);
+const lgTier=(pts,legend)=>{if(legend)return 4;let i=0;for(let k=0;k<LG.tiers.length;k++)if(pts>=LG.tiers[k].min)i=k;return i};
+function lgDiv(pts){const i=lgTier(pts),lo=LG.tiers[i].min,hi=i+1<LG.tiers.length?LG.tiers[i+1].min:LG.legend,st=Math.max(1,(hi-lo)/3);return ["III","II","I"][Math.min(2,Math.floor((pts-lo)/st))]}
+async function lgLegends(env){return new Set(((await env.DB.prepare("SELECT uid FROM lg WHERE pts>=? ORDER BY pts DESC,t ASC LIMIT ?").bind(LG.legend,LG.legTop).all()).results||[]).map(x=>x.uid))}
+async function lgRow(env,uid){const s=lgSeason(Date.now());let r=await env.DB.prepare("SELECT * FROM lg WHERE uid=?").bind(uid).first();if(!r){await env.DB.prepare("INSERT OR IGNORE INTO lg(uid,s) VALUES(?,?)").bind(uid,s).run();r=await env.DB.prepare("SELECT * FROM lg WHERE uid=?").bind(uid).first()}return r}
+const lgSnap=c=>({id:c.id,h:c.h,f:c.f,p:towerCardPow(c),asc:c.asc|0});
+async function lgGet(env,me){const now=Date.now(),s=lgSeason(now);if(s<0)return {on:0,from:LG.from};const r=await lgRow(env,me.id),leg=await cached("lgLeg",30000,()=>lgLegends(env)),d=mskDayOf(now);
+  const top=(await cached("lgTop",15000,async()=>((await env.DB.prepare("SELECT l.uid,COALESCE(u.nick,u.name) AS name,l.pts,l.w FROM lg l JOIN users u ON u.id=l.uid AND u.banned=0 WHERE l.pts>0 ORDER BY l.pts DESC,l.t ASC LIMIT 20").all()).results)||[]));
+  const ti=lgTier(r.pts,leg.has(me.id));return {on:1,s,end:LG.from+(s+1)*LG.len,pts:r.pts,tier:ti,tn:ti===4?"Легенда":LG.tiers[ti].n,ic:ti===4?"👑":LG.tiers[ti].ic,div:ti===4?"":lgDiv(r.pts),
+    def:r.def?JSON.parse(r.def):null,w:r.w,l:r.l,dw:r.dw,dl:r.dl,left:Math.max(0,LG.att-(r.ad===d?r.an:0)),att:LG.att,hist:r.hist?JSON.parse(r.hist):[],tiers:LG.tiers,legend:LG.legend,rew:LG.rew,
+    top:top.map((x,i)=>({place:i+1,name:x.name||"Игрок",pts:x.pts,me:x.uid===me.id?1:0,leg:leg.has(x.uid)?1:0}))}}
+async function lgDef(env,me,p){const ids=[...new Set(Array.isArray(p.ids)?p.ids.map(x=>Math.floor(+x)):[])];if(ids.length!==3)fail("Нужен отряд из 3 карт");const {cards}=await loadUser(env,me);
+  const L=ids.map(id=>cards.find(c=>c.id===id));if(L.some(c=>!c))fail("Карточки нет в коллекции");await lgRow(env,me.id);
+  const snap=L.map(lgSnap);await env.DB.prepare("UPDATE lg SET def=?,defp=? WHERE uid=?").bind(JSON.stringify(snap),snap.reduce((a,c)=>a+c.p,0),me.id).run();return lgGet(env,me)}
+async function lgOpps(env,me){const r=await lgRow(env,me.id);const L=((await env.DB.prepare("SELECT l.uid,COALESCE(u.nick,u.name) AS name,l.pts,l.def,l.defp FROM lg l JOIN users u ON u.id=l.uid AND u.banned=0 WHERE l.uid!=? AND l.def IS NOT NULL ORDER BY ABS(l.pts-?) ASC,RANDOM() LIMIT 12").bind(me.id,r.pts).all()).results)||[];
+  return {list:L.sort(()=>Math.random()-.5).slice(0,4).map(x=>({uid:x.uid,name:x.name||"Игрок",pts:x.pts,def:JSON.parse(x.def),p:x.defp}))}}
+async function lgAtt(env,me,p){const now=Date.now(),d=mskDayOf(now);if(lgSeason(now)<0)fail("Лига откроется 21.12");const opp=Math.floor(+p.opp),ids=[...new Set(Array.isArray(p.ids)?p.ids.map(x=>Math.floor(+x)):[])];if(ids.length!==3)fail("Нужен отряд из 3 карт");
+  if(opp===me.id)fail("Нельзя атаковать себя");const r=await lgRow(env,me.id),B=await env.DB.prepare("SELECT * FROM lg WHERE uid=?").bind(opp).first();if(!B||!B.def)fail("У соперника нет отряда защиты");
+  const used=r.ad===d?r.an:0;if(used>=LG.att)fail("Атаки на сегодня закончились — "+LG.att+" в день");const {cards}=await loadUser(env,me),A=ids.map(id=>cards.find(c=>c.id===id));if(A.some(c=>!c))fail("Карточки нет в коллекции");
+  const D=JSON.parse(B.def),rounds=[];let wa=0;for(let i=0;i<3;i++){const pa=towerCardPow(A[i])*(.88+Math.random()*.24),pb=D[i].p*(.88+Math.random()*.24),win=pa>=pb;if(win)wa++;rounds.push({a:A[i].h,b:D[i].h,pa:Math.round(pa),pb:Math.round(pb),win:win?1:0})}
+  const win=wa>=2,leg=await lgLegends(env),tA=lgTier(r.pts,leg.has(me.id)),tB=lgTier(B.pts,leg.has(opp)),da=win?LG.win+(tB>tA?LG.up:0):-LG.lose,db=win?-LG.dlose:LG.dwin;
+  const q=await env.DB.prepare("UPDATE lg SET pts=MAX(0,pts+?),w=w+?,l=l+?,ad=?,an=?,t=?,hist=? WHERE uid=? AND (ad IS NULL OR ad!=? OR an<?)").bind(da,win?1:0,win?0:1,d,used+1,now,JSON.stringify([{t:now,vs:B.uid,win:win?1:0,d:da}].concat((r.hist?JSON.parse(r.hist):[])).slice(0,10)),me.id,d,LG.att).run();
+  if(!q.meta.changes)fail("Атаки на сегодня закончились");await env.DB.prepare("UPDATE lg SET pts=MAX(0,pts+?),dw=dw+?,dl=dl+? WHERE uid=?").bind(db,win?0:1,win?1:0,opp).run();
+  return {res:{win:win?1:0,rounds,d:da,name:(await env.DB.prepare("SELECT COALESCE(nick,name) AS n FROM users WHERE id=?").bind(opp).first()||{}).n||"Игрок"},lg:await lgGet(env,me)}}
+let lgBusy=false;async function lgTick(env){const now=Date.now(),s=lgSeason(now);if(lgBusy||s<0)return;lgBusy=true;try{
+  const CH=env.CHANNEL||CHANNEL,live=env.BOT_TOKEN&&!(env.DEV==="1"&&!env.NOTIFY_TEST),kb={inline_keyboard:[[{text:"🏆 Ранговая лига",url:"https://t.me/VoinyEpohBot?startapp=lg"}]]},img=n=>"https://raw.githubusercontent.com/prostovladon-prog/kruti-kvartiru-/main/event-assets/"+n+".jpg",st=LG.from+s*LG.len;
+  /* итоги прошлого сезона: награды по ступени, очки пополам */
+  if(s>0&&!(await kvGet(env,"lg:done:"+(s-1)))){const leg=await lgLegends(env),L=((await env.DB.prepare("SELECT l.uid,l.pts,COALESCE(u.nick,u.name) AS name FROM lg l JOIN users u ON u.id=l.uid AND u.banned=0 WHERE l.s<? AND (l.w+l.l)>0 LIMIT 25").bind(s).all()).results)||[];
+    if(!L.length){await env.DB.prepare("UPDATE lg SET s=?,pts=pts/2,w=0,l=0,dw=0,dl=0 WHERE s<?").bind(s,s).run();await kvSet(env,"lg:done:"+(s-1),1);if(live)await recruitSend(env,"lg-end",CH,"🏆 СЕЗОН РАНГОВОЙ ЛИГИ ЗАВЕРШЁН\n\nНаграды по ступеням уже у игроков, очки уменьшены вдвое — новый сезон начался! Легенды сезона — в игре: ☰ Ещё → 🏆 Ранговая лига.\n\n👉 @VoinyEpohBot",img("lg"),kb,"post:lg:end:"+(s-1))}
+    for(const x of L){const ti=lgTier(x.pts,leg.has(x.uid)),R=LG.rew[ti];try{if(await kvClaim(env,"lg:r:"+(s-1)+":"+x.uid)){await doAction(env,{id:x.uid,name:x.name||"Игрок"},"prize_add",{item:R.chest,pid:"lg:"+(s-1),src:"🏆 Ранговая лига · "+(ti===4?"Легенда":LG.tiers[ti].n)},{grant:true});
+        if(R.stars)await env.DB.batch([env.DB.prepare("UPDATE users SET star_bal=star_bal+? WHERE id=?").bind(R.stars,x.uid),env.DB.prepare("INSERT INTO star_grants(uid,amt,note,t,by) VALUES(?,?,?,?,0)").bind(x.uid,R.stars,"Ранговая лига: "+(ti===4?"Легенда":LG.tiers[ti].n),now)]);
+        if(R.title)await doAction(env,{id:x.uid,name:x.name||"Игрок"},"lg_title",{},{tour:true});
+        await notify(env,x.uid,"🏆 Сезон лиги завершён: ты — "+(ti===4?"👑 Легенда":LG.tiers[ti].ic+" "+LG.tiers[ti].n)+"! Награда уже в «Призах»"+(R.stars?" и +"+R.stars+" ⭐":"")+".")}
+      await env.DB.prepare("UPDATE lg SET s=?,pts=pts/2,w=0,l=0,dw=0,dl=0 WHERE uid=?").bind(s,x.uid).run()}catch(e){console.error("lg end",e&&e.message)}}}
+  if(!live)return;const t0=rotDay0(now);
+  if(now>=st&&now<st+864e5&&now>=t0+7.75*36e5&&now<t0+8*36e5)await recruitSend(env,"lg-start",CH,"🏆 НОВЫЙ СЕЗОН РАНГОВОЙ ЛИГИ!\n\n4 недели честного PvP: поставь отряд защиты из 3 карт и атакуй соперников своей ступени — 8 атак в день. Решают подбор карт и их порядок: бой идёт слот против слота.\n\n🥉 Бронза → 🥈 Серебро → 🥇 Золото → 💎 Алмаз → 👑 Легенда (топ-50).\nНаграды сезона: сундуки по ступени, Алмазу и Легенде — звёзды, Легенде — титул.\n\n👉 @VoinyEpohBot",img("lg"),kb,"post:lg:start:"+s);
+  if(now>=st+14*864e5&&now<st+15*864e5&&now>=t0+14.5*36e5&&now<t0+14.75*36e5){const T=((await env.DB.prepare("SELECT COALESCE(u.nick,u.name) AS name,l.pts FROM lg l JOIN users u ON u.id=l.uid AND u.banned=0 ORDER BY l.pts DESC LIMIT 10").all()).results)||[];
+    await recruitSend(env,"lg-mid",CH,("🏆 ЛИГА: ПОЛОВИНА СЕЗОНА\n\nТоп-10:\n"+T.map((x,i)=>(i+1)+". "+(x.name||"Игрок")+" — "+x.pts).join("\n")+"\n\nДо конца сезона 2 недели — Легенда ещё не занята!\n\n👉 @VoinyEpohBot").slice(0,1024),img("lg"),kb,"post:lg:mid:"+s)}
+}catch(e){console.error("lg",e&&e.message)}finally{lgBusy=false}}
 /* ===== 🗡 «ПОСЛЕДНИЙ ГЕРОЙ» (входит в ротацию конкурсов) =====
    00:00–12:00 — выбор бойца (сила фиксируется в момент выбора, менять можно до 12:00). 12:00…21:00 — 10 раундов, раз в час: случайные пары,
    автобой (сила карты как в Башне ±15% удачи), проигравший выбывает, нечётному — проход. Воскрешение: 1 раз, 10 минут, 2 млн 🪙.
@@ -11989,7 +12038,8 @@ async function handle(req,env){{
     if(a==="pos18_get")return J({ok:true,res:await pos18Get(env,me)});
     if(a==="pos18_vote"){let r;try{r=await pos18Vote(env,me,p)}catch(e){if(e instanceof GameError)return J({ok:false,err:e.message});throw e}const S2=r.S;delete r.S;return J({ok:true,res:r,S:S2||await stateFor(env,me)})}
     if(a==="lh_get"||a==="lh_pick"||a==="lh_revive"){try{return J({ok:true,res:a==="lh_pick"?await lhPick(env,me,p):a==="lh_revive"?await lhRevive(env,me):await lhGet(env,me)})}catch(e){if(e instanceof GameError)return J({ok:false,err:e.message});throw e}}
-    if(a==="inv_get")return J({ok:true,res:await nshGet(env,me)});
+    if(a.startsWith("lg_")){try{return J({ok:true,res:a==="lg_def"?await lgDef(env,me,p):a==="lg_opps"?await lgOpps(env,me):a==="lg_att"?await lgAtt(env,me,p):await lgGet(env,me)})}catch(e){if(e instanceof GameError)return J({ok:false,err:e.message});throw e}}
+    if(a==="nsh_get")return J({ok:true,res:await nshGet(env,me)});
     if(a==="rot_get")return J({ok:true,res:await rotGet(env,me)});
     if(a==="d18_get")return J({ok:true,res:Date.now()>=Date.UTC(2026,11,18,21)?await d19Contests(env,me):await d18Contests(env,me)});
     if(a==="card_safe"){const id=Math.floor(+p.id),on=p.on?1:0;

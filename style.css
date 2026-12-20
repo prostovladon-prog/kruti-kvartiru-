@@ -4470,3 +4470,8 @@ body.pw-open .toast{z-index:2147483002}
 .inv .inv-bar.red i{background:linear-gradient(90deg,#8a1a1a,#ff2e63)}.inv .inv-bar b{position:absolute;top:0;bottom:0;width:2px;background:rgba(0,0,0,.35)}.inv .inv-bar span{position:relative;display:block;line-height:26px;font-size:12px;font-weight:800;text-align:center}
 .inv .inv-th{list-style:none;padding:0;text-align:left;font-size:13px;margin:4px 0}.inv .inv-th li{padding:2px 0;opacity:.75}.inv .inv-th li.ok{opacity:1;color:#2f9e44}
 .inv .inv-boss{text-align:left;margin:8px 0}
+/* 20.12: 🏆 Ранговая лига */
+.lg .lg-tier{font-size:18px;font-weight:900;margin:4px 0}.lg .lg-p{font-size:13px;text-align:left;opacity:.92}.lg .lg-s{text-align:left;margin:8px 0}.lg .lg-h{display:block;text-align:left;margin-top:8px}
+.lg .lg-l{display:flex;flex-direction:column;gap:4px;max-height:40vh;overflow:auto;margin:6px 0}.lg .lg-c{display:flex;justify-content:space-between;align-items:center;padding:6px 10px;border-radius:9px;border:1px solid rgba(127,127,127,.35);background:rgba(127,127,127,.1);color:inherit;text-align:left;font-size:13px}.lg .lg-c small{display:block;opacity:.65;font-size:11px}.lg .lg-c.on{border-color:#3ddc84;background:rgba(61,220,132,.15)}
+.lg .lg-o{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 10px;border-radius:10px;background:rgba(127,127,127,.1);margin:4px 0;text-align:left}.lg .lg-o small{display:block;font-size:11px;opacity:.75}.lg .lg-o .craftbtn{width:auto;padding:8px 12px}
+.lg .lg-r{list-style:none;padding:0;text-align:left;font-size:13px}.lg .lg-r li{padding:3px 0}.lg .lg-r li.ok{color:#2f9e44}

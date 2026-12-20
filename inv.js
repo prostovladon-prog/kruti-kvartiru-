@@ -18,7 +18,7 @@ function draw(){const m=document.getElementById("modal"),sh=document.getElementB
   h+='<b class="inv-h">🛡 Топ-10 защитников</b><ol class="c18-top">'+(R.top.length?R.top.map((x,i)=>'<li class="'+(x.me?"me":"")+'"><i>'+(["🥇","🥈","🥉"][i]||i+1+".")+'</i><span>'+esc(x.name)+'</span><b>'+fm(x.n)+'</b></li>').join(""):'<li>Пока никого — стань первым!</li>')+'</ol>';
   h+='<button type="button" class="ghost" id="inv-x">Закрыть</button></div>';sh.innerHTML=h;
   document.getElementById("inv-x").onclick=()=>{try{closeModal()}catch(e){m.hidden=true}}}
-async function open(){if(!online())return;try{if(typeof menuClose==="function")menuClose()}catch(e){}const r=await act("inv_get");if(r){R=r;draw()}}
+async function open(){if(!online())return;try{if(typeof menuClose==="function")menuClose()}catch(e){}const r=await act("nsh_get");if(r){R=r;draw()}}
 window.invOpen=open;
 {const mg=window.menuGo;if(typeof mg==="function")window.menuGo=menuGo=function(k){if(k!=="inv")return mg.apply(this,arguments);open()}}
 {const mo=window.menuOpen;if(typeof mo==="function")window.menuOpen=menuOpen=function(){const x=mo.apply(this,arguments);try{const box=document.querySelector("#drw .drw-b");if(online()&&box&&!box.querySelector("[data-go=inv]")&&(!R||now()<R.end+2*864e5)){const b=document.createElement("button");b.type="button";b.className="drw-ban";b.dataset.go="inv";b.style.background="linear-gradient(135deg,#8a1a1a,#2a0404)";b.innerHTML='<i>👹</i><span><b>Нашествие</b><small>Весь сервер держит фронт · награды всем</small></span><em>›</em>';box.insertBefore(b,box.firstChild)}}catch(e){}return x}}

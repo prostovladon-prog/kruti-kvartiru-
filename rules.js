@@ -2152,6 +2152,7 @@ const ACTIONS={
     if(W.leg){if(G.cards.length<capOf(st)){const pool=HEROES.map((H,k)=>k).filter(k=>HEROES[k][2]===3);card=makeCard(ctx,pool[Math.floor(Math.random()*pool.length)],0);addCard(G,card)}else{st.guar=(st.guar||0)+1;earn(st,250000)}}
     return {i,card}},
   /* призы турнира: только сервер */
+  lg_title(G){if(!G.ctx.tour)fail("Неизвестное действие");const st=G.st;st.titles=st.titles||[];if(!st.titles.includes("lgLegend"))st.titles.push("lgLegend");return {}},
   inv_title(G){if(!G.ctx.tour)fail("Неизвестное действие");const st=G.st;st.titles=st.titles||[];if(!st.titles.includes("invHero"))st.titles.push("invHero");return {}},
   lh_title(G){if(!G.ctx.tour)fail("Неизвестное действие");const st=G.st;st.titles=(st.titles||[]).filter(t=>t!=="lastHero");if(G.p.on)st.titles.push("lastHero");else if(st.title==="lastHero")st.title=null;return {}},
   tour_prize(G){if(!G.ctx.tour)fail("Неизвестное действие");const {st,p}=G;if(p.cash)earn(st,p.cash);if(p.sp)st.spins+=p.sp;if(p.ink)st.ink=(st.ink||0)+p.ink;if(p.guar)st.guar=(st.guar||0)+p.guar;return {}},
@@ -2783,6 +2784,7 @@ TITLES.arena={n:"Чемпион Арены",ic:"⚔️",price:0,ex:1};
 /* 🏆 конкурс TikTok 27–28.11: рамка и титул «Легенда» — только призы */
 FRAMES.legend={k:"Легенда",cost:0,only:"legend",bg:"conic-gradient(from 45deg,#fff3b0,#ffd23a,#ff3d8b,#8a2ae0,#ffd23a,#fff3b0)"};
 TITLES.legend={n:"Легенда",ic:"🌟",price:0,ex:1};
+TITLES.lgLegend={n:"Легенда лиги",ic:"👑",price:0,ex:1};   /* 20.12: Легенда сезона Ранговой лиги */
 TITLES.invHero={n:"Защитник фронта",ic:"🛡",price:0,ex:1};   /* 20.12: топ-10 Нашествия */
 TITLES.lastHero={n:"Последний герой",ic:"🗡",price:0,ex:1};   /* 20.12: последнему выжившему — до следующего такого конкурса */
 function towerOf(st,now){
