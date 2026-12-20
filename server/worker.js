@@ -15512,14 +15512,10 @@ async function handle(req,env){{
       /* 🗺 16.12: финал Покорения (последняя точка, первая победа) — «Ошибка печати» карты дня, которую ещё никто не выбил, с подписью «за Покорение эпох» */
       if(a==="conq_fight"&&!p.hero){const r=await doAction(env,me,a,p);
         if(r.res&&r.res.win&&r.res.first&&r.res.n===conqN()-1&&await kvClaim(env,"conqfin:"+me.id))try{
-          const cand=HEROES.map((H,i)=>i).filter(i=>HEROES[i][4]&&HEROES[i][4].sale&&!HEROES[i][4].hid);const used=new Set(((await env.DB.prepare("SELECT DISTINCT h FROM cards WHERE f=4").all()).results||[]).map(x=>x.h));
-          const free=cand.filter(h=>!used.has(h)).sort(()=>Math.random()-.5);let row=null,h=-1;
-          for(const h0 of free){h=h0;const B=cardBody(h,4),sn="ПОК"+String(me.id).slice(-6);   /* 16.12 (ревью): кто-то успел взять этого героя — пробуем следующего */
-            const c0={h,f:4,no:1,sn,stats:B.stats,hue:B.hue,v:priceOf(h,4,1,sn,0)||100000,stars:0,xp:0};cardUpgradeCap(c0);
-            row=await env.DB.prepare("INSERT INTO cards(owner,h,f,no,sn,nice,hue,v,stats,xp,wins,stars,created,how) SELECT ?,?,4,1,?,1,?,?,?,0,0,0,?,'conqfin' WHERE NOT EXISTS(SELECT 1 FROM cards WHERE h=? AND f=4) RETURNING *").bind(me.id,h,sn,c0.hue,c0.v,JSON.stringify(c0.stats),Date.now(),h).first();if(row)break}
-          if(!row){try{await doAction(env,me,"tour_prize",{sp:100,cash:5000000},{tour:true})}catch(e){}r.res.finalCard=null;await notify(env,me.id,"🗺 Ты покорил все эпохи! Все «Ошибки печати» уже разобраны — твоя награда: 100 прокруток и 5 000 000 🪙")}
-          {if(row){r.res.finalCard=pub(rowToCard(row));await notify(env,me.id,"🗺 Ты покорил все эпохи! Награда — «Ошибка печати» «"+HEROES[h][0]+"» 1 из 1 с подписью «За Покорение эпох». Её не выбил никто в мире.");
-              try{await tgApi(env,"sendMessage",{chat_id:CHANNEL,text:"🗺 "+(me.nick||me.name||"Игрок")+" ПОКОРИЛ ВСЕ ЭПОХИ!\n\nНаграда — «Ошибка печати» «"+HEROES[h][0]+"» 1 из 1 с подписью «За Покорение эпох».\n\n👉 @VoinyEpohBot"})}catch(e){}}}
+          /* 20.12: вместо «Ошибки печати» — 100 прокруток + 5 000 000 🪙; в канал больше не пишем, админу — уведомление в бота */
+          await doAction(env,me,"tour_prize",{sp:100,cash:5000000},{tour:true});r.res.finalCard=null;
+          await notify(env,me.id,"🗺 Ты покорил все эпохи! Награда: 100 прокруток и 5 000 000 🪙");
+          for(const ad of ADMINS)try{await notify(env,ad,"🗺 Покорение пройдено: "+(me.nick||me.name||"Игрок")+" (id "+me.id+"). Выдано 100 🎴 + 5 000 000 🪙.")}catch(e){}
           }catch(e){console.error("conqfin",e&&e.message)}
         return J({ok:true,...r,S:await stateFor(env,me)})}
       if(a==="dunc_get")return J({ok:true,res:await duncApi(env,me)});
