@@ -751,6 +751,11 @@ const rint=(a,b)=>Math.round(a+Math.random()*(b-a));
 /* ---------- уровни ---------- */
 function lvl(c){return Math.min(LMAX,1+Math.floor(Math.sqrt((c.xp||0)/25)))}
 function lvlNext(c){const l=lvl(c);return l>=LMAX?null:25*l*l}
+/* 20.12: 👑 ДИНАСТИЯ — ступень аккаунта по оценке коллекции и альбому (ставит сервер раз в 10 минут; может и понизиться). Бонусы постоянные, пока держишь ступень */
+const DYN=[{n:"Рыцарь",ic:"🛡",worth:1e7,album:20,b:"+5% к доходу замка"},{n:"Барон",ic:"🏰",worth:1e8,album:40,b:"+1 слот Экспедиции"},{n:"Граф",ic:"🦅",worth:1e9,album:60,b:"+1 попытка в Подземелье"},
+  {n:"Герцог",ic:"⚜️",worth:1e10,album:80,b:"+1 факел Покорения"},{n:"Король",ic:"👑",worth:5e10,album:100,b:"+1 удар по мировому боссу"},{n:"Император",ic:"🌟",worth:2e11,album:120,b:"+10% к доходу Зала славы"}];
+const dynOf=(worth,album)=>{let t=0;for(let i=0;i<DYN.length;i++)if(worth>=DYN[i].worth&&album>=DYN[i].album)t=i+1;return t};
+const dynT=st=>st&&st.dyn|0;
 /* 20.12: 🧭 ЭКСПЕДИЦИИ — отдельно от Походов. 6 экспедиций в день (общие для всех, по эпохам), отряд из 3 карт, слоты 3 (+1 VIP).
    3 условия: 2+ героя эпохи и два из (сила отряда / весовая категория / «все не выше редкой» / «есть эпик+»). Звёзды = выполненные условия (минимум 1).
    Награда: копия героя на выбор из 3 героев эпохи (на 3★ — две), золото, Эссенция. Эпоха недели — копий ×2. Каждую экспедицию — один раз в день. */
@@ -765,7 +770,7 @@ function xpdDay(now){const d=mskDay(now),n=Math.floor(Date.parse(d)/864e5),r=xpd
 function xpdStars(X,cards){const m=[cards.filter(c=>HEROES[c.h][1]===X.era).length>=2];
   for(const k of X.ks)m.push(k==="pow"?towerSquadPow(cards)>=X.pw:k==="heavy"?cards.some(c=>wclass(c.h)===2):k==="light"?cards.some(c=>wclass(c.h)===0):k==="low"?cards.every(c=>HEROES[c.h][2]<=1):cards.some(c=>HEROES[c.h][2]>=2));
   return {met:m,stars:Math.max(1,m.filter(Boolean).length)}}
-const xpdSlots=st=>XPD.slots+(vipTier(st)?XPD.vip:0);
+const xpdSlots=st=>XPD.slots+(vipTier(st)?XPD.vip:0)+(dynT(st)>=2?1:0);
 function xpdSt(st,now){const d=mskDay(now);const X=st.xpd||(st.xpd={d,done:[],run:[]});if(X.d!==d){X.d=d;X.done=[]}X.run=X.run||[];return X}
 /* 20.12: 🌟 Вознесение — после 5-го сброса. Обычные карты до V, «Ошибка печати» до X. Ступень: копии героя (по нарастающей) + Эссенция эпохи + золото.
    +3% силы и +8% к оценке за ступень. I — светящаяся рамка, III — переливающийся фон, V — подпись владельца, X — титул героя. */
@@ -1131,7 +1136,7 @@ const CASTLE_AT=Date.UTC(2026,10,18,6,0),CAP_NEW=50,CASTLE=[{n:"Шалаш",cost
  {n:"Крепость",cost:1.5e6,sl:200,inc:10000},{n:"Цитадель",cost:5e6,sl:300,inc:25000},{n:"Королевский двор",cost:1.5e7,sl:400,inc:60000},{n:"Дворец Эпох",cost:5e7,sl:600,inc:150000},{n:"Легенда Эпох",cost:1.5e8,sl:1000,inc:350000}];
 const CASTLE_X=1.5;   /* 15.12: замок приносит на 50% больше золота */
 const castleSlots=L=>CASTLE.slice(0,L|0).reduce((a,x)=>a+x.sl,0),castleInc=L=>L>0?CASTLE[L-1].inc:0;
-function castleReady(st,now){const L=st.castle|0;if(!L)return 0;const t=Math.min(864e5,Math.max(0,now-(st.castleAt||now)));return Math.floor(castleInc(L)*CASTLE_X*(1+(vipOn(st)?VIP_T[vipTier(st)].castle:0))*t/864e5)}
+function castleReady(st,now){const L=st.castle|0;if(!L)return 0;const t=Math.min(864e5,Math.max(0,now-(st.castleAt||now)));return Math.floor(castleInc(L)*CASTLE_X*(1+(vipOn(st)?VIP_T[vipTier(st)].castle:0)+(dynT(st)>=1?.05:0))*t/864e5)}
 function capInit(st,cards,now){if(now!=null&&now<CASTLE_AT)return;if(st.capOld==null)st.capOld=(!(cards&&cards.length)&&!(st.nOp>0))?CAP_NEW:Math.min(CAP,Math.max(CAP_NEW,(cards?cards.length:0)+20))}
 function capParts(st){const base=st.capOld!=null?st.capOld:CAP,cs=castleSlots(st.castle),c=st.capC?1:0,s=Math.min(SLOT_STAR.max,st.capS||0),own=base+cs+c*SLOT_STEP+s*SLOT_STAR.n,v=vipTier(st)?Math.max(0,VIP_CAP-own):0;return {base,castle:cs,coin:c*SLOT_STEP,c,star:s*SLOT_STAR.n,s,vip:v,own,all:own+v}}
 function capOf(st){return capParts(st).all}
@@ -1465,7 +1470,7 @@ const hofSlots=(st,cards)=>HOF.slots[Math.min(HOF.slots.length-1,st.hofL||0)]+(c
 function hofColl(cards){const m={};for(const c of cards)if(c.f<=3)(m[c.h]||(m[c.h]=new Set())).add(c.f);let n=0;for(const k in m)if(m[k].size>=4)n++;return n}
 /* доход карты в зале — ступенчато: первые 50к стоимости 0,5%/ч, 50к–500к 0,25%, 500к–5М 0,08%, выше 5М 0,01% (17.11 — против инфляции) */
 function hofCard(v){let r=0,lo=0;v=v||0;for(const [hi,p] of HOF.tiers){if(v<=lo)break;r+=(Math.min(v,hi)-lo)*p;lo=hi}return r}
-function hofRate(st,cards){const ids=new Set(st.hof||[]);let v=0;for(const c of cards)if(ids.has(c.id))v+=hofCard(c.v);return v*HOF.x*(1+Math.min(HOF.collMax,hofColl(cards)*HOF.coll))*(1+EMP.inc*empRank(empPower(st,cards)))}
+function hofRate(st,cards){const ids=new Set(st.hof||[]);let v=0;for(const c of cards)if(ids.has(c.id))v+=hofCard(c.v);return v*HOF.x*(1+Math.min(HOF.collMax,hofColl(cards)*HOF.coll))*(1+EMP.inc*empRank(empPower(st,cards)))*(dynT(st)>=6?1.1:1)}
 function rollCard(ctx,epic){
   const mt=epic===3?3:epic?2:0,pool=HEROES.map((H,i)=>i).filter(i=>(isBase(i)||HEROES[i][4].dgc)&&HEROES[i][2]>=mt);   // драконы-карточки тоже выпадают в обычных прокрутах
   const h=pool[pick(pool.map(i=>(ctx.vipRare&&HEROES[i][2]>=1?1+ctx.vipRare:1)*(ctx.luck?HW_LUCK:HW)[HEROES[i][2]]*(HEROES[i][4].dgc?.5:1)*(HEROES[i][2]===4?MYTH_WEIGHT:1)*SERIES_WEIGHT[HEROES[i][2]]))];
@@ -1615,7 +1620,7 @@ const conqInc=Q=>({cash:2000*(Q.c|0),sp:Math.floor((Q.c|0)/CONQ.per)});
 function conqDay(st,now){const Q=st.conq||(st.conq={c:0,s:{},d:"",t:0});const d=mskDay(now);if(Q.d!==d){Q.d=d;Q.t=0;Q.x=0;Q.b=0}Q.x=Q.x||0;Q.b=Q.b||0;return Q}
 /* факелы: 5 в день (VIP +2) + заработанные сегодня (задания дня) + купленные за золото (1 000, 2 000, 4 000… до 5 в день) */
 const conqLeft=(st,Q)=>Math.max(0,conqTorch(st)+(Q.x||0)-Q.t), conqBuyPrice=Q=>CONQ.buy*Math.pow(2,Q.b||0);
-const conqTorch=st=>CONQ.torch+(vipTier(st)?CONQ.vip:0);
+const conqTorch=st=>CONQ.torch+(vipTier(st)?CONQ.vip:0)+(dynT(st)>=4?1:0);
 const conqPow=(c,weak)=>Math.round(cpow(c)*(ERA_OF[c.h]===weak?CONQ.bonus:1));
 
 
@@ -1774,7 +1779,7 @@ const dunGold=d=>Math.round(1500*d*Math.pow(1.04,d));
 function dunSt(st,now){const D=st.dun||(st.dun={max:0,d:"",n:0,inv:[],nid:0,eq:{}});const t=today(now);if(D.d!==t){D.d=t;D.n=0}return D}
 /* 18.12: конкурс «Золотая жила» — всем +3 попытки в Подземелье на день */
 const DUN_BONUS={from:Date.UTC(2026,11,17,21),end:Date.UTC(2026,11,19,21),n:3};   // 19.12 — повтор «Золотой жилы»
-function dunTries(st,now){const t=now||Date.now();return DUN.tries+(vipTier(st)?DUN.vip:0)+(t>=DUN_BONUS.from&&t<DUN_BONUS.end?DUN_BONUS.n:0)}
+function dunTries(st,now){const t=now||Date.now();return DUN.tries+(vipTier(st)?DUN.vip:0)+(t>=DUN_BONUS.from&&t<DUN_BONUS.end?DUN_BONUS.n:0)+(dynT(st)>=3?1:0)}
 function dunGems(st){let n=0;for(const k in st.gsock||{})for(const g of st.gsock[k]||[])n+=1+(+String(g).slice(1)||0);return n}
 function dunSquad(cards){return (cards||[]).filter(c=>!c.away&&!c.part&&!c.listed&&HEROES[c.h]&&!(FIN[c.f]&&FIN[c.f].excl)).map(c=>({c,p:[0,1,2,3,4].reduce((a,i)=>a+eff(c,i),0)})).sort((a,b)=>b.p-a.p).slice(0,3)}
 function dunPow(st,cards){return Math.round(dunSquad(cards).reduce((a,x)=>a+x.p,0)*(1+DUN.gemB*dunGems(st)))}
@@ -2154,6 +2159,7 @@ const ACTIONS={
     if(W.leg){if(G.cards.length<capOf(st)){const pool=HEROES.map((H,k)=>k).filter(k=>HEROES[k][2]===3);card=makeCard(ctx,pool[Math.floor(Math.random()*pool.length)],0);addCard(G,card)}else{st.guar=(st.guar||0)+1;earn(st,250000)}}
     return {i,card}},
   /* призы турнира: только сервер */
+  dyn_set(G){if(!G.ctx.tour)fail("Неизвестное действие");const st=G.st,d=G.p.d|0;st.dyn=d;st.titles=(st.titles||[]).filter(t=>!/^dyn\d$/.test(t));if(d)st.titles.push("dyn"+d);if(/^dyn\d$/.test(String(st.title||""))&&st.title!=="dyn"+d)st.title=d?"dyn"+d:null;return {}},
   lg_title(G){if(!G.ctx.tour)fail("Неизвестное действие");const st=G.st;st.titles=st.titles||[];if(!st.titles.includes("lgLegend"))st.titles.push("lgLegend");return {}},
   inv_title(G){if(!G.ctx.tour)fail("Неизвестное действие");const st=G.st;st.titles=st.titles||[];if(!st.titles.includes("invHero"))st.titles.push("invHero");return {}},
   lh_title(G){if(!G.ctx.tour)fail("Неизвестное действие");const st=G.st;st.titles=(st.titles||[]).filter(t=>t!=="lastHero");if(G.p.on)st.titles.push("lastHero");else if(st.title==="lastHero")st.title=null;return {}},
@@ -2786,6 +2792,7 @@ TITLES.arena={n:"Чемпион Арены",ic:"⚔️",price:0,ex:1};
 /* 🏆 конкурс TikTok 27–28.11: рамка и титул «Легенда» — только призы */
 FRAMES.legend={k:"Легенда",cost:0,only:"legend",bg:"conic-gradient(from 45deg,#fff3b0,#ffd23a,#ff3d8b,#8a2ae0,#ffd23a,#fff3b0)"};
 TITLES.legend={n:"Легенда",ic:"🌟",price:0,ex:1};
+DYN.forEach((D,i)=>{TITLES["dyn"+(i+1)]={n:D.n+" Династии",ic:D.ic,price:0,ex:1}});   /* 20.12: гербы Династии */
 TITLES.lgLegend={n:"Легенда лиги",ic:"👑",price:0,ex:1};   /* 20.12: Легенда сезона Ранговой лиги */
 TITLES.invHero={n:"Защитник фронта",ic:"🛡",price:0,ex:1};   /* 20.12: топ-10 Нашествия */
 TITLES.lastHero={n:"Последний герой",ic:"🗡",price:0,ex:1};   /* 20.12: последнему выжившему — до следующего такого конкурса */
@@ -3185,7 +3192,7 @@ async function checkInit(initData,token){
 let schemaOk=false;
 /* Миграции базы. На бесплатном тарифе Cloudflare одно обращение может сделать не больше 50 запросов к базе,
    поэтому сначала смотрим, что уже есть (2 запроса), и выполняем только недостающее. Номер версии хранится в kv. */
-const SCHEMA_V=117;const NEWB_MS=3*864e5;
+const SCHEMA_V=118;const NEWB_MS=3*864e5;
 const MIGRATIONS=[
     /* 15.12: сброс карты (престиж): pr — сколько раз сброшена (0–5), gs — золото, вложенное в прокачку с прошлого сброса (возвращается при сбросе) */
     /* 15.12: рынок вещей дракона */
@@ -3354,6 +3361,7 @@ const MIGRATIONS=[
  "CREATE TABLE IF NOT EXISTS inv_hits (id INTEGER PRIMARY KEY AUTOINCREMENT, inv TEXT NOT NULL, uid INTEGER NOT NULL, n INTEGER NOT NULL, t INTEGER NOT NULL)",
  /* 20.12: 🏆 Ранговая лига отрядов */
  "CREATE TABLE IF NOT EXISTS lg (uid INTEGER PRIMARY KEY, s INTEGER NOT NULL DEFAULT 0, pts INTEGER NOT NULL DEFAULT 0, def TEXT, defp INTEGER NOT NULL DEFAULT 0, w INTEGER NOT NULL DEFAULT 0, l INTEGER NOT NULL DEFAULT 0, dw INTEGER NOT NULL DEFAULT 0, dl INTEGER NOT NULL DEFAULT 0, ad TEXT, an INTEGER NOT NULL DEFAULT 0, hist TEXT, t INTEGER NOT NULL DEFAULT 0)",
+ "ALTER TABLE users ADD COLUMN dyn INTEGER NOT NULL DEFAULT 0",   /* 20.12: 👑 ступень Династии */
  "CREATE TABLE IF NOT EXISTS lh (d TEXT NOT NULL, uid INTEGER NOT NULL, cid INTEGER, h INTEGER, f INTEGER, pow INTEGER NOT NULL DEFAULT 0, name TEXT, alive INTEGER NOT NULL DEFAULT 1, r INTEGER NOT NULL DEFAULT 0, w INTEGER NOT NULL DEFAULT 0, lost INTEGER NOT NULL DEFAULT 0, rev INTEGER NOT NULL DEFAULT 0, last TEXT, PRIMARY KEY(d,uid))",   /* 18.12: сколько сбросов в текущем 7-дневном окне (окно — от cards.pt) */
  "CREATE TRIGGER IF NOT EXISTS cards_safe_own BEFORE UPDATE OF owner ON cards WHEN OLD.safe=1 AND NEW.owner IS NOT OLD.owner BEGIN SELECT RAISE(ABORT,'SAFE_CARD'); END",
  "CREATE TRIGGER IF NOT EXISTS cards_safe_del BEFORE DELETE ON cards WHEN OLD.safe=1 BEGIN SELECT RAISE(ABORT,'SAFE_CARD'); END",
@@ -3379,6 +3387,7 @@ async function ensureSchemaBase(env){if(schemaOk)return;
   await env.DB.prepare("SELECT d,uid,alive,rev FROM lh LIMIT 0").all();
   await env.DB.prepare("SELECT inv,uid,n,t FROM inv_hits LIMIT 0").all();
   await env.DB.prepare("SELECT uid,s,pts,def,hist FROM lg LIMIT 0").all();
+  await env.DB.prepare("SELECT dyn FROM users LIMIT 0").all();
   await env.DB.prepare("SELECT sk FROM kn_users LIMIT 0").all();
   for(const t of ["cards_safe_own","cards_safe_del","cards_safe_busy"])if(!(await env.DB.prepare("SELECT 1 FROM sqlite_master WHERE type='trigger' AND name=?").bind(t).first())){console.error(t+" missing, retry");return}for(const t of ["dg_lots","dg_swaps","cit","cit_log","cit_hits","cit_score"])await env.DB.prepare("SELECT 1 FROM "+t+" LIMIT 0").all();
   await env.DB.prepare("SELECT xmul FROM promo_uses LIMIT 0").all();
@@ -12390,7 +12399,7 @@ let qz10Busy=false;async function qz10Tick(env){const now=Date.now(),Q=QZ10;if(q
   if(W){notify(env,W.id,"🏆 Ты выиграл викторину в чате! «Ошибка печати» «"+cn+"» уже в твоей коллекции 🎉","🎴 Открыть").catch(()=>{});
    await recruitSend(env,"qz1210:res",ch,txt+"\n\n👉 @VoinyEpohBot",false)}
  }catch(e){console.error("qz1210",e&&e.message)}finally{qz10Busy=false}}
-let snowPostBusy=false;async function snowPostTick(env){const now=Date.now();if(snowPostBusy)return;snowPostBusy=true;try{await tp5Tick(env);await qz10Tick(env);await playDollar(env);await adBonusTick(env);await ttSpinTick(env);await treasTick(env);await drmTick(env);await ph14Tick(env);if(Date.now()<Date.UTC(2026,11,14,15))await blastRun(env,SETP);if(Date.now()<Date.UTC(2026,11,14,20,30)&&(await kvGet(env,"blast:sets_1214")||{}).ch)await blastRun(env,FXP);await zsTick(env);await wtTick(env);await towerChampFix1213(env);await wbsTick(env);await provinceTick(env);for(const P of SNOW_POSTS)if(now>=P.at&&now<P.at+P.window)await blastRun(env,P);for(const P of TITAN_POSTS)if(now>=P.at&&now<P.at+P.window)await blastRun(env,P);for(const P of TREAS_POSTS)if(now>=P.at&&now<P.at+P.window)await blastRun(env,P);for(const P of CQ15_POSTS)if(now>=P.at&&now<P.at+P.window)await blastRun(env,P);await cq15Tick(env);await s2PollTick(env);await fxOffTick(env);{const B=R30_REACTIONS.find(R=>R.id==="react-1215-day");if(B&&Date.now()<Date.UTC(2026,11,15,21)&&await kvClaim(env,"react_force:react-1215-day")){const st=await kvGet(env,"blast:"+B.id);if(st&&st.mid&&st.rev!==1){st.rc=Math.max(st.rc||0,B.goal);await kvSet(env,"blast:"+B.id,st);const ok=await reactionCodePost(env,B,st);for(const a of ADMINS)await notify(env,a,ok?"✅ Код ДЕНЬ1512 выложен под дневной раздачей (принудительно).":"⚠️ Не удалось выложить ДЕНЬ1512 — проверь пост.","⚔️ Открыть")}}}await p70Tick(env);await upd1215Tick(env);await duncTick(env);await goldcTick(env);await d17Tick(env);await d18Tick(env);await d19Tick(env);await nshTick(env);await lgTick(env);await lhTick(env);await rotTick(env);await conqCompTick(env);await bday2Tick(env);await eowTick(env);await pos18Tick(env);await citWeekTick(env);await s2vTick(env);if(env.BOT_TOKEN&&!(env.DEV==="1"&&!env.NOTIFY_TEST)&&await kvClaim(env,"bottext:1215")){await tgApi(env,"setMyShortDescription",{short_description:BOT_TEXT.short});await tgApi(env,"setMyDescription",{description:BOT_TEXT.desc})}await cwarTick(env);await dec15Posts(env);await rt15Tick(env);for(const P of NUT_POSTS)if(now>=P.at&&now<P.at+P.window)await blastRun(env,P);await snowRaffleTick(env)}catch(e){console.error("snow",e)}finally{snowPostBusy=false}}
+let snowPostBusy=false;async function snowPostTick(env){const now=Date.now();if(snowPostBusy)return;snowPostBusy=true;try{await tp5Tick(env);await qz10Tick(env);await playDollar(env);await adBonusTick(env);await ttSpinTick(env);await treasTick(env);await drmTick(env);await ph14Tick(env);if(Date.now()<Date.UTC(2026,11,14,15))await blastRun(env,SETP);if(Date.now()<Date.UTC(2026,11,14,20,30)&&(await kvGet(env,"blast:sets_1214")||{}).ch)await blastRun(env,FXP);await zsTick(env);await wtTick(env);await towerChampFix1213(env);await wbsTick(env);await provinceTick(env);for(const P of SNOW_POSTS)if(now>=P.at&&now<P.at+P.window)await blastRun(env,P);for(const P of TITAN_POSTS)if(now>=P.at&&now<P.at+P.window)await blastRun(env,P);for(const P of TREAS_POSTS)if(now>=P.at&&now<P.at+P.window)await blastRun(env,P);for(const P of CQ15_POSTS)if(now>=P.at&&now<P.at+P.window)await blastRun(env,P);await cq15Tick(env);await s2PollTick(env);await fxOffTick(env);{const B=R30_REACTIONS.find(R=>R.id==="react-1215-day");if(B&&Date.now()<Date.UTC(2026,11,15,21)&&await kvClaim(env,"react_force:react-1215-day")){const st=await kvGet(env,"blast:"+B.id);if(st&&st.mid&&st.rev!==1){st.rc=Math.max(st.rc||0,B.goal);await kvSet(env,"blast:"+B.id,st);const ok=await reactionCodePost(env,B,st);for(const a of ADMINS)await notify(env,a,ok?"✅ Код ДЕНЬ1512 выложен под дневной раздачей (принудительно).":"⚠️ Не удалось выложить ДЕНЬ1512 — проверь пост.","⚔️ Открыть")}}}await p70Tick(env);await upd1215Tick(env);await duncTick(env);await goldcTick(env);await d17Tick(env);await d18Tick(env);await d19Tick(env);await nshTick(env);await lgTick(env);await dynTick(env);await lhTick(env);await rotTick(env);await conqCompTick(env);await bday2Tick(env);await eowTick(env);await pos18Tick(env);await citWeekTick(env);await s2vTick(env);if(env.BOT_TOKEN&&!(env.DEV==="1"&&!env.NOTIFY_TEST)&&await kvClaim(env,"bottext:1215")){await tgApi(env,"setMyShortDescription",{short_description:BOT_TEXT.short});await tgApi(env,"setMyDescription",{description:BOT_TEXT.desc})}await cwarTick(env);await dec15Posts(env);await rt15Tick(env);for(const P of NUT_POSTS)if(now>=P.at&&now<P.at+P.window)await blastRun(env,P);await snowRaffleTick(env)}catch(e){console.error("snow",e)}finally{snowPostBusy=false}}
 /* 🥜 ЩЕЛКУНЧИК — «Волшебный орех»: игроки шлют орехи с желанием, хозяин каждый день до Нового года раскалывает три
    (с каждого экземпляра): игроку 30 прокруток, хозяину +10 за орех. Одному игроку — не чаще раза в 2 дня. */
 async function nutOwners(env){return (await env.DB.prepare("SELECT c.id,c.no,c.owner AS uid,COALESCE(NULLIF(u.nick,''),u.name,'Игрок') AS name FROM cards c JOIN users u ON u.id=c.owner WHERE c.h=? ORDER BY c.no").bind(NUT_H).all()).results}
@@ -12482,7 +12491,7 @@ async function wbsTitan(env,uid,now){if(now>=TITAN_PERK.end)return false;return 
 async function wbsApi(env,me,a,p){const now=Date.now(),day=wbsDay(now),open=wbsOpen(now);
   if(a==="adm_wb"){if(!isAdmin(env,me.id))fail("Только для админа");return {an:(await kvGet(env,"wb:an:"+day))||await wbsAnalyze(env,now)}}
   if(open)await wbsSpawn(env,now);
-  if(a==="wb_hit"){if(!open)fail("Мировой босс приходит каждый день в 19:00 по Минску");const u=await env.DB.prepare("SELECT vip_until FROM users WHERE id=?").bind(me.id).first(),ti=await wbsTitan(env,me.id,now),lim=WBOSS.hits+((u&&u.vip_until||0)>now?WBOSS.vip:0)+(ti?TITAN_PERK.hits:0)+((await fxLv(env,me.id))>=FX.max?1:0);
+  if(a==="wb_hit"){if(!open)fail("Мировой босс приходит каждый день в 19:00 по Минску");const u=await env.DB.prepare("SELECT vip_until FROM users WHERE id=?").bind(me.id).first(),ti=await wbsTitan(env,me.id,now),lim=WBOSS.hits+((u&&u.vip_until||0)>now?WBOSS.vip:0)+(ti?TITAN_PERK.hits:0)+((await fxLv(env,me.id))>=FX.max?1:0)+(((await env.DB.prepare("SELECT dyn FROM users WHERE id=?").bind(me.id).first())||{}).dyn>=5?1:0);
     const used=await env.DB.prepare("SELECT n FROM wb_use WHERE day=? AND uid=?").bind(day,me.id).first();if((used&&used.n||0)>=lim)fail("Удары на сегодня закончились — завтра в 19:00 снова");
     let B=await wbsCur(env,day);if(!B)fail("Босс ещё не вышел");if(B.hp<=0)fail("Уровень повержен — следующий выходит, ударь ещё раз");
     const r=(await doAction(env,me,"wb_dmg",{},{wb:1,titan:ti})).res;r.titan=ti;
@@ -12494,7 +12503,7 @@ async function wbsApi(env,me,a,p){const now=Date.now(),day=wbsDay(now),open=wbsO
       env.DB.prepare("INSERT INTO wb_use(day,uid,n) VALUES(?,?,1) ON CONFLICT(day,uid) DO UPDATE SET n=n+1").bind(day,me.id)]);
     const out=await wbsApi(env,me,"wb_state",{});out.hit={dmg:r.dmg,crit:r.crit,team:r.team,killed,lv:B.lv,titan:r.titan?1:0};return out}
   if(a!=="wb_state")fail("Неизвестное действие");
-  const B=open?await wbsCur(env,day):null,u=await env.DB.prepare("SELECT vip_until FROM users WHERE id=?").bind(me.id).first(),ti=await wbsTitan(env,me.id,now),lim=WBOSS.hits+((u&&u.vip_until||0)>now?WBOSS.vip:0)+(ti?TITAN_PERK.hits:0)+((await fxLv(env,me.id))>=FX.max?1:0);
+  const B=open?await wbsCur(env,day):null,u=await env.DB.prepare("SELECT vip_until FROM users WHERE id=?").bind(me.id).first(),ti=await wbsTitan(env,me.id,now),lim=WBOSS.hits+((u&&u.vip_until||0)>now?WBOSS.vip:0)+(ti?TITAN_PERK.hits:0)+((await fxLv(env,me.id))>=FX.max?1:0)+(((await env.DB.prepare("SELECT dyn FROM users WHERE id=?").bind(me.id).first())||{}).dyn>=5?1:0);
   const my=await env.DB.prepare("SELECT n,sp,cash FROM wb_use WHERE day=? AND uid=?").bind(day,me.id).first(),md=await env.DB.prepare("SELECT COALESCE(SUM(dmg),0) AS d FROM wb_hits WHERE day=? AND uid=?").bind(day,me.id).first();
   const nx=new Date(now+3*36e5);let next=Date.UTC(nx.getUTCFullYear(),nx.getUTCMonth(),nx.getUTCDate(),WBOSS.from)-3*36e5;if(next<=now)next+=864e5;if(next<WBS_START)next=WBS_START;
   return {open,day,next,end:Date.UTC(nx.getUTCFullYear(),nx.getUTCMonth(),nx.getUTCDate(),WBOSS.to)-3*36e5,rec:(await kvGet(env,"wb:rec"))||0,
@@ -12827,6 +12836,15 @@ let lgBusy=false;async function lgTick(env){const now=Date.now(),s=lgSeason(now)
   if(now>=st+14*864e5&&now<st+15*864e5&&now>=t0+14.5*36e5&&now<t0+14.75*36e5){const T=((await env.DB.prepare("SELECT COALESCE(u.nick,u.name) AS name,l.pts FROM lg l JOIN users u ON u.id=l.uid AND u.banned=0 ORDER BY l.pts DESC LIMIT 10").all()).results)||[];
     await recruitSend(env,"lg-mid",CH,("🏆 ЛИГА: ПОЛОВИНА СЕЗОНА\n\nТоп-10:\n"+T.map((x,i)=>(i+1)+". "+(x.name||"Игрок")+" — "+x.pts).join("\n")+"\n\nДо конца сезона 2 недели — Легенда ещё не занята!\n\n👉 @VoinyEpohBot").slice(0,1024),img("lg"),kb,"post:lg:mid:"+s)}
 }catch(e){console.error("lg",e&&e.message)}finally{lgBusy=false}}
+/* ===== 👑 ДИНАСТИЯ: раз в 10 минут пересчитать ступени (оценка users.worth + альбом users.album), выдать гербы; пост — при первом Короле и Императоре ===== */
+let dynBusy=false,dynAt=0;async function dynTick(env){const now=Date.now();if(dynBusy||now-dynAt<6e5||now<ROT.from)return;dynBusy=true;dynAt=now;try{
+  const L=((await env.DB.prepare("SELECT id,COALESCE(nick,name) AS name,worth,album,dyn FROM users WHERE banned=0 AND (worth>=? OR dyn>0)").bind(DYN[0].worth).all()).results)||[];
+  for(const x of L){const t=dynOf(+x.worth||0,x.album|0);if(t===(x.dyn|0))continue;
+    try{await env.DB.prepare("UPDATE users SET dyn=? WHERE id=?").bind(t,x.id).run();await doAction(env,{id:x.id,name:x.name||"Игрок"},"dyn_set",{d:t},{tour:true});
+      if(t>(x.dyn|0)){await notify(env,x.id,"👑 Династия: ты — "+DYN[t-1].ic+" "+DYN[t-1].n+"! Бонус: "+DYN[t-1].b+". Герб и титул уже твои.");
+        if(t>=5&&env.BOT_TOKEN&&!(env.DEV==="1"&&!env.NOTIFY_TEST)&&await kvClaim(env,"dyn:post:"+x.id+":"+t))await recruitSend(env,"dyn"+t,env.CHANNEL||CHANNEL,DYN[t-1].ic+" "+(x.name||"Игрок")+" — "+DYN[t-1].n.toUpperCase()+" ДИНАСТИИ!\n\nКоллекция оценена в "+Math.round(x.worth).toLocaleString("ru")+" 🪙. Новый бонус, пока держишь ступень: "+DYN[t-1].b+".\n\n👉 @VoinyEpohBot","https://raw.githubusercontent.com/prostovladon-prog/kruti-kvartiru-/main/event-assets/dyn.jpg",{inline_keyboard:[[{text:"👑 Династия",url:"https://t.me/VoinyEpohBot"}]]},"post:dyn:"+x.id+":"+t)}}catch(e){console.error("dyn",e&&e.message)}}
+}catch(e){console.error("dyn",e&&e.message)}finally{dynBusy=false}}
+async function dynGet(env,me){const u=await env.DB.prepare("SELECT worth,album,dyn FROM users WHERE id=?").bind(me.id).first()||{};return {worth:+u.worth||0,album:u.album|0,dyn:u.dyn|0,tiers:DYN}}
 /* ===== 🗡 «ПОСЛЕДНИЙ ГЕРОЙ» (входит в ротацию конкурсов) =====
    00:00–12:00 — выбор бойца (сила фиксируется в момент выбора, менять можно до 12:00). 12:00…21:00 — 10 раундов, раз в час: случайные пары,
    автобой (сила карты как в Башне ±15% удачи), проигравший выбывает, нечётному — проход. Воскрешение: 1 раз, 10 минут, 2 млн 🪙.
@@ -15195,6 +15213,7 @@ async function handle(req,env){{
     if(a==="pos18_vote"){let r;try{r=await pos18Vote(env,me,p)}catch(e){if(e instanceof GameError)return J({ok:false,err:e.message});throw e}const S2=r.S;delete r.S;return J({ok:true,res:r,S:S2||await stateFor(env,me)})}
     if(a==="lh_get"||a==="lh_pick"||a==="lh_revive"){try{return J({ok:true,res:a==="lh_pick"?await lhPick(env,me,p):a==="lh_revive"?await lhRevive(env,me):await lhGet(env,me)})}catch(e){if(e instanceof GameError)return J({ok:false,err:e.message});throw e}}
     if(a.startsWith("lg_")){try{return J({ok:true,res:a==="lg_def"?await lgDef(env,me,p):a==="lg_opps"?await lgOpps(env,me):a==="lg_att"?await lgAtt(env,me,p):await lgGet(env,me)})}catch(e){if(e instanceof GameError)return J({ok:false,err:e.message});throw e}}
+    if(a==="dyn_get")return J({ok:true,res:await dynGet(env,me)});
     if(a==="nsh_get")return J({ok:true,res:await nshGet(env,me)});
     if(a==="rot_get")return J({ok:true,res:await rotGet(env,me)});
     if(a==="d18_get")return J({ok:true,res:Date.now()>=Date.UTC(2026,11,18,21)?await d19Contests(env,me):await d18Contests(env,me)});
