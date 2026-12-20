@@ -21,5 +21,5 @@ function put(box,k){if(box.querySelector(".an-c"))return;const n=N[k],d=document
  d.querySelector("i").onclick=()=>{hid[k]=!hid[k];d.classList.toggle("min",!!hid[k]);d.querySelector("i").textContent=hid[k]?"показать":"свернуть";try{localStorage.setItem(K,JSON.stringify(hid))}catch(e){}};
  const h=box.querySelector("h3,h2");if(h)h.after(d);else box.prepend(d)}
 function scan(){for(const k in N)document.querySelectorAll(".box."+k).forEach(b=>put(b,k))}
-new MutationObserver(scan).observe(document.body,{childList:true,subtree:true});scan();
+let pend=0;new MutationObserver(()=>{if(pend)return;pend=setTimeout(()=>{pend=0;scan()},300)}).observe(document.body,{childList:true,subtree:true});scan();
 })();
