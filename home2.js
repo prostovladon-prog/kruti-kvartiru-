@@ -100,6 +100,8 @@ document.head.appendChild(css);
 const $=id=>document.getElementById(id),txt=el=>el?String(el.textContent||"").replace(/\s+/g," ").trim():"";
 const IC={vil:"🏘",live:"🔥",now:"❗"};
 /* ---- плитки панели: берём живой текст исходных блоков ---- */
+function artKey(x){const dk=x.el&&x.el.dataset&&x.el.dataset.k;if(dk==="vil")return "q_village";if(dk==="now")return "q_important";const t=(x.t||"")+" "+(x.el&&x.el.id||"");
+  for(const [re,k] of [[/Задани/,"q_quests"],[/Колес/,"q_wheel"],[/Пропуск/,"q_pass"],[/яйц/i,"q_egg"],[/Дракон/,"q_dragon"],[/Лагер/,"q_camp"],[/Аукцион/,"q_auction"],[/Карта мира|maptile/,"q_worldmap"],[/Сокровищ/,"q_treasury"],[/Снегур|snow-slide/,"q_snowmaiden"],[/Щелкун|nut-slide/,"q_nut"]])if(re.test(t))return k;return ""}
 function sources(){const L=[];
   const R=$("cx-row");if(R)for(const [k,ic,t,a,b] of [["vil","🏘","Деревня","#b8f0a0","#2f6a2a"],["now","❗","Важно сейчас","#ffd0a0","#a0301a"]]){const c=R.querySelector('.cx-chip[data-k="'+k+'"]');if(!c||c.hidden)continue;
     const cnt=txt(c.querySelector("b"));const raw=txt(c).replace(/^\S+\s*/,"");L.push({el:c,ic,t,s:k==="vil"?(raw.match(/\d+/)?"уровень "+raw.match(/\d+/)[0]:"твоя деревня"):(cnt?cnt+" новых — посмотри":"события и новости"),a,b,dot:k==="now"&&!!cnt&&cnt!=="0"})}
@@ -115,12 +117,12 @@ let sh=null;
 function closeSh(){if(sh){sh.remove();sh=null}}
 function openSh(){closeSh();try{hap("light")}catch(e){}
   sh=document.createElement("div");sh.id="h2sh";const C=chatInfo();
-  sh.innerHTML='<div class="h2b"><div class="h2gr"></div><div class="h2hd"><span>⚡ Быстрые разделы</span><button type="button" class="h2x" aria-label="Закрыть">✕</button></div><button type="button" class="h2ch">💬<span>Чат игроков<small></small></span>'+(C.n?'<em>'+(C.n>99?"99+":C.n)+'</em>':'')+'</button><div class="h2t"></div></div>';
+  sh.innerHTML='<div class="h2b"><div class="h2gr"></div><div class="h2hd"><span>⚡ Быстрые разделы</span><button type="button" class="h2x" aria-label="Закрыть">✕</button></div><button type="button" class="h2ch"><i class="h2chi" data-art="q_chat">💬</i><span>Чат игроков<small></small></span>'+(C.n?'<em>'+(C.n>99?"99+":C.n)+'</em>':'')+'</button><div class="h2t"></div></div>';
   sh.querySelector(".h2ch small").textContent=C.s;
   sh.querySelector(".h2ch").onclick=()=>{closeSh();try{openChat()}catch(e){}};
   const grid=sh.querySelector(".h2t");
   for(const x of sources()){const b=document.createElement("button");b.type="button";b.className="qt";b.style.cssText="--a:"+(x.a||"#c8d0ff")+";--b:"+(x.b||"#3a4a9a");b.innerHTML="<i></i><span><b></b><small></small></span>"+(x.dot?"<em></em>":"");
-    b.querySelector("i").textContent=x.ic||"•";b.querySelector("b").textContent=x.t||"";b.querySelector("small").textContent=x.s||"";
+    b.querySelector("i").textContent=x.ic||"•";const ak=artKey(x);if(ak)b.querySelector("i").dataset.art=ak;b.querySelector("b").textContent=x.t||"";b.querySelector("small").textContent=x.s||"";
     b.onclick=()=>{closeSh();try{if(typeof setTab==="function"&&$("sec-spin")&&$("sec-spin").hidden&&x.el.closest("#sec-spin"))setTab("spin")}catch(e){}setTimeout(()=>x.el.click(),30)};grid.appendChild(b)}
   sh.onclick=e=>{if(e.target===sh)closeSh()};sh.querySelector(".h2x").onclick=closeSh;
   const box=sh.querySelector(".h2b");let y0=null,dy=0;box.addEventListener("touchstart",e=>{if(box.scrollTop>0)return;y0=e.touches[0].clientY;dy=0},{passive:true});

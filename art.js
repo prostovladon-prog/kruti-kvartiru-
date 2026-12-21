@@ -4,7 +4,7 @@
    Главную картинку карты (крутилку) не трогаем. */
 (function(){
 "use strict";
-const ART_ON=[1];
+const ART_ON=[1,2];
 const V="1",P="assets/art/";
 let off=false;try{off=/[?&]noart=1/.test(location.search)||localStorage.getItem("we-noart")==="1";if(/[?&]noart=0/.test(location.search))localStorage.removeItem("we-noart");else if(/[?&]noart=1/.test(location.search))localStorage.setItem("we-noart","1")}catch(e){}
 if(off)return;
@@ -23,6 +23,12 @@ const STAGES={
 .art1 .ci-c>*{display:none!important}
 .art1 .ci-r{width:19px!important;height:19px!important;margin:0 1px!important;transform:none!important;border:0!important;border-radius:0!important;background:url(${url("cur_rune")}) center/contain no-repeat!important;box-shadow:none!important}
 .art1 #don-go>i{font-size:0!important;display:inline-block;width:18px;height:18px;vertical-align:-3px;margin-right:3px;background:url(${url("cur_star")}) center/contain no-repeat}
+`},
+ /* Этап 2 — меню ⚡: плитки быстрых разделов и строка чата */
+ 2:{img:["q_village", "q_important", "q_quests", "q_wheel", "q_pass", "q_egg", "q_dragon", "q_camp", "q_auction", "q_worldmap", "q_treasury", "q_snowmaiden", "q_nut", "q_chat"],css:`
+.art2 #h2sh [data-art]{font-size:0!important;color:transparent!important;display:inline-block;width:40px;height:40px;flex:0 0 40px;background:center/contain no-repeat;filter:drop-shadow(0 2px 3px rgba(0,0,0,.35))}
+.art2 #h2sh .h2ch [data-art]{width:34px;height:34px;flex-basis:34px;font-style:normal}
+${["q_village", "q_important", "q_quests", "q_wheel", "q_pass", "q_egg", "q_dragon", "q_camp", "q_auction", "q_worldmap", "q_treasury", "q_snowmaiden", "q_nut", "q_chat"].map(k=>`.art2 #h2sh [data-art="${k}"]{background-image:url(${url(k)})}`).join("\n")}
 `}};
 const st=document.createElement("style");st.id="art-css";document.head.appendChild(st);
 const load=n=>new Promise(r=>{const i=new Image();i.onload=()=>r(i.naturalWidth>0);i.onerror=()=>r(false);i.src=url(n)});
