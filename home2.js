@@ -1,0 +1,94 @@
+/* 🏠 21.12: компактный главный экран.
+   • Над картой одна строка: тонкая карусель событий + маленькие кнопки «Деревня · LIVE · Важно»; верхняя плашка «Сегодня» и подсказка «можно тапать» убраны.
+   • Зимняя битва — одной строкой (полный блок открывается по нажатию).
+   • Плитки (Задания, Колесо, Пропуск, Дракон), Лагерь, Аукцион, Карта мира, Сокровищница, Снегурочка, Щелкунчик и чат — в панели «⚡ Быстрые разделы»,
+     которая открывается круглой кнопкой ⚡ на месте старой кнопки чата. Сундук «−50%» переехал на левую сторону от цены.
+   Ничего не удалено: исходные блоки остаются в странице (скрыты) и продолжают обновляться своим кодом — панель берёт их текст и нажимает их же. */
+(function(){
+const css=document.createElement("style");css.textContent=`
+#sec-spin .td-pin,#sec-spin>.hint{display:none!important}
+#cb-box[hidden]{display:none!important}
+#sec-spin #ev-car{margin-bottom:8px!important}
+#sec-spin #ev-car .lot-bar{min-height:0!important;padding:7px 10px!important;border-radius:14px!important;gap:8px!important}
+#sec-spin #ev-car .lot-bar>i{font-size:18px!important}
+#sec-spin #ev-car .lot-bar b{font-size:12.5px!important;line-height:1.2!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+#sec-spin #ev-car .lot-bar small{display:none!important}
+#sec-spin #ev-car .lot-bar span{min-width:0}
+#sec-spin #ev-car .ev-dots{margin-top:-6px!important;position:relative;z-index:2;pointer-events:none}
+#sec-spin #ev-car+#cx-row{margin:-56px 12px 14px auto!important;width:max-content!important;justify-content:flex-end!important;gap:5px!important;position:relative;z-index:3;height:42px}
+#sec-spin #cx-row .cx-chip{position:relative;width:42px!important;height:42px!important;min-width:0!important;padding:0!important;font-size:0!important;flex:0 0 42px!important;display:grid;place-items:center;border-radius:13px!important}
+#sec-spin #cx-row .cx-chip::before{content:attr(data-ic);font-size:19px;line-height:1}
+#sec-spin #cx-row .cx-chip b{position:absolute;top:-6px;right:-6px;font-size:10px!important;min-width:17px;height:17px;line-height:15px;padding:0 4px;border-radius:9px;background:#ff2e63;color:#fff;border:1.5px solid #1a1430}
+#qtiles,#qhost,#buy-go,#gold-go,#snow-slide,#nut-slide,#maptile,#auc-go,#wbh,#chatfab{display:none!important}
+#fchest{right:auto!important;left:-6px!important}
+.h2w{display:flex;align-items:center;gap:10px;margin:12px 12px 4px;padding:9px 12px;border-radius:16px;border:2.5px solid var(--ink,#1a1430);background:linear-gradient(135deg,#2a8aff,#14286a);color:#fff;box-shadow:0 3px 0 var(--ink,#1a1430);text-align:left;width:calc(100% - 24px)}
+.h2w>i{font-style:normal;font-size:24px}.h2w>span{flex:1;min-width:0}.h2w b{display:block;font-size:14px;line-height:1.2}.h2w small{display:block;font-size:11px;font-weight:700;opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.h2w>em{font-style:normal;background:#ffb020;color:#1a1430;border-radius:10px;padding:6px 9px;font-weight:900;font-size:12px;white-space:nowrap;border:2px solid #1a1430}
+#h2fab{position:fixed;right:12px;bottom:90px;z-index:40;width:64px;height:64px;padding:0;border:0;background:none;filter:drop-shadow(0 4px 6px rgba(0,0,0,.45));transition:transform .2s,opacity .2s}
+#h2fab img{width:100%;height:100%;display:block;pointer-events:none}
+#h2fab em{position:absolute;top:-3px;right:-3px;min-width:22px;height:22px;padding:0 5px;border-radius:11px;background:#ff2e63;color:#fff;font:900 12px/18px system-ui,sans-serif;font-style:normal;border:2px solid #1a1430;text-align:center}
+#h2fab.hide{transform:translateY(130px);opacity:0;pointer-events:none}#h2fab.off{display:none}
+#h2fab.ping{animation:h2ping .6s}@keyframes h2ping{40%{transform:scale(1.18)}}
+#h2sh{position:fixed;inset:0;z-index:9000;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center}
+#h2sh .h2b{width:100%;max-width:560px;background:#1e2a6a;border-radius:22px 22px 0 0;border-top:3px solid #ffd23f;padding:6px 12px calc(18px + env(safe-area-inset-bottom));max-height:82vh;overflow:auto;transform:translateY(0);transition:transform .22s}
+#h2sh .h2gr{width:44px;height:5px;border-radius:3px;background:rgba(255,255,255,.35);margin:4px auto 8px}
+#h2sh .h2hd{display:flex;justify-content:space-between;align-items:center;margin:0 2px 10px;color:#fff;font-size:17px;font-weight:900}
+#h2sh .h2x{background:#fff;color:#1a1430;border:2px solid #1a1430;border-radius:50%;width:32px;height:32px;font-weight:900;font-size:15px}
+#h2sh .h2ch{display:flex;align-items:center;gap:10px;width:100%;margin:0 0 10px;padding:9px 12px;border-radius:16px;background:#fff;border:2.5px solid #1a1430;color:#1a1430;text-align:left;font-weight:900;font-size:13px}
+#h2sh .h2ch small{display:block;font-weight:600;opacity:.65;font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#h2sh .h2ch span{flex:1;min-width:0}#h2sh .h2ch em{font-style:normal;background:#ff2e63;color:#fff;border-radius:10px;padding:1px 7px;font-size:11px}
+#h2sh .h2t{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#h2sh .qt{min-height:0!important;width:100%;margin:0!important}
+#h2sh .qt small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}`;
+document.head.appendChild(css);
+const $=id=>document.getElementById(id),txt=el=>el?String(el.textContent||"").replace(/\s+/g," ").trim():"";
+const IC={vil:"🏘",live:"🔥",now:"❗"};
+/* ---- плитки панели: берём живой текст исходных блоков ---- */
+function sources(){const L=[];
+  const qt=$("qtiles");if(qt)qt.querySelectorAll(".qt").forEach(b=>L.push({el:b,ic:txt(b.querySelector("i")),t:txt(b.querySelector("b")),s:txt(b.querySelector("small")),dot:!!b.querySelector("em"),a:b.style.getPropertyValue("--a"),b:b.style.getPropertyValue("--b")}));
+  const bg=$("buy-go");if(bg&&!bg.hidden)L.push({el:bg,ic:"🎯",t:"Лагерь",s:txt(bg.querySelector(".cpe-t")).replace(/^Тренировочный лагерь\s*/i,""),a:"#c9e86b",b:"#4a7a1e",dot:/ready|full/.test(bg.className)});
+  const au=$("auc-go");if(au&&!au.hidden)L.push({el:au,ic:"🔨",t:"Аукцион",s:(txt($("auc-go-t")).replace(/^🔨\s*/,"")+" "+txt($("auc-go-s"))).trim(),a:"#ff8a8a",b:"#a01a4a"});
+  const mp=$("maptile");if(mp)L.push({el:mp,ic:"🗺",t:"Карта мира",s:txt(mp.querySelector("small"))||"захватывай земли",a:"#9fd0ff",b:"#1a4a9a"});
+  const gg=$("gold-go");if(gg&&!gg.hidden)L.push({el:gg,ic:"🏪",t:"Сокровищница",s:txt(gg.querySelector("small"))||"сундуки и наборы",a:"#ffe066",b:"#c47a00"});
+  for(const [id,ic,a,b] of [["snow-slide","❄️","#ffc8e0","#a01a6a"],["nut-slide","🥜","#ffd8a8","#8a3a0a"]]){const e=$(id);if(e)L.push({el:e,ic,t:txt(e.querySelector("b")),s:txt(e.querySelector("small")),a,b})}
+  return L}
+function chatInfo(){let n=0;try{n=chatUnread()}catch(e){}const cs=$("chatstrip");return {n,s:cs?txt(cs).replace(/^Чат игроков\s*/i,""):"общий чат игры"}}
+let sh=null;
+function closeSh(){if(sh){sh.remove();sh=null}}
+function openSh(){closeSh();try{hap("light")}catch(e){}
+  sh=document.createElement("div");sh.id="h2sh";const C=chatInfo();
+  sh.innerHTML='<div class="h2b"><div class="h2gr"></div><div class="h2hd"><span>⚡ Быстрые разделы</span><button type="button" class="h2x" aria-label="Закрыть">✕</button></div><button type="button" class="h2ch">💬<span>Чат игроков<small></small></span>'+(C.n?'<em>'+(C.n>99?"99+":C.n)+'</em>':'')+'</button><div class="h2t"></div></div>';
+  sh.querySelector(".h2ch small").textContent=C.s;
+  sh.querySelector(".h2ch").onclick=()=>{closeSh();try{openChat()}catch(e){}};
+  const grid=sh.querySelector(".h2t");
+  for(const x of sources()){const b=document.createElement("button");b.type="button";b.className="qt";b.style.cssText="--a:"+(x.a||"#c8d0ff")+";--b:"+(x.b||"#3a4a9a");b.innerHTML="<i></i><span><b></b><small></small></span>"+(x.dot?"<em></em>":"");
+    b.querySelector("i").textContent=x.ic||"•";b.querySelector("b").textContent=x.t||"";b.querySelector("small").textContent=x.s||"";
+    b.onclick=()=>{closeSh();try{if(typeof setTab==="function"&&$("sec-spin")&&$("sec-spin").hidden&&x.el.closest("#sec-spin"))setTab("spin")}catch(e){}setTimeout(()=>x.el.click(),30)};grid.appendChild(b)}
+  sh.onclick=e=>{if(e.target===sh)closeSh()};sh.querySelector(".h2x").onclick=closeSh;
+  const box=sh.querySelector(".h2b");let y0=null,dy=0;box.addEventListener("touchstart",e=>{if(box.scrollTop>0)return;y0=e.touches[0].clientY;dy=0},{passive:true});
+  box.addEventListener("touchmove",e=>{if(y0==null)return;dy=Math.max(0,e.touches[0].clientY-y0);box.style.transform="translateY("+dy+"px)"},{passive:true});
+  box.addEventListener("touchend",()=>{if(y0==null)return;y0=null;box.style.transform="";if(dy>90)closeSh()});
+  document.body.appendChild(sh)}
+window.quickOpen=openSh;
+/* ---- кнопка ⚡ (вместо кнопки чата: та же позиция и те же правила показа) ---- */
+let fab=null,lastN=-1;
+function fabTick(){if(typeof S==="undefined"||!S)return;
+  if(!fab){fab=document.createElement("button");fab.type="button";fab.id="h2fab";fab.setAttribute("aria-label","Быстрые разделы и чат");fab.innerHTML='<img src="assets/ui/bolt.png?v=1" alt=""><em hidden></em>';fab.onclick=openSh;document.body.appendChild(fab)}
+  const cf=$("chatfab");fab.classList.toggle("off",!!(cf&&cf.classList.contains("off")));fab.classList.toggle("hide",!!(cf&&cf.classList.contains("hide")));
+  const nav=document.querySelector("nav.tabs");if(nav)fab.style.bottom=(nav.getBoundingClientRect().height+12)+"px";
+  let n=0;try{n+=sources().filter(x=>x.dot).length}catch(e){}const C=chatInfo();if(C.n)n+=1;
+  const e=fab.querySelector("em");e.hidden=!n;e.textContent=n;if(lastN>=0&&n>lastN){fab.classList.remove("ping");void fab.offsetWidth;fab.classList.add("ping")}lastN=n}
+/* ---- Зимняя битва одной строкой ---- */
+function winterRow(){const w=$("wbh"),sp=$("sec-spin");let r=$("h2w");if(!w||!sp){if(r)r.remove();return}
+  if(!r){r=document.createElement("button");r.type="button";r.id="h2w";r.className="h2w";r.onclick=()=>{const g=$("wbh-go");if(g)g.click()}}
+  if(r.nextElementSibling!==w)w.before(r);
+  const g=w.querySelectorAll(".wbh-g b"),my=txt(g[0]),st=txt(g[1]),wk=txt(w.querySelector(".wb-wk div")).replace(/\s*×2.*/,"×2"),go=txt($("wbh-go")),m=go.match(/\((\d+)\)/);
+  const html='<i>❄️</i><span><b>Зимняя битва · '+my+' ❄️</b><small>путь '+st+(wk?" · "+wk:"")+'</small></span><em>'+(m?"🎁 Забрать "+m[1]:"Открыть ›")+'</em>';if(r.innerHTML!==html)r.innerHTML=html}
+/* ---- маленькие кнопки «Деревня · LIVE · Важно» ---- */
+function chips(){const R=$("cx-row");if(!R)return;R.querySelectorAll(".cx-chip").forEach(b=>{const k=b.dataset.k;if(IC[k]&&b.dataset.ic!==IC[k])b.dataset.ic=IC[k];
+  if(k==="vil"){const lv=(txt(b).match(/\d+/)||[])[0];if(lv&&!b.querySelector("b"))b.insertAdjacentHTML("beforeend","<b>"+lv+"</b>")}
+  b.setAttribute("aria-label",txt(b))});
+  const car=$("ev-car");if(car){const glued=car.nextElementSibling===R&&getComputedStyle(R).display!=="none";const w=glued?Math.round(R.getBoundingClientRect().width)+8:0;const v=w?w+"px":"";if(car.style.marginRight!==v)car.style.setProperty("margin-right",v,"important");if(glued){const mb=parseFloat(getComputedStyle(car).marginBottom)||0,lb=car.querySelector(".lot-bar"),h=lb?lb.offsetHeight:car.offsetHeight,off=car.offsetHeight-((lb&&lb.offsetTop-car.offsetTop)||0);const mt=-Math.round(car.offsetHeight+mb-((lb?lb.offsetTop-car.offsetTop:0)))+"px";if(R.style.marginTop!==mt)R.style.setProperty("margin-top",mt,"important");const hh=Math.min(44,h)+"px";R.querySelectorAll(".cx-chip").forEach(c=>{if(c.style.height!==hh){c.style.setProperty("height",hh,"important")}})}else R.style.removeProperty("margin-top")}}
+function tick(){try{chips()}catch(e){}try{winterRow()}catch(e){}try{fabTick()}catch(e){}}
+setInterval(tick,700);setTimeout(tick,300);
+})();
