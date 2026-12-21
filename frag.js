@@ -53,7 +53,7 @@ function open(){close();msg="";sh=document.createElement("div");sh.className="sh
   sh.innerHTML='<div class="box frx" style="width:100%;max-width:520px;border-radius:22px 22px 0 0;padding:16px 14px 18px"></div>';document.body.appendChild(sh);sh.onclick=e=>{if(e.target===sh)close()};
   draw();load();timer=setInterval(()=>{if(!D)return;const t=D.now+(Date.now()-dAt);const need=(D.phase==="guess"&&((D.next&&t>=D.next)||t>=D.end))||(D.phase==="reveal"&&t>=D.end)||(D.phase==="soon"&&t>=D.from)||(D.phase==="break"&&t>=D.auc);if(need)load();else if(!(document.activeElement&&document.activeElement.id==="fr-a"))draw()},1000);
   poll=setInterval(()=>{if(D&&(D.phase==="auc"||D.phase==="guess"))load()},8000)}
-window.frOpen=open;
+window.fragOpen=open;
 /* пункт в меню ☰ Ещё — только в день ивента */
 {const mg=window.menuGo;if(typeof mg==="function")window.menuGo=menuGo=function(k){if(k!=="fr")return mg.apply(this,arguments);try{if(typeof menuClose==="function")menuClose()}catch(e){}open()}}
 {const mo=window.menuOpen;if(typeof mo==="function")window.menuOpen=menuOpen=function(){const x=mo.apply(this,arguments);try{const now=Date.now();if(now>FROM-20*36e5&&now<END+2*36e5){const box=document.querySelector("#drw .drw-b");if(box&&!box.querySelector("[data-go=fr]")){const b=document.createElement("button");b.type="button";b.className="drw-ban";b.dataset.go="fr";b.style.background="linear-gradient(135deg,#5a2a9a,#12061e)";b.innerHTML='<i>🔎</i><span><b>Тёмный лот</b><small>Угадай героя 18:00 · Аукцион 20:30</small></span><em>›</em>';box.prepend(b)}}}catch(e){}return x}}

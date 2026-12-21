@@ -6,7 +6,7 @@
   const MAP={"tab-spin":"spin","tab-cards":"cards","tab-fight":"battle","tab-clan":"clan",
     "tab-dragon":"knight","tab-map":"map","tab-cas":"tavern","tab-more":"more"};
   const css=`
-nav.tabs.nv2{z-index:45!important;background:linear-gradient(180deg,#141a3e,#0c1030)!important;border-top:2px solid #f5c542!important;
+nav.tabs.nv2{background:linear-gradient(180deg,#141a3e,#0c1030)!important;border-top:2px solid #f5c542!important;
   box-shadow:0 -6px 18px rgba(0,0,0,.35);padding-bottom:env(safe-area-inset-bottom)}
 nav.tabs.nv2 div{gap:2px!important;padding:4px 3px 3px}
 nav.tabs.nv2 button{background:none!important;animation:none!important;color:#dfe4ff!important;
