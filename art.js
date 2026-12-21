@@ -67,7 +67,7 @@ for(const k of ART_ON){const S=STAGES[k];if(!S)continue;
  Promise.all(S.img.map(load)).then(ok=>{if(ok.every(Boolean)){st.textContent+=S.css;document.documentElement.classList.add("art"+k);if(S.run)try{S.run(S)}catch(e){console.warn("art run",k,e)}}else console.warn("art: этап "+k+" выключен — не загрузились картинки")})}
 window.ART_STAGES=ART_ON;
 /* превью следующих этапов: только для админа (или ?art=N у себя) — игроки не видят */
-const ART_PREVIEW=[5];const want=new Set(((location.search.match(/[?&]art=([\d,]+)/)||[])[1]||"").split(",").filter(Boolean).map(Number));
+const ART_PREVIEW=[];const want=new Set(((location.search.match(/[?&]art=([\d,]+)/)||[])[1]||"").split(",").filter(Boolean).map(Number));
 const prev=k=>{const S2=STAGES[k];if(!S2||ART_ON.includes(k))return;Promise.all(S2.img.map(load)).then(ok=>{if(ok.every(Boolean)){st.textContent+=S2.css;document.documentElement.classList.add("art"+k);if(S2.run)try{S2.run(S2)}catch(e){}}})};
 want.forEach(prev);
 {const t=setInterval(()=>{if(typeof S==="undefined"||!S)return;clearInterval(t);if(S.admin)ART_PREVIEW.forEach(k=>{if(!want.has(k))prev(k)})},1000)}
