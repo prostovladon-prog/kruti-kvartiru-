@@ -6,7 +6,7 @@
   const MAP={"tab-spin":"spin","tab-cards":"cards","tab-fight":"battle","tab-clan":"clan",
     "tab-dragon":"knight","tab-map":"map","tab-cas":"tavern","tab-more":"more"};
   const css=`
-nav.tabs.nv2{background:linear-gradient(180deg,#141a3e,#0c1030)!important;border-top:2px solid #f5c542!important;
+nav.tabs.nv2{z-index:45!important;background:linear-gradient(180deg,#141a3e,#0c1030)!important;border-top:2px solid #f5c542!important;
   box-shadow:0 -6px 18px rgba(0,0,0,.35);padding-bottom:env(safe-area-inset-bottom)}
 nav.tabs.nv2 div{gap:2px!important;padding:4px 3px 3px}
 nav.tabs.nv2 button{background:none!important;animation:none!important;color:#dfe4ff!important;
@@ -44,6 +44,14 @@ nav.tabs.nv2 .tbn{top:-2px!important;right:calc(50% - 27px)!important;left:auto!
       const l=label(b);if(l&&b.getAttribute("aria-label")!==l)b.setAttribute("aria-label",l)}
   }
   apply();
+  /* Если поверх нижней панели лёг невидимый слой — нажатие всё равно доходит до вкладки */
+  document.addEventListener("click",e=>{try{
+    const nav=document.querySelector("nav.tabs");if(!nav||nav.contains(e.target)||!e.isTrusted)return;
+    if(e.target.closest&&e.target.closest(".modal,#h2sh,.sheet,[role=dialog],.hnt,.tut"))return;
+    const x=e.clientX,y=e.clientY;const nr=nav.getBoundingClientRect();if(y<nr.top||y>nr.bottom)return;
+    for(const b of nav.querySelectorAll("button")){if(b.hidden||getComputedStyle(b).display==="none")continue;const r=b.getBoundingClientRect();
+      if(x>=r.left&&x<=r.right&&y>=r.top&&y<=r.bottom){e.preventDefault();e.stopPropagation();b.click();return}}
+  }catch(err){}},true);
   const nav=document.querySelector("nav.tabs");
   if(nav)new MutationObserver(()=>{clearTimeout(apply.t);apply.t=setTimeout(apply,60)}).observe(nav,{subtree:true,attributes:true,attributeFilter:["aria-selected","hidden"],childList:true});
 })();
