@@ -4831,7 +4831,12 @@ async function doAction0(env,me,name,p,extra){try{await xhLoad(env)}catch(e){}le
 }
 
 /* ---------- рынок: настоящие игроки ---------- */
-async function market(env,me){
+const mkNorm=x=>String(x||"").toLowerCase().replace(/ё/g,"е").replace(/[^a-zа-я0-9 ]+/g," ").replace(/\s+/g," ").trim();
+async function market(env,me,p){
+  /* 21.12: поиск по названию карты — ищем по всем лотам, а не только по последним 60 */
+  const q=mkNorm(p&&p.q).slice(0,40);if(q){const hs=HEROES.map((H,i)=>i).filter(i=>mkNorm(HEROES[i][0]).includes(q)&&!TOWER_CHAMP_IDS.includes(i)&&i!==DEDM);
+    if(!hs.length)return {items:[],q};const rows=(await env.DB.prepare("SELECT c.*,COALESCE(u.nick,u.name) AS seller_name FROM cards c JOIN users u ON u.id=c.owner WHERE c.list_price IS NOT NULL AND c.owner<>? AND c.h IN ("+hs.join(",")+") ORDER BY c.list_price ASC LIMIT 100").bind(me.id).all()).results||[];
+    return {items:rows.map(r=>({id:r.id,card:pub(rowToCard(r)),price:r.list_price,seller:r.seller_name||"Игрок"})),q}}
   const rows=(await env.DB.prepare("SELECT c.*,COALESCE(u.nick,u.name) AS seller_name FROM cards c JOIN users u ON u.id=c.owner WHERE c.list_price IS NOT NULL AND c.owner<>? AND c.h NOT IN ("+TOWER_CHAMP_IDS.concat([DEDM]).join(",")+") ORDER BY c.listed_at DESC LIMIT 60").bind(me.id).all()).results;
   {const dh=HEROES.map((H,i)=>i).filter(i=>HEROES[i][4].dgc),seen=new Set(rows.map(r=>r.id));if(dh.length){const more=(await env.DB.prepare("SELECT c.*,COALESCE(u.nick,u.name) AS seller_name FROM cards c JOIN users u ON u.id=c.owner WHERE c.list_price IS NOT NULL AND c.owner<>? AND c.h IN ("+dh.join(",")+") AND c.h NOT IN ("+TOWER_CHAMP_IDS.concat([DEDM]).join(",")+") ORDER BY c.listed_at DESC LIMIT 40").bind(me.id).all()).results;for(const r of more)if(!seen.has(r.id))rows.push(r)}}
   return {items:rows.map(r=>({id:r.id,card:pub(rowToCard(r)),price:r.list_price,seller:r.seller_name||"Игрок"}))};
@@ -15544,7 +15549,7 @@ async function handle(req,env){{
         await doAction(env,me,"community_reward",{},{communityProof:proof});
       }}
       if(a==="first_print_stock"){const stock=await Promise.all(FIRST_PRINT.map(h=>fpLeft(env,firstPrintItem(h))));return J({ok:true,res:{stock}})}
-      if(a==="market")return J({ok:true,res:await market(env,me),S:await stateFor(env,me)});
+      if(a==="market")return J({ok:true,res:await market(env,me,p),S:await stateFor(env,me)});
       if(a==="ord_list"||a==="ord_add"||a==="ord_cancel"||a==="ord_fill"){const res=await ({ord_list:ordList,ord_add:ordAdd,ord_cancel:ordCancel,ord_fill:ordFill})[a](env,me,p);return J({ok:true,res,S:await stateFor(env,me)})}
       if(a==="list"||a==="unlist"||a==="buy"){const res=await (a==="list"?list:a==="unlist"?unlist:buy)(env,me,p);const S=await stateFor(env,me);fixIds(res,S.cards);return J({ok:true,res,S})}
       if(a==="profile")return J({ok:true,res:await profile(env,p,me),S:await stateFor(env,me)});

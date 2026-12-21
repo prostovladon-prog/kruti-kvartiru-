@@ -1446,10 +1446,14 @@ $("sell").onclick=async()=>{if(!current||busy)return;if(!S.cards.some(x=>x.id===
 /* скелетоны: серые строки-заглушки, пока грузится список */
 function skelRows(n){return Array.from({length:n},()=>'<div class="skel"><i class="sk-a"></i><span><i class="sk-l"></i><i class="sk-s"></i></span><i class="sk-b"></i></div>').join("")}
 /* ---------- album ---------- */
+/* 21.12: поиск в альбоме и на рынке по названию карты */
+const srchN=x=>String(x||"").toLowerCase().replace(/ё/g,"е").replace(/[^a-zа-я0-9 ]+/g," ").replace(/\s+/g," ").trim();
+let alQ="";document.addEventListener("input",e=>{if(e.target.id==="al-q"){const v=e.target.value;clearTimeout(window.__alT);window.__alT=setTimeout(()=>{alQ=srchN(v);renderAlbum()},200)}
+  else if(e.target.id==="mk-q"){const v=e.target.value;clearTimeout(window.__mkT);window.__mkT=setTimeout(()=>{mkQ=srchN(v);mkQRes=null;drawMarket();if(mkQ&&ONLINE)act("market",{q:mkQ}).then(r=>{if(r&&srchN(r.q)===mkQ){mkQRes=r;drawMarket()}})},350)}});
 function renderAlbum(){
-  const box=$("album");box.innerHTML="";let have=0;
+  const box=$("album");box.innerHTML="";let have=0,shown=0;
   HEROES.forEach((H,i)=>{if(!inAlbum(i))return;
-    const mine=S.cards.filter(c=>c.h===i),got=mine.length>0;if(got)have++;
+    const mine=S.cards.filter(c=>c.h===i),got=mine.length>0;if(got)have++;if(alQ&&!srchN(H[0]).includes(alQ))return;shown++;
     const d=document.createElement("div");d.className="slot "+(got?"have":"empty");d.style.setProperty("--hc",HT[H[2]].c);
     const fins=[...new Set(mine.map(c=>c.f))].sort();
     if(got){const fm=c=>(FIN[c.f]&&FIN[c.f].m)||1,best=[...mine].sort((a,b)=>fm(b)-fm(a)||b.v-a.v)[0];d.innerHTML=miniSlot(best)+(mine.length>1?`<span class="cnt">×${mine.length}</span>`:"");d.onclick=()=>openCardView(best,{mine:true});box.appendChild(d);return}
@@ -1457,6 +1461,7 @@ function renderAlbum(){
     d.querySelector("small").textContent="???";box.appendChild(d)});
   const b=$("al-dup");if(b)b.onclick=()=>{const by={};S.cards.forEach(c=>{if(sellableUI(c)&&c.f===0&&HEROES[c.h][2]<=1)(by[c.h]=by[c.h]||[]).push(c)});
     setTab("col");colPick=true;colSel.clear();Object.values(by).forEach(a=>a.sort((x,y)=>y.v-x.v).slice(1).forEach(c=>colSel.add(c.id)));renderCol();if(!colSel.size&&typeof toast=="function")toast("Лишних обычных и редких дублей нет")};
+  if(alQ&&!shown)box.innerHTML='<p style="grid-column:1/-1;text-align:center;opacity:.7;margin:12px 0">Ничего не найдено по «'+alQ.replace(/[<>&]/g,"")+'»</p>';
   $("al-n").textContent=have+" из "+ALBUM.length;$("al-bar").style.width=Math.min(100,have/ALBUM.length*100)+"%";
 }
 
@@ -2643,8 +2648,11 @@ function lotRow(c,priceHTML,btn){const H=HEROES[c.h],d=document.createElement("d
 async function loadMarket(force){if(mkLoading)return;if(!force&&mkCache&&NOW()-mkAt<15000){drawMarket();return}mkLoading=true;
   if(ONLINE&&!mkCache)$("mk-list").innerHTML=skelRows(5);
   const r=await act("market");mkLoading=false;if(!r)return;mkCache=r;mkAt=NOW();drawMarket()}
-let mkSeg="all";
-function drawMarket(){const box=$("mk-list"),M0=mkCache||{items:[]},M={...M0,items:mkSeg==="dg"?M0.items.filter(it=>HEROES[it.card.h]&&HEROES[it.card.h][4].dgc):M0.items};box.innerHTML="";
+let mkSeg="all",mkQ="",mkQRes=null;
+function drawMarket(){const box=$("mk-list");{const w=$("mk-qw");if(w)w.hidden=mkSeg==="ord"}
+  let M0=mkCache||{items:[]};if(mkQ&&mkSeg!=="ord"){if(ONLINE&&!mkQRes){box.innerHTML=skelRows(3);return}M0=ONLINE?{...M0,items:mkQRes.items}:{...M0,items:M0.items.filter(it=>srchN(HEROES[it.card.h][0]).includes(mkQ))};
+    if(!M0.items.filter(it=>mkSeg!=="dg"||(HEROES[it.card.h]&&HEROES[it.card.h][4].dgc)).length){box.innerHTML='<div class="box"><p>По «'+mkQ.replace(/[<>&]/g,"")+'» лотов нет. Попробуй другое имя или загляни позже.</p></div>';return}}
+  const M={...M0,items:mkSeg==="dg"?M0.items.filter(it=>HEROES[it.card.h]&&HEROES[it.card.h][4].dgc):M0.items};box.innerHTML="";
   {const sg=$("mk-seg");if(sg&&!sg.dataset.on){sg.dataset.on=1;sg.onclick=e=>{const b=e.target.closest("[data-v]");if(!b)return;mkSeg=b.dataset.v;sg.querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x===b));drawMarket()}}}
   if(mkSeg==="ord"){drawOrders(box);return}
   if(mkSeg==="dg"&&!M.items.length){box.innerHTML='<div class="box"><p>🐉 Драконов на рынке пока нет. Драконы выпадают в прокрутах — выставь своего первым во вкладке «Продать»!</p></div>';return}
