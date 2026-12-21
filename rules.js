@@ -1900,7 +1900,7 @@ const ACTIONS={
   emp_trib(G){const {st,ctx}=G;const d=today(ctx.now);if(st.empD===d)fail("Дань уже собрана — приходи завтра");const r=empRank(empPower(st,G.cards));st.empD=d;const x2=st.trib2===d?2:1;earn(st,EMP.trib[r]*x2);if(EMP.tribSp[r])st.spins=(st.spins||0)+EMP.tribSp[r];return {cash:EMP.trib[r]*x2,sp:EMP.tribSp[r],r,x2}},
   luck_buy(G){const {st,ctx}=G;const d=today(ctx.now);if(st.luckD!==d){st.luckD=d;st.luckN=0}if(st.luckN>=LUCK.day)fail("Сегодня обереги закончились — приходи завтра");
     const pr=luckPrice(st,ctx.now);pay(st,pr);st.luckN++;st.luckU=Math.max(st.luckU||0,ctx.now)+LUCK.dur;return {until:st.luckU,paid:pr,left:LUCK.day-st.luckN}},
-  hof_set(G){const {st}=G;const ids=[...new Set((G.p.ids||[]).map(x=>x|0))].slice(0,hofSlots(st,G.cards));const own=new Set(G.cards.map(c=>c.id));
+  hof_set(G){const {st}=G;const ids=[...new Set((Array.isArray(G.p.ids)?G.p.ids:[]).map(x=>x|0))].slice(0,hofSlots(st,G.cards));const own=new Set(G.cards.map(c=>c.id));
     for(const i of ids)if(!own.has(i))fail("Это не твоя карточка");hofClaim(G);st.hof=ids;return {hof:ids,rate:hofRate(st,G.cards)}},
   hof_claim(G){const g=hofClaim(G);if(g<1)fail("Зал ещё ничего не заработал");return {got:g}},
   hof_slot(G){const {st}=G;const L=st.hofL||0;if(L>=HOF.slots.length-1)fail("Все места в зале открыты");pay(st,HOF.slotP[L+1]);st.hofL=L+1;return {slots:hofSlots(st)}},
@@ -2014,7 +2014,7 @@ const ACTIONS={
     else if(R.w<R.l&&first){addXp(ctx,me,10);st.doneCh[key]=1}
     return {me:before,opp,picks,rounds:R.rounds,w:R.w,l:R.l,reward,first}},
 
-  boss_squad(G){const B=boss(G.st,G.ctx.now),ids=(G.p.ids||[]).slice(0,3);ids.forEach(id=>battleCard(G,id));B.squad=ids;return {}},
+  boss_squad(G){const B=boss(G.st,G.ctx.now),ids=(Array.isArray(G.p.ids)?G.p.ids:[]).slice(0,3);ids.forEach(id=>battleCard(G,id));B.squad=ids;return {}},
   boss_hit(G){const {st,ctx}=G;const B=boss(st,ctx.now);if(B.dmg>=BOSS.hp)fail("Босс уже повержен");if(B.hits>=3+(B.extra||0))fail("Удары на сегодня закончились");
     const team=(B.squad||[]).map(id=>G.cards.find(c=>c.id===id)).filter(c=>c&&!away(c));if(!team.length)fail("Поставь воинов в отряд");
     let dmg=team.reduce((a,c)=>a+eff(c,0)*(1.6+Math.random()*.8),0);const crit=Math.random()<.18;if(crit)dmg*=2.5;dmg=Math.round(dmg);
@@ -2601,7 +2601,7 @@ const ACTIONS={
     for(const k in D.eq){D.eq[k]=D.eq[k].filter(x=>x!==it.id);if(!D.eq[k].length)delete D.eq[k]}
     const L=(D.eq[c.id]||[]).filter(id=>{const x=D.inv.find(y=>y.id===id);return x&&x.s!==it.s});L.push(it.id);D.eq[c.id]=L;return {ok:1}},
   dun_unequip(G){const D=dunSt(G.st,G.ctx.now),id=G.p.id|0;for(const k in D.eq){D.eq[k]=D.eq[k].filter(x=>x!==id);if(!D.eq[k].length)delete D.eq[k]}return {ok:1}},
-  dun_dis(G){const {st}=G,D=dunSt(st,G.ctx.now),ids=new Set((G.p.ids||[G.p.id]).map(x=>x|0)),on=new Set(Object.values(D.eq||{}).flat());let got=0,n=0;
+  dun_dis(G){const {st}=G,D=dunSt(st,G.ctx.now),ids=new Set((Array.isArray(G.p.ids)?G.p.ids:[G.p.id]).map(x=>x|0)),on=new Set(Object.values(D.eq||{}).flat());let got=0,n=0;
     D.inv=(D.inv||[]).filter(it=>{if(ids.has(it.id)&&!on.has(it.id)){got+=DUN.R[it.r].dis;n++;return false}return true});if(!n)fail("Нечего разбирать (надетые вещи сначала сними)");earn(st,got);return {got,n}},
   dg_dis(G){const D=G.st.dg;if(!D)fail("Сначала нужен дракон");const ids=new Set((G.p.ids||[]).map(x=>x|0));const eqIds=new Set(Object.values(D.eq||{}));let got=0,n=0;
     D.inv=(D.inv||[]).filter(it=>{if(!ids.has(it.id)||eqIds.has(it.id))return true;got+=Math.round(DG_R[it.r].dis*(1+.5*(it.lv||0)));n++;return false});if(!n)fail("Выбери предметы (надетые разбирать нельзя)");
