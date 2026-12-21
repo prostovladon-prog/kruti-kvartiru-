@@ -41,18 +41,22 @@ const css=document.createElement("style");css.textContent=`
 document.head.appendChild(css);
 const keyOf=el=>{if(el.dataset.go)return el.dataset.go;const t=el.textContent||"";if(/Зимняя Битва/.test(t))return "wb";if(/2 месяца/.test(t))return "bday";return ""};
 const shortT=t=>String(t||"").replace(/^Сейчас идёт:\s*/,"").replace(/^Сейчас идёт\s*/,"");
+function favGet(){try{return JSON.parse(localStorage.getItem("we-fav")||"[]")}catch(e){return []}}
+function favToggle(k){let F=favGet();F=F.includes(k)?F.filter(x=>x!==k):[...F,k].slice(-12);try{localStorage.setItem("we-fav",JSON.stringify(F))}catch(e){}}
 function tileFor(k,orig){const T=TILE[k],b=document.createElement("button");b.type="button";b.className="drw-i";b.dataset.m2=k;
   const ic=T?T[0]:((orig.querySelector("i")||{}).textContent||"•"),nm=T?T[1]:((orig.querySelector("b")||{}).textContent||k);
   b.style.cssText="--a:"+(T?T[2]:"#c8d0ff")+";--b:"+(T?T[3]:"#3a4a9a");b.innerHTML="<i></i><span></span>";b.querySelector("i").textContent=ic;b.querySelector("span").textContent=nm;
-  b.onclick=e=>{e.stopPropagation();orig.click()};return b}
+  b.onclick=e=>{e.stopPropagation();if(window.FAVE){favToggle(k);return menuOpen()}orig.click()};return b}
 function organize(){const box=document.querySelector("#drw .drw-b");if(!box||box.dataset.m2busy)return;box.dataset.m2busy=1;try{
   box.classList.add("m2");
   let hid=box.querySelector(":scope > .m2-hid");if(!hid){hid=document.createElement("div");hid.className="m2-hid"}
   const tiles=new Map(),bans=[],now=[];
-  box.querySelectorAll(".drw-i[data-go],.drw-i[data-m2]").forEach(el=>{if(el.closest(".m2-fav"))return;const k=el.dataset.go||el.dataset.m2;if(k==="favedit")return;if(!tiles.has(k))tiles.set(k,el)});
+
   box.querySelectorAll(":scope .drw-ban").forEach(el=>{if(el.closest(".m2-hid"))return;bans.push(el)});
   const favNodes=[];{const old=box.querySelector(":scope > .m2-fav");if(old)favNodes.push(...old.children)}{let started=false;[...box.children].forEach(x=>{if(x.classList&&x.classList.contains("drw-g")&&/Избранное/.test(x.textContent)){started=true;favNodes.push(x);return}
     if(started){if(x.classList&&x.classList.contains("drw-g"))started=false;else if(x.classList&&(x.classList.contains("drw-t")||x.classList.contains("drw-fh")))favNodes.push(x);else started=false}})}
+  /* плитки разделов — кроме тех, что лежат в «Избранном» (иначе избранные уезжали в группы и «Избранное» пустело) */
+  box.querySelectorAll(".drw-i[data-go],.drw-i[data-m2]").forEach(el=>{if(el.closest(".m2-fav")||favNodes.some(n=>n.contains(el)))return;const k=el.dataset.go||el.dataset.m2;if(k==="favedit")return;if(!tiles.has(k))tiles.set(k,el)});
   /* баннеры: в «Сейчас идёт», в плитки, в скрытые */
   for(const b of bans){const k=keyOf(b);if(DROP.has(k)||DUPBAN.has(k)){hid.appendChild(b);continue}
     if(G.some(g=>g[2].includes(k))){hid.appendChild(b);if(!tiles.has(k))tiles.set(k,tileFor(k,b));continue}
@@ -70,8 +74,17 @@ function organize(){const box=document.querySelector("#drw .drw-b");if(!box||box
   /* всё, что не попало в схему (новые разделы в будущем), — в «Сражения» или отдельной группой «Ещё» */
   const rest=[...tiles.keys()].filter(k=>!used.has(k)&&!DROP.has(k));if(rest.length){const gb=document.createElement("div");gb.className="m2-gb m2-rest";gb.innerHTML='<div class="drw-g">✨ Ещё</div>';const t=document.createElement("div");t.className="drw-t";rest.forEach(k=>t.appendChild(tiles.get(k)));gb.appendChild(t);out.appendChild(gb)}
   [...box.childNodes].forEach(n=>{if(n!==hid)hid.appendChild(n)});box.appendChild(out);box.appendChild(hid);
+  /* избранное: разделы-плитки из баннеров (Горнило, Правила…) тоже можно закреплять */
+  const F=favGet(),fav=box.querySelector(":scope > .m2-fav");
+  if(fav){let ft=fav.querySelector(".drw-t");const have=new Set([...fav.querySelectorAll(".drw-i")].map(x=>x.dataset.go||x.dataset.m2));
+   F.forEach(k=>{if(have.has(k))return;const src=box.querySelector('.m2-gb .drw-i[data-m2="'+k+'"]');if(!src)return;if(!ft){ft=document.createElement("div");ft.className="drw-t";const hint=fav.querySelector(".drw-fh:not(.m2-keep)");if(hint&&!window.FAVE)hint.remove();fav.appendChild(ft)}
+    const c=src.cloneNode(true);c.onclick=e=>{e.stopPropagation();src.click()};ft.appendChild(c)})}
+  if(window.FAVE)box.querySelectorAll(".m2-gb .drw-i").forEach(el=>el.classList.toggle("fav",F.includes(el.dataset.go||el.dataset.m2)));
 }catch(e){console.error("menu2",e)}finally{delete box.dataset.m2busy}}
 window.m2organize=organize;
+/* избранное должно срабатывать раньше всех обработчиков разделов (иначе в режиме «Настроить» открывался раздел) */
+if(typeof menuGo==="function"){const _g=menuGo;window.menuGo=menuGo=function(k){if(k==="favedit"){window.FAVE=!window.FAVE;return menuOpen()}
+ if(window.FAVE&&k&&$("drw")&&$("drw").classList.contains("on")){favToggle(k);return menuOpen()}return _g.apply(this,arguments)}}
 /* старые плитки «Голосование» и «День рождения» больше не нужны */
 try{if(typeof MENU_GROUPS!=="undefined")MENU_GROUPS.forEach(g=>{g[1]=g[1].filter(it=>!DROP.has(it.k))})}catch(e){}
 const mo=window.menuOpen;if(typeof mo==="function")window.menuOpen=menuOpen=function(){const x=mo.apply(this,arguments);try{organize()}catch(e){}return x};
