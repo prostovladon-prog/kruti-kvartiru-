@@ -14,7 +14,7 @@ const css=document.createElement("style");css.textContent=`
 #sec-spin #ev-car .lot-bar b{font-size:12.5px!important;line-height:1.2!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
 #sec-spin #ev-car .lot-bar small{display:none!important}
 #sec-spin #ev-car .lot-bar span{min-width:0}
-#sec-spin #ev-car .ev-tr>*{min-height:0!important;height:50px!important;box-sizing:border-box!important;overflow:hidden!important;padding:6px 10px!important;border-radius:14px!important;border:2px solid #ffd23f!important;display:flex!important;align-items:center!important;gap:8px!important;opacity:1!important;filter:none!important}
+
 #sec-spin #ev-car .ev-tr>* small{display:none!important}
 #sec-spin #ev-car .ev-tr>*>i:first-child{font-size:22px!important;line-height:1!important;flex:0 0 auto;width:26px;text-align:center;font-style:normal}
 #sec-spin #ev-car .ev-tr>* b{font-size:12.5px!important;line-height:1.2!important;white-space:nowrap!important;overflow:hidden;text-overflow:ellipsis;display:block}
@@ -22,10 +22,10 @@ const css=document.createElement("style");css.textContent=`
 #sec-spin #ev-car .ev-tr>*>em{font-size:18px!important;flex:0 0 auto;font-style:normal;opacity:.85}
 #sec-spin #ev-car .wbs-bar{background:linear-gradient(90deg,#6a1a0c,#b8360e)!important}
 #sec-spin #cx-row,#sec-spin #cx-row .cx-chip{overflow:visible!important}
-#sec-spin #cx-row .cx-chip{height:50px!important;width:46px!important;flex:0 0 46px!important;background:linear-gradient(180deg,#2a2160,#160f38)!important;border:2px solid #ffd23f!important;box-shadow:0 2px 8px rgba(0,0,0,.35)}
+#sec-spin #cx-row .cx-chip{height:40px!important;width:46px!important;flex:0 0 46px!important;background:linear-gradient(180deg,#2a2160,#160f38)!important;border:2px solid #ffd23f!important;box-shadow:0 2px 8px rgba(0,0,0,.35)}
 #sec-spin #cx-row .cx-chip::before{font-size:21px}
 #sec-spin #ev-car .ev-dots{margin-top:-6px!important;position:relative;z-index:2;pointer-events:none}
-#sec-spin #ev-car+#cx-row{margin:-58px 12px 14px auto!important;width:max-content!important;justify-content:flex-end!important;gap:5px!important;position:relative;z-index:3;height:50px}
+#sec-spin #cx-row{margin:0 12px 10px auto!important;width:max-content!important;justify-content:flex-end!important;gap:5px!important;position:relative;z-index:3;height:40px}
 #sec-spin #cx-row .cx-chip{position:relative;width:42px!important;height:42px!important;min-width:0!important;padding:0!important;font-size:0!important;flex:0 0 42px!important;display:grid;place-items:center;border-radius:13px!important}
 #sec-spin #cx-row .cx-chip::before{content:attr(data-ic);font-size:19px;line-height:1}
 #sec-spin #cx-row .cx-chip b{position:absolute;top:-7px;right:-7px;z-index:2;font:900 10.5px/16px system-ui,sans-serif!important;min-width:20px;height:20px;padding:0 5px!important;border-radius:10px!important;background:linear-gradient(180deg,#ff4d6d,#e0123f)!important;color:#fff;border:2px solid #fff;box-shadow:0 2px 5px rgba(0,0,0,.4);text-align:center;box-sizing:border-box}
@@ -101,7 +101,7 @@ function winterRow(){const w=$("wbh"),sp=$("sec-spin");let r=$("h2w");if(!w||!sp
 function chips(){const R=$("cx-row");if(!R)return;R.querySelectorAll(".cx-chip").forEach(b=>{const k=b.dataset.k;if(IC[k]&&b.dataset.ic!==IC[k])b.dataset.ic=IC[k];
   if(k==="vil"){const lv=(txt(b).match(/\d+/)||[])[0];if(lv&&!b.querySelector("b"))b.insertAdjacentHTML("beforeend","<b>"+lv+"</b>")}
   b.setAttribute("aria-label",txt(b))});
-  const car=$("ev-car");if(car){const glued=car.nextElementSibling===R&&getComputedStyle(R).display!=="none";const w=glued?Math.round(R.getBoundingClientRect().width)+8:0;const v=w?w+"px":"";if(car.style.marginRight!==v)car.style.setProperty("margin-right",v,"important");if(glued){const mb=parseFloat(getComputedStyle(car).marginBottom)||0,tr=car.querySelector(".ev-tr")||car,top=Math.round(tr.getBoundingClientRect().top-car.getBoundingClientRect().top);const mt=-Math.round(car.offsetHeight+mb-top)+"px";if(R.style.marginTop!==mt)R.style.setProperty("margin-top",mt,"important");}else R.style.removeProperty("margin-top")}}
+  const car=$("ev-car");if(car){car.style.removeProperty("margin-right");}R.style.removeProperty("margin-top")}
 function tick(){try{chips()}catch(e){}try{winterRow()}catch(e){}try{fabTick()}catch(e){}}
 setInterval(tick,700);setTimeout(tick,300);
 })();
