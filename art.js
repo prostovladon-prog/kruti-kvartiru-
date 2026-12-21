@@ -1,0 +1,32 @@
+/* 🎨 Новое оформление (картинки из assets/art) — включается ПОЭТАПНО.
+   ART_ON — какие этапы включены. Откат этапа: убрать номер из ART_ON и запушить (или ?noart=1 — выключить у себя).
+   Этап включается только когда ВСЕ его картинки загрузились; если хоть одна не загрузилась — остаются старые смайлы.
+   Главную картинку карты (крутилку) не трогаем. */
+(function(){
+"use strict";
+const ART_ON=[1];
+const V="1",P="assets/art/";
+let off=false;try{off=/[?&]noart=1/.test(location.search)||localStorage.getItem("we-noart")==="1";if(/[?&]noart=0/.test(location.search))localStorage.removeItem("we-noart");else if(/[?&]noart=1/.test(location.search))localStorage.setItem("we-noart","1")}catch(e){}
+if(off)return;
+const url=n=>P+n+".png?v="+V;
+const STAGES={
+ /* Этап 1 — шапка: +3, помощь, чат, звук, монета, руна, звезда в «Донат» */
+ 1:{img:["ui_bonus","ui_help","ui_chat","ui_sound_on","ui_sound_off","cur_coin","cur_rune","cur_star"],css:`
+.art1 #topup,.art1 #help-go,.art1 #chat-go,.art1 #snd{font-size:0!important;color:transparent!important;width:38px;height:38px;padding:0!important;background:var(--paper,#fff8e6) center/30px no-repeat!important}
+.art1 #topup{background-image:url(${url("ui_bonus")})!important}
+.art1 #help-go{background-image:url(${url("ui_help")})!important}
+.art1 #chat-go{background-image:url(${url("ui_chat")})!important}
+.art1 #snd{background-image:url(${url("ui_sound_on")})!important}
+.art1 #snd[aria-pressed="false"]{background-image:url(${url("ui_sound_off")})!important}
+.art1 #chat-go #chat-dot{font-size:initial}
+.art1 .ci-c{width:20px!important;height:20px!important;background:url(${url("cur_coin")}) center/contain no-repeat!important;border:0!important;box-shadow:none!important;color:transparent!important;font-size:0!important;filter:none!important}
+.art1 .ci-c>*{display:none!important}
+.art1 .ci-r{width:19px!important;height:19px!important;margin:0 1px!important;transform:none!important;border:0!important;border-radius:0!important;background:url(${url("cur_rune")}) center/contain no-repeat!important;box-shadow:none!important}
+.art1 #don-go>i{font-size:0!important;display:inline-block;width:18px;height:18px;vertical-align:-3px;margin-right:3px;background:url(${url("cur_star")}) center/contain no-repeat}
+`}};
+const st=document.createElement("style");st.id="art-css";document.head.appendChild(st);
+const load=n=>new Promise(r=>{const i=new Image();i.onload=()=>r(i.naturalWidth>0);i.onerror=()=>r(false);i.src=url(n)});
+for(const k of ART_ON){const S=STAGES[k];if(!S)continue;
+ Promise.all(S.img.map(load)).then(ok=>{if(ok.every(Boolean)){st.textContent+=S.css;document.documentElement.classList.add("art"+k)}else console.warn("art: этап "+k+" выключен — не загрузились картинки")})}
+window.ART_STAGES=ART_ON;
+})();
