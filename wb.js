@@ -49,7 +49,8 @@ const CSS = `
 .wb-d.got{border-color:#3dff9a;background:#0f3a2a;opacity:.8}.wb-d.lock{opacity:.45}.wb-d.fin{border-color:#bff3ff;box-shadow:0 0 12px #bff3ff}
 @keyframes wbP{50%{transform:scale(1.07)}}
 .wb-w{display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid rgba(255,255,255,.08)}.wb-w:first-of-type{border-top:0}.wb-w span{flex:1;font-size:12.5px}.wb-w b{font-size:12px}
-.wb-w .wb-btn{flex:0 0 auto;padding:6px 10px;min-height:0;font-size:12px}
+.wb-w .wb-btn{flex:0 0 auto;width:auto;margin:0;padding:8px 14px;min-height:0;font-size:13px;border-radius:12px;box-shadow:0 3px 0 #8a4a00;white-space:nowrap}
+.wb-w span{min-width:0;line-height:1.3}
 .wb-btn{display:block;width:100%;border:0;border-radius:14px;padding:11px;font:inherit;font-weight:900;font-size:15px;color:#06204a;background:linear-gradient(135deg,#ffffff,#9fe2ff);box-shadow:0 4px 0 #2a6ab0;cursor:pointer;margin-top:8px}
 .wb-btn.g{background:linear-gradient(135deg,#ffd23f,#ff9a1a);color:#2a1200;box-shadow:0 4px 0 #8a4a00}.wb-btn.s{background:rgba(255,255,255,.12);color:#fff;box-shadow:none}
 .wb-btn:disabled{opacity:.5}

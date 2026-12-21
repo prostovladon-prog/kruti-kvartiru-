@@ -31,6 +31,30 @@ const css=document.createElement("style");css.textContent=`
 #sec-spin #cx-row .cx-chip b{position:absolute;top:-7px;right:-7px;z-index:2;font:900 10.5px/16px system-ui,sans-serif!important;min-width:20px;height:20px;padding:0 5px!important;border-radius:10px!important;background:linear-gradient(180deg,#ff4d6d,#e0123f)!important;color:#fff;border:2px solid #fff;box-shadow:0 2px 5px rgba(0,0,0,.4);text-align:center;box-sizing:border-box}
 #qtiles,#qhost,#buy-go,#gold-go,#snow-slide,#nut-slide,#maptile,#auc-go,#wbh,#chatfab{display:none!important}
 #cs-ex:empty{display:none!important}
+/* ---- карусель: точки под плашкой, не наезжают ---- */
+#sec-spin #ev-car{margin-bottom:12px!important}
+#sec-spin #ev-car .ev-dots{margin-top:7px!important}
+#vhstrip{display:none!important}
+/* ---- блоки под картой в одном стиле: тёмно-синее стекло + золото ---- */
+#sec-spin .nmbox{gap:8px;margin:12px 0 6px}
+#sec-spin .nmrow{background:linear-gradient(180deg,rgba(30,34,92,.94),rgba(14,16,48,.94))!important;border:1.5px solid rgba(255,210,63,.5)!important;border-radius:16px!important;padding:10px 12px!important;box-shadow:0 4px 12px rgba(0,0,0,.25)}
+#sec-spin .nmrow>i{font-size:22px;width:28px;text-align:center}
+#sec-spin .nmrow b{font-size:13.5px}
+#sec-spin .nmrow u{height:7px;background:rgba(255,255,255,.14)}
+#sec-spin .nmrow.hot{border-color:#ffd23f!important;box-shadow:0 0 14px rgba(255,210,63,.35),0 4px 12px rgba(0,0,0,.25)}
+#sec-spin .multi{gap:10px;margin:12px 0 4px}
+#sec-spin .multi button{border:2.5px solid #ffd23f!important;border-radius:16px!important;padding:13px 8px!important;font-size:15px!important;line-height:1.1;white-space:nowrap;letter-spacing:.02em;color:#fff!important;text-shadow:0 1px 0 rgba(0,0,0,.45)!important;
+  background:linear-gradient(180deg,#3f63e8,#1c2a8a)!important;box-shadow:0 4px 0 #0c1040,0 6px 14px rgba(0,0,0,.25)!important}
+#sec-spin .multi .x10{background:linear-gradient(180deg,#ff6a3a,#c41d2e)!important;box-shadow:0 4px 0 #5a0a14,0 0 16px rgba(255,90,42,.45)!important}
+#sec-spin .multi button:active{transform:translateY(3px);box-shadow:0 1px 0 #0c1040!important}
+#sec-spin .daybox{background:linear-gradient(180deg,rgba(30,34,92,.96),rgba(14,16,48,.96))!important;border:2px solid #ffd23f!important;box-shadow:0 6px 16px rgba(0,0,0,.3)!important;color:#fff!important;border-radius:20px!important}
+#sec-spin .daybox .db-h span{opacity:.75;color:#ffe9a8}
+#sec-spin .daybox .db-r{background:rgba(255,255,255,.07)!important;border:1px solid rgba(255,255,255,.12);color:#fff}
+#sec-spin .daybox .db-r small{opacity:.8}
+#sec-spin .daybox .db-bar{background:rgba(255,255,255,.14)}
+#sec-spin .daybox .pth-get,#sec-spin .daybox .db-r button{border:2px solid #ffd23f;border-radius:12px}
+#sec-spin .daybox .dbc{color:#fff;background:rgba(255,255,255,.08)!important;border-color:rgba(255,255,255,.15)!important}
+
 #fchest{position:fixed!important;right:auto!important;left:10px!important;top:auto!important;bottom:90px;width:66px!important;z-index:39!important;transition:transform .2s,opacity .2s}
 #fchest.h2hide{transform:translateY(130px);opacity:0;pointer-events:none}
 #fchest svg{width:58px!important;height:auto!important;display:block;margin:0 auto}
@@ -104,6 +128,7 @@ function winterRow(){const w=$("wbh"),sp=$("sec-spin");let r=$("h2w");if(!w||!sp
 function chips(){const R=$("cx-row");if(!R)return;R.querySelectorAll(".cx-chip").forEach(b=>{const k=b.dataset.k;if(IC[k]&&b.dataset.ic!==IC[k])b.dataset.ic=IC[k];
   b.setAttribute("aria-label",txt(b))});
   const car=$("ev-car");if(car){car.style.removeProperty("margin-right");}R.style.removeProperty("margin-top")}
-function tick(){try{chips()}catch(e){}try{winterRow()}catch(e){}try{fabTick()}catch(e){}}
+function noVote(){try{if(typeof EVENT_BARS!=="undefined"){const i=EVENT_BARS.indexOf("vhstrip");if(i>=0){EVENT_BARS.splice(i,1);const v=$("vhstrip");if(v&&v.closest("#ev-car")){$("sec-spin").appendChild(v)}if(typeof evCar==="function")evCar()}}}catch(e){}}
+function tick(){try{noVote()}catch(e){}try{chips()}catch(e){}try{winterRow()}catch(e){}try{fabTick()}catch(e){}}
 setInterval(tick,700);setTimeout(tick,300);
 })();
