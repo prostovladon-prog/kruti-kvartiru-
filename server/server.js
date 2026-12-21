@@ -6080,6 +6080,8 @@ async function onUpdate(env,upd){
   if(cmd==="/terms")return tgApi(env,"sendMessage",{chat_id:m.chat.id,text:"📜 Пользовательское соглашение и политика конфиденциальности: "+PAGE+"terms.html"});
   if(/^\/paysupport(?:@[A-Za-z0-9_]+)?$/i.test(cmd))return tgApi(env,"sendMessage",{chat_id:m.chat.id,text:"⭐ Поддержка платежей и возвраты\n\nЕсли покупка не выдана или возникла другая проблема с оплатой, напиши @voinyepohbotadmn. Укажи свой игровой ID: "+m.from.id+", дату, название покупки и идентификатор операции из Telegram → Настройки → Мои звёзды. Не присылай пароли, коды входа и данные банковской карты.\n\nМы проверим оплату и выдачу; при обоснованном возврате Telegram Stars возвращаются через Telegram. Игровой баланс — внутренняя валюта игры, он не является личным балансом Telegram Stars.\n\nУсловия: "+PAGE+"terms.html",reply_markup:{inline_keyboard:[[{text:"Поддержка платежей",url:"https://t.me/voinyepohbotadmn"}]]}});
   try{await env.DB.prepare("UPDATE users SET pm=1 WHERE id=?").bind(m.from.id).run()}catch(e){}   // написал боту: можно присылать напоминания
+  if((cmd==="/stat"||cmd==="/stats")&&isAdmin(env,m.from.id)){let txt;try{txt=await statReport(env,Date.now())}catch(e){txt="Ошибка: "+(e&&e.message||e)}
+    for(const part of tgParts(txt))await tgApi(env,"sendMessage",{chat_id:m.chat.id,text:part});return}
   if((cmd==="/twin"||cmd==="/watch"||cmd==="/unwatch"||cmd==="/log")&&isAdmin(env,m.from.id)){let txt;try{txt=await devAdmin(env,cmd,text.replace(/^\/\w+(@\S+)?\s*/i,""))}catch(e){txt="Ошибка: "+(e&&e.message||e)}return tgApi(env,"sendMessage",{chat_id:m.chat.id,text:String(txt).slice(0,4000)})}
   if(cmd==="/acc"&&isAdmin(env,m.from.id)){let txt;try{txt=await accSummary(env,text.replace(/^\/acc(@\S+)?\s*/i,""))}catch(e){txt="Ошибка сводки: "+(e&&e.message||e)}return tgApi(env,"sendMessage",{chat_id:m.chat.id,text:txt})}
   if(cmd==="/invite"){
@@ -10971,7 +10973,7 @@ async function er2PostTick(env) {
 /* 📊 Где играют люди: действия игроков по разделам игры (сегодня и за 7 дней, уникальные игроки и число действий) */
 const ACT_SKIP=/^(open|open_multi|auc|kn_alley|dtop|rk|sync|top|stats|market|card|profile|hype|seen|terms_ok|nick|pm_on|src|first|notice|theme|upd|task|goal|path|nb)$|_(get|state|info|list|top|feed|view|status|stats|check|url|left|ping|track|looks|log|feats|inv|trades|board_get|show_get|roster|stake|cr|rep|claim_list)$|^(adm|ad|dc_set|tour_admin|tower_admin|ev_admin|kn_admin|poll_create|poll_close|poll_del|chat_del|chat_mute|chat_pin|chat_unpin|broadcast|live|pcode|promo_set|grant|dg_grant)(_|$)/;
 const PLAY_MAP=[
- ["🎰 Прокрутки",/^spin$/],["🌙 Карта дня и особый прокрут",/^(dsp_|dc_|thief_|queen_|snow_|nut_|gate_|hades_|zeus|ded_|buy_daycard)/],
+ ["🎰 Прокрутки",/^spin$/],["⛏ Подземелье",/^dun_/],["💎 Гемы",/^(gem|gfd)/],["🎓 Прокачка карт",/^(train|rage|card_asc|card_reset|ess_)/],["🧭 Экспедиции",/^xpd_/],["🏰 Замок и цитадель",/^(cit_|castle)/],["🏛 Зал славы",/^(hof_|hall_)/],["🌋 Осада",/^sg_/],["🏅 Лига",/^lg_/],["📅 Сегодня и задания",/^(today_all|day3|wtr_|dq_|dqr_|hh_|nb_claim|goal_claim|path_claim|vip_daily|task)/],["🐉 Рынок драконов",/^dgm_/],["🌙 Карта дня и особый прокрут",/^(dsp_|dc_|thief_|queen_|snow_|nut_|gate_|hades_|zeus|ded_|buy_daycard)/],
  ["⚔️ Битва Трёх",/^b3_/],["🏟 Арена",/^(tower_arena_|arena)/],["🏰 Башня",/^tower_/],["⚔️ Поединки рыцарей",/^kn_(duel|bro|tactic|food|raid)/],["🛡 Рыцарь: кузня, экипировка",/^kn_/],
  ["🐲 Арена драконов",/^dga_/],["🐉 Дракон",/^dg_/],["🏆 Рейтинговые бои",/^rk/],["🥊 Бои и дуэли",/^(duel|fduel|pvp_|crash)/],["👹 Босс",/^boss/],
  ["🎲 Казино",/^(cas_|roc_|slots|wheel|luck)/],["👥 Кланы",/^(clan_|cw_|war_)/],["⚔️ Раскол эпох",/^er_/],["🗺 Карта мира",/^(map_|conq_)/],["🔥 Лагерь",/^camp_/],
@@ -10980,6 +10982,17 @@ const PLAY_MAP=[
  ["🎉 Ивенты и конкурсы",/^(ev_|wb_|hunt_|ft_|vt_|ttk_|king_|seal_|rs_|rf_|sq_|ally_|ref3_|chal_|quiz_|al_|vc_|rd_|mpass|pass_|season|ep_|tk_|myst|comeback|cb_|streak|era|ach|recruit|fol_|community_|sub_|profile_contest|pc3_|dt7_)/],
  ["📠 Копировальня",/^(ink_|copy)/],["🎟 Промокоды",/^promo/],["💬 Чат и личка",/^(chat_|dm_|cm_|fr_|poll_vote)/],["⭐ Покупки",/^(invoice|pay_|topup|mpack|shop|eshop|prize_)/]];
 const playOf=k=>{for(const [n,r] of PLAY_MAP)if(r.test(k))return n;return "🧩 Другое"};
+/* 📊 /stat в боте: во что реально играют (сегодня и 7 дней), что умирает, кто сколько механик пробует. Только чтение. */
+const tgParts=t=>{const out=[];let c="";for(const l of t.split("\n")){if((c+l).length>3800){out.push(c);c=""}c+=l+"\n"}if(c.trim())out.push(c);return out};
+async function statReport(env,now){const P=await admStatsPlay(env,now),u7=P.u7||0,pc=n=>u7?Math.round(100*n/u7):0;
+ const R=(await env.DB.prepare("SELECT d,k,uid FROM act_u WHERE d>=?").bind(dayOf(now-6*864e5)).all()).results||[],W={};
+ for(const r of R){if(/:|^(inv|dunf\d+|pos18)$/.test(r.k))continue;(W[r.uid]||(W[r.uid]=new Set())).add(playOf(r.k))}
+ const cnt=Object.values(W).map(x=>x.size),one=cnt.filter(n=>n<=3).length,mid=cnt.filter(n=>n>3&&n<=8).length,many=cnt.filter(n=>n>8).length;
+ const L=[...P.list].sort((a,b)=>b.u7-a.u7),row=x=>x.n+" — "+x.u7+" чел. ("+pc(x.u7)+"%), сегодня "+x.u0+", действий "+x.a7;
+ const A=L.filter(x=>pc(x.u7)>=40),B=L.filter(x=>pc(x.u7)<40&&pc(x.u7)>=15),C=L.filter(x=>pc(x.u7)<15);
+ return "📊 ВО ЧТО ИГРАЮТ · 7 дней (данные с "+P.since+")\n\nИграли за 7 дней: "+u7+", сегодня: "+P.u0+
+  "\n\n🟢 ЖИВЫЕ (от 40% игроков)\n"+(A.map(row).join("\n")||"—")+"\n\n🟡 СРЕДНИЕ (15–40%)\n"+(B.map(row).join("\n")||"—")+"\n\n🔴 ПОЧТИ НЕ ИГРАЮТ (меньше 15%)\n"+(C.map(row).join("\n")||"—")+
+  "\n\n🧭 СКОЛЬКО РАЗДЕЛОВ ПРОБУЕТ ИГРОК ЗА НЕДЕЛЮ\n1–3 раздела: "+one+" чел.\n4–8 разделов: "+mid+" чел.\n9 и больше: "+many+" чел."}
 async function admStatsPlay(env,now){const d0=dayOf(now),d7=dayOf(now-6*864e5);
  const R=(await env.DB.prepare("SELECT d,k,uid,n FROM act_u WHERE d>=?").bind(d7).all()).results||[];
  const F={};for(const r of R){if(/:|^(inv|dunf\d+|pos18)$/.test(r.k))continue;const f=playOf(r.k),x=F[f]||(F[f]={n:f,u0:new Set(),a0:0,u7:new Set(),a7:0,keys:{}});x.u7.add(r.uid);x.a7+=r.n;if(r.d===d0){x.u0.add(r.uid);x.a0+=r.n;x.keys[r.k]=(x.keys[r.k]||0)+r.n}}
