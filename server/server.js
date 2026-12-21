@@ -3621,7 +3621,7 @@ async function promoApi(env,me,a,p){const now=Date.now();
   if(a==="promo_use"&&/^\d{6}$/.test(promoKey(p.code))){const Z=await sdClaim(env,me,promoKey(p.code));if(Z)return Z;const L=await liveClaim(env,me,promoKey(p.code));if(L)return L}
   if(a==="promo_use"&&/^СЛОТ/.test(promoKey(p.code))){const R=await rsUse(env,me,promoKey(p.code));if(R)return R}
   if(a==="promo_use"){const code=promoKey(p.code);if(!code)fail("Введи промокод");if(EV13.codes[code]){const t=(await kvGet(env,"ev1312:u:"+me.id))||0;if(t!==EV13.codes[code][0])fail("Это личный промокод для другой группы игроков — проверь сообщение от бота")}
-    {const W=RT15.waves.find(x=>promoKey(x.code)===code);if(W&&!(await kvGet(env,"rt15:u:"+me.id+":"+W.n)))fail("Это личный промокод для тех, кто давно не заходил — проверь сообщение от бота")}
+    {const W=RT15.waves.find(x=>promoKey(x.code)===code);if(W&&!W.all&&!(await kvGet(env,"rt15:u:"+me.id+":"+W.n)))fail("Это личный промокод для тех, кто давно не заходил — проверь сообщение от бота")}
     if(PH14.codes[code]){const t=(await kvGet(env,"ph14:u:"+me.id))||0;if(t!==PH14.codes[code][0])fail("Это личный промокод для другой группы игроков — проверь сообщение от бота")}
     if(code===WINTER_RUSH.code)return winterRushClaim(env,me,now);
     if(code===RET11.code)return ret11Claim(env,me,now);
@@ -10263,6 +10263,8 @@ const RT15={until:Date.UTC(2026,11,17,20,59),waves:[{n:1,at:Date.UTC(2026,11,15,
   {n:3,at:Date.UTC(2026,11,16,6),code:"ВЕРНИСЬ16",sp:50,st:50,t:"🛠 Пока тебя не было, игра сильно обновилась: больше золота, сброс карт до 10★, Подземелье со снаряжением, бои на карту только с живыми игроками.\n\n🎁 Твой личный промокод ВЕРНИСЬ16: +50 прокруток и +50 ⭐ на баланс.\nВвод: ☰ Ещё → 🎟 Промокод.\n\nА сегодня: 💎 конкурс «Покоритель глубин» на 1400 ⭐ и ⚔️ Война кланов 3×3 в 20:00."},
   /* 18.12: давно не заходившим (3+ дня) — личные коды на 50 ⭐: утром 09:00 и вечером 19:30 (вечерний — только тем, кто так и не зашёл) */
   /* 19.12: то же для давно не заходивших — 50 ⭐ утром 09:00 и вечером 19:30 */
+  /* 21.12 21:00: ВСЕМ в бот — код ОСАДА50: +50 ⭐ и +50 прокруток (до 22.12 23:59) */
+  {n:10,all:1,at:Date.UTC(2026,11,21,17,55),code:"ОСАДА50",sp:50,st:50,until:Date.UTC(2026,11,22,20,59),t:"🎁 Подарок всем воинам!\n\nПромокод ОСАДА50: +50 ⭐ на баланс и +50 прокруток.\nВвод: ☰ Ещё → 🎟 Промокод.\n\n🏰 Идёт «Осада Ледяной Цитадели» — в полночь штурм рва, а до 23:59 ещё можно закрыть подготовку с кланом и успеть к 🌙 карте дня — «Ошибке печати» 1 из 1.\n\nКод действует до 22.12, 23:59 по Минску, один раз на аккаунт."},
   /* 21.12 вечер: давно не заходившим (3+ дня) — личный код на 50 ⭐ */
   {n:9,at:Date.UTC(2026,11,21,16,40),code:"ВЕРНИСЬ21",sp:0,st:50,until:Date.UTC(2026,11,21,20,59),t:"🏰 Давно тебя не было — а у нас началась «Осада Ледяной Цитадели»!\n\n🎁 Личный промокод ВЕРНИСЬ21: +50 ⭐ на баланс.\nВвод: ☰ Ещё → 🎟 Промокод.\n\nСегодня до полуночи: 🔭 разведка и 🛠 подготовка к штурму с кланом (монеты и звёзды), 🌙 карта дня — «Ошибка печати» 1 из 1, шанс растёт с каждой прокруткой. Код действует до 23:59 по Минску."},
   {n:7,at:Date.UTC(2026,11,19,6),code:"ВЕРНИСЬ19",sp:0,st:50,until:Date.UTC(2026,11,19,20,59),t:"☀️ Давно тебя не было! Держи подарок.\n\n🎁 Личный промокод ВЕРНИСЬ19: +50 ⭐ на баланс.\nВвод: ☰ Ещё → 🎟 Промокод.\n\nСегодня в игре: 🏅 «Многоборье» и ⛏ «Золотая жила» на звёзды, 🌙 карта дня — «Ошибка печати» 1 из 1 и 🏟 Арена в 21:00. Код действует до 23:59 по Минску."},
@@ -10275,12 +10277,12 @@ let rt15Busy=false;async function rt15Tick(env){const now=Date.now();if(rt15Busy
     if(await kvClaim(env,"rt15:promo:"+W.n))await env.DB.prepare("INSERT INTO promo(code,sp,cash,mx,until,created,off,x2,bon,bmin,st) VALUES(?,?,0,0,?,?,0,0,0,0,?) ON CONFLICT(code) DO UPDATE SET sp=excluded.sp,st=excluded.st,until=excluded.until,off=0").bind(promoKey(W.code),W.sp,W.until||RT15.until,now,W.st).run();
     const k="rt15:blast:"+W.n,B=(await kvGet(env,k))||{after:0,n:0,done:0};if(B.done)continue;const td=dayNum(now);
     const us=(await env.DB.prepare("SELECT u.id,(SELECT MAX(d) FROM user_days WHERE uid=u.id) AS last FROM users u WHERE u.pm=1 AND u.banned=0 AND u.id>? ORDER BY u.id LIMIT 25").bind(B.after).all()).results||[];
-    for(const u of us){B.after=u.id;const last=u.last==null?-1:u.last;if(last>=td-2)continue;   // заходил за последние 3 дня (включая сегодня) — не трогаем
+    for(const u of us){B.after=u.id;const last=u.last==null?-1:u.last;if(!W.all&&last>=td-2)continue;   // заходил за последние 3 дня (включая сегодня) — не трогаем
       await kvSet(env,"rt15:u:"+u.id+":"+W.n,1);
       const txt=W.t?W.t:W.n===1?"☀️ Давно тебя не было! За это время в игре появились Феникс, Мировой босс и новые карты.\n\n🎁 Твой личный промокод "+W.code+": +"+W.sp+" прокруток и +"+W.st+" ⭐ на баланс.\nВвод: ☰ Ещё → 🎟 Промокод.\n\nА ещё сегодня: 🔎 Охота за сундуками, 🎨 конкурс аватарок на 1400 ⭐ и 🏟 Арена в 21:00."
         :"🌙 Последний шанс сегодня! Мы приготовили подарок побольше.\n\n🎁 Личный промокод "+W.code+": +"+W.sp+" прокруток и +"+W.st+" ⭐ на баланс.\nВвод: ☰ Ещё → 🎟 Промокод.\n\nУспей на 🏟 Арену в 21:00 и к карте дня — 💰 Хранителю Сокровищ.";
       if(await notify(env,u.id,txt,"🎁 Забрать подарок"))B.n++}
-    if(us.length<25){B.done=1;for(const a of ADMINS)await notify(env,a,"✅ Код "+W.code+" разослан давно не заходившим: "+B.n+" чел.","⚔️ Открыть")}
+    if(us.length<25){B.done=1;for(const a of ADMINS)await notify(env,a,"✅ Код "+W.code+" разослан "+(W.all?"всем":"давно не заходившим")+": "+B.n+" чел.","⚔️ Открыть")}
     await kvSet(env,k,B)}}catch(e){console.error("rt15",e&&e.message)}finally{rt15Busy=false}}
 /* 💎 16.12: конкурс «Покоритель глубин» — кто глубже всех в Подземелье к 22:00 Минск. Ничья — кто раньше дошёл. Топ-5: 700/300/200/100/100 ⭐ */
 const DUNC={post:Date.UTC(2026,11,16,6,30),end:Date.UTC(2026,11,16,19),prizes:[700,300,200,100,100]};
