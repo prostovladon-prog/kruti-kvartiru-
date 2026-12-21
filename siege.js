@@ -62,6 +62,8 @@ const css=`
 .sg-list li.me{background:rgba(255,210,63,.12);border-radius:8px}
 .sg-prep{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:6px}
 .sg-prep li{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:12px;background:rgba(255,255,255,.06);border:1.5px solid rgba(159,216,255,.3)}
+.sg-prep li small{font-size:11px;color:#cfe8ff;line-height:1.25}
+.sg-prep li.lock{opacity:.6}
 .sg-prep li.ok{border-color:#5dff8f;background:rgba(40,200,110,.15)}
 .sg-prep li>i{font-style:normal;font-size:20px;width:24px;text-align:center}
 .sg-prep li>span{flex:1;min-width:0;display:grid;gap:4px}
@@ -157,7 +159,7 @@ function citadel(o){
 
 /* ---------- блоки ---------- */
 function rules(o){return `<div class="sg-card sg-rules"><h3>📜 Правила осады</h3><ol>
- <li><b>21.12 с 19:00 — подготовка к штурму.</b> 5 заданий до полуночи (счёт с 19:00, у всех с нуля): за каждое 30 000 🪙 и 10 снарядов по рву клана, за все 5 — ещё 5 ⭐.</li>
+ <li><b>21.12 с 19:00 — подготовка к штурму.</b> 5 общих заданий на клан, открываются по часам (19:00, 19:00, 20:00, 21:00, 22:00) и считаются с момента открытия. Цель зависит от числа активных игроков, вклад одного ограничен двумя долями. За закрытое задание — 30 000 🪙 каждому, кто внёс от ¼ доли, и 8% урона по рву; все 5 — ещё 5 ⭐.</li>
  <li><b>21.12 с 19:00 — разведка.</b> У каждого 3 попытки найти слабое место стены. «Тепло» — рядом, «Здесь!» — нашли. Клан, нашедший слабое место до полуночи, получает +10% урона на всю осаду. За 3 разведки — 50 000 🪙.</li>
  <li><b>22–30.12 — штурм.</b> Каждый день открывается следующая часть: ров, стена, ворота, башни (2 дня), двор (2 дня), тронный зал (2 дня).</li>
  <li><b>Урон наносится обычной игрой</b> с 22.12: прокрутки, обычные и рейтинговые бои, тапы в лагере, поединки рыцаря, Башня, время в игре. Всё, что сделано до 22.12, на осаду не влияет и ни у кого не отнимается.</li>
@@ -180,11 +182,15 @@ function scoutCard(o){const n=o.sc.n,max=o.cfg.scoutN,C=new Map(o.sc.cells.map(x
  <p>Выбери место у стены. ${o.clan?"Твой клан видит все разведки.":"Без клана — разведка только для тебя."} ${o.bonus?"<b style='color:#5dff8f'>Слабое место найдено — клану +10% урона на всю осаду!</b>":""}</p>
  <div class="sg-grid">${[...Array(o.cfg.cells)].map((_,i)=>{const c=C.get(i);return c?`<div class="sg-cell r${c.r}${c.me?" me":""}" aria-label="${tl[c.r]}">${lab[c.r]}<b>${tl[c.r]}</b></div>`:`<button type="button" class="sg-cell" data-sg="sc" data-c="${i}" ${n>=max||o.phase!=="scout"?"disabled":""} aria-label="Разведать место ${i+1}">🧱</button>`}).join("")}</div>
  ${n>=max?`<p>✅ Все разведки сделаны${o.clan?"":""} — 50 000 🪙 у тебя. Штурм в полночь!</p>`:`<p>За 3 разведки — <b>50 000 🪙</b>.</p>`}</div>`}
-function prepCard(o){const P=o.prep;if(!P)return "";const n=P.tasks.filter(t=>t.have>=t.need).length;
+function prepCard(o){const P=o.prep;if(!P||!P.tasks)return "";const n=P.tasks.filter(t=>t.done).length;
+ if(!o.clan)return `<div class="sg-card gold"><h3>🛠 Подготовка к штурму</h3><p>5 общих заданий для всего клана до полуночи. Вступи в клан, чтобы помогать и получать награды.</p></div>`;
  return `<div class="sg-card gold"><h3>🛠 Подготовка к штурму<em>${n}/${P.tasks.length} · до 00:00</em></h3>
- <p>Счёт идёт с 19:00 — у всех с нуля. За каждое задание: <b>+${F(P.cash)} 🪙</b> и <b>${P.dmg} снарядов</b> по рву твоего клана. За все 5 — ещё <b>${E(P.all)}</b>.</p>
- <ul class="sg-prep">${P.tasks.map(t=>{const ok=t.have>=t.need;return `<li class="${ok?"ok":""}"><i>${ok?"✅":t.ic}</i><span><b>${E(t.n)}</b><u><s style="width:${Math.min(100,t.have/t.need*100)}%"></s></u></span><em>${ok?"готово":F(t.have)+"/"+F(t.need)}</em></li>`}).join("")}</ul>
- ${o.clan&&P.clanDmg?`<p>🎯 Клан уже заготовил <b>${F(P.clanDmg)}</b> снарядов — в полночь они ударят по рву.</p>`:""}<p style="opacity:.75">Награды приходят сами в течение минуты.</p></div>`}
+ <p>Задания <b>общие на весь клан</b> и открываются по часам. Цель рассчитана на ${P.act} активных игроков, а вклад одного игрока засчитывается максимум как ${P.capN} доли — тянуть должны все вместе.</p>
+ <p>Закрыли задание — каждому, кто внёс хотя бы ¼ доли: <b>+${F(P.cash)} 🪙</b>, а клану <b>${Math.round(P.moat*100)}% урона по рву</b>. Все 5 — ещё <b>${E(P.all)}</b> тем, кто помог в ${P.allMin} заданиях.</p>
+ <ul class="sg-prep">${P.tasks.map(t=>{const pct=t.need?Math.min(100,t.have/t.need*100):0;
+  if(!t.open)return `<li class="lock"><i>🔒</i><span><b>${E(t.n)}</b><small>откроется в ${hm(t.at)}</small></span><em>${hm(t.at)}</em></li>`;
+  return `<li class="${t.done?"ok":""}"><i>${t.done?"✅":t.ic}</i><span><b>${E(t.n)}</b><u><s style="width:${t.done?100:pct}%"></s></u><small>клан: ${F(t.have)} / ${F(t.need)} ${E(t.u)} · ты: ${F(t.mine)}${t.mine>=t.cap?" (максимум)":""}${t.mine<t.min?" · нужно от "+F(t.min)+" для награды":" ✓"}</small></span><em>${t.done?"готово":Math.floor(pct)+"%"}</em></li>`}).join("")}</ul>
+ ${P.clanDmg?`<p>🎯 Клан уже заготовил <b>${F(P.clanDmg)}</b> урона — в полночь он ударит по рву.</p>`:""}<p style="opacity:.75">Счёт с момента открытия задания, обновляется раз в 30 секунд. Награды приходят сами.</p></div>`}
 function tacCard(o){if(!o.clan||o.votePart==null||o.votePart<0)return "";const P=o.parts[o.votePart],V=o.votes||{},win=o.tacNow||o.tacLead;
  return `<div class="sg-card"><h3>🗳 Тактика на «${E(P.n)}»<em>${o.voteOpen?"голосование до "+dm(P.from)+" "+hm(P.from+2*36e5):"выбрано"}</em></h3>
  <div class="sg-tac">${o.tac.map(t=>`<button type="button" data-sg="vote" data-t="${t.k}" class="${o.myVote===t.k?"on":""} ${win===t.k?"win":""}" ${o.voteOpen?"":"disabled"}><i>${t.ic}</i><b>${t.n}</b><small>${E(t.d)}</small><u>голосов: ${V[t.k]||0}</u></button>`).join("")}</div>
