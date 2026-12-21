@@ -42,11 +42,11 @@ const css=document.createElement("style");css.textContent=`
 #sec-spin .nmrow>i{font-size:20px!important;width:auto!important;text-align:left!important;line-height:1;position:absolute;top:8px;left:10px}
 #sec-spin .nmrow{position:relative}
 #sec-spin .nmrow>span{gap:5px!important}
-#sec-spin .nmrow b{font-size:13px!important;line-height:1.2!important;padding-left:28px;min-height:22px;display:block!important;line-height:22px!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#sec-spin .nmrow b{font-size:13px!important;line-height:1.2!important;padding-left:28px;min-height:22px;display:block!important;line-height:1.2!important;white-space:normal!important;overflow-wrap:normal;word-break:normal;hyphens:none;padding-top:2px;font-size:clamp(11.5px,3.5vw,13.5px)!important}
 #sec-spin .nmrow small.h2s{display:block!important;opacity:.85;white-space:normal!important;line-height:1.25;color:#ffe9a8;margin-top:-3px;padding-left:28px}
 #sec-spin .nmrow>span{display:flex!important;flex-direction:column;flex:1}
 #sec-spin .nmrow u{margin-top:auto}
-#sec-spin .nmrow small{font-size:10px!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#sec-spin .nmrow small{font-size:10.5px!important;white-space:normal;line-height:1.25}
 /* ---- «Похвастаться» и «Оберег удачи» рядом ---- */
 #h2brag{display:flex;justify-content:center;align-items:stretch;gap:8px;margin:2px 12px 6px;flex-wrap:nowrap}
 #h2brag #share{margin:0!important;align-self:stretch}
@@ -148,6 +148,7 @@ function chips(){const R=$("cx-row");if(!R)return;R.querySelectorAll(".cx-chip")
   const car=$("ev-car");if(car){car.style.removeProperty("margin-right");}R.style.removeProperty("margin-top")}
 function noVote(){try{if(typeof EVENT_BARS!=="undefined"){const i=EVENT_BARS.indexOf("vhstrip");if(i>=0){EVENT_BARS.splice(i,1);const v=$("vhstrip");if(v&&v.closest("#ev-car")){$("sec-spin").appendChild(v)}if(typeof evCar==="function")evCar()}}}catch(e){}}
 
+function multiUp(){const m=$("multi"),o=$("open");const row=o&&o.parentElement;if(m&&row&&row.nextElementSibling!==m)row.after(m)}
 function brag(){const sh=$("share"),lk=$("lk-badge");if(!sh)return;let w=$("h2brag");
   if(!w){w=document.createElement("div");w.id="h2brag";sh.before(w);w.appendChild(sh)}
   if(sh.parentNode!==w){sh.before(w);w.appendChild(sh)}
@@ -155,13 +156,13 @@ function brag(){const sh=$("share"),lk=$("lk-badge");if(!sh)return;let w=$("h2br
 if(typeof window.luckBadge==="function"){const _lb=window.luckBadge;window.luckBadge=function(){const r=_lb.apply(this,arguments);try{brag()}catch(e){}return r}}
 
 function nmShort(){const B=$("nmbox");if(!B)return;B.querySelectorAll(".nmrow").forEach(r=>{const b=r.querySelector("b");if(!b||b.dataset.h2)return;const t=b.textContent;let T=t,sub="";
-  let m=t.match(/через (\d+)/);if(m){T="Легенда через "+m[1];sub="гарантия легендарной"}
+  let m=t.match(/через (\d+) (\S+)/);if(m){T="Легенда точно";sub="через "+m[1]+" "+m[2]}
   else if(/точно легендарная/.test(t)){T="Следующая — легенда!";sub="гарантия сработает"}
   else if((m=t.match(/^(.+?): (\d+) из (\d+)(?: · не хватает (.+))?$/))){T=m[1];sub=m[2]+" из "+m[3]+(m[4]?" · нет: "+m[4]:"")}
   else if((m=t.match(/«(.+)» собрана/))){T=m[1]+" собрана!";sub="забери награду"}
   b.dataset.h2="1";b.title=t;b.textContent=T;
   if(sub){const sp=b.parentNode;let q=sp.querySelector("small.h2s");if(!q){q=document.createElement("small");q.className="h2s";b.after(q)}q.textContent=sub}})}
-try{if(typeof renderAll==="function"){const _r=renderAll;renderAll=function(){const x=_r.apply(this,arguments);try{nmShort()}catch(e){}return x}}}catch(e){}
-function tick(){try{nmShort()}catch(e){}try{brag()}catch(e){}try{noVote()}catch(e){}try{chips()}catch(e){}try{winterRow()}catch(e){}try{fabTick()}catch(e){}}
+try{if(typeof renderAll==="function"){const _r=renderAll;renderAll=function(){const x=_r.apply(this,arguments);try{nmShort()}catch(e){}try{multiUp()}catch(e){}return x}}}catch(e){}
+function tick(){try{multiUp()}catch(e){}try{nmShort()}catch(e){}try{brag()}catch(e){}try{noVote()}catch(e){}try{chips()}catch(e){}try{winterRow()}catch(e){}try{fabTick()}catch(e){}}
 setInterval(tick,700);setTimeout(tick,300);
 })();
