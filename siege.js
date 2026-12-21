@@ -79,6 +79,14 @@ const css=`
 .sg-ban{display:flex;gap:10px;align-items:center;padding:10px 12px;border-radius:14px;background:linear-gradient(90deg,#1e9a52,#3ddc84);color:#fff;font-weight:900;font-size:13px;margin-bottom:12px;border:2px solid #b8ffd0}
 .sg-ban.warn{background:linear-gradient(90deg,#c41d2e,#ff6a3a);border-color:#ffd0c0}
 .sg-ban button{margin-left:auto;flex:none;border:2px solid #fff;border-radius:10px;background:rgba(0,0,0,.2);color:#fff;font:inherit;font-weight:900;padding:6px 10px}
+.sg-rules h4{margin:14px 0 6px;font-size:15px;color:#ffe9a8}
+.sg-rules p,.sg-rules li{font-size:13.5px;line-height:1.5;color:#e2f1ff}
+.sg-rules ul{margin:4px 0;padding-left:18px}
+.sg-t{width:100%;border-collapse:separate;border-spacing:0;margin:6px 0;font-size:13px;border:1.5px solid rgba(159,216,255,.35);border-radius:12px;overflow:hidden}
+.sg-t th{background:rgba(127,214,255,.18);color:#fff;text-align:left;padding:7px 9px;font-size:12px}
+.sg-t td{padding:7px 9px;border-top:1px solid rgba(255,255,255,.08);color:#e2f1ff;vertical-align:top}
+.sg-t tr:nth-child(odd) td{background:rgba(255,255,255,.03)}
+.sg-rulesbtn{display:block;width:100%;margin:0 0 12px;border:2px solid #ffd23f;border-radius:14px;background:linear-gradient(180deg,#1e3a9a,#12226a);color:#fff;font:inherit;font-weight:900;font-size:15px;padding:12px}
 .sg-rules ol{margin:6px 0 0;padding-left:18px;font-size:12.5px;line-height:1.45;color:#d7ecff}
 .sg-rules li{margin-bottom:5px}
 .sg-big{font-size:28px;font-weight:900;color:#fff;font-family:var(--display,inherit)}
@@ -158,24 +166,30 @@ function citadel(o){
   </svg>`}
 
 /* ---------- блоки ---------- */
-function rules(o){return `<div class="sg-card sg-rules"><h3>📜 Правила осады</h3><ol>
- <li><b>21.12 с 19:00 — подготовка к штурму.</b> 5 общих целей на клан до полуночи, счёт с 19:00 — у всех с нуля. Цель зависит от числа активных игроков, вклад одного ограничен двумя долями. За закрытое задание — 30 000 🪙 каждому, кто внёс от ¼ доли, и 8% урона по рву; все 5 — ещё 5 ⭐.</li>
- <li><b>21.12 с 19:00 — разведка.</b> У каждого 3 попытки найти слабое место стены. «Тепло» — рядом, «Здесь!» — нашли. Клан, нашедший слабое место до полуночи, получает +10% урона на всю осаду. За 3 разведки — 50 000 🪙.</li>
- <li><b>22–30.12 — штурм.</b> Каждый день открывается следующая часть: ров, стена, ворота, башни (2 дня), двор (2 дня), тронный зал (2 дня).</li>
- <li><b>Урон наносится обычной игрой</b> с 22.12: прокрутки, обычные и рейтинговые бои, тапы в лагере, поединки рыцаря, Башня, время в игре. Всё, что сделано до 22.12, на осаду не влияет и ни у кого не отнимается.</li>
- <li><b>Тактика.</b> Клан голосует до 2:00 ночи после открытия части: 🪵 таран (×2 за бои), ⛏ подкоп (×2 за лагерь, рыцаря, Башню) или 🪜 лестницы (×2 за прокрутки и время в игре).</li>
- <li><b>Честно для всех кланов:</b> прочность части зависит от числа активных игроков клана — маленький клан может взять стену так же, как большой. Лимит урона — ${o.cfg.dayCap} в день на игрока.</li>
- <li><b>Ничего не сгорает.</b> Не добили часть — она всё равно открывает следующую, а монеты дадут по проценту.</li>
- <li><b>Награды за часть</b> — каждому, кто внёс от ${o.cfg.minPart} урона: ${o.parts.map(p=>p.ic+" "+p.prize).join("; ")}.</li>
- <li><b>Вся цитадель взята</b> — каждому участнику клана (от 50 урона): ${E(o.full)}.</li>
- <li><b>31.12 в 20:00–22:00 — Ледяной король.</b> 10 ударов на игрока (раз в 20 с). Каждому, кто ударил: ${E(o.kingPrize.hit)}. Победили короля — ещё ${E(o.kingPrize.kill)}. Топ-3 клана осады: ${o.kingPrize.top.join(" / ")} ⭐ каждому участнику.</li>
- <li><b>Карт в наградах нет</b> — механика карт не меняется.</li></ol></div>`}
+function rules(o){const P=o.parts,tb=(h,rows)=>`<table class="sg-t"><tr>${h.map(x=>`<th>${x}</th>`).join("")}</tr>${rows.map(r=>`<tr>${r.map(x=>`<td>${x}</td>`).join("")}</tr>`).join("")}</table>`;
+ return `<div class="sg-card sg-rules" id="sg-rules"><h3>📜 Полные правила осады</h3>
+ <h4>🏰 Что это</h4><p>Клановое событие с 21 по 31 декабря. Весь клан вместе штурмует Ледяную Цитадель по частям. Урон наносится <b>обычной игрой</b> — ничего особого делать не нужно, просто играй. Карты не выдаются и механика карт не меняется — награды: монеты, звёзды, сундуки и титул.</p>
+ <h4>📅 Расписание (время Минска)</h4>${tb(["Когда","Что происходит"],[["21.12, 19:00–24:00","🔭 Разведка и 🛠 подготовка к штурму"],...P.map(p=>[dm(p.from)+(p.to-p.from>864e5?"–"+dm(p.to-1):""),p.ic+" Штурм: <b>"+E(p.n)+"</b>"]),["31.12, 20:00–22:00","👑 Ледяной король"]])}
+ <h4>🔭 Разведка (только 21.12 вечером)</h4><p>У каждого игрока <b>3 попытки</b>. Нажми на кирпич у стены: «❄️ холодно» — далеко, «🔥 тепло» — слабое место совсем рядом, «💥 здесь!» — нашли. Все разведки клана видны всем его участникам — договаривайтесь в чате клана. Нашли слабое место — <b>+10% ко всему урону клана</b> на всю осаду. За 3 разведки — <b>${F(50000)} 🪙</b> каждому.</p>
+ <h4>🛠 Подготовка к штурму (только 21.12, 19:00–24:00)</h4><p>5 <b>общих целей на весь клан</b>: прокрутки, время в игре, обычные бои, тапы в лагере, поединки рыцаря. Счёт идёт с 19:00 — всё, что сделано днём, не считается, у всех кланов равный старт.</p>
+ <ul><li>Цель = норма × число активных игроков клана (заходили за 3 дня; от 3 до 30). Маленькому клану — маленькая цель.</li><li>Вклад одного игрока засчитывается максимум как <b>2 нормы</b> — один не закроет за всех.</li><li>Закрыли цель — каждому, кто внёс хотя бы ¼ нормы: <b>${F(30000)} 🪙</b>, а клану <b>8% урона по рву</b> (все 5 — 40% форы).</li><li>Закрыли все 5 — ещё <b>15 ⭐</b> каждому, кто помог хотя бы в 3 целях.</li><li>Ты засчитываешься в клан, за который начал вносить вклад.</li></ul>
+ <h4>⚔️ Как наносится урон (с 22.12 00:00)</h4>${tb(["Действие","Урон"],[["🎴 Прокрутка","1 за карту"],["⚔️ Обычный бой","2–3 за бой (не чаще раза в 20 с)"],["🏆 Рейтинговый бой","5 за доигранный бой"],["🏕 Лагерь","1 за каждые 100 тапов"],["🛡 Поединок рыцаря","3 за бесплатный поединок"],["🏰 Башня","3 за этаж в бесплатных забегах"],["⏱ Время в игре","1 за 3 минуты активной игры"]])}
+ <p>Чтобы всё было честно: после большого объёма за день урон за одно и то же действие идёт ½, затем ¼. Лимит — <b>${o.cfg.dayCap} урона в день</b> на игрока. Урон пересчитывается раз в 30 секунд.</p>
+ <h4>🗳 Тактика</h4><p>Перед каждой частью клан голосует (до 2:00 ночи после её открытия). Выбранная тактика даёт <b>×2 урона</b>:</p>${tb(["Тактика","×2 за"],o.tac.map(t=>[t.ic+" "+E(t.n),E(t.d.replace(/^×2 урона за /,""))]))}
+ <p>Побеждает тактика с большинством голосов; при равенстве — та, за которую проголосовали раньше. Менять голос можно до закрытия голосования.</p>
+ <h4>🧱 Прочность частей</h4><p>Прочность части зависит от числа активных игроков клана: ${"130"} за каждого (от 3 до 30 человек) в день штурма. Части на 2 дня — вдвое прочнее. Поэтому клан из 5 человек может взять стену так же, как клан из 30.</p>
+ <h4>🎁 Награды за части</h4>${tb(["Часть","Каждому, кто внёс от "+o.cfg.minPart+" урона"],P.map(p=>[p.ic+" "+E(p.n),E(p.prize)]))}
+ <ul><li>Награда приходит <b>сразу</b>, как только клан взял часть, и тем, кто присоединится к ней позже в тот же день.</li><li>Не добили часть до конца срока — монеты дадут <b>по проценту</b> пробитого, а следующая часть всё равно откроется. Ничего не сгорает.</li><li><b>Вся цитадель взята</b> (все 6 частей) — каждому участнику клана, внёсшему от 50 урона: <b>${E(o.full)}</b>.</li></ul>
+ <h4>🎯 Личный путь</h4>${tb(["Твой урон","Награда"],o.track.map(t=>[F(t.n),E(t.prize)]))}
+ <h4>👑 Ледяной король — 31.12, 20:00–22:00</h4><p>У каждого игрока <b>10 ударов</b>, не чаще раза в 20 секунд. Сила удара: 25 + бонус за твой урон в осаде (до +25). Клан бьёт короля вместе.</p>
+ <ul><li>Каждому, кто ударил хотя бы раз: <b>${E(o.kingPrize.hit)}</b>.</li><li>Клан победил короля — каждому ударившему ещё <b>${E(o.kingPrize.kill)}</b>.</li><li>Топ-3 клана по всему урону осады: <b>${o.kingPrize.top.join(" / ")} ⭐</b> каждому участнику (от 50 урона).</li></ul>
+ <h4>❓ Частые вопросы</h4><ul><li><b>Я без клана?</b> Копится личный путь, а разведка — только для тебя. Вступи в клан, чтобы получать награды за части.</li><li><b>Перешёл в другой клан?</b> Урон за день остаётся тому клану, за который ты начал бить в этот день.</li><li><b>Где награды?</b> Монеты и звёзды — сразу на балансе, сундуки — в «Призах». Обо всём придёт сообщение в боте.</li><li><b>Не успел сегодня?</b> Каждый день — новая часть, всё можно наверстать.</li></ul></div>`}
 function subTxt(o){const now=o.now;let sub="";
  if(o.phase==="soon")sub="Разведка через "+left(o.scout-now);else if(o.phase==="scout")sub="Разведка · штурм через "+left(o.start-now);
  else if(o.phase==="siege"){const P=o.parts[o.cur];sub=P.ic+" «"+P.n+"» · до "+dm(P.to)+" "+hm(P.to)+" ("+left(P.to-now)+")"}
  else if(o.phase==="wait")sub="Ледяной король через "+left(o.king-now);else if(o.phase==="king")sub="Бой с королём · ещё "+left(o.kingEnd-now);else sub="Осада завершена";return sub}
 function head(o){const sub=subTxt(o);
- return `<div class="sg-hd"><div><h2>🏰 Осада Ледяной Цитадели</h2><small id="sg-sub">${E(sub)}</small></div><button type="button" class="sg-q" data-sg="rules">${showRules?"✕ Скрыть":"📜 Правила"}</button></div>`}
+ return `<div class="sg-hd"><div><h2>🏰 Осада Ледяной Цитадели</h2><small id="sg-sub">${E(sub)}</small></div><button type="button" class="sg-q" data-sg="rules">📜 Правила</button></div>`}
 function noClan(o){return o.clan?"":`<div class="sg-ban warn">⚔️ Осаду ведут кланы. Без клана копится только личный путь.<button type="button" data-sg="clan">В клан</button></div>`}
 function scoutCard(o){const n=o.sc.n,max=o.cfg.scoutN,C=new Map(o.sc.cells.map(x=>[x.c,x])),lab=["❄️","🔥","💥"],tl=["холодно","тепло","здесь!"];
  return `<div class="sg-card gold"><h3>🔭 Разведка<em>${n}/${max} у тебя</em></h3>
@@ -218,19 +232,19 @@ function membersCard(o){if(!o.clan||!o.members||!o.members.length)return "";retu
 function topCard(o){if(!o.top||!o.top.length)return "";return `<div class="sg-card"><h3>🏆 Топ кланов осады</h3><ul class="sg-list">${o.top.map((c,i)=>`<li class="${c.me?"me":""}">${["🥇","🥈","🥉"][i]||(i+1)+"."}<span>${E(c.name)}</span><b>${F(c.s)}</b></li>`).join("")}</ul><p>После короля топ-3: ${o.kingPrize.top.join(" / ")} ⭐ каждому участнику.</p></div>`}
 
 function draw(){const box=$("siege");if(!box||!R)return;const o=R;
- let h=head(o)+(showRules?rules(o):"")+citadel(o)+noClan(o);
- if(o.phase==="soon")h+=`<div class="sg-card gold"><h3>🔭 Скоро разведка</h3><p>Начало в <b>19:00</b> по Минску — через <b class="sg-big">${left(o.scout-o.now)}</b></p><p>Урон начнёт считаться с 22.12 00:00 — у всех равный старт.</p></div>`+rules(o);
+ let h=head(o)+citadel(o)+`<button type="button" class="sg-rulesbtn" data-sg="rules">📜 Полные правила осады ↓</button>`+noClan(o);
+ if(o.phase==="soon")h+=`<div class="sg-card gold"><h3>🔭 Скоро разведка</h3><p>Начало в <b>19:00</b> по Минску — через <b class="sg-big">${left(o.scout-o.now)}</b></p><p>Урон начнёт считаться с 22.12 00:00 — у всех равный старт.</p></div>`;
  else if(o.phase==="scout")h+=prepCard(o)+scoutCard(o)+tacCard(o)+partsCard(o);
  else if(o.phase==="siege")h+=siegeCard(o)+tacCard(o)+meCard(o)+partsCard(o)+membersCard(o)+topCard(o);
  else h+=kingCard(o)+partsCard(o)+membersCard(o)+topCard(o)+meCard(o);
- box.innerHTML=h}
+ h+=rules(o);box.innerHTML=h}
 async function load(force){if(typeof ONLINE!=="undefined"&&!ONLINE){const b=$("siege");if(b&&!b.innerHTML)b.innerHTML='<div class="sg-card"><h3>🏰 Осада Ледяной Цитадели</h3><p>Осада работает в игре через Telegram — @VoinyEpohBot</p></div>';return}if(busy)return;if(!force&&Date.now()-lastLoad<8e3)return;busy=true;try{const r=await act("sg_get");if(r){r.off=r.now-Date.now();R=r;lastLoad=Date.now();draw();slide()}}catch(e){}finally{busy=false}}
 function open(){if(typeof setTab==="function")setTab("siege")}
 window.openSiege=open;window.__sgView=d=>{d.off=d.off||0;R=d;draw()};const SN=()=>Date.now()+(R&&R.off||0);
 
 document.addEventListener("click",async e=>{const b=e.target.closest("[data-sg]");if(!b||!b.closest("#siege"))return;const k=b.dataset.sg;
  try{if(typeof hap==="function")hap("light")}catch(x){}
- if(k==="rules"){showRules=!showRules;draw();return}
+ if(k==="rules"){const r=$("sg-rules");if(r)r.scrollIntoView({behavior:"smooth",block:"start"});return}
  if(k==="clan"){try{goSub("clan")}catch(x){}return}
  if(k==="sc"){b.disabled=true;try{const r=await act("sg_scout",{c:+b.dataset.c});if(r){toast(r.res===2?(r.found?"💥 Слабое место найдено! Клану +10% урона":"💥 Здесь!"):r.res===1?"🔥 Тепло — слабое место рядом":"❄️ Холодно");if(r.paid)setTimeout(()=>toast("🎁 +50 000 🪙 за разведку"),1200);if(r.res===2)try{burst(2)}catch(x){}}}catch(x){}load(true);return}
  if(k==="vote"){try{const r=await act("sg_vote",{t:b.dataset.t});if(r)toast("🗳 Голос принят")}catch(x){}load(true);return}
