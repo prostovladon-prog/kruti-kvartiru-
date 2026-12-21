@@ -41,10 +41,34 @@ ${["q_village", "q_important", "q_quests", "q_wheel", "q_pass", "q_egg", "q_drag
  4:{img:["menu_ach", "menu_arena", "menu_battle3", "menu_bestiary", "menu_camp_tavern", "menu_chat", "menu_citadel", "menu_conquest", "menu_copy", "menu_craft", "menu_daycard", "menu_diamondshop", "menu_donate", "menu_dungeon", "menu_encyclopedia", "menu_expedition", "menu_findplayer", "menu_forge", "menu_friends", "menu_fullscreen", "menu_gems", "menu_halloffame", "menu_homeicon", "menu_howtoplay", "menu_luck", "menu_market", "menu_messages", "menu_odds", "menu_pass", "menu_profile", "menu_promo", "menu_quests", "menu_rules", "menu_sage", "menu_santa", "menu_secret_ach", "menu_theme", "menu_today", "menu_top", "menu_topup", "menu_tower", "menu_tower_rules", "menu_trades", "menu_treasury", "menu_update", "menu_warpath", "menu_wheel", "menu_worldboss"],map:{"dun": "menu_dungeon", "pw": "menu_warpath", "today": "menu_today", "tower": "menu_tower", "wboss": "menu_worldboss", "conq": "menu_conquest", "b3": "menu_battle3", "duel": "menu_arena", "xpd": "menu_expedition", "wheel": "menu_wheel", "camp": "menu_camp_tavern", "quest": "menu_quests", "dcard": "menu_daycard", "top": "menu_top", "hof": "menu_halloffame", "shop": "menu_market", "trade": "menu_trades", "craft": "menu_craft", "copy": "menu_copy", "forge": "menu_forge", "hach": "menu_secret_ach", "ach": "menu_ach", "gems": "menu_gems", "enc": "menu_encyclopedia", "best": "menu_bestiary", "odds": "menu_odds", "find": "menu_findplayer", "dws": "menu_diamondshop", "gold": "menu_treasury", "don": "menu_donate", "topup": "menu_topup", "luck": "menu_luck", "promo": "menu_promo", "cit": "menu_citadel", "friends": "menu_friends", "chat": "menu_chat", "dm": "menu_messages", "dedm": "menu_santa", "tut": "menu_howtoplay", "teach": "menu_sage", "r2m": "menu_rules", "towerrules": "menu_tower_rules", "upd": "menu_update", "prof": "menu_profile", "theme": "menu_theme", "fs": "menu_fullscreen", "home": "menu_homeicon", "lg": "menu_top", "dyn": "menu_halloffame", "stars": "menu_donate", "pass": "menu_pass"},css:`
 .art4 .drw-i i[data-art]{font-size:0!important;color:transparent!important;text-shadow:none!important;display:block;width:34px;height:34px;margin:0 auto;background:center/contain no-repeat;filter:drop-shadow(0 2px 2px rgba(0,0,0,.35))!important}
 @media (max-width:370px){.art4 .drw-i i[data-art]{width:30px;height:30px}}
-`,run(S){const fix=()=>document.querySelectorAll(".drw-i").forEach(b=>{const k=S.map[b.dataset.go||b.dataset.m2||""],i=b.querySelector("i");if(!k||!i||i.dataset.art===k)return;i.dataset.art=k;i.style.backgroundImage="url("+url(k)+")"});fix();if(typeof menuOpen==="function"){const mo=menuOpen;window.menuOpen=menuOpen=function(){const x=mo.apply(this,arguments);try{fix()}catch(e){}return x}}new MutationObserver(fix).observe(document.body,{childList:true,subtree:true})}}};
+`,run(S){const fix=()=>document.querySelectorAll(".drw-i").forEach(b=>{const k=S.map[b.dataset.go||b.dataset.m2||""],i=b.querySelector("i");if(!k||!i||i.dataset.art===k)return;i.dataset.art=k;i.style.backgroundImage="url("+url(k)+")"});fix();if(typeof menuOpen==="function"){const mo=menuOpen;window.menuOpen=menuOpen=function(){const x=mo.apply(this,arguments);try{fix()}catch(e){}return x}}new MutationObserver(fix).observe(document.body,{childList:true,subtree:true})}},
+ /* Этап 5 — рамки кнопок и плашек (пока только ПРЕВЬЮ: видит админ или ?art=5) */
+ 5:{img:["fr_btn_gold","fr_btn_cream","fr_btn_red","fr_pl_blue","fr_pl_navy","fr_pl_green","fr_pl_purple","fr_pl_red"],css:(()=>{
+ const B=(n,w)=>`border-style:solid!important;border-color:transparent!important;border-width:0!important;border-image:url(${url(n)}) 56 80 fill / ${w} stretch!important;background:none!important;box-shadow:none!important;border-radius:0!important`;
+ const L=(n,w)=>`border-style:solid!important;border-color:transparent!important;border-width:0!important;border-image:url(${url(n)}) 70 96 fill / ${w} stretch!important;background:none!important;box-shadow:none!important;border-radius:0!important;filter:none!important;opacity:1!important`;
+ return `
+.art5 #sec-spin #open{${B("fr_btn_gold","26px 36px")};color:#3a1a00!important;text-shadow:0 1px 0 rgba(255,255,255,.5)}
+.art5 #sec-spin #sell{${B("fr_btn_cream","24px 34px")};color:#4a2400!important}
+.art5 #sec-spin .multi button{${L("fr_pl_blue","22px 30px")};color:#fff!important;text-shadow:0 2px 0 rgba(0,0,0,.45)!important}
+.art5 #sec-spin .multi .x10{${B("fr_btn_red","24px 34px")}}
+.art5 #sec-spin .multi button:active,.art5 #sec-spin #open:active{transform:translateY(2px)}
+.art5 #h2brag #share{${B("fr_btn_cream","18px 26px")};color:#3a1a00!important;padding:14px 26px!important;min-height:48px;font-size:13px!important}
+.art5 #h2brag .lk-badge{${L("fr_pl_green","18px 24px")};color:#fff!important;padding:12px 22px!important;min-height:48px;box-sizing:border-box}
+.art5 #sec-spin #ev-car .ev-tr>*{${L("fr_pl_purple","20px 28px")};color:#fff!important;padding:8px 30px!important}
+.art5 #sec-spin #ev-car .ev-tr>.wbs-bar{border-image-source:url(${url("fr_pl_red")})!important}
+.art5 #sec-spin #ev-car .ev-tr>#sg-slide{border-image-source:url(${url("fr_pl_blue")})!important}
+.art5 #sec-spin .nmrow{${L("fr_pl_navy","22px 30px")};padding:12px 16px!important}
+.art5 #hhbar{${L("fr_pl_green","22px 30px")};color:#fff!important;padding:10px 26px!important}
+.art5 #sec-spin .h2w{${L("fr_pl_blue","22px 30px")};padding:10px 22px!important}
+`})()}};
 const st=document.createElement("style");st.id="art-css";document.head.appendChild(st);
 const load=n=>new Promise(r=>{const i=new Image();i.onload=()=>r(i.naturalWidth>0);i.onerror=()=>r(false);i.src=url(n)});
 for(const k of ART_ON){const S=STAGES[k];if(!S)continue;
  Promise.all(S.img.map(load)).then(ok=>{if(ok.every(Boolean)){st.textContent+=S.css;document.documentElement.classList.add("art"+k);if(S.run)try{S.run(S)}catch(e){console.warn("art run",k,e)}}else console.warn("art: этап "+k+" выключен — не загрузились картинки")})}
 window.ART_STAGES=ART_ON;
+/* превью следующих этапов: только для админа (или ?art=N у себя) — игроки не видят */
+const ART_PREVIEW=[5];const want=new Set(((location.search.match(/[?&]art=([\d,]+)/)||[])[1]||"").split(",").filter(Boolean).map(Number));
+const prev=k=>{const S2=STAGES[k];if(!S2||ART_ON.includes(k))return;Promise.all(S2.img.map(load)).then(ok=>{if(ok.every(Boolean)){st.textContent+=S2.css;document.documentElement.classList.add("art"+k);if(S2.run)try{S2.run(S2)}catch(e){}}})};
+want.forEach(prev);
+{const t=setInterval(()=>{if(typeof S==="undefined"||!S)return;clearInterval(t);if(S.admin)ART_PREVIEW.forEach(k=>{if(!want.has(k))prev(k)})},1000)}
 })();
