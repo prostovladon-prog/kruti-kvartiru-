@@ -35,6 +35,24 @@ const css=document.createElement("style");css.textContent=`
 #sec-spin #ev-car{margin-bottom:12px!important}
 #sec-spin #ev-car .ev-dots{margin-top:7px!important}
 #vhstrip{display:none!important}
+/* ---- две плашки прогресса в один ряд ---- */
+#sec-spin .nmbox{display:grid!important;grid-template-columns:1fr 1fr;gap:8px!important}
+#sec-spin .nmbox .nmrow:only-child{grid-column:1/-1}
+#sec-spin .nmrow{flex-direction:column!important;align-items:stretch!important;gap:6px!important;padding:9px 10px 10px!important;min-width:0}
+#sec-spin .nmrow>i{font-size:20px!important;width:auto!important;text-align:left!important;line-height:1;position:absolute;top:8px;left:10px}
+#sec-spin .nmrow{position:relative}
+#sec-spin .nmrow>span{gap:5px!important}
+#sec-spin .nmrow b{font-size:13px!important;line-height:1.2!important;padding-left:28px;min-height:22px;display:block!important;line-height:22px!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#sec-spin .nmrow small.h2s{display:block!important;opacity:.85;white-space:normal!important;line-height:1.25;color:#ffe9a8;margin-top:-3px;padding-left:28px}
+#sec-spin .nmrow>span{display:flex!important;flex-direction:column;flex:1}
+#sec-spin .nmrow u{margin-top:auto}
+#sec-spin .nmrow small{font-size:10px!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* ---- «Похвастаться» и «Оберег удачи» рядом ---- */
+#h2brag{display:flex;justify-content:center;align-items:stretch;gap:8px;margin:2px 12px 6px;flex-wrap:nowrap}
+#h2brag #share{margin:0!important;align-self:stretch}
+#h2brag .lk-badge{margin:0!important;display:flex!important;align-items:center;justify-content:center;border-radius:12px!important;padding:8px 12px!important;font-size:12.5px!important;white-space:nowrap;border:2px solid #3ddc84!important;background:linear-gradient(180deg,#1f8a4c,#11552e)!important;color:#eafff1!important;box-shadow:3px 3px 0 #0b2a17!important}
+#h2brag .lk-badge.on{background:linear-gradient(180deg,#3ddc84,#1e9a52)!important;color:#fff!important}
+
 /* ---- блоки под картой в одном стиле: тёмно-синее стекло + золото ---- */
 #sec-spin .nmbox{gap:8px;margin:12px 0 6px}
 #sec-spin .nmrow{background:linear-gradient(180deg,rgba(30,34,92,.94),rgba(14,16,48,.94))!important;border:1.5px solid rgba(255,210,63,.5)!important;border-radius:16px!important;padding:10px 12px!important;box-shadow:0 4px 12px rgba(0,0,0,.25)}
@@ -129,6 +147,21 @@ function chips(){const R=$("cx-row");if(!R)return;R.querySelectorAll(".cx-chip")
   b.setAttribute("aria-label",txt(b))});
   const car=$("ev-car");if(car){car.style.removeProperty("margin-right");}R.style.removeProperty("margin-top")}
 function noVote(){try{if(typeof EVENT_BARS!=="undefined"){const i=EVENT_BARS.indexOf("vhstrip");if(i>=0){EVENT_BARS.splice(i,1);const v=$("vhstrip");if(v&&v.closest("#ev-car")){$("sec-spin").appendChild(v)}if(typeof evCar==="function")evCar()}}}catch(e){}}
-function tick(){try{noVote()}catch(e){}try{chips()}catch(e){}try{winterRow()}catch(e){}try{fabTick()}catch(e){}}
+
+function brag(){const sh=$("share"),lk=$("lk-badge");if(!sh)return;let w=$("h2brag");
+  if(!w){w=document.createElement("div");w.id="h2brag";sh.before(w);w.appendChild(sh)}
+  if(sh.parentNode!==w){sh.before(w);w.appendChild(sh)}
+  if(lk&&lk.parentNode!==w)w.appendChild(lk)}
+if(typeof window.luckBadge==="function"){const _lb=window.luckBadge;window.luckBadge=function(){const r=_lb.apply(this,arguments);try{brag()}catch(e){}return r}}
+
+function nmShort(){const B=$("nmbox");if(!B)return;B.querySelectorAll(".nmrow").forEach(r=>{const b=r.querySelector("b");if(!b||b.dataset.h2)return;const t=b.textContent;let T=t,sub="";
+  let m=t.match(/через (\d+)/);if(m){T="Легенда через "+m[1];sub="гарантия легендарной"}
+  else if(/точно легендарная/.test(t)){T="Следующая — легенда!";sub="гарантия сработает"}
+  else if((m=t.match(/^(.+?): (\d+) из (\d+)(?: · не хватает (.+))?$/))){T=m[1];sub=m[2]+" из "+m[3]+(m[4]?" · нет: "+m[4]:"")}
+  else if((m=t.match(/«(.+)» собрана/))){T=m[1]+" собрана!";sub="забери награду"}
+  b.dataset.h2="1";b.title=t;b.textContent=T;
+  if(sub){const sp=b.parentNode;let q=sp.querySelector("small.h2s");if(!q){q=document.createElement("small");q.className="h2s";b.after(q)}q.textContent=sub}})}
+try{if(typeof renderAll==="function"){const _r=renderAll;renderAll=function(){const x=_r.apply(this,arguments);try{nmShort()}catch(e){}return x}}}catch(e){}
+function tick(){try{nmShort()}catch(e){}try{brag()}catch(e){}try{noVote()}catch(e){}try{chips()}catch(e){}try{winterRow()}catch(e){}try{fabTick()}catch(e){}}
 setInterval(tick,700);setTimeout(tick,300);
 })();
