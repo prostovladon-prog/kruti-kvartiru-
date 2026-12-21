@@ -20,7 +20,13 @@ nav.tabs.nv2 button[aria-selected="true"]{background:radial-gradient(ellipse at 
 nav.tabs.nv2 button[aria-selected="true"] .nv-ic{transform:scale(1.08)}
 nav.tabs.nv2 button:focus-visible{outline:2px solid #fff;outline-offset:1px}
 nav.tabs.nv2 #tab-more[aria-expanded="true"]{background:#2a2f6a!important}
-nav.tabs.nv2 .tdot{top:2px!important;right:calc(50% - 20px)!important}
+nav.tabs.nv2 .tdot{top:3px!important;right:calc(50% - 19px)!important;width:11px!important;height:11px!important;border-radius:50%!important;
+  background:radial-gradient(circle at 35% 35%,#ff7a90,#e0123f 70%)!important;border:2px solid #fff!important;box-shadow:0 0 0 1px rgba(0,0,0,.35),0 0 8px rgba(255,46,99,.8)!important;box-sizing:border-box;z-index:2;animation:nv2pulse 2s ease-in-out infinite}
+nav.tabs.nv2 .tbn{top:-2px!important;right:calc(50% - 27px)!important;left:auto!important;min-width:20px!important;height:20px!important;padding:0 5px!important;border-radius:10px!important;
+  background:linear-gradient(180deg,#ff4d6d,#e0123f)!important;color:#fff!important;border:2px solid #fff!important;font:900 10.5px/16px system-ui,sans-serif!important;
+  box-shadow:0 2px 5px rgba(0,0,0,.45)!important;box-sizing:border-box;z-index:2;text-align:center}
+@keyframes nv2pulse{50%{box-shadow:0 0 0 1px rgba(0,0,0,.35),0 0 14px rgba(255,46,99,1)}}
+@media (prefers-reduced-motion:reduce){nav.tabs.nv2 .tdot{animation:none}}
 @media (max-width:370px){nav.tabs.nv2 button{font-size:9.8px!important}nav.tabs.nv2 button .nv-ic{width:29px;height:29px}}
 `;
   const st=document.createElement("style");st.id="nav2-css";st.textContent=css;document.head.appendChild(st);
