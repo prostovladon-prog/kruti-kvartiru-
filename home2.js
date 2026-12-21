@@ -25,7 +25,7 @@ const css=document.createElement("style");css.textContent=`
 #sec-spin #cx-row .cx-chip{height:40px!important;width:46px!important;flex:0 0 46px!important;background:linear-gradient(180deg,#2a2160,#160f38)!important;border:2px solid #ffd23f!important;box-shadow:0 2px 8px rgba(0,0,0,.35)}
 #sec-spin #cx-row .cx-chip::before{font-size:21px}
 #sec-spin #ev-car .ev-dots{margin-top:-6px!important;position:relative;z-index:2;pointer-events:none}
-#sec-spin #cx-row{margin:0 12px 10px auto!important;width:max-content!important;justify-content:flex-end!important;gap:5px!important;position:relative;z-index:3;height:40px}
+#sec-spin #cx-row{display:none!important;margin:0 12px 10px auto!important;width:max-content!important;justify-content:flex-end!important;gap:5px!important;position:relative;z-index:3;height:40px}
 #sec-spin #cx-row .cx-chip{position:relative;width:42px!important;height:42px!important;min-width:0!important;padding:0!important;font-size:0!important;flex:0 0 42px!important;display:grid;place-items:center;border-radius:13px!important}
 #sec-spin #cx-row .cx-chip::before{content:attr(data-ic);font-size:19px;line-height:1}
 #sec-spin #cx-row .cx-chip b{position:absolute;top:-7px;right:-7px;z-index:2;font:900 10.5px/16px system-ui,sans-serif!important;min-width:20px;height:20px;padding:0 5px!important;border-radius:10px!important;background:linear-gradient(180deg,#ff4d6d,#e0123f)!important;color:#fff;border:2px solid #fff;box-shadow:0 2px 5px rgba(0,0,0,.4);text-align:center;box-sizing:border-box}
@@ -58,6 +58,8 @@ const $=id=>document.getElementById(id),txt=el=>el?String(el.textContent||"").re
 const IC={vil:"🏘",live:"🔥",now:"❗"};
 /* ---- плитки панели: берём живой текст исходных блоков ---- */
 function sources(){const L=[];
+  const R=$("cx-row");if(R)for(const [k,ic,t,a,b] of [["vil","🏘","Деревня","#b8f0a0","#2f6a2a"],["now","❗","Важно сейчас","#ffd0a0","#a0301a"]]){const c=R.querySelector('.cx-chip[data-k="'+k+'"]');if(!c||c.hidden)continue;
+    const cnt=txt(c.querySelector("b"));const raw=txt(c).replace(/^\S+\s*/,"");L.push({el:c,ic,t,s:k==="vil"?(raw.match(/\d+/)?"уровень "+raw.match(/\d+/)[0]:"твоя деревня"):(cnt?cnt+" новых — посмотри":"события и новости"),a,b,dot:k==="now"&&!!cnt&&cnt!=="0"})}
   const qt=$("qtiles");if(qt)qt.querySelectorAll(".qt").forEach(b=>L.push({el:b,ic:txt(b.querySelector("i")),t:txt(b.querySelector("b")),s:txt(b.querySelector("small")),dot:!!b.querySelector("em"),a:b.style.getPropertyValue("--a"),b:b.style.getPropertyValue("--b")}));
   const bg=$("buy-go");if(bg&&!bg.hidden)L.push({el:bg,ic:"🎯",t:"Лагерь",s:txt(bg.querySelector(".cpe-t")).replace(/^Тренировочный лагерь\s*/i,""),a:"#c9e86b",b:"#4a7a1e",dot:/ready|full/.test(bg.className)});
   const au=$("auc-go");if(au&&!au.hidden)L.push({el:au,ic:"🔨",t:"Аукцион",s:(txt($("auc-go-t")).replace(/^🔨\s*/,"")+" "+txt($("auc-go-s"))).trim(),a:"#ff8a8a",b:"#a01a4a"});
@@ -87,7 +89,7 @@ window.quickOpen=openSh;
 let fab=null,lastN=-1;
 function fabTick(){if(typeof S==="undefined"||!S)return;
   if(!fab){fab=document.createElement("button");fab.type="button";fab.id="h2fab";fab.setAttribute("aria-label","Быстрые разделы и чат");fab.innerHTML='<img src="assets/ui/bolt.png?v=1" alt=""><em hidden></em>';fab.onclick=openSh;document.body.appendChild(fab)}
-  const cf=$("chatfab");fab.classList.toggle("off",!!(cf&&cf.classList.contains("off")));fab.classList.toggle("hide",!!(cf&&cf.classList.contains("hide")));
+  const cf=$("chatfab");fab.classList.toggle("off",!!(cf&&cf.classList.contains("off")));const onSpin=!!($("sec-spin")&&!$("sec-spin").hidden);fab.classList.toggle("hide",!onSpin&&!!(cf&&cf.classList.contains("hide")));
   const nav=document.querySelector("nav.tabs");if(nav)fab.style.bottom=(nav.getBoundingClientRect().height+12)+"px";const fc=$("fchest");if(fc){fc.style.bottom=fab.style.bottom;fc.classList.toggle("h2hide",fab.classList.contains("hide")||fab.classList.contains("off"))}
   let n=0;try{n+=sources().filter(x=>x.dot).length}catch(e){}const C=chatInfo();if(C.n)n+=1;
   const e=fab.querySelector("em");e.hidden=!n;e.textContent=n;if(lastN>=0&&n>lastN){fab.classList.remove("ping");void fab.offsetWidth;fab.classList.add("ping")}lastN=n}
@@ -99,7 +101,6 @@ function winterRow(){const w=$("wbh"),sp=$("sec-spin");let r=$("h2w");if(!w||!sp
   const html='<i>❄️</i><span><b>Зимняя битва · '+my+' ❄️</b><small>путь '+st+(wk?" · "+wk:"")+'</small></span><em>'+(m?"🎁 Забрать "+m[1]:"Открыть ›")+'</em>';if(r.innerHTML!==html)r.innerHTML=html}
 /* ---- маленькие кнопки «Деревня · LIVE · Важно» ---- */
 function chips(){const R=$("cx-row");if(!R)return;R.querySelectorAll(".cx-chip").forEach(b=>{const k=b.dataset.k;if(IC[k]&&b.dataset.ic!==IC[k])b.dataset.ic=IC[k];
-  if(k==="vil"){const lv=(txt(b).match(/\d+/)||[])[0];if(lv&&!b.querySelector("b"))b.insertAdjacentHTML("beforeend","<b>"+lv+"</b>")}
   b.setAttribute("aria-label",txt(b))});
   const car=$("ev-car");if(car){car.style.removeProperty("margin-right");}R.style.removeProperty("margin-top")}
 function tick(){try{chips()}catch(e){}try{winterRow()}catch(e){}try{fabTick()}catch(e){}}
