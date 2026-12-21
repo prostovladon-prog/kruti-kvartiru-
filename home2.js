@@ -30,6 +30,7 @@ const css=document.createElement("style");css.textContent=`
 #sec-spin #cx-row .cx-chip::before{content:attr(data-ic);font-size:19px;line-height:1}
 #sec-spin #cx-row .cx-chip b{position:absolute;top:-7px;right:-7px;z-index:2;font:900 10.5px/16px system-ui,sans-serif!important;min-width:20px;height:20px;padding:0 5px!important;border-radius:10px!important;background:linear-gradient(180deg,#ff4d6d,#e0123f)!important;color:#fff;border:2px solid #fff;box-shadow:0 2px 5px rgba(0,0,0,.4);text-align:center;box-sizing:border-box}
 #qtiles,#qhost,#buy-go,#gold-go,#snow-slide,#nut-slide,#maptile,#auc-go,#wbh,#chatfab{display:none!important}
+#cs-ex:empty{display:none!important}
 #fchest{position:fixed!important;right:auto!important;left:10px!important;top:auto!important;bottom:90px;width:66px!important;z-index:39!important;transition:transform .2s,opacity .2s}
 #fchest.h2hide{transform:translateY(130px);opacity:0;pointer-events:none}
 #fchest svg{width:58px!important;height:auto!important;display:block;margin:0 auto}
