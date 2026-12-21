@@ -2218,12 +2218,12 @@ const ACTIONS={
     if(!L.length||!R.length)fail("Нужны свободные левая и правая половинки воина «"+HEROES[h][0]+"»");
     {const dl=L.find(isDiac),dr=R.find(isDiac);if(dl&&dr){const D=DIAC[h];if(ctx.diacFree&&!ctx.diacFree(h,0))fail("Алмазный «"+HEROES[h][0]+"» уже собран в мире");if(ctx.diacTake)ctx.diacTake(h,0);
       const B=cardBody(h,DIA_F,{stats:diacStats(h)}),card={id:ctx.newId(),h,f:DIA_F,no:1,sn:dr.sn,part:0,hue:dr.hue,stats:B.stats,v:D.base,xp:Math.max(dl.xp||0,dr.xp||0),wins:0,stars:0,frame:null,away:0,dest:null,listed:0,listPrice:0};
-      burn(G,[dl.id,dr.id]);if(ctx.takeSn)ctx.takeSn(dr.sn);card.how="build";G.cards.push(card);noteCard(st,card);st.built=(st.built||0)+1;ctx.events&&ctx.events.push({k:"diac",h,part:0});return {card,dia:1}}}
+      burn(G,[dl.id,dr.id]);if(ctx.takeSn)ctx.takeSn(dr.sn);card.how="build";G.cards.push(card);noteCard(st,card);st.built=(st.built||0)+1;ctx.events&&ctx.events.push({k:"diac",h,part:0});return {card,dia:1,from:[dl.id,dr.id]}}}
     let l=L.find(c=>c.f===4),r=R.find(c=>c.f===4),f=4;if(!(l&&r)||ctx.compErr(h,0)){f=compFinish(h);l=L.find(c=>c.f===f);r=R.find(c=>c.f===f)}
     if(!l||!r)fail("Нужны две половинки одной отделки");
     const no=f===4?1:r.no,B=cardBody(h,f);if(f===4)ctx.compErrTake(h,0);
     const card={id:ctx.newId(),h,f,no,sn:r.sn,part:0,hue:r.hue,stats:B.stats,v:priceOf(h,f,no,r.sn,B.top,0),xp:Math.max(l.xp||0,r.xp||0),wins:0,stars:0,frame:null,away:0,dest:null,listed:0,listPrice:0};
-    burn(G,[l.id,r.id]);if(ctx.takeSn)ctx.takeSn(r.sn);card.how="build";G.cards.push(card);noteCard(st,card);st.built=(st.built||0)+1;return {card}},
+    burn(G,[l.id,r.id]);if(ctx.takeSn)ctx.takeSn(r.sn);card.how="build";G.cards.push(card);noteCard(st,card);st.built=(st.built||0)+1;return {card,from:[l.id,r.id]}},
   /* выдача покупки из Сокровищницы: только сервер после оплаты (ctx.grant). Повтор с тем же pid ничего не выдаёт */
   /* выдача конкретной карточки администратором (компенсации). Тираж и номер проверяются как обычно */
   adm_card(G){if(!G.ctx.grant)fail("Неизвестное действие");const {st,ctx,p}=G,h=p.h|0,f=p.f|0;if(!HEROES[h]||!FIN[f])fail("Нет такой карточки");
