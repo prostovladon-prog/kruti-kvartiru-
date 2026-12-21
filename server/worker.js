@@ -3235,8 +3235,8 @@ async function checkInit(initData,token){
 let schemaOk=false;
 /* Миграции базы. На бесплатном тарифе Cloudflare одно обращение может сделать не больше 50 запросов к базе,
    поэтому сначала смотрим, что уже есть (2 запроса), и выполняем только недостающее. Номер версии хранится в kv. */
-const SCHEMA_V=122;const NEWB_MS=3*864e5;
-const MIGRATIONS=["CREATE TABLE IF NOT EXISTS sg_pm (uid INTEGER PRIMARY KEY, clan INTEGER NOT NULL)","CREATE TABLE IF NOT EXISTS sg_pc (clan INTEGER PRIMARY KEY, act INTEGER NOT NULL, t INTEGER)","CREATE TABLE IF NOT EXISTS sg_pt (clan INTEGER NOT NULL, task INTEGER NOT NULL, t INTEGER, PRIMARY KEY(clan,task))","CREATE INDEX IF NOT EXISTS tk_events_cgt ON tk_events(cid,g,t)","CREATE TABLE IF NOT EXISTS sg_sc (uid INTEGER PRIMARY KEY, clan INTEGER, n INTEGER NOT NULL DEFAULT 0, t INTEGER)","CREATE TABLE IF NOT EXISTS sg_cell (clan INTEGER NOT NULL, cell INTEGER NOT NULL, uid INTEGER, res INTEGER, t INTEGER, PRIMARY KEY(clan,cell))","CREATE TABLE IF NOT EXISTS sg_clan (clan INTEGER PRIMARY KEY, bonus INTEGER NOT NULL DEFAULT 0, by INTEGER, t INTEGER)","CREATE TABLE IF NOT EXISTS sg_vote (clan INTEGER NOT NULL, part INTEGER NOT NULL, uid INTEGER NOT NULL, tac TEXT NOT NULL, t INTEGER, PRIMARY KEY(clan,part,uid))","CREATE TABLE IF NOT EXISTS sg_dmg (day TEXT NOT NULL, uid INTEGER NOT NULL, clan INTEGER NOT NULL DEFAULT 0, part INTEGER NOT NULL, n INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(day,uid))","CREATE INDEX IF NOT EXISTS sg_dmg_cp ON sg_dmg(clan,part)","CREATE INDEX IF NOT EXISTS sg_dmg_u ON sg_dmg(uid)","CREATE TABLE IF NOT EXISTS sg_part (clan INTEGER NOT NULL, part INTEGER NOT NULL, hp INTEGER NOT NULL, broke INTEGER, PRIMARY KEY(clan,part))","CREATE TABLE IF NOT EXISTS sg_king (uid INTEGER PRIMARY KEY, clan INTEGER, hits INTEGER NOT NULL DEFAULT 0, dmg INTEGER NOT NULL DEFAULT 0, last INTEGER NOT NULL DEFAULT 0)","CREATE TABLE IF NOT EXISTS sg_pay (k TEXT PRIMARY KEY, uid INTEGER, t INTEGER)","CREATE TABLE IF NOT EXISTS fr_ans (ev TEXT NOT NULL, r INTEGER NOT NULL, uid INTEGER NOT NULL, ok INTEGER NOT NULL DEFAULT 0, tries INTEGER NOT NULL DEFAULT 0, pts INTEGER NOT NULL DEFAULT 0, t INTEGER, PRIMARY KEY(ev,r,uid))","CREATE INDEX IF NOT EXISTS fr_ans_uid ON fr_ans(ev,uid)","CREATE TABLE IF NOT EXISTS fr_lot (ev TEXT NOT NULL, id INTEGER NOT NULL, buyer INTEGER, t INTEGER, h INTEGER, f INTEGER, PRIMARY KEY(ev,id))","CREATE TABLE IF NOT EXISTS dev_log (uid INTEGER NOT NULL, ip TEXT NOT NULL, ua TEXT NOT NULL, scr TEXT NOT NULL DEFAULT '', dev TEXT, first INTEGER, last INTEGER, n INTEGER NOT NULL DEFAULT 1, PRIMARY KEY(uid,ip,ua,scr))","CREATE INDEX IF NOT EXISTS dev_log_ip ON dev_log(ip)","CREATE INDEX IF NOT EXISTS dev_log_ua ON dev_log(ua,scr)","CREATE TABLE IF NOT EXISTS dev_watch (uid INTEGER PRIMARY KEY, t INTEGER)","CREATE TABLE IF NOT EXISTS dev_raw (id INTEGER PRIMARY KEY AUTOINCREMENT, uid INTEGER NOT NULL, t INTEGER NOT NULL, ip TEXT, ua TEXT, scr TEXT, dev TEXT)","CREATE INDEX IF NOT EXISTS dev_raw_uid ON dev_raw(uid,t)",
+const SCHEMA_V=123;const NEWB_MS=3*864e5;
+const MIGRATIONS=["CREATE TABLE IF NOT EXISTS sup (id INTEGER PRIMARY KEY AUTOINCREMENT, uid INTEGER NOT NULL, k TEXT NOT NULL, w TEXT, t TEXT NOT NULL, st TEXT NOT NULL DEFAULT 'new', a TEXT, r INTEGER NOT NULL DEFAULT 0, img INTEGER NOT NULL DEFAULT 0, vid TEXT, amsg INTEGER, created INTEGER NOT NULL, upd INTEGER)","CREATE INDEX IF NOT EXISTS sup_uid ON sup(uid,id)","CREATE TABLE IF NOT EXISTS sg_pm (uid INTEGER PRIMARY KEY, clan INTEGER NOT NULL)","CREATE TABLE IF NOT EXISTS sg_pc (clan INTEGER PRIMARY KEY, act INTEGER NOT NULL, t INTEGER)","CREATE TABLE IF NOT EXISTS sg_pt (clan INTEGER NOT NULL, task INTEGER NOT NULL, t INTEGER, PRIMARY KEY(clan,task))","CREATE INDEX IF NOT EXISTS tk_events_cgt ON tk_events(cid,g,t)","CREATE TABLE IF NOT EXISTS sg_sc (uid INTEGER PRIMARY KEY, clan INTEGER, n INTEGER NOT NULL DEFAULT 0, t INTEGER)","CREATE TABLE IF NOT EXISTS sg_cell (clan INTEGER NOT NULL, cell INTEGER NOT NULL, uid INTEGER, res INTEGER, t INTEGER, PRIMARY KEY(clan,cell))","CREATE TABLE IF NOT EXISTS sg_clan (clan INTEGER PRIMARY KEY, bonus INTEGER NOT NULL DEFAULT 0, by INTEGER, t INTEGER)","CREATE TABLE IF NOT EXISTS sg_vote (clan INTEGER NOT NULL, part INTEGER NOT NULL, uid INTEGER NOT NULL, tac TEXT NOT NULL, t INTEGER, PRIMARY KEY(clan,part,uid))","CREATE TABLE IF NOT EXISTS sg_dmg (day TEXT NOT NULL, uid INTEGER NOT NULL, clan INTEGER NOT NULL DEFAULT 0, part INTEGER NOT NULL, n INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(day,uid))","CREATE INDEX IF NOT EXISTS sg_dmg_cp ON sg_dmg(clan,part)","CREATE INDEX IF NOT EXISTS sg_dmg_u ON sg_dmg(uid)","CREATE TABLE IF NOT EXISTS sg_part (clan INTEGER NOT NULL, part INTEGER NOT NULL, hp INTEGER NOT NULL, broke INTEGER, PRIMARY KEY(clan,part))","CREATE TABLE IF NOT EXISTS sg_king (uid INTEGER PRIMARY KEY, clan INTEGER, hits INTEGER NOT NULL DEFAULT 0, dmg INTEGER NOT NULL DEFAULT 0, last INTEGER NOT NULL DEFAULT 0)","CREATE TABLE IF NOT EXISTS sg_pay (k TEXT PRIMARY KEY, uid INTEGER, t INTEGER)","CREATE TABLE IF NOT EXISTS fr_ans (ev TEXT NOT NULL, r INTEGER NOT NULL, uid INTEGER NOT NULL, ok INTEGER NOT NULL DEFAULT 0, tries INTEGER NOT NULL DEFAULT 0, pts INTEGER NOT NULL DEFAULT 0, t INTEGER, PRIMARY KEY(ev,r,uid))","CREATE INDEX IF NOT EXISTS fr_ans_uid ON fr_ans(ev,uid)","CREATE TABLE IF NOT EXISTS fr_lot (ev TEXT NOT NULL, id INTEGER NOT NULL, buyer INTEGER, t INTEGER, h INTEGER, f INTEGER, PRIMARY KEY(ev,id))","CREATE TABLE IF NOT EXISTS dev_log (uid INTEGER NOT NULL, ip TEXT NOT NULL, ua TEXT NOT NULL, scr TEXT NOT NULL DEFAULT '', dev TEXT, first INTEGER, last INTEGER, n INTEGER NOT NULL DEFAULT 1, PRIMARY KEY(uid,ip,ua,scr))","CREATE INDEX IF NOT EXISTS dev_log_ip ON dev_log(ip)","CREATE INDEX IF NOT EXISTS dev_log_ua ON dev_log(ua,scr)","CREATE TABLE IF NOT EXISTS dev_watch (uid INTEGER PRIMARY KEY, t INTEGER)","CREATE TABLE IF NOT EXISTS dev_raw (id INTEGER PRIMARY KEY AUTOINCREMENT, uid INTEGER NOT NULL, t INTEGER NOT NULL, ip TEXT, ua TEXT, scr TEXT, dev TEXT)","CREATE INDEX IF NOT EXISTS dev_raw_uid ON dev_raw(uid,t)",
     /* 15.12: сброс карты (престиж): pr — сколько раз сброшена (0–5), gs — золото, вложенное в прокачку с прошлого сброса (возвращается при сбросе) */
     /* 15.12: рынок вещей дракона */
     "CREATE TABLE IF NOT EXISTS dg_lots (id INTEGER PRIMARY KEY AUTOINCREMENT, seller INTEGER NOT NULL, item TEXT NOT NULL, price INTEGER NOT NULL, created INTEGER NOT NULL)",
@@ -9142,10 +9142,10 @@ async function payApply(env,pid){const P=await env.DB.prepare("SELECT * FROM pay
 /* оплата прошла, а выдача упала (сервер перезапускался): добиваем раз в 5 секунд. И один раз включаем платежи в вебхуке бота */
 async function payTick(env){
   for(const r of (await env.DB.prepare("SELECT id FROM payments WHERE status IN ('paid','er_refund','fp_refund') AND paid<? LIMIT 3").bind(Date.now()-20e3).all()).results){try{await payApply(env,r.id)}catch(e){console.error("payment retry",r.id,e.message)}}
-  if(!env.BOT_TOKEN||env.DEV==="1"||await cached("hookpay",600e3,()=>kvGet(env,"hook_pay_v5")))return;
+  if(!env.BOT_TOKEN||env.DEV==="1"||await cached("hookpay",600e3,()=>kvGet(env,"hook_pay_v6")))return;
   const w=await tgApi(env,"getWebhookInfo",{});if(!w.ok||!w.result||!w.result.url)return;
-  const r=await tgApi(env,"setWebhook",{url:w.result.url,secret_token:await hookSecret(env),allowed_updates:["message","pre_checkout_query","message_reaction_count","poll_answer","my_chat_member"]});
-  if(r.ok){await kvSet(env,"hook_pay_v5",{t:Date.now()});delete topCache.hookpay}}
+  const r=await tgApi(env,"setWebhook",{url:w.result.url,secret_token:await hookSecret(env),allowed_updates:["message","pre_checkout_query","message_reaction_count","poll_answer","my_chat_member","callback_query"]});
+  if(r.ok){await kvSet(env,"hook_pay_v6",{t:Date.now()});delete topCache.hookpay}}
 async function payStatus(env,me,p){const P=await env.DB.prepare("SELECT id,item,status,res FROM payments WHERE id=? AND uid=?").bind(p.pid|0,me.id).first();if(!P)fail("Нет такого счёта");
   return {pid:P.id,item:P.item,status:P.status,res:P.res?JSON.parse(P.res):null}}
 /* топ донатеров месяца (без администраторов) и «Король Эпох» — первое место */
@@ -9187,7 +9187,7 @@ async function exportChunk(env,url){
 async function maintenance(env){return cached("maint",5e3,async()=>{try{const m=await kvGet(env,"maintenance");return !!(m&&m.on)}catch(e){return false}})}
 async function hookSecret(env){return hex(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode("hook:"+env.BOT_TOKEN)))).slice(0,48)}
 async function setup(env,origin){const out={};
-  out.webhook=await tgApi(env,"setWebhook",{url:origin+"/tg",secret_token:await hookSecret(env),allowed_updates:["message","pre_checkout_query","message_reaction_count","poll_answer","my_chat_member"]});
+  out.webhook=await tgApi(env,"setWebhook",{url:origin+"/tg",secret_token:await hookSecret(env),allowed_updates:["message","pre_checkout_query","message_reaction_count","poll_answer","my_chat_member","callback_query"]});
   out.name=await tgApi(env,"setMyName",{name:BOT_TEXT.name});
   out.short=await tgApi(env,"setMyShortDescription",{short_description:BOT_TEXT.short});
   out.desc=await tgApi(env,"setMyDescription",{description:BOT_TEXT.desc});
@@ -9226,6 +9226,7 @@ async function modChat(env,m){const chat=m.chat.id,u=m.from;if(!u||u.is_bot&&u.u
   if(r.ok)setTimeout(()=>tgApi(env,"deleteMessage",{chat_id:chat,message_id:r.result.message_id}).catch(()=>{}),30e3)}
 async function onUpdate(env,upd){
   if(upd.pre_checkout_query)return preCheckout(env,upd.pre_checkout_query);
+  if(upd.callback_query){try{await supCallback(env,upd.callback_query)}catch(e){console.error("sup cb",e)}return}
   if(upd.poll_answer){try{if(await s2vAnswer(env,upd.poll_answer))return}catch(e){console.error("s2v poll",e)}try{if(await qz10PollAnswer(env,upd.poll_answer))return}catch(e){console.error("qz1210 poll",e)}try{await d1202PollAnswer(env,upd.poll_answer)}catch(e){console.error("d1202 poll",e)}return}
   if(upd.message_reaction_count){
     try{await birthdayReaction(env,upd.message_reaction_count)}catch(e){console.error("birthday reaction",e)}
@@ -9239,6 +9240,7 @@ async function onUpdate(env,upd){
   if(upd.message&&upd.message.successful_payment&&upd.message.from)return paidUpdate(env,upd.message.from.id,upd.message.successful_payment);
   {const g=upd.message;if(g&&g.chat&&(g.chat.type==="supergroup"||g.chat.type==="group")&&String(g.chat.username||"").toLowerCase()===CHAT.slice(1).toLowerCase()){try{await modChat(env,g)}catch(e){console.error("mod",e&&e.message)}return}}
   const m=upd.message;if(!m||!m.chat||m.chat.type!=="private"||!m.from)return;
+  if(m.reply_to_message){try{if(await supReply(env,m))return}catch(e){console.error("sup reply",e)}}
   const text=String(m.text||""),[cmd,arg]=text.split(/\s+/),name=String(m.from.first_name||"воин").slice(0,32);
   const play=(t,url)=>({inline_keyboard:[[{text:t,web_app:{url:url||PAGE}}],[{text:"📣 Канал игры",url:"https://t.me/"+CHANNEL.slice(1)}]]});
   if(cmd==="/start"&&arg&&/^a_[A-Za-z0-9_-]{1,32}$/.test(arg))await adStart(env,m.from.id,arg.slice(2));   // сначала считаем рекламу — пока игрок ещё «новый»
@@ -15642,6 +15644,72 @@ async function knApi(env,me,a,p){const uid=me.id,now=Date.now();
  fail("Неизвестное действие")}
 /* =============== /РЫЦАРЬ =============== */
 
+/* =============== 🛟 ПОДДЕРЖКА: баги и предложения из игры =============== */
+const SUP_WH=["Крутилка","Карты","Бой","Клан","Рыцарь","Таверна","Башня","Осада","Рынок","Оплата/звёзды","Другое"];
+const SUP_ST={new:"🕓 Принято",seen:"👀 Смотрим",work:"🔧 Исправляем",done:"✅ Готово",no:"💬 Ответ"};
+const SUP_DAY=5,SUP_VID_MAX=45*1024*1024;
+const supKb=id=>({inline_keyboard:[[{text:"👀 Смотрим",callback_data:"sup:seen:"+id},{text:"🔧 Исправляем",callback_data:"sup:work:"+id}],[{text:"✅ Готово",callback_data:"sup:done:"+id},{text:"💬 Ответить",callback_data:"sup:ans:"+id}]]});
+const supAdmins=env=>[...new Set([...ADMINS,...String(env.ADMINS||"").split(",").map(Number).filter(Boolean)])];
+function supFmt(d){const t=new Date((d||0)+3*36e5);return String(t.getUTCDate()).padStart(2,"0")+"."+String(t.getUTCMonth()+1).padStart(2,"0")+" "+String(t.getUTCHours()).padStart(2,"0")+":"+String(t.getUTCMinutes()).padStart(2,"0")}
+async function supList(env,me){
+ const R=(await env.DB.prepare("SELECT id,k,w,t,st,a,r,created,vid,img FROM sup WHERE uid=? ORDER BY id DESC LIMIT 30").bind(me.id).all()).results||[];
+ const list=R.map(x=>({id:x.id,k:x.k,w:x.w,t:x.t,st:x.st,a:x.a||"",r:x.r,d:supFmt(x.created),vid:x.vid?1:0,img:x.img?1:0}));
+ if(R.some(x=>x.a&&!x.r))await env.DB.prepare("UPDATE sup SET r=1 WHERE uid=? AND a IS NOT NULL AND r=0").bind(me.id).run();
+ return {list}}
+async function supUnread(env,uid){return (await env.DB.prepare("SELECT COUNT(*) AS n FROM sup WHERE uid=? AND a IS NOT NULL AND r=0").bind(uid).first())?.n||0}
+async function supSend(env,me,p){const now=Date.now(),k=p.k==="idea"?"idea":"bug",w=SUP_WH.includes(p.w)?p.w:"Другое",t=String(p.t||"").replace(/\s+$/,"").slice(0,1000);
+ if(t.trim().length<10)fail("Опиши подробнее — хотя бы пару предложений");
+ const n=(await env.DB.prepare("SELECT COUNT(*) AS n FROM sup WHERE uid=? AND created>?").bind(me.id,now-864e5).first())?.n||0;if(n>=SUP_DAY)fail("Не больше "+SUP_DAY+" обращений в день — мы уже читаем твои 🙌");
+ let img=null;if(p.img){const m=/^data:image\/(jpeg|png|webp);base64,([A-Za-z0-9+/=]+)$/.exec(String(p.img));if(!m||m[2].length>1.5e6)fail("Скрин слишком большой");img=m}
+ const id=(await env.DB.prepare("INSERT INTO sup(uid,k,w,t,st,img,created,upd) VALUES(?,?,?,?,'new',?,?,?) RETURNING id").bind(me.id,k,w,t,img?1:0,now,now).first()).id;
+ const u=await env.DB.prepare("SELECT COALESCE(nick,name,'Игрок') AS name FROM users WHERE id=?").bind(me.id).first();
+ const head=(k==="bug"?"🐞 БАГ":"💡 ПРЕДЛОЖЕНИЕ")+" #"+id+" · "+w+"\nот "+(u?.name||me.name)+(me.username?" @"+me.username:"")+" (id "+me.id+")\n\n";
+ if(env.BOT_TOKEN&&!(env.DEV==="1"&&!env.NOTIFY_TEST)){let first=null;
+  for(const a of supAdmins(env)){let x;
+   if(img){const fd=new FormData();fd.append("chat_id",String(a));fd.append("caption",(head+t).slice(0,1024));fd.append("reply_markup",JSON.stringify(supKb(id)));
+    fd.append("photo",new Blob([Uint8Array.from(atob(img[2]),c=>c.charCodeAt(0))],{type:"image/"+img[1]}),"shot."+(img[1]==="jpeg"?"jpg":img[1]));
+    try{x=await (await fetch("https://api.telegram.org/bot"+env.BOT_TOKEN+"/sendPhoto",{method:"POST",body:fd,signal:AbortSignal.timeout(20000)})).json()}catch(e){x=null}
+    if(t.length>900&&x&&x.ok)await tgApi(env,"sendMessage",{chat_id:a,text:head+t,reply_to_message_id:x.result.message_id})}
+   else x=await tgApi(env,"sendMessage",{chat_id:a,text:head+t,reply_markup:supKb(id)});
+   if(x&&x.ok&&!first)first=x.result.message_id}
+  if(first)await env.DB.prepare("UPDATE sup SET amsg=? WHERE id=?").bind(first,id).run()}
+ return {id}}
+/* видео к обращению: POST /sup_vid?id=ID, тело — сам файл. Пересылаем админу в бот, у себя храним только file_id */
+async function supVid(env,me,req,url){const id=Math.floor(+url.searchParams.get("id")||0),now=Date.now();
+ const s=await env.DB.prepare("SELECT id,uid,k,w,created,vid FROM sup WHERE id=?").bind(id).first();
+ if(!s||s.uid!==me.id)return J({ok:false,err:"Обращение не найдено"},404);if(s.vid)return J({ok:false,err:"Видео уже прикреплено"});if(now-s.created>30*6e4)return J({ok:false,err:"Видео можно прикрепить в течение 30 минут"});
+ const len=+req.headers.get("Content-Length")||0;if(len>SUP_VID_MAX)return J({ok:false,err:"Видео больше 45 МБ — обрежь или сожми его"},413);
+ const buf=new Uint8Array(await req.arrayBuffer());if(!buf.length)return J({ok:false,err:"Пустой файл"});if(buf.length>SUP_VID_MAX)return J({ok:false,err:"Видео больше 45 МБ — обрежь или сожми его"},413);
+ const type=/^video\//.test(req.headers.get("Content-Type")||"")?req.headers.get("Content-Type"):"video/mp4";
+ if(!env.BOT_TOKEN||(env.DEV==="1"&&!env.NOTIFY_TEST)){await env.DB.prepare("UPDATE sup SET vid=? WHERE id=?").bind("dev",id).run();return J({ok:true,res:{ok:1}})}
+ let fid=null;for(const a of supAdmins(env)){const fd=new FormData();fd.append("chat_id",String(a));fd.append("caption","🎬 Видео к обращению #"+id+" ("+(s.k==="bug"?"баг":"идея")+" · "+s.w+")");fd.append("supports_streaming","true");
+  if(fid)fd.append("video",fid);else fd.append("video",new Blob([buf],{type}),"video."+(type.split("/")[1]||"mp4").replace(/[^a-z0-9]/g,"").slice(0,5));
+  let x=null;try{x=await (await fetch("https://api.telegram.org/bot"+env.BOT_TOKEN+"/sendVideo",{method:"POST",body:fd,signal:AbortSignal.timeout(120000)})).json()}catch(e){x=null}
+  if((!x||!x.ok)&&!fid){const fd2=new FormData();fd2.append("chat_id",String(a));fd2.append("caption","🎬 Видео к обращению #"+id);fd2.append("document",new Blob([buf],{type}),"video.mp4");
+   try{x=await (await fetch("https://api.telegram.org/bot"+env.BOT_TOKEN+"/sendDocument",{method:"POST",body:fd2,signal:AbortSignal.timeout(120000)})).json()}catch(e){x=null}}
+  if(x&&x.ok&&!fid)fid=(x.result.video||x.result.document||{}).file_id||"sent"}
+ if(!fid)return J({ok:false,err:"Не получилось отправить видео, попробуй ещё раз"});
+ await env.DB.prepare("UPDATE sup SET vid=? WHERE id=?").bind(fid,id).run();return J({ok:true,res:{ok:1}})}
+/* кнопки под обращением у админа */
+async function supCallback(env,q){const d=String(q.data||"");if(!d.startsWith("sup:"))return false;const [,op,ids]=d.split(":"),id=+ids;
+ if(!isAdmin(env,q.from.id)){await tgApi(env,"answerCallbackQuery",{callback_query_id:q.id,text:"Нет доступа"});return true}
+ const s=await env.DB.prepare("SELECT id,uid,k,st FROM sup WHERE id=?").bind(id).first();if(!s){await tgApi(env,"answerCallbackQuery",{callback_query_id:q.id,text:"Не найдено"});return true}
+ if(op==="ans"){await tgApi(env,"answerCallbackQuery",{callback_query_id:q.id});await tgApi(env,"sendMessage",{chat_id:q.from.id,text:"✍️ Ответ на обращение #"+id+" — напиши текст ответом на это сообщение",reply_markup:{force_reply:true,input_field_placeholder:"Ответ игроку"}});return true}
+ if(!SUP_ST[op]||op==="no"){await tgApi(env,"answerCallbackQuery",{callback_query_id:q.id});return true}
+ await env.DB.prepare("UPDATE sup SET st=?,upd=? WHERE id=?").bind(op,Date.now(),id).run();
+ await tgApi(env,"answerCallbackQuery",{callback_query_id:q.id,text:"#"+id+": "+SUP_ST[op]});
+ try{await notify(env,s.uid,"🛟 Обращение #"+id+": "+SUP_ST[op]+(op==="done"?" — спасибо! Перезайди в игру, чтобы обновилось.":""),"🛟 Мои обращения","https://t.me/VoinyEpohBot?startapp=sup")}catch(e){}
+ if(q.message)try{const kb=supKb(id);kb.inline_keyboard.unshift([{text:"Статус: "+SUP_ST[op],callback_data:"sup:noop:"+id}]);await tgApi(env,"editMessageReplyMarkup",{chat_id:q.message.chat.id,message_id:q.message.message_id,reply_markup:kb})}catch(e){}
+ return true}
+/* админ ответил на «✍️ Ответ на обращение #ID» */
+async function supReply(env,m){const r=m.reply_to_message;if(!r||!isAdmin(env,m.from.id))return false;const mm=/Ответ на обращение #(\d+)/.exec(String(r.text||""));if(!mm)return false;
+ const id=+mm[1],a=String(m.text||"").trim().slice(0,1500);if(!a){await tgApi(env,"sendMessage",{chat_id:m.chat.id,text:"Пустой ответ — напиши текст"});return true}
+ const s=await env.DB.prepare("SELECT uid,st FROM sup WHERE id=?").bind(id).first();if(!s){await tgApi(env,"sendMessage",{chat_id:m.chat.id,text:"Обращение #"+id+" не найдено"});return true}
+ await env.DB.prepare("UPDATE sup SET a=?,r=0,st=CASE WHEN st IN ('new','seen') THEN 'no' ELSE st END,upd=? WHERE id=?").bind(a,Date.now(),id).run();
+ let ok=false;try{ok=!!await notify(env,s.uid,"🛟 Ответ на твоё обращение #"+id+":\n\n"+a,"🛟 Мои обращения","https://t.me/VoinyEpohBot?startapp=sup")}catch(e){ok=false}
+ await tgApi(env,"sendMessage",{chat_id:m.chat.id,text:"✅ Ответ на #"+id+" сохранён"+(ok?" и отправлен игроку":", но в бот игроку не дошёл — он увидит его в игре")});return true}
+/* =============== /ПОДДЕРЖКА =============== */
+
 async function handle(req,env){{
     if(req.method==="OPTIONS")return new Response(null,{headers:CORS});
     const url=new URL(req.url);
@@ -15662,6 +15730,7 @@ async function handle(req,env){{
     if(env.DEV==="1"&&req.headers.get("X-Dev-User"))me={id:+req.headers.get("X-Dev-User")||1,name:"Тестер "+req.headers.get("X-Dev-User"),start:req.headers.get("X-Dev-Start")||"",dev:1};
     else me=await checkInit(req.headers.get("X-Init-Data"),env.BOT_TOKEN);
     if(!me)return J({ok:false,err:"Открой игру через бота в Telegram"},401);
+    if(url.pathname==="/sup_vid"&&req.method==="POST")return supVid(env,me,req,url);
     let body;try{body=await req.json()}catch(e){return J({ok:false,err:"Плохой запрос"},400)}
     const a=String(body.a||""),p=body.p||{};
     if(a==="open"||a==="open_multi")CLREQ.set(req,{uid:me.id,n:a==="open"?1:Math.max(1,Math.min(50,+p.n||1))});
@@ -15679,6 +15748,7 @@ async function handle(req,env){{
     if(a==="pos18_get")return J({ok:true,res:await pos18Get(env,me)});
     if(a==="pos18_vote"){let r;try{r=await pos18Vote(env,me,p)}catch(e){if(e instanceof GameError)return J({ok:false,err:e.message});throw e}const S2=r.S;delete r.S;return J({ok:true,res:r,S:S2||await stateFor(env,me)})}
     if(a==="lh_get"||a==="lh_pick"||a==="lh_revive"){try{return J({ok:true,res:a==="lh_pick"?await lhPick(env,me,p):a==="lh_revive"?await lhRevive(env,me):await lhGet(env,me)})}catch(e){if(e instanceof GameError)return J({ok:false,err:e.message});throw e}}
+    if(a==="sup_list"||a==="sup_send"){try{return J({ok:true,res:a==="sup_send"?await supSend(env,me,p):await supList(env,me)})}catch(e){if(e instanceof GameError)return J({ok:false,err:e.message});throw e}}
     if(a==="sg_get"||a==="sg_scout"||a==="sg_vote"||a==="sg_hit"){try{return J({ok:true,res:a==="sg_scout"?await sgScout(env,me,p):a==="sg_vote"?await sgVote(env,me,p):a==="sg_hit"?await sgHit(env,me):await sgGet(env,me)})}catch(e){if(e instanceof GameError)return J({ok:false,err:e.message});throw e}}
     if(a==="fr_get"||a==="fr_ans"||a==="fr_buy"){try{return J({ok:true,res:a==="fr_ans"?await frAns(env,me,p):a==="fr_buy"?await frBuy(env,me,p):await frGet(env,me)})}catch(e){if(e instanceof GameError)return J({ok:false,err:e.message});throw e}}
     if(a.startsWith("lg_")){try{return J({ok:true,res:a==="lg_def"?await lgDef(env,me,p):a==="lg_opps"?await lgOpps(env,me):a==="lg_att"?await lgAtt(env,me,p):await lgGet(env,me)})}catch(e){if(e instanceof GameError)return J({ok:false,err:e.message});throw e}}
