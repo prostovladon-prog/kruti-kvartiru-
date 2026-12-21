@@ -4,7 +4,7 @@
    Главную картинку карты (крутилку) не трогаем. */
 (function(){
 "use strict";
-const ART_ON=[1,2];
+const ART_ON=[1,2,3];
 const V="1",P="assets/art/";
 let off=false;try{off=/[?&]noart=1/.test(location.search)||localStorage.getItem("we-noart")==="1";if(/[?&]noart=0/.test(location.search))localStorage.removeItem("we-noart");else if(/[?&]noart=1/.test(location.search))localStorage.setItem("we-noart","1")}catch(e){}
 if(off)return;
@@ -29,10 +29,17 @@ const STAGES={
 .art2 #h2sh [data-art]{font-size:0!important;color:transparent!important;display:inline-block;width:40px;height:40px;flex:0 0 40px;background:center/contain no-repeat;filter:drop-shadow(0 2px 3px rgba(0,0,0,.35))}
 .art2 #h2sh .h2ch [data-art]{width:34px;height:34px;flex-basis:34px;font-style:normal}
 ${["q_village", "q_important", "q_quests", "q_wheel", "q_pass", "q_egg", "q_dragon", "q_camp", "q_auction", "q_worldmap", "q_treasury", "q_snowmaiden", "q_nut", "q_chat"].map(k=>`.art2 #h2sh [data-art="${k}"]{background-image:url(${url(k)})}`).join("\n")}
-`}};
+`},
+ /* Этап 3 — подвкладки (Карты · Бой · Профиль) */
+ 3:{img:["sub_mycards", "sub_album", "sub_castle", "sub_craft", "sub_duel", "menu_citadel", "sub_conquest", "q_camp", "sub_profile", "menu_pass", "sub_top"],map:{"col": "sub_mycards", "album": "sub_album", "castle": "sub_castle", "craft": "sub_craft", "duel": "sub_duel", "siege": "menu_citadel", "conq": "sub_conquest", "camp": "q_camp", "prof": "sub_profile", "pass": "menu_pass", "top": "sub_top"},css:`
+.art3 .subnav button{display:flex;align-items:center;justify-content:center;gap:4px}
+.art3 .subnav .art-si{flex:0 0 auto;width:22px;height:22px;background:center/contain no-repeat;filter:drop-shadow(0 1px 2px rgba(0,0,0,.35))}
+.art3 .subnav .art-st{min-width:0;overflow:hidden;text-overflow:ellipsis}
+@media (max-width:370px){.art3 .subnav .art-si{width:19px;height:19px}}
+`,run(S){const fix=()=>document.querySelectorAll(".subnav button[data-sub]:not([data-art])").forEach(b=>{const k=S.map[b.dataset.sub];if(!k)return;const t=b.textContent.replace(/^[^\p{L}\p{N}]+/u,"").trim();b.dataset.art=k;b.textContent="";const i=document.createElement("i");i.className="art-si";i.style.backgroundImage="url("+url(k)+")";const sp=document.createElement("span");sp.className="art-st";sp.textContent=t;b.append(i,sp)});fix();new MutationObserver(fix).observe(document.body,{childList:true,subtree:true})}}};
 const st=document.createElement("style");st.id="art-css";document.head.appendChild(st);
 const load=n=>new Promise(r=>{const i=new Image();i.onload=()=>r(i.naturalWidth>0);i.onerror=()=>r(false);i.src=url(n)});
 for(const k of ART_ON){const S=STAGES[k];if(!S)continue;
- Promise.all(S.img.map(load)).then(ok=>{if(ok.every(Boolean)){st.textContent+=S.css;document.documentElement.classList.add("art"+k)}else console.warn("art: этап "+k+" выключен — не загрузились картинки")})}
+ Promise.all(S.img.map(load)).then(ok=>{if(ok.every(Boolean)){st.textContent+=S.css;document.documentElement.classList.add("art"+k);if(S.run)try{S.run(S)}catch(e){console.warn("art run",k,e)}}else console.warn("art: этап "+k+" выключен — не загрузились картинки")})}
 window.ART_STAGES=ART_ON;
 })();
