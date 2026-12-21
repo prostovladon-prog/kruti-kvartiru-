@@ -4055,7 +4055,7 @@ async function tk11Posts(env){
   }catch(e){await env.DB.prepare("DELETE FROM kv WHERE k=?").bind(key).run();throw e}
  }finally{tk11Busy=false}
 }
-const tkEvents=t=>[TK_OLD,TK11,TK17,WBE,SG].filter(e=>t>=e.start&&t<e.end);
+const tkEvents=t=>[TK_OLD,TK11,TK17,WBE,SG,SGP].filter(e=>t>=e.start&&t<e.end);
 /* 🎅 Дед Мороз — «Ошибка печати» 1 из 1: шанс 1 на миллион в каждой прокрутке, пока идёт ивент. До Нового года обязательно кому-то выпадет. */
 const DM_G=Date.UTC(2026,11,31,15,0)+((Date.UTC(2026,11,31)/6e4*7919)%300)*6e4;
 const dmChance=t=>t>=WBE.start&&t<WBE.end+36e5?(t>=DM_G?1:.000001):0;
@@ -9827,13 +9827,17 @@ const SG={id:"sg2026",scout:SG_M(21,19),start:SG_M(22),end:SG_M(31),king:SG_M(31
  tier:{spin:[150,400],fight:[90,240],rk:[50,150],camp:[3000,9000],kn:[1e9,1e9],tower:[1e9,1e9],time:[40,80]},
  cap:{spin:1e9,fight:1e9,rk:1e9,camp:1e9,kn:30,tower:20,time:1e9},
  unit:{camp:100},cooldown:{fight:20000,time:170000},sameOpponent:5,daily:1,capN:{},how:[],prizes:[]};
+/* 🛠 21.12 19:00–24:00 «Подготовка к штурму»: отдельный счётчик (с 19:00 у всех ноль) → снаряды для рва. Каждое выполненное задание: 30 000 🪙 и +10 урона по рву клана; все 5 — ещё 5 ⭐ */
+const SGP={...SG,id:"sgp2026",start:SG.scout,end:SG.start};
+const SG_PREP=[{g:"spin",need:30,ic:"🎴",n:"30 прокруток"},{g:"fight",need:30,ic:"⚔️",n:"10 обычных боёв",k:1/3},{g:"camp",need:1000,ic:"🏕",n:"1000 тапов в лагере"},{g:"kn",need:9,ic:"🛡",n:"3 поединка рыцаря",k:1/3},{g:"time",need:10,ic:"⏱",n:"30 минут в игре",k:3}];
+const SG_PREP_R={cash:3e4,dmg:10,all:{stars:5}},SG_PREP_DAY="2026-12-21";
 const SG_P=[
- {k:"moat",n:"Ров",ic:"🌊",from:SG_M(22),to:SG_M(23),d:1,cash:1e5,stars:5},
- {k:"wall",n:"Стена",ic:"🧱",from:SG_M(23),to:SG_M(24),d:1,cash:15e4,stars:5},
- {k:"gate",n:"Ворота",ic:"🚪",from:SG_M(24),to:SG_M(25),d:1,cash:2e5,stars:5,chest:"small"},
- {k:"towers",n:"Башни",ic:"🗼",from:SG_M(25),to:SG_M(27),d:2,cash:3e5,stars:5,chest:"warrior"},
- {k:"yard",n:"Двор",ic:"🏯",from:SG_M(27),to:SG_M(29),d:2,cash:4e5,stars:5},
- {k:"throne",n:"Тронный зал",ic:"👑",from:SG_M(29),to:SG_M(31),d:2,cash:5e5,stars:5,chest:"royal"}];
+ {k:"moat",n:"Ров",ic:"🌊",from:SG_M(22),to:SG_M(23),d:1,cash:1e5,stars:20},
+ {k:"wall",n:"Стена",ic:"🧱",from:SG_M(23),to:SG_M(24),d:1,cash:15e4,stars:20},
+ {k:"gate",n:"Ворота",ic:"🚪",from:SG_M(24),to:SG_M(25),d:1,cash:2e5,stars:20,chest:"small"},
+ {k:"towers",n:"Башни",ic:"🗼",from:SG_M(25),to:SG_M(27),d:2,cash:3e5,stars:20,chest:"warrior"},
+ {k:"yard",n:"Двор",ic:"🏯",from:SG_M(27),to:SG_M(29),d:2,cash:4e5,stars:20},
+ {k:"throne",n:"Тронный зал",ic:"👑",from:SG_M(29),to:SG_M(31),d:2,cash:5e5,stars:20,chest:"royal"}];
 const SG_TAC={ram:{n:"Таран",ic:"🪵",g:["fight","rk"],d:"×2 урона за обычные и рейтинговые бои"},
  dig:{n:"Подкоп",ic:"⛏",g:["camp","kn","tower"],d:"×2 урона за лагерь, поединки рыцаря и Башню"},
  ladder:{n:"Лестницы",ic:"🪜",g:["spin","time"],d:"×2 урона за прокрутки и время в игре"}};
@@ -9893,13 +9897,23 @@ async function sgPartPay(env,clan,part,full){const P=SG_P[part];
  let pct=1;if(!full){const hp=(await sgHp(env,clan,part,Date.now())).hp,d=(await env.DB.prepare("SELECT COALESCE(SUM(n),0) AS s FROM sg_dmg WHERE clan=? AND part=?").bind(clan,part).first()).s;pct=Math.min(1,d/Math.max(1,hp))}
  const prize=full?{cash:P.cash,stars:P.stars,chest:P.chest}:{cash:Math.floor(P.cash*pct/1000)*1000};if(!prize.cash&&!full)return;
  for(const x of R)if(await sgGive(env,x.uid,"p:"+clan+":"+part+":"+x.uid,prize,P.n))await sgNote(env,x.uid,full?"🏰 Твой клан взял «"+P.n+"»! Награда: "+sgPrizeTxt(prize):"🏰 «"+P.n+"» устояла, но клан пробил "+Math.round(pct*100)+"%. Тебе: "+sgPrizeTxt(prize)+". Никакой прогресс не пропадает — новая часть уже открыта!")}
+async function sgPrepRows(env,uid){const q=uid?" AND uid=?":"",b=uid?[SGP.id,"%@"+SG_PREP_DAY,uid]:[SGP.id,"%@"+SG_PREP_DAY];
+ const M=new Map();for(const r of (await env.DB.prepare("SELECT uid,k,n FROM tk_k WHERE cid=? AND k LIKE ?"+q).bind(...b).all()).results||[]){const g=String(r.k).split("@")[0];if(!M.has(r.uid))M.set(r.uid,{});M.get(r.uid)[g]=(M.get(r.uid)[g]||0)+(r.n|0)}return M}
+let sgPrepLast=0;async function sgPrep(env,now){if(now<SG.scout||now>=SG.start+3*36e5||now-sgPrepLast<30e3)return;sgPrepLast=now;
+ const M=await sgPrepRows(env);
+ for(const [uid,G] of M){const done=SG_PREP.map(T=>(G[T.g]||0)>=T.need),n=done.filter(Boolean).length;if(!n)continue;
+  const u=await env.DB.prepare("SELECT clan,banned FROM users WHERE id=?").bind(uid).first();if(!u||u.banned)continue;
+  await env.DB.prepare("INSERT INTO sg_dmg(day,uid,clan,part,n) VALUES(?,?,?,0,?) ON CONFLICT(day,uid) DO UPDATE SET n=excluded.n").bind(SG_PREP_DAY,uid,u.clan||0,n*SG_PREP_R.dmg).run();
+  for(let i=0;i<SG_PREP.length;i++)if(done[i])await sgGive(env,uid,"pr:"+i+":"+uid,{cash:SG_PREP_R.cash},"подготовка: "+SG_PREP[i].n);
+  if(n===SG_PREP.length&&await sgGive(env,uid,"pr:all:"+uid,SG_PREP_R.all,"подготовка к штурму"))await sgNote(env,uid,"🛠 Подготовка к штурму выполнена! Все 5 заданий: +150 000 🪙 и +5 ⭐. Твои 50 снарядов уже лежат у рва — в полночь штурм!")}}
 let sgBusy=false,sgLastAgg=0;
 async function sgTick(env){const now=Date.now();if(sgBusy||now<SG.scout-24*36e5||now>SG.kingEnd+6*36e5)return;sgBusy=true;try{
  const CH=env.CHANNEL||CHANNEL,live=env.BOT_TOKEN&&!(env.DEV==="1"&&!env.NOTIFY_TEST),kb=t=>({inline_keyboard:[[{text:t,url:"https://t.me/VoinyEpohBot?startapp=siege"}]]});
  const pm=new Date(now+3*36e5).getUTCHours()*60+new Date(now+3*36e5).getUTCMinutes(),today=mskDayOf(now);
  /* 📣 анонс и старт разведки */
- if(live&&now<SG.scout&&now>=SG.scout-30*6e4)await recruitSend(env,"sg-ann",CH,"🏰❄️ СЕГОДНЯ В 19:00 — «ОСАДА ЛЕДЯНОЙ ЦИТАДЕЛИ»\n\nНовое клановое событие до 31 декабря. Ваш клан штурмует цитадель по частям: ров, стена, ворота, башни, двор и тронный зал.\n\n⚔️ Урон наносится обычной игрой: прокрутки, бои, рейтинг, лагерь, поединки рыцаря, Башня, время в игре. Урон считается с 22.12 — всё, что вы уже сделали сегодня, остаётся у вас как было.\n\n🔭 Сегодня вечером — РАЗВЕДКА: у каждого 3 попытки найти слабое место стены. Нашёл клан — +10% урона на всю осаду.\n\n🎁 За каждую взятую часть — монеты, звёзды и сундуки. Взяли всю цитадель — 1 000 000 🪙 + 70 ⭐ + Легендарный сундук каждому участнику клана!\n\n👑 31.12 в 20:00 — Ледяной король.\n\n👉 @VoinyEpohBot",false,kb("🏰 К осаде"),"post:sg:ann");
- if(live&&now>=SG.scout&&now<SG.scout+20*6e4)await recruitSend(env,"sg-go",CH,"🔭 РАЗВЕДКА НАЧАЛАСЬ!\n\nЗайди в «Бой → Осада» и сделай 3 разведки: выбери место у стены цитадели. «Тепло» — слабое место рядом, «Здесь!» — нашли. Клан, который найдёт слабое место до полуночи, получает +10% урона на всю осаду.\n\nЗа 3 разведки — 50 000 🪙 каждому.\n\nВ полночь падает первый ров. 🌊\n\n👉 @VoinyEpohBot",false,kb("🔭 На разведку"),"post:sg:go");
+ if(live&&now<SG.scout&&now>=SG.scout-30*6e4)await recruitSend(env,"sg-ann",CH,"🏰❄️ СЕГОДНЯ В 19:00 — «ОСАДА ЛЕДЯНОЙ ЦИТАДЕЛИ»\n\nНовое клановое событие до 31 декабря. Ваш клан штурмует цитадель по частям: ров, стена, ворота, башни, двор и тронный зал.\n\n⚔️ Урон наносится обычной игрой: прокрутки, бои, рейтинг, лагерь, поединки рыцаря, Башня, время в игре. Урон считается с 22.12 — всё, что вы уже сделали сегодня, остаётся у вас как было.\n\n🔭 Сегодня вечером — РАЗВЕДКА: у каждого 3 попытки найти слабое место стены. Нашёл клан — +10% урона на всю осаду.\n\n🛠 Вечером — подготовка к штурму: 5 заданий, монеты, звёзды и снаряды для клана.\n\n🎁 За каждую взятую часть — до 500 000 🪙, 20 ⭐ и сундуки. Взяли всю цитадель — 1 000 000 🪙 + 70 ⭐ + Легендарный сундук каждому участнику клана!\n\n👑 31.12 в 20:00 — Ледяной король.\n\n👉 @VoinyEpohBot",false,kb("🏰 К осаде"),"post:sg:ann");
+ if(live&&now>=SG.scout&&now<SG.scout+20*6e4)await recruitSend(env,"sg-go",CH,"🔭 РАЗВЕДКА НАЧАЛАСЬ!\n\nЗайди в «Бой → Осада» и сделай 3 разведки: выбери место у стены цитадели. «Тепло» — слабое место рядом, «Здесь!» — нашли. Клан, который найдёт слабое место до полуночи, получает +10% урона на всю осаду.\n\nЗа 3 разведки — 50 000 🪙 каждому.\n\n🛠 ПОДГОТОВКА К ШТУРМУ — 5 заданий до полуночи: 30 прокруток, 10 боёв, 1000 тапов в лагере, 3 поединка рыцаря, 30 минут в игре. Счёт с 19:00 — у всех с нуля. За каждое — 30 000 🪙 и 10 снарядов по рву твоего клана, за все 5 — ещё 5 ⭐.\n\nВ полночь — штурм рва. 🌊\n\n👉 @VoinyEpohBot",false,kb("🔭 На разведку"),"post:sg:go");
+ try{await sgPrep(env,now)}catch(e){console.error("sg prep",e)}
  /* ⚔️ части цитадели */
  if(now>=SG.start&&now<SG.end+36e5&&now-sgLastAgg>=30e3){sgLastAgg=now;const days=[today];const y=mskDayOf(now-36e5*3);if(y!==today)days.push(y);let ch=[];
   for(const d of days)if(SG_M(+d.slice(8,10),12)>=SG.start&&SG_M(+d.slice(8,10),12)<SG.end)ch=ch.concat(await sgAgg(env,d,now));
@@ -9910,7 +9924,7 @@ async function sgTick(env){const now=Date.now();if(sgBusy||now<SG.scout-24*36e5|
     const up=await env.DB.prepare("UPDATE sg_part SET broke=? WHERE clan=? AND part=? AND broke IS NULL").bind(now,x.clan,pi).run();if(!up.meta||up.meta.changes!==1)continue;
     await sgPartPay(env,x.clan,pi,true);
     if(live&&pi===2&&await kvClaim(env,"sg:gate1")){const c=await env.DB.prepare("SELECT name FROM clans WHERE id=?").bind(x.clan).first();
-     await recruitSend(env,"sg-gate",CH,"🚪💥 ВОРОТА ПАЛИ!\n\nКлан «"+(c?.name||"?")+"» первым выбил ворота Ледяной Цитадели! Каждый участник получил 200 000 🪙, 5 ⭐ и Малый сундук.\n\nОстальные кланы — ворота ещё стоят, до полуночи есть время! 🏰\n\n👉 @VoinyEpohBot",false,kb("🏰 К осаде"),"post:sg:gate")}}
+     await recruitSend(env,"sg-gate",CH,"🚪💥 ВОРОТА ПАЛИ!\n\nКлан «"+(c?.name||"?")+"» первым выбил ворота Ледяной Цитадели! Каждый участник получил 200 000 🪙, 20 ⭐ и Малый сундук.\n\nОстальные кланы — ворота ещё стоят, до полуночи есть время! 🏰\n\n👉 @VoinyEpohBot",false,kb("🏰 К осаде"),"post:sg:gate")}}
    /* итог дня в канал */
    if(live&&pm>=1410&&pm<1435){const T=(await env.DB.prepare("SELECT d.clan,c.name,SUM(d.n) AS s,p.hp,p.broke FROM sg_dmg d JOIN clans c ON c.id=d.clan LEFT JOIN sg_part p ON p.clan=d.clan AND p.part=d.part WHERE d.part=? AND d.clan>0 GROUP BY d.clan ORDER BY (p.broke IS NOT NULL) DESC,1.0*SUM(d.n)/MAX(1,p.hp) DESC LIMIT 5").bind(pi).all()).results||[];
     const nb=(await env.DB.prepare("SELECT COUNT(*) AS n FROM sg_part WHERE part=? AND broke IS NOT NULL").bind(pi).first())?.n||0;
@@ -9961,6 +9975,8 @@ async function sgGet(env,me){const now=Date.now(),clan=await sgMyClan(env,me),pi
    if(!o.tacNow&&V.length){V.sort((a,b)=>b.c-a.c);o.tacLead=V[0].tac}}
   o.members=((await env.DB.prepare("SELECT d.uid,COALESCE(u.nick,u.name,'Игрок') AS name,SUM(d.n) AS s FROM sg_dmg d JOIN users u ON u.id=d.uid WHERE d.clan=? GROUP BY d.uid ORDER BY s DESC LIMIT 15").bind(clan).all()).results||[]).map(x=>({name:x.name,s:x.s,me:x.uid===me.id?1:0}))}
  const td=mskDayOf(now);o.me={day:(await env.DB.prepare("SELECT n FROM sg_dmg WHERE day=? AND uid=?").bind(td,me.id).first())?.n||0,total:(await env.DB.prepare("SELECT COALESCE(SUM(n),0) AS s FROM sg_dmg WHERE uid=?").bind(me.id).first()).s|0};
+ if(now<SG.start+3*36e5){const G=(await sgPrepRows(env,me.id)).get(me.id)||{};o.prep={tasks:SG_PREP.map(T=>({ic:T.ic,n:T.n,have:Math.floor(Math.min(T.need,G[T.g]||0)*(T.k||1)),need:Math.round(T.need*(T.k||1))})),cash:SG_PREP_R.cash,dmg:SG_PREP_R.dmg,all:sgPrizeTxt(SG_PREP_R.all)};
+  if(clan)o.prep.clanDmg=(await env.DB.prepare("SELECT COALESCE(SUM(n),0) AS s FROM sg_dmg WHERE day=? AND clan=?").bind(SG_PREP_DAY,clan).first()).s|0}
  const sc=await env.DB.prepare("SELECT n FROM sg_sc WHERE uid=?").bind(me.id).first(),key=clan||-me.id;
  o.sc={n:sc?.n||0,cells:((await env.DB.prepare("SELECT cell,res,uid FROM sg_cell WHERE clan=?").bind(key).all()).results||[]).map(x=>({c:x.cell,r:x.res,me:x.uid===me.id?1:0}))};
  if(now>=SG.king-36e5){const K=await env.DB.prepare("SELECT hits,dmg,last FROM sg_king WHERE uid=?").bind(me.id).first();o.king={hits:K?.hits||0,dmg:K?.dmg||0,last:K?.last||0};

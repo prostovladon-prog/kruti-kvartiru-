@@ -60,6 +60,16 @@ const css=`
 .sg-list li span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .sg-list li b{color:#ffe9a8}
 .sg-list li.me{background:rgba(255,210,63,.12);border-radius:8px}
+.sg-prep{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:6px}
+.sg-prep li{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:12px;background:rgba(255,255,255,.06);border:1.5px solid rgba(159,216,255,.3)}
+.sg-prep li.ok{border-color:#5dff8f;background:rgba(40,200,110,.15)}
+.sg-prep li>i{font-style:normal;font-size:20px;width:24px;text-align:center}
+.sg-prep li>span{flex:1;min-width:0;display:grid;gap:4px}
+.sg-prep li b{font-size:13px;color:#fff}
+.sg-prep li u{display:block;height:6px;border-radius:4px;background:rgba(255,255,255,.14);overflow:hidden}
+.sg-prep li s{display:block;height:100%;background:linear-gradient(90deg,#7fd6ff,#fff);border-radius:4px}
+.sg-prep li.ok s{background:linear-gradient(90deg,#3ddc84,#b8ffd0)}
+.sg-prep li>em{font-style:normal;font-size:12px;font-weight:900;color:#ffe9a8;white-space:nowrap}
 .sg-trk{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;margin-top:6px}
 .sg-trk div{border-radius:10px;padding:6px 3px;text-align:center;font-size:10px;line-height:1.2;background:rgba(255,255,255,.06);border:1.5px solid rgba(159,216,255,.3)}
 .sg-trk div b{display:block;font-size:12px;color:#fff}
@@ -77,57 +87,77 @@ const st=document.createElement("style");st.textContent=css;document.head.append
 /* ---------- рисованная цитадель ---------- */
 function citadel(o){
   const pr=o.prog||[],cur=o.cur,ph=o.phase;
-  const S=i=>{const p=pr[i]||{},pct=p.hp?Math.min(1,p.dmg/p.hp):0;return {broke:!!p.broke,pct,now:i===cur&&ph==="siege"}};
-  const fill=(i,a,b)=>{const s=S(i);return s.broke?"#3a4466":`url(#${a})`};
-  const glow=i=>S(i).now&&!S(i).broke?' filter="url(#sgGlow)"':"";
-  const cracks=(i,path)=>{const s=S(i);if(s.broke||s.pct<.15)return "";const n=Math.ceil(s.pct*4);return path.slice(0,n).map(d=>`<path d="${d}" stroke="#0a1a4a" stroke-width="1.6" fill="none" opacity=".75"/>`).join("")};
-  const flag=(i,x,y)=>S(i).broke?`<g transform="translate(${x},${y})"><rect x="0" y="-22" width="2" height="24" fill="#ffd23f"/><path d="M2 -22 L18 -17 L2 -12Z" fill="#ff4d6d"/></g>`:"";
-  const king=ph==="king"||ph==="end"||(pr[5]&&pr[5].broke);
-  return `<svg class="sg-svg" viewBox="0 0 360 230" role="img" aria-label="Ледяная цитадель">
+  const S=i=>{const p=pr[i]||{},pct=p.hp?Math.min(1,p.dmg/p.hp):0;return {broke:!!p.broke,pct,now:i===cur&&ph==="siege"&&!p.broke}};
+  const L=i=>S(i).broke?"url(#cBrL)":"url(#cIceL)",Rr=i=>S(i).broke?"url(#cBrR)":"url(#cIceR)",ROOF=i=>S(i).broke?"#4a5680":"url(#cRoof)";
+  const glow=i=>S(i).now?' filter="url(#cGlow)"':"";
+  const crack=(i,list)=>{const s=S(i);if(s.broke)return "";const n=Math.min(list.length,Math.floor(s.pct*list.length+.001));return list.slice(0,n).map(d=>`<path d="${d}" stroke="#123070" stroke-width="1.4" fill="none" stroke-linecap="round" opacity=".8"/>`).join("")};
+  const rubble=(i,x,y,w)=>S(i).broke?`<g>${[0,1,2,3,4].map(k=>`<path d="M${x+k*w/5} ${y} l${w/10} -${6+k%3*3} l${w/10} ${6+k%3*3}Z" fill="${k%2?"#7f93c4":"#a9bce6"}"/>`).join("")}<circle cx="${x+w/2}" cy="${y-14}" r="6" fill="#c9d6f0" opacity=".5"><animate attributeName="cy" values="${y-10};${y-30}" dur="3s" repeatCount="indefinite"/><animate attributeName="opacity" values=".6;0" dur="3s" repeatCount="indefinite"/></circle></g>`:"";
+  const flag=(i,x,y)=>S(i).broke?`<g transform="translate(${x},${y})"><rect x="-1" y="-26" width="2.4" height="28" fill="#ffd23f"/><path d="M1.4 -26 Q10 -28 19 -23 Q10 -19 1.4 -16Z" fill="#ff3b5c"><animate attributeName="d" values="M1.4 -26 Q10 -28 19 -23 Q10 -19 1.4 -16Z;M1.4 -26 Q10 -23 19 -24 Q10 -16 1.4 -16Z;M1.4 -26 Q10 -28 19 -23 Q10 -19 1.4 -16Z" dur="1.6s" repeatCount="indefinite"/></path></g>`:"";
+  const target=i=>"";
+  const win=(x,y,w,h,i)=>S(i).broke?`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${w/2}" fill="#1a2040"/>`:`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${w/2}" fill="url(#cWin)"><animate attributeName="opacity" values="1;.75;1" dur="${2.5+((x*7)%10)/5}s" repeatCount="indefinite"/></rect>`;
+  const block=(i,x,y,w,h)=>`<rect x="${x}" y="${y}" width="${w*0.55}" height="${h}" fill="${L(i)}"/><rect x="${x+w*0.55}" y="${y}" width="${w*0.45}" height="${h}" fill="${Rr(i)}"/><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="none" stroke="#e9f8ff" stroke-width="1.2" opacity=".9"/>`;
+  const merlons=(i,x,y,n,step,w)=>[...Array(n)].map((_,k)=>`<rect x="${x+k*step}" y="${y}" width="${w}" height="8" rx="1.5" fill="${k%2?Rr(i):L(i)}" stroke="#e9f8ff" stroke-width=".8"/>`).join("")+(S(i).broke?"":`<path d="M${x-2} ${y+1} q${n*step/2} -5 ${n*step} 0" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" opacity=".9"/>`);
+  const icicles=(i,x,y,n,step)=>S(i).broke?"":[...Array(n)].map((_,k)=>`<path d="M${x+k*step} ${y} l2 ${5+(k*5)%7} l2 -${5+(k*5)%7}Z" fill="#e6f7ff" opacity=".9"/>`).join("");
+  const king=ph==="king"||ph==="end";const kd=king&&o.king&&o.king.broke;
+  const flakes=[...Array(22)].map((_,k)=>{const x=(k*53)%360,d=6+(k*7)%9,r=k%3?1.1:1.8,del=-(k*1.3)%9;return `<circle cx="${x}" cy="-5" r="${r}" fill="#fff" opacity=".85"><animateTransform attributeName="transform" type="translate" values="0 0;${k%2?8:-8} 250" dur="${d}s" begin="${del}s" repeatCount="indefinite"/></circle>`}).join("");
+  return `<svg class="sg-svg" viewBox="0 0 360 240" role="img" aria-label="Ледяная цитадель">
   <defs>
-   <linearGradient id="sgSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#070d2e"/><stop offset=".7" stop-color="#1a3a8a"/><stop offset="1" stop-color="#3a6ad0"/></linearGradient>
-   <linearGradient id="sgIce" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f2fbff"/><stop offset=".55" stop-color="#a9dcff"/><stop offset="1" stop-color="#5aa6ea"/></linearGradient>
-   <linearGradient id="sgIce2" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#7cc4ff"/><stop offset=".5" stop-color="#e6f7ff"/><stop offset="1" stop-color="#6ab6f6"/></linearGradient>
-   <linearGradient id="sgWater" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a9ae8"/><stop offset="1" stop-color="#173c8a"/></linearGradient>
-   <linearGradient id="sgGate" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7a5a3a"/><stop offset="1" stop-color="#3a2410"/></linearGradient>
-   <linearGradient id="sgGold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff1a8"/><stop offset="1" stop-color="#ffb21e"/></linearGradient>
-   <filter id="sgGlow" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="3" result="b"/><feFlood flood-color="#ffd23f" flood-opacity=".9"/><feComposite in2="b" operator="in"/><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+   <linearGradient id="cSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#050a26"/><stop offset=".55" stop-color="#132c78"/><stop offset="1" stop-color="#2f5fc4"/></linearGradient>
+   <linearGradient id="cAur" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#3dffb0" stop-opacity="0"/><stop offset=".3" stop-color="#3dffb0" stop-opacity=".55"/><stop offset=".65" stop-color="#7a6bff" stop-opacity=".45"/><stop offset="1" stop-color="#7a6bff" stop-opacity="0"/></linearGradient>
+   <linearGradient id="cIceL" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".5" stop-color="#cdeeff"/><stop offset="1" stop-color="#86c6f5"/></linearGradient>
+   <linearGradient id="cIceR" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#bfe4ff"/><stop offset=".5" stop-color="#86bff0"/><stop offset="1" stop-color="#4f8fd8"/></linearGradient>
+   <linearGradient id="cBrL" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fa2cc"/><stop offset="1" stop-color="#4c5d8e"/></linearGradient>
+   <linearGradient id="cBrR" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6f82b0"/><stop offset="1" stop-color="#36456f"/></linearGradient>
+   <linearGradient id="cRoof" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#e9f8ff"/><stop offset=".5" stop-color="#9fd4ff"/><stop offset=".51" stop-color="#5aa0ea"/><stop offset="1" stop-color="#3a7cd0"/></linearGradient>
+   <radialGradient id="cWin"><stop offset="0" stop-color="#e6fbff"/><stop offset=".6" stop-color="#5fd8ff"/><stop offset="1" stop-color="#1a7ad0"/></radialGradient>
+   <linearGradient id="cIceW" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9fd8ff"/><stop offset="1" stop-color="#2a5ab0"/></linearGradient>
+   <linearGradient id="cWood" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#5a3a1e"/><stop offset=".5" stop-color="#8a5a30"/><stop offset="1" stop-color="#4a2e14"/></linearGradient>
+   <linearGradient id="cGold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff3b0"/><stop offset="1" stop-color="#ffb21e"/></linearGradient>
+   <radialGradient id="cMoon"><stop offset="0" stop-color="#fffbe6"/><stop offset=".6" stop-color="#fff2c0"/><stop offset="1" stop-color="#fff2c0" stop-opacity="0"/></radialGradient>
+   <filter id="cGlow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur in="SourceAlpha" stdDeviation="3"/><feFlood flood-color="#ffd23f"/><feComposite operator="in" in2="SourceAlpha"/><feGaussianBlur stdDeviation="2.5" result="g"/><feMerge><feMergeNode in="g"/><feMergeNode in="g"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+   <filter id="cBlur"><feGaussianBlur stdDeviation="6"/></filter>
   </defs>
-  <rect width="360" height="230" fill="url(#sgSky)"/>
-  ${[[30,20],[80,40],[130,14],[250,26],[300,46],[335,16],[200,10],[60,70],[320,80]].map(([x,y],i)=>`<circle cx="${x}" cy="${y}" r="${i%3?1:1.6}" fill="#fff" opacity=".85"><animate attributeName="opacity" values=".3;1;.3" dur="${2+i%4}s" repeatCount="indefinite"/></circle>`).join("")}
-  <circle cx="300" cy="38" r="16" fill="#fffbe0" opacity=".95"/><circle cx="306" cy="34" r="14" fill="#1a2a6a" opacity=".55"/>
-  <path d="M0 150 L50 120 L95 140 L140 112 L190 138 L240 108 L290 136 L360 116 L360 160 L0 160Z" fill="#2a4a9a" opacity=".55"/>
+  <rect width="360" height="240" fill="url(#cSky)"/>
+  <g filter="url(#cBlur)" opacity=".9"><path d="M-20 60 Q90 10 190 50 T380 30 L380 62 Q280 80 190 76 T-20 92Z" fill="url(#cAur)"><animate attributeName="opacity" values=".55;1;.55" dur="7s" repeatCount="indefinite"/></path></g>
+  ${[[24,18],[70,34],[120,12],[160,30],[236,16],[268,44],[340,22],[200,8],[48,64],[330,70],[100,52]].map(([x,y],i)=>`<circle cx="${x}" cy="${y}" r="${i%3?.9:1.5}" fill="#fff"><animate attributeName="opacity" values=".2;1;.2" dur="${2+i%4}s" repeatCount="indefinite"/></circle>`).join("")}
+  <circle cx="306" cy="40" r="30" fill="url(#cMoon)" opacity=".6"/><circle cx="306" cy="40" r="13" fill="#fffbe6"/><circle cx="311" cy="36" r="11.5" fill="#15307c" opacity=".55"/>
+  <path d="M0 150 L40 112 L70 132 L112 96 L150 128 L186 104 L226 130 L262 98 L300 124 L336 104 L360 118 L360 170 L0 170Z" fill="#203f96" opacity=".75"/>
+  <path d="M40 112 l8 8 l6 -3 l-4 -5Z M112 96 l9 9 l7 -4 l-6 -5Z M262 98 l9 9 l6 -4 l-5 -5Z" fill="#e6f4ff" opacity=".8"/>
+  <path d="M0 160 L60 136 L110 150 L170 130 L230 152 L290 134 L360 148 L360 176 L0 176Z" fill="#2c55b8" opacity=".8"/>
   <!-- 5 тронный зал -->
-  <g${glow(5)}><rect x="140" y="52" width="80" height="58" fill="${fill(5,"sgIce")}" stroke="#fff" stroke-width="1.5"/>
-   <path d="M134 56 L180 18 L226 56Z" fill="${fill(5,"sgIce2")}" stroke="#fff" stroke-width="1.5"/>
-   <path d="M170 18 L176 6 L180 14 L184 6 L190 18Z" fill="url(#sgGold)"/>
-   <rect x="170" y="78" width="20" height="32" rx="10" fill="#0a1a4a" opacity=".8"/>${king&&!(pr[5]&&pr[5].broke)?"":""}
-   ${cracks(5,["M150 60 l8 14 l-4 10","M210 64 l-6 12 l5 9","M160 95 l10 6","M195 90 l-8 8"])}</g>
+  <g${glow(5)}>${block(5,146,60,68,56)}
+   <path d="M140 63 Q180 16 220 63Z" fill="${ROOF(5)}" stroke="#e9f8ff" stroke-width="1.2"/>
+   ${S(5).broke?"":`<path d="M180 30 L176.5 19 L180 9 L183.5 19Z" fill="#e6fbff" stroke="#9fd8ff"/><path d="M170 30 l5 -7 l5 5 l5 -5 l5 7Z" fill="url(#cGold)"/>`}
+   ${win(170,78,20,30,5)}${win(153,80,8,14,5)}${win(199,80,8,14,5)}${icicles(5,148,116,10,7)}
+   ${crack(5,["M152 66 l7 12 l-4 9","M206 70 l-6 11 l5 8","M162 104 l11 5","M196 100 l-9 8"])}${rubble(5,150,116,60)}</g>
   <!-- 4 двор -->
-  <g${glow(4)}><rect x="108" y="96" width="144" height="34" fill="${fill(4,"sgIce")}" stroke="#fff" stroke-width="1.5"/>
-   ${[0,1,2,3,4,5,6,7,8].map(k=>`<rect x="${110+k*16}" y="90" width="9" height="8" fill="${fill(4,"sgIce")}" stroke="#fff" stroke-width="1"/>`).join("")}
-   ${cracks(4,["M120 100 l6 12 l-3 10","M240 104 l-7 10","M150 120 l12 -4","M215 118 l-9 6"])}</g>
+  <g${glow(4)}>${block(4,104,100,152,34)}${merlons(4,106,92,10,15.4,9)}
+   ${win(122,108,7,12,4)}${win(144,108,7,12,4)}${win(209,108,7,12,4)}${win(231,108,7,12,4)}${icicles(4,108,134,22,7)}
+   ${crack(4,["M116 104 l6 12 l-3 10","M244 106 l-7 10","M150 128 l12 -4","M216 124 l-9 6"])}${rubble(4,104,134,152)}</g>
   <!-- 3 башни -->
-  <g${glow(3)}>${[[56,"L"],[276,"R"]].map(([x])=>`<rect x="${x}" y="70" width="30" height="92" fill="${fill(3,"sgIce")}" stroke="#fff" stroke-width="1.5"/><path d="M${x-5} 72 L${x+15} 34 L${x+35} 72Z" fill="${fill(3,"sgIce2")}" stroke="#fff" stroke-width="1.5"/><rect x="${x+10}" y="92" width="10" height="16" rx="5" fill="#0a1a4a" opacity=".75"/>`).join("")}
-   ${cracks(3,["M62 90 l8 14 l-5 12","M290 96 l-6 12 l4 10","M66 130 l10 8","M282 136 l-8 6"])}</g>
+  <g${glow(3)}>${[52,276].map(x=>`${block(3,x,70,32,98)}<path d="M${x-6} 73 L${x+16} 26 L${x+38} 73Z" fill="${ROOF(3)}" stroke="#e9f8ff" stroke-width="1.2"/>${S(3).broke?"":`<path d="M${x+16} 26 v-12" stroke="#e9f8ff" stroke-width="1.6"/><path d="M${x+16.8} 14 q7 2 12 0 q-5 4 -12 5Z" fill="#3aa0ff"><animate attributeName="d" values="M${x+16.8} 14 q7 2 12 0 q-5 4 -12 5Z;M${x+16.8} 14 q7 -2 12 1 q-5 3 -12 4Z;M${x+16.8} 14 q7 2 12 0 q-5 4 -12 5Z" dur="1.8s" repeatCount="indefinite"/></path>`}${win(x+11,88,10,18,3)}${win(x+11,120,10,14,3)}`).join("")}
+   ${crack(3,["M60 92 l8 14 l-5 12","M296 98 l-6 12 l4 10","M64 140 l10 8","M286 144 l-8 6"])}${rubble(3,50,168,36)}${rubble(3,274,168,36)}</g>
   <!-- 1 стена -->
-  <g${glow(1)}><rect x="40" y="128" width="280" height="44" fill="${fill(1,"sgIce")}" stroke="#fff" stroke-width="1.5"/>
-   ${[...Array(14)].map((_,k)=>`<rect x="${42+k*20}" y="120" width="12" height="10" fill="${fill(1,"sgIce")}" stroke="#fff" stroke-width="1"/>`).join("")}
-   ${cracks(1,["M70 134 l10 16 l-6 14","M290 134 l-9 14 l6 12","M110 160 l14 -6","M250 158 l-12 -6"])}</g>
+  <g${glow(1)}>${block(1,40,134,280,44)}${merlons(1,42,126,14,20,12)}
+   ${S(1).broke?"":[60,90,120,236,266,296].map(x=>`<path d="M${x} 150 l3 -6 l3 6Z" fill="#e6f7ff" opacity=".7"/>`).join("")}${icicles(1,44,178,40,7)}
+   ${crack(1,["M70 140 l10 16 l-6 14","M290 140 l-9 14 l6 12","M110 166 l14 -6","M250 164 l-12 -6"])}${rubble(1,40,178,120)}${rubble(1,200,178,120)}</g>
   <!-- 2 ворота -->
-  <g${glow(2)}><path d="M158 172 L158 146 Q180 124 202 146 L202 172Z" fill="${S(2).broke?"#1a1430":"url(#sgGate)"}" stroke="#ffd23f" stroke-width="2"/>
-   ${S(2).broke?"":`<path d="M168 172 V144 M180 172 V136 M192 172 V144" stroke="#2a1608" stroke-width="2"/><circle cx="180" cy="158" r="3" fill="#ffd23f"/>`}
-   ${cracks(2,["M164 150 l8 10","M196 150 l-8 10","M172 166 l16 -4","M176 140 l4 10"])}</g>
+  <g${glow(2)}><path d="M154 178 L154 152 Q180 124 206 152 L206 178Z" fill="${S(2).broke?"#141a36":"url(#cWood)"}" stroke="#e6f7ff" stroke-width="3"/>
+   ${S(2).broke?rubble(2,150,178,60):`<path d="M154 160 H206 M154 170 H206" stroke="#2a3a5a" stroke-width="2.2"/><path d="M180 136 V178" stroke="#2a1608" stroke-width="1.6"/><circle cx="174" cy="163" r="2.2" fill="url(#cGold)"/><circle cx="186" cy="163" r="2.2" fill="url(#cGold)"/>
+   <circle cx="146" cy="150" r="3.5" fill="#7fe6ff"><animate attributeName="r" values="3;4.5;3" dur="1.4s" repeatCount="indefinite"/></circle><circle cx="214" cy="150" r="3.5" fill="#7fe6ff"><animate attributeName="r" values="4.5;3;4.5" dur="1.4s" repeatCount="indefinite"/></circle>`}
+   ${crack(2,["M160 156 l8 10","M200 156 l-8 10","M166 172 l16 -4","M176 146 l4 10"])}</g>
   <!-- 0 ров -->
-  <g${glow(0)}><path d="M0 176 Q90 168 180 176 T360 176 L360 230 L0 230Z" fill="${S(0).broke?"#c9e6ff":"url(#sgWater)"}"/>
-   ${S(0).broke?`<rect x="150" y="174" width="60" height="10" rx="3" fill="#8a5a2a" stroke="#ffd23f"/>`:`<path d="M20 194 q15 -5 30 0 t30 0 M120 206 q15 -5 30 0 t30 0 M240 196 q15 -5 30 0 t30 0" stroke="#bfe6ff" stroke-width="2" fill="none" opacity=".7"/>`}
-   ${cracks(0,["M40 190 l20 6","M300 200 l-20 4","M150 214 l24 -4","M220 188 l18 8"])}</g>
-  ${flag(0,214,176)}${flag(1,46,128)}${flag(2,203,146)}${flag(3,86,70)}${flag(4,250,96)}${flag(5,218,56)}
-  ${king?`<g transform="translate(180,40)"><circle r="16" fill="#e6f7ff" stroke="#9fd8ff" stroke-width="2"/><path d="M-12 -12 L-6 -22 L0 -13 L6 -22 L12 -12Z" fill="url(#sgGold)"/><circle cx="-5" cy="-2" r="2.4" fill="#0a1a4a"/><circle cx="5" cy="-2" r="2.4" fill="#0a1a4a"/><path d="M-6 7 Q0 3 6 7" stroke="#0a1a4a" stroke-width="2" fill="none"/></g>`:""}
+  <g${glow(0)}><path d="M0 182 Q90 174 180 182 T360 182 L360 240 L0 240Z" fill="${S(0).broke?"#d9efff":"url(#cIceW)"}"/>
+   ${S(0).broke?`<path d="M146 180 h68 v8 h-68Z" fill="url(#cWood)" stroke="#ffd23f" stroke-width="1"/><path d="M150 180 v8 M160 180 v8 M170 180 v8 M180 180 v8 M190 180 v8 M200 180 v8 M210 180 v8" stroke="#3a240e" stroke-width="1"/>`:`<path d="M14 200 q14 -5 28 0 t28 0 M110 214 q14 -5 28 0 t28 0 M232 202 q14 -5 28 0 t28 0 M300 222 q10 -4 20 0" stroke="#e6f7ff" stroke-width="1.6" fill="none" opacity=".7"><animate attributeName="opacity" values=".4;.9;.4" dur="3s" repeatCount="indefinite"/></path><path d="M30 228 l30 -6 M250 232 l40 -8" stroke="#fff" stroke-width="1" opacity=".5"/>`}
+   ${crack(0,["M40 196 l20 6","M300 206 l-20 4","M150 220 l24 -4","M220 194 l18 8"])}</g>
+  ${flag(0,216,182)}${flag(1,50,126)}${flag(2,207,152)}${flag(3,84,26)}${flag(4,250,92)}${flag(5,214,60)}
+  ${king?`<g transform="translate(180,${kd?44:36})" opacity="${kd?.45:1}"><circle r="18" fill="#e6f7ff" stroke="#9fd8ff" stroke-width="2"/><path d="M-13 -13 L-7 -25 L0 -15 L7 -25 L13 -13Z" fill="url(#cGold)"/><circle cx="-6" cy="-2" r="2.6" fill="#0a1a4a"/><circle cx="6" cy="-2" r="2.6" fill="#0a1a4a"/><path d="M-7 ${kd?9:7} Q0 ${kd?3:4} 7 ${kd?9:7}" stroke="#0a1a4a" stroke-width="2" fill="none"/>${kd?"":`<circle r="22" fill="none" stroke="#7fe6ff" stroke-width="1.5" opacity=".6"><animate attributeName="r" values="20;28;20" dur="2s" repeatCount="indefinite"/><animate attributeName="opacity" values=".6;0;.6" dur="2s" repeatCount="indefinite"/></circle>`}</g>`:""}
+  ${flakes}
   </svg>`}
 
 /* ---------- блоки ---------- */
 function rules(o){return `<div class="sg-card sg-rules"><h3>📜 Правила осады</h3><ol>
+ <li><b>21.12 с 19:00 — подготовка к штурму.</b> 5 заданий до полуночи (счёт с 19:00, у всех с нуля): за каждое 30 000 🪙 и 10 снарядов по рву клана, за все 5 — ещё 5 ⭐.</li>
  <li><b>21.12 с 19:00 — разведка.</b> У каждого 3 попытки найти слабое место стены. «Тепло» — рядом, «Здесь!» — нашли. Клан, нашедший слабое место до полуночи, получает +10% урона на всю осаду. За 3 разведки — 50 000 🪙.</li>
  <li><b>22–30.12 — штурм.</b> Каждый день открывается следующая часть: ров, стена, ворота, башни (2 дня), двор (2 дня), тронный зал (2 дня).</li>
  <li><b>Урон наносится обычной игрой</b> с 22.12: прокрутки, обычные и рейтинговые бои, тапы в лагере, поединки рыцаря, Башня, время в игре. Всё, что сделано до 22.12, на осаду не влияет и ни у кого не отнимается.</li>
@@ -150,6 +180,11 @@ function scoutCard(o){const n=o.sc.n,max=o.cfg.scoutN,C=new Map(o.sc.cells.map(x
  <p>Выбери место у стены. ${o.clan?"Твой клан видит все разведки.":"Без клана — разведка только для тебя."} ${o.bonus?"<b style='color:#5dff8f'>Слабое место найдено — клану +10% урона на всю осаду!</b>":""}</p>
  <div class="sg-grid">${[...Array(o.cfg.cells)].map((_,i)=>{const c=C.get(i);return c?`<div class="sg-cell r${c.r}${c.me?" me":""}" aria-label="${tl[c.r]}">${lab[c.r]}<b>${tl[c.r]}</b></div>`:`<button type="button" class="sg-cell" data-sg="sc" data-c="${i}" ${n>=max||o.phase!=="scout"?"disabled":""} aria-label="Разведать место ${i+1}">🧱</button>`}).join("")}</div>
  ${n>=max?`<p>✅ Все разведки сделаны${o.clan?"":""} — 50 000 🪙 у тебя. Штурм в полночь!</p>`:`<p>За 3 разведки — <b>50 000 🪙</b>.</p>`}</div>`}
+function prepCard(o){const P=o.prep;if(!P)return "";const n=P.tasks.filter(t=>t.have>=t.need).length;
+ return `<div class="sg-card gold"><h3>🛠 Подготовка к штурму<em>${n}/${P.tasks.length} · до 00:00</em></h3>
+ <p>Счёт идёт с 19:00 — у всех с нуля. За каждое задание: <b>+${F(P.cash)} 🪙</b> и <b>${P.dmg} снарядов</b> по рву твоего клана. За все 5 — ещё <b>${E(P.all)}</b>.</p>
+ <ul class="sg-prep">${P.tasks.map(t=>{const ok=t.have>=t.need;return `<li class="${ok?"ok":""}"><i>${ok?"✅":t.ic}</i><span><b>${E(t.n)}</b><u><s style="width:${Math.min(100,t.have/t.need*100)}%"></s></u></span><em>${ok?"готово":F(t.have)+"/"+F(t.need)}</em></li>`}).join("")}</ul>
+ ${o.clan&&P.clanDmg?`<p>🎯 Клан уже заготовил <b>${F(P.clanDmg)}</b> снарядов — в полночь они ударят по рву.</p>`:""}<p style="opacity:.75">Награды приходят сами в течение минуты.</p></div>`}
 function tacCard(o){if(!o.clan||o.votePart==null||o.votePart<0)return "";const P=o.parts[o.votePart],V=o.votes||{},win=o.tacNow||o.tacLead;
  return `<div class="sg-card"><h3>🗳 Тактика на «${E(P.n)}»<em>${o.voteOpen?"голосование до "+dm(P.from)+" "+hm(P.from+2*36e5):"выбрано"}</em></h3>
  <div class="sg-tac">${o.tac.map(t=>`<button type="button" data-sg="vote" data-t="${t.k}" class="${o.myVote===t.k?"on":""} ${win===t.k?"win":""}" ${o.voteOpen?"":"disabled"}><i>${t.ic}</i><b>${t.n}</b><small>${E(t.d)}</small><u>голосов: ${V[t.k]||0}</u></button>`).join("")}</div>
@@ -179,7 +214,7 @@ function topCard(o){if(!o.top||!o.top.length)return "";return `<div class="sg-ca
 function draw(){const box=$("siege");if(!box||!R)return;const o=R;
  let h=head(o)+(showRules?rules(o):"")+citadel(o)+noClan(o);
  if(o.phase==="soon")h+=`<div class="sg-card gold"><h3>🔭 Скоро разведка</h3><p>Начало в <b>19:00</b> по Минску — через <b class="sg-big">${left(o.scout-o.now)}</b></p><p>Урон начнёт считаться с 22.12 00:00 — у всех равный старт.</p></div>`+rules(o);
- else if(o.phase==="scout")h+=scoutCard(o)+tacCard(o)+partsCard(o);
+ else if(o.phase==="scout")h+=prepCard(o)+scoutCard(o)+tacCard(o)+partsCard(o);
  else if(o.phase==="siege")h+=siegeCard(o)+tacCard(o)+meCard(o)+partsCard(o)+membersCard(o)+topCard(o);
  else h+=kingCard(o)+partsCard(o)+membersCard(o)+topCard(o)+meCard(o);
  box.innerHTML=h}
