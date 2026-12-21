@@ -4321,7 +4321,7 @@ body.pw-open .toast{z-index:2147483002}
 .wb-hit{font:900 26px/1.2 inherit;color:#ffd23a;margin:6px 0;animation:wbh .45s}.wb-hit.crit{color:#ff3b3b;font-size:32px}.wb-hit b{font-size:14px;color:#7dff9a}
 .wb-rw,.wb-me{font-size:12.5px;background:#0005;border-radius:12px;padding:8px 10px;margin:8px 0;text-align:left}
 .wb-top{text-align:left;font-size:13px;margin:8px 0}.wb-top>b{display:block;color:#ffd23a;margin-bottom:4px}.wb-top div{display:flex;justify-content:space-between;padding:3px 6px;border-radius:8px}.wb-top div.me{background:#ffd23a33}
-.wb-bar{background:linear-gradient(90deg,#5a1408,#a8300a)!important;color:#fff}
+.wbs-bar{background:linear-gradient(90deg,#5a1408,#a8300a)!important;color:#fff}
 #msheet .box.wbbox{background:radial-gradient(circle at 50% 0,#6a1a08,#1a0606 72%);border-color:#ff5a2a}
 #msheet .wbbox .wb-s{color:#ffd9c8;opacity:.9}
 #msheet .wbbox .wb-me{display:block;font-size:13px}#msheet .wbbox .wb-me b,#msheet .wbbox .wb-rw b{display:inline;font-size:inherit;color:#ffd23a}
@@ -4340,7 +4340,7 @@ body.pw-open .toast{z-index:2147483002}
 .pat-kn{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:8px}.pat-knb{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:10px 12px;border-radius:14px;border:2px solid var(--c);background:rgba(0,0,0,.35);color:#fff;text-align:left}
 .pat-knb b{font-size:13.5px}.pat-knb small{color:var(--c);font-weight:800;font-size:11px}.pat-knb em{font-style:normal;font-weight:900;color:#ffd23a;margin-top:4px}
 
-.wb-bar.wb-idle{opacity:.85;filter:saturate(.7)}
+.wbs-bar.wb-idle{opacity:.85;filter:saturate(.7)}
 
 .wt-b{background:#54318b22;border:2px solid #54318b66;border-radius:14px;padding:10px 12px;margin:8px 0;text-align:left}.wt-b>b{display:block}.wt-b small{display:block;opacity:.8;margin:4px 0 8px}
 .wt-f{display:flex;gap:6px}.wt-f input{flex:1;padding:10px;border-radius:10px;border:2px solid #0002}.wt-g{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;max-height:340px;overflow:auto}.wt-c{background:none;border:0;padding:0}
