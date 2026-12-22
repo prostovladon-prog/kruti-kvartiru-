@@ -138,6 +138,15 @@ if (existsSync(path.join(root, 'server/tavern-test.mjs'))) {
     fails.push('тест таверны провален:\n' + out.split('\n').filter(l => l.includes('✗')).slice(0, 6).join('\n'));
   }
 }
+if (existsSync(path.join(root, 'server/speed-test.mjs'))) {
+  try {
+    const out = execFileSync(process.execPath, ['server/speed-test.mjs'], { cwd: root, stdio: 'pipe', encoding: 'utf8', timeout: 120000 });
+    oks.push('скорость: ' + (out.trim().split('\n').filter(Boolean).pop() || 'ok').replace(/^✅\s*/, ''));
+  } catch (e) {
+    const out = String(e.stdout || '') + String(e.stderr || '');
+    fails.push('тест скорости провален:\n' + out.split('\n').filter(l => l.includes('✗')).slice(0, 6).join('\n'));
+  }
+}
 
 /* ---------- конкурс TikTok: заявки, ссылка, авторозыгрыш, именная карта ---------- */
 if (existsSync(path.join(root, 'server/contest-test.mjs'))) {

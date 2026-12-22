@@ -15,19 +15,28 @@ const dir = path.dirname(fileURLToPath(import.meta.url));
  for(const k of ["error","warn","log"]){const f=console[k].bind(console);console[k]=(...a)=>f(...a.map(clean))}}
 export function openDB(file) {
   const db = new DatabaseSync(file);
-  db.exec("PRAGMA journal_mode=WAL; PRAGMA synchronous=NORMAL; PRAGMA busy_timeout=5000; PRAGMA foreign_keys=OFF;");
+  db.exec("PRAGMA journal_mode=WAL; PRAGMA synchronous=NORMAL; PRAGMA busy_timeout=5000; PRAGMA foreign_keys=OFF; PRAGMA cache_size=-65536; PRAGMA mmap_size=1073741824; PRAGMA temp_store=MEMORY;");
   db.exec(readFileSync(path.join(dir, "schema.sql"), "utf8"));
   /* обёртка с теми же методами, что у Cloudflare D1 */
   const fix = a => a.map(x => x === undefined ? null : typeof x === "boolean" ? +x : x);
+  /* 23.12: разобранные запросы храним и используем снова: раньше SQLite разбирал текст каждого запроса заново. Держим до 1500 последних, после смены структуры базы сбрасываем */
+  const PS = new Map(), prep = sql => {
+    let s = PS.get(sql); if (s) { PS.delete(sql); PS.set(sql, s); return s }
+    s = db.prepare(sql); if (/^\s*(create|alter|drop|pragma|vacuum|reindex|analyze)/i.test(sql)) { PS.clear(); return s }
+    PS.set(sql, s); if (PS.size > 1500) PS.delete(PS.keys().next().value); return s
+  };
+  /* запрос дольше 0,2 с задерживает всех игроков: пишем его в журнал. Смотреть: journalctl -u voiny | grep "медленный запрос" */
+  let slowN = 0, slowT = 0; const timed = (sql, f) => { const t = performance.now(), r = f(), d = performance.now() - t; if (d > 200) { const now = Date.now(); if (now - slowT > 6e4) { slowT = now; slowN = 0 } if (++slowN <= 10) console.warn("медленный запрос " + Math.round(d) + " мс: " + sql.replace(/\s+/g, " ").slice(0, 300)) } return r };
   class Stmt {
     constructor(sql, args = []) { this.sql = sql; this.args = args }
     bind(...a) { return new Stmt(this.sql, fix(a)) }
-    async first() { return db.prepare(this.sql).get(...this.args) ?? null }
-    async all() { return { results: db.prepare(this.sql).all(...this.args) } }
+    async first() { return timed(this.sql, () => prep(this.sql).get(...this.args)) ?? null }
+    async all() { return { results: timed(this.sql, () => prep(this.sql).all(...this.args)) } }
     async run() { return this._exec() }
-    _exec() {
-      if (/^\s*(select|with|pragma)/i.test(this.sql)) return { results: db.prepare(this.sql).all(...this.args), meta: { changes: 0 } };
-      const r = db.prepare(this.sql).run(...this.args); return { results: [], meta: { changes: Number(r.changes) } };
+    _exec() { return timed(this.sql, () => this._do()) }
+    _do() {
+      if (/^\s*(select|with|pragma)/i.test(this.sql)) return { results: prep(this.sql).all(...this.args), meta: { changes: 0 } };
+      const r = prep(this.sql).run(...this.args); return { results: [], meta: { changes: Number(r.changes) } };
     }
   }
   return {
@@ -46,6 +55,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.a
   try { const { makeBridge } = await import("./tt-bridge.mjs"); env.TT = makeBridge(env.DB) } catch (e) { console.error("tt-bridge", e) }   // 🎥 чтение чата эфира TikTok
   if (!env.BOT_TOKEN) console.warn("⚠️  BOT_TOKEN не задан: вход из Telegram работать не будет");
   const worker = await loadWorker();
+  try { if (worker.warm) await worker.warm(env) } catch (e) { console.error("warm", e) }
   const port = +process.env.PORT || 8787;
   /* 14.12: клиент игры отдаётся и с VPS (/play/…): у части игроков GitHub Pages открывается через раз.
      Файлы берутся прямо из git-клона (/opt/voiny), сжимаются gzip и кешируются в памяти. */
