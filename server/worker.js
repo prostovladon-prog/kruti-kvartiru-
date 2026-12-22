@@ -6410,7 +6410,7 @@ const WINTER_RUSH={
   code:"ЗИМА30",duration:3*36e5,from:Date.UTC(2026,11,11,21),latest:Date.UTC(2026,11,12,21),
   spins:30,stars:50,minimum:500,bonus:1000,delivery:"winter-rush-1212:"
 };
-/* 22.12: «3 часа щедрости». Старт — первый тик после обновления сервера; код живёт ровно 3 часа. +50 прокруток сразу и +1000 ⭐ к одному пополнению от 500 ⭐ (по времени оплаты). */
+/* 22.12: акция на 3 часа. Старт — первый тик после обновления сервера; код живёт ровно 3 часа. +50 прокруток сразу и +1000 ⭐ к одному пополнению от 500 ⭐ (по времени оплаты). */
 const GIFT3H={code:"ДАР1000",id:"gift3h_2212",dl:Date.UTC(2026,11,22,19),len:3*36e5,sp:50,bon:1000,bmin:500};
 const strictTopupCodes=[GIFT3H.code,...flashCodes,LIVE_TOPUP_150.code,FIRST_TOPUP.code,WINTER_RUSH.code],flashSlots=strictTopupCodes.map(()=>"?").join(",");
 /* «Первая звезда» (1 ⭐ → +50 ⭐) отключена 07.12.2026 по решению владельца: злоупотребляли. Новых предложений нет, невыданные бонусы обнулены (firstTopupOff) */
@@ -13592,7 +13592,7 @@ let g3Busy=false;async function g3Tick(env){const now=Date.now();if(g3Busy||now>
  await env.DB.prepare("INSERT OR IGNORE INTO promo(code,sp,cash,mx,until,created,off,x2,bon,bmin,st) VALUES(?,?,0,0,?,?,0,0,?,?,0)").bind(G.code,G.sp,end,now,G.bon,G.bmin).run();
  const till=new Date(end+3*36e5).toISOString().slice(11,16),url=PAGE+"?promo="+encodeURIComponent(G.code),photo="https://raw.githubusercontent.com/prostovladon-prog/kruti-kvartiru-/main/event-assets/gift3h-2026-12-22.jpg";
  /* две волны: всем сразу и напоминание за час до конца — только тем, кто код ещё не ввёл */
- for(const W of [{k:"1",at:t0,only:0,t:"🎁 3 ЧАСА ЩЕДРОСТИ!\n\nПромокод "+G.code+":\n🎴 +50 прокруток бесплатно, сразу\n⭐ +1000 звёзд в подарок, если пополнишь баланс от 500 ⭐ (пополнил 500 — получил 1500)\n\nСначала введи код, потом пополняй. Подарок за пополнение — один раз на игрока.\nВвод: ☰ Ещё → 🎟 Промокод или кнопка ниже.\n\n⏰ Только до "+till+" по Минску!"},
+ for(const W of [{k:"1",at:t0,only:0,t:"🎁 Акция на 3 часа\n\nПромокод "+G.code+":\n🎴 +50 прокруток бесплатно, сразу\n⭐ +1000 звёзд в подарок, если пополнишь баланс от 500 ⭐ (пополнил 500 — получил 1500)\n\nСначала введи код, потом пополняй. Подарок за пополнение — один раз на игрока.\nВвод: ☰ Ещё → 🎟 Промокод или кнопка ниже.\n\n⏰ Только до "+till+" по Минску!"},
   {k:"2",at:end-36e5,only:1,t:"⏳ Остался час!\n\nПромокод "+G.code+" ещё ждёт тебя: +50 прокруток бесплатно и +1000 ⭐ в подарок при пополнении от 500 ⭐.\n\nДействует до "+till+" по Минску, потом сгорит."}]){
   if(now<W.at)continue;const k=G.id+":w"+W.k,B=(await kvGet(env,k))||{after:0,n:0,done:0};if(B.done)continue;if(W.k==="1"&&now>=end-36e5)continue;
   const us=(await env.DB.prepare("SELECT id FROM users u WHERE pm=1 AND banned=0 AND id>?"+(W.only?" AND NOT EXISTS(SELECT 1 FROM promo_uses WHERE code=? AND uid=u.id)":" AND ?<>''")+" ORDER BY id LIMIT 25").bind(B.after,G.code).all()).results||[];
