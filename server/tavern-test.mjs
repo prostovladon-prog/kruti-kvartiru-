@@ -33,10 +33,24 @@ let r, c0, g0;
 /* ---- ставки ---- */
 setGold(A, 100000);
 for (const [a, p] of [["cas_rk_bet", { bet: 1000 }], ["cas_hr_bet", { bet: 1000 }], ["cas_cbset", { d: "x", runes: 1e6 }], ["map_grant", { runes: 1e6 }]]) { r = await call(A, a, p); ok(!r.ok, "служебное " + a + " игроку недоступно", r); }
-for (const a of ["cas_slot", "cas_hl_go", "cas_bj_go"]) for (const b of [0, 999, -5000, 50001, "abc", null, 1e9, "1e999"]) { r = await call(A, a, { bet: b }); if (r.ok) ok(false, a + ": ставка " + b + " не должна проходить", r); }
+for (const a of ["cas_slot", "cas_s5", "cas_hl_go", "cas_bj_go"]) for (const b of [0, 999, -5000, 100001, "abc", null, 1e9, "1e999"]) { r = await call(A, a, { bet: b }); if (r.ok) ok(false, a + ": ставка " + b + " не должна проходить", r); }
 ok(gold(A) === 100000, "неверные ставки не проходят, золото цело");
 c0 = gold(A); r = await call(A, "cas_slot", { bet: 1357 }); ok(r.ok && gold(A) === c0 - 1357 + r.res.win, "любая ставка: 1 357", r);
 setGold(A, 5000); r = await call(A, "cas_slot", { bet: 5001 }); ok(!r.ok && /Не хватает/.test(r.err), "больше, чем есть, поставить нельзя"); setGold(A, 50000);
+
+/* ---- ставка без верхнего предела ---- */
+setGold(A, 6e9); for (const [a, p] of [["cas_slot", {}], ["cas_s5", {}]]) { c0 = gold(A); const bet = 25e8; r = await call(A, a, { bet, ...p }); ok(r.ok && gold(A) === c0 - bet + r.res.win && db.prepare("SELECT bet,win FROM cas_log ORDER BY id DESC LIMIT 1").get().bet === bet, a + ": ставка 2 500 000 000 списана и записана в журнал точно", r); setGold(A, 6e9); }
+{ const j = JSON.parse(db.prepare("SELECT v FROM kv WHERE k='jp'").get().v).v; await call(A, "cas_bj_go", { bet: 3e9 }); if (st(A).cas.bj) await call(A, "cas_bj_stand"); const j2 = JSON.parse(db.prepare("SELECT v FROM kv WHERE k='jp'").get().v).v; ok(j2 - j === 500, "с огромной ставки в джекпот идёт не больше 500", [j, j2]); }
+r = await call(A, "cas_tw_go", { bet: 1e9, n: 2 }); Q = [.9, 0]; await call(A, "cas_tw", { i: 0 }); Q = []; c0 = gold(A); r = await call(A, "cas_tw_take"); ok(r.ok && r.res.win === 192e7 && gold(A) === c0 + 192e7, "выплата 1 920 000 000 без потерь", r);
+setGold(A, 9e12); r = await call(A, "cas_slot", { bet: 2e11 }); ok(!r.ok && gold(A) === 9e12, "защита от сломанных чисел");
+
+/* ---- 5 барабанов ---- */
+{ const W = [5, 5, 7, 10, 12, 15, 17, 18, 5], T = 94, at = k => (W.slice(0, k).reduce((a, b) => a + b, 0) + .5) / T, roll = L => L.map(at);
+  setGold(A, 1e6); Q = roll([7, 2, 5, 4, 2, 6, 3, 0, 4, 6, 2, 7, 5, 3, 3]); r = await call(A, "cas_s5", { bet: 10000 }); Q = [];
+  ok(r.res.l.length === 1 && r.res.l[0].join() === "0,2,4,90" && r.res.win === 90000 && gold(A) === 1e6 - 10000 + 90000, "корона, корона, дракон, корона на средней линии: 4 подряд, 90 000", r.res);
+  Q = roll([7, 2, 5, 4, 3, 6, 2, 2, 2, 2, 2, 2, 2, 2, 2]); r = await call(A, "cas_s5", { bet: 1000 }); Q = []; ok(!r.res.l.some(x => x[1] === 2 && x[0] === 0) && r.res.l.every(x => x[2] >= 3), "линия считается только от левого края", r.res);
+  setGold(A, 1e6); Q = [...roll([8, 7, 6, 5, 8, 4, 3, 2, 8, 7, 6, 5, 4, 3, 2]), ...roll(Array(15).fill(0))]; r = await call(A, "cas_s5", { bet: 1000 }); Q = []; ok(r.res.c === 3 && r.res.f.length === 5 && r.res.f[0].w === 1000 * 1500 * 10 * 2 / 10 && r.res.win === r.res.bw + r.res.f.reduce((a, x) => a + x.w, 0) && gold(A) === 999000 + r.res.win, "3 сундука: 5 бесплатных прокруток, выигрыш ×2, всё начислено", [r.res.c, r.res.win]); }
+setGold(A, 50000);
 
 /* ---- 21 ---- */
 const card = (rank, suit) => (rank * 4 + suit + .5) / 52;
@@ -93,10 +107,14 @@ r = await call(C, "cas_info"); ok(r.res.cb.amt === 8000, "кешбэк 10% вч�
 r = await call(B, "cas_feed"); ok(r.ok && r.res.some(x => x.win >= 50000), "лента крупных выигрышей");
 
 /* ---- честность: возврат каждой игры по настоящим правилам ---- */
-Math.random = rnd; const tmp = path.join(os.tmpdir(), "tv-rules.cjs"); writeFileSync(tmp, readFileSync(path.join(dir, "..", "rules.js"), "utf8") + "\nmodule.exports.runAction=runAction;"); const R = createRequire(import.meta.url)(tmp);
+Math.random = rnd; const tmp = path.join(os.tmpdir(), "tv-rules.cjs"); writeFileSync(tmp, readFileSync(path.join(dir, "..", "rules.js"), "utf8") + "\nmodule.exports.runAction=runAction;Object.assign(module.exports,{S5,s5Line});"); const R = createRequire(import.meta.url)(tmp);
 const N = 60000, ctx = { now: NOW, noRare: 1, grant: true }, S = { cash: 1e12, day: {}, spins: 0 }, act = (a, p) => { S.cash = 1e12; return R.runAction(a, S, [], ctx, p).res; };
 const rtp = (n, f, lo, hi) => { let i = 0, o = 0; for (let k = 0; k < N; k++) { const [x, y] = f(); i += x; o += y; } const q = o / i * 100; ok(q > lo && q < hi, "возврат " + n + ": " + q.toFixed(1) + "%"); };
 rtp("слотов (без джекпота)", () => [1000, act("cas_slot", { bet: 1000 }).win], 85, 95);
+{ let hit = 0, bon = 0; rtp("«Сокровищ дракона»", () => { const x = act("cas_s5", { bet: 1000 }); if (x.win) hit++; if (x.f.length) bon++; return [1000, x.win]; }, 84, 102); ok(hit / N > .28 && hit / N < .5 && N / bon > 20 && N / bon < 28, "выигрышных прокруток " + (hit / N * 100).toFixed(1) + "%, бонус раз в " + (N / bon).toFixed(1));
+  /* точный возврат: перебор всех 9^5 линий */
+  const p = R.S5.w.map(x => x / 94), P3 = p[8]; let e = 0; for (let c = 0; c < 59049; c++) { let x = c, q = 1; const L = []; for (let i = 0; i < 5; i++) { L.push(x % 9); q *= p[x % 9]; x = Math.floor(x / 9); } const b = R.s5Line(L); if (b) e += q * b[2]; }
+  let C = 1, f = 0; for (let k = 0; k <= 15; k++) { if (k) C = C * (16 - k) / k; f += C * P3 ** k * (1 - P3) ** (15 - k) * R.S5.free(k); } const ex = e * (1 + 2 * f) * 100; ok(ex > 92.5 && ex < 93.8, "точный возврат «Сокровищ дракона» " + ex.toFixed(2) + "%"); }
 for (const n of [1, 3, 10]) rtp("Сапёра, мин " + n + ", 3 клетки", () => { act("cas_mn_go", { bet: 1000, n }); for (let i = 0; i < 3; i++) if (act("cas_mn", { i }).boom) return [1000, 0]; return [1000, act("cas_mn_take").win]; }, 92, 99.5);
 for (const n of [4, 3, 2]) rtp("Башни, дверей " + n + ", 2 этажа", () => { act("cas_tw_go", { bet: 1000, n }); for (let i = 0; i < 2; i++) if (act("cas_tw", { i: 0 }).boom) return [1000, 0]; return [1000, act("cas_tw_take").win]; }, 92, 99.5);
 rtp("Больше-меньше, 1 шаг", () => { const h = act("cas_hl_go", { bet: 1000 }).hl; return act("cas_hl", { dir: h.c <= 7 ? "up" : "down" }).win ? [1000, act("cas_hl_take").win] : [1000, 0]; }, 89, 95);
@@ -104,5 +122,5 @@ rtp("21 (хорошая игра)", () => { let x = act("cas_bj_go", { bet: 1000
 rtp("скачек", () => { const id = 1 + Math.floor(Math.random() * 1e5), H = R.hrCard(id), h = Math.floor(Math.random() * 4); let x = Math.random(), w = 3; for (let i = 0; i < 4; i++) { x -= H[i].p; if (x < 0) { w = i; break; } } return [1000, h === w ? 1000 * H[h].m : 0]; }, 92, 100);
 rtp("ракетки с выводом ×2", () => [1000, R.rkCr() > 2 ? 2000 : 0], 88, 96);
 { const seen = [0, 0, 0, 0]; let dup = 0; for (let i = 1; i < 4000; i++) { const H = R.hrCard(i); seen[H.findIndex(h => h.p === .4)]++; if (new Set(H.map(h => h.n)).size !== 4) dup++; } ok(Math.min(...seen) > 850 && !dup, "фаворит бежит на разных дорожках, клички не повторяются", seen); }
-console.log(bad ? "❌ ТАВЕРНА: ошибок " + bad : "✅ ТАВЕРНА РАБОТАЕТ: ставки, 21, скачки, башня, сапёр, ракетка, джекпот, кешбэк");
+console.log(bad ? "❌ ТАВЕРНА: ошибок " + bad : "✅ ТАВЕРНА РАБОТАЕТ: ставки, 5 барабанов, 21, скачки, башня, сапёр, ракетка, джекпот, кешбэк");
 process.exit(bad ? 1 : 0);

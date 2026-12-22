@@ -20,6 +20,7 @@ const TVI={
  tower:u=>`<defs><linearGradient id="g${u}" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#cdbbe8"/><stop offset="1" stop-color="#6a4a9a"/></linearGradient></defs><path d="M28 92L32 40H68L72 92Z" fill="url(#g${u})" stroke="${TVK}" stroke-width="5" stroke-linejoin="round"/><path d="M24 42V22H34V30H45V22H55V30H66V22H76V42Z" fill="url(#g${u})" stroke="${TVK}" stroke-width="5" stroke-linejoin="round"/><path d="M42 92V76Q50 66 58 76V92Z" fill="#2a1440" stroke="${TVK}" stroke-width="4"/><path d="M45 62V52Q50 46 55 52V62Z" fill="#ffc52e" stroke="${TVK}" stroke-width="3.5"/><path d="M50 22V2" stroke="${TVK}" stroke-width="5"/><path d="M50 2L74 8L50 15Z" fill="#e8313a" stroke="${TVK}" stroke-width="4" stroke-linejoin="round"/>`,
  dragon:u=>`<defs><linearGradient id="g${u}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff7a4a"/><stop offset="1" stop-color="#b0182a"/></linearGradient></defs><path d="M22 34Q8 18 14 2Q28 10 38 22M78 34Q92 18 86 2Q72 10 62 22" fill="#ffe3a8" stroke="${TVK}" stroke-width="5" stroke-linejoin="round"/><path d="M18 40Q4 44 2 60Q14 58 20 62M82 40Q96 44 98 60Q86 58 80 62" fill="#d8283a" stroke="${TVK}" stroke-width="5" stroke-linejoin="round"/><path d="M50 14Q82 16 82 46Q80 64 68 72Q66 94 50 94Q34 94 32 72Q20 64 18 46Q18 16 50 14Z" fill="url(#g${u})" stroke="${TVK}" stroke-width="5"/><path d="M36 74Q50 66 64 74Q62 88 50 88Q38 88 36 74Z" fill="#ffc98a"/><path d="M26 40L46 48Q42 58 34 56Q28 52 26 40ZM74 40L54 48Q58 58 66 56Q72 52 74 40Z" fill="#fff06a" stroke="${TVK}" stroke-width="4" stroke-linejoin="round"/><path d="M38 46V54M62 46V54" stroke="${TVK}" stroke-width="4.5" stroke-linecap="round"/><path d="M43 72H45M55 72H57" stroke="${TVK}" stroke-width="5" stroke-linecap="round"/><path d="M38 82L42 90L46 83L50 90L54 83L58 90L62 82" fill="#fff" stroke="${TVK}" stroke-width="3" stroke-linejoin="round"/><path d="M50 18V34M42 20L45 30M58 20L55 30" stroke="#ffd0a0" stroke-width="4" stroke-linecap="round"/>`,
  coins:u=>`<defs><linearGradient id="g${u}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff3b0"/><stop offset="1" stop-color="#f0a01a"/></linearGradient></defs>${[[34,74],[66,76],[50,58],[48,38]].map(([x,y])=>`<ellipse cx="${x}" cy="${y+7}" rx="25" ry="12" fill="#b0660a" stroke="${TVK}" stroke-width="4.5"/><ellipse cx="${x}" cy="${y}" rx="25" ry="12" fill="url(#g${u})" stroke="${TVK}" stroke-width="4.5"/><ellipse cx="${x}" cy="${y}" rx="14" ry="6" fill="none" stroke="#c87a10" stroke-width="3"/>`).join("")}`,
+ shield2:u=>`<defs><linearGradient id="g${u}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7ab8ff"/><stop offset="1" stop-color="#1c4aa8"/></linearGradient></defs><path d="M50 4L90 18V48Q88 82 50 98Q12 82 10 48V18Z" fill="#ffc52e" stroke="${TVK}" stroke-width="5" stroke-linejoin="round"/><path d="M50 17L78 27V48Q76 72 50 84Q24 72 22 48V27Z" fill="url(#g${u})" stroke="${TVK}" stroke-width="4" stroke-linejoin="round"/><path d="M50 26V74M30 44H70" stroke="#fff" stroke-width="8" stroke-linecap="round"/>`,
  shield:()=>`<path d="M50 8L86 20V48Q84 78 50 94Q16 78 14 48V20Z" fill="currentColor"/><path d="M50 24V78M28 42H72" stroke="#fffaf0" stroke-width="9"/>`,
  sword:()=>`<g transform="rotate(45 50 50)"><path d="M42 0L50 -12L58 0V60H42Z" fill="currentColor"/><rect x="26" y="60" width="48" height="11" rx="5" fill="currentColor"/><rect x="44" y="71" width="12" height="22" fill="currentColor"/><circle cx="50" cy="98" r="9" fill="currentColor"/></g>`,
  heart:()=>`<path d="M50 90C8 58 8 14 34 14Q46 16 50 30Q54 16 66 14C92 14 92 58 50 90Z" fill="currentColor"/>`,
@@ -37,10 +38,10 @@ const tvHorse=(c,s)=>`<svg class="tv-horse" viewBox="0 -6 150 114" width="${s}" 
 <path d="M64 42L74 54" stroke-width="13" fill="none"/><path d="M64 42L74 54" stroke="#fff" stroke-width="7" fill="none"/><circle cx="74" cy="10" r="8" fill="#ffd9b0"/><path d="M65 9Q66 -2 76 0Q84 2 84 9Z" fill="${c}"/><path d="M90 36L122 40" stroke-width="2.5" fill="none"/></g></svg>`;
 
 /* ---------- состояние ---------- */
-const TVG={bj:{n:"21 воин",s:"обыграй трактирщика",ic:"cards",c:["#1c8a52","#0a3a22"],nw:1},hr:{n:"Скачки",s:"болеем всем сервером",ic:"horse",c:["#c8843a","#6a3410"],nw:1},tw:{n:"Башня дракона",s:"выше этаж, больше приз",ic:"tower",c:["#6a3ab8","#2a1050"],nw:1},
- rk:{n:"Ракетка",s:"забери до взрыва",ic:"rocket",c:["#2a62c0","#0c2050"]},mn:{n:"Сапёр",s:"обойди мины",ic:"bomb",c:["#a83040","#400a14"]},slot:{n:"Слоты Эпох",s:"сорви джекпот",ic:"slot",c:["#c08a20","#553406"]},
+const TVG={s5:{n:"Сокровища дракона",s:"5 барабанов, 10 линий и бесплатные прокрутки",ic:"dragon",c:["#b8321e","#4a0c10"],nw:1},bj:{n:"21 воин",s:"обыграй трактирщика",ic:"cards",c:["#1c8a52","#0a3a22"],nw:1},hr:{n:"Скачки",s:"болеем всем сервером",ic:"horse",c:["#c8843a","#6a3410"],nw:1},tw:{n:"Башня дракона",s:"выше этаж, больше приз",ic:"tower",c:["#6a3ab8","#2a1050"],nw:1},
+ rk:{n:"Ракетка",s:"забери до взрыва",ic:"rocket",c:["#2a62c0","#0c2050"]},mn:{n:"Сапёр",s:"обойди мины",ic:"bomb",c:["#a83040","#400a14"]},slot:{n:"Слоты Эпох",s:"3 барабана и джекпот",ic:"slot",c:["#c08a20","#553406"]},
  hl:{n:"Больше-меньше",s:"угадай карту",ic:"hilo",c:["#209098","#0a3a40"]},case:{n:"Сундук удачи",s:"золото и прокрутки",ic:"chest",c:["#a8408a","#481038"]},pl:{n:"Плинко",s:"за друзей"},rc:{n:"Реф-кейс",s:"за друзей"}};
-const TVB={min:1e3,max:5e4};
+const TVB={min:1e3,max:BET_MAX};
 let csTab="hall",csBusy=false,csHide=0,csBet=1000,tvLast=0,tvLbl=null,CSI=null,csiAt=0,csFeedL=null,csFeedAt=0;
 try{csBet=Math.max(TVB.min,Math.min(TVB.max,+localStorage.getItem("we-tvbet")||1000));tvLast=+localStorage.getItem("we-tvlast")||0}catch(e){}
 const tvGold=()=>Math.floor((S&&S.cash)||0),tvX=m=>"×"+(m>=100?Math.round(m):(+m).toFixed(2)).toString().replace(".",","),tvWait=ms=>new Promise(r=>setTimeout(r,reduce?Math.min(ms,120):ms)),tvG=n=>fmtN(n)+" 🪙";
@@ -53,7 +54,7 @@ function tvReset(){const B=$("cs-body");if(B){B.innerHTML="";B.dataset.tab=""}}
 const tvLock=()=>csBusy||typeof RFX!=="undefined"&&RFX.busy;
 function tvGo(k){if(tvLock())return;hap("light");csTab=k;tvReset();renderCas();try{scrollTo(0,0)}catch(e){}}
 /* баланс: пока крутится барабан или бежит анимация, выигрыш не показываем раньше времени */
-function csBal(){const e=$("cs-ru");if(e)e.textContent=fmtN(Math.max(0,tvGold()-csHide));tvBetUpd()}
+function csBal(){const e=$("cs-ru");if(e){const n=Math.max(0,tvGold()-csHide);e.textContent=fmtN(n);$("tv-top").classList.toggle("long",n>=1e8)}tvBetUpd()}
 {const _u=updCash;updCash=function(){_u.apply(this,arguments);if(csHide>0)try{$("cash").textContent=fmtC(Math.max(0,S.cash-csHide)).replace(/ 🪙$/,"")}catch(e){}if(S&&$("sec-cas")&&!$("sec-cas").hidden)csBal()}}
 function tvShow(n){csHide=0;csBal();updCash();const p=$("cs-pill");if(p&&n){p.classList.remove("up");void p.offsetWidth;p.classList.add("up")}}
 {const _s=setTab;setTab=function(){const r=_s.apply(this,arguments);tvMode();return r}}
@@ -77,19 +78,25 @@ function tvDraw(sc,scK,ct,ctK,ft){const B=$("cs-body");
 const tvOdds=(t,h)=>'<details class="cs-odds"><summary>'+t+'</summary>'+h+'</details>';
 
 /* ---------- своя ставка ---------- */
-const tvBetBox=x=>'<div class="tv-bet"><div class="tv-bh"><span>Твоя ставка</span><span>от '+fmtN(TVB.min)+' до '+fmtN(TVB.max)+'</span></div><div class="tv-in"><button type="button" data-b="-" aria-label="Меньше">−</button><input id="tv-bi" type="text" inputmode="numeric" autocomplete="off" enterkeyhint="done" aria-label="Ставка в золоте" value="'+fmtN(csBet)+'"><button type="button" data-b="+" aria-label="Больше">+</button></div>'+
+const tvBetBox=x=>'<div class="tv-bet"><div class="tv-bh"><span>Твоя ставка</span><span>от '+fmtN(TVB.min)+' без предела</span></div><div class="tv-in"><button type="button" data-b="-" aria-label="Меньше">−</button><input id="tv-bi" type="text" inputmode="numeric" autocomplete="off" enterkeyhint="done" aria-label="Ставка в золоте" value="'+fmtN(csBet)+'"><button type="button" data-b="+" aria-label="Больше">+</button></div>'+
   '<div class="tv-q"><button type="button" data-b="half">½</button><button type="button" data-b="dbl">×2</button><button type="button" data-b="prev">Прошлая</button><button type="button" data-b="max">Макс</button></div>'+(x||"")+'<button type="button" class="tv-go" id="tv-go"></button></div>';
-const tvStep=b=>b<1e4?500:b<25e3?1000:5000,tvClamp=b=>Math.max(TVB.min,Math.min(TVB.max,Math.floor(b)||TVB.min));
+const tvStep=b=>b<1e4?500:b<25e3?1000:b<1e5?5000:Math.pow(10,Math.floor(Math.log10(b)))/2,tvClamp=b=>Math.max(TVB.min,Math.min(TVB.max,Math.floor(b)||TVB.min));
 function tvSetBet(b){csBet=tvClamp(b);try{localStorage.setItem("we-tvbet",csBet)}catch(e){}const i=$("tv-bi");if(i&&document.activeElement!==i)i.value=fmtN(csBet);tvBetUpd()}
+const tvLen=i=>{const n=i.value.length;i.style.fontSize=n>14?"15px":n>11?"18px":n>8?"22px":""};
+let tvSure=0,tvSureT=0;
 function tvBetUpd(){const g=$("tv-go");if(!g)return;const i=$("tv-bi"),raw=i&&document.activeElement===i?+i.value.replace(/\D/g,"")||0:csBet,poor=tvGold()-csHide<raw;
-  const t=raw<TVB.min?"Ставка от "+fmtN(TVB.min):raw>TVB.max?"Ставка до "+fmtN(TVB.max):poor?"Не хватает золота":tvLbl?tvLbl(raw):"Играть · "+tvG(raw);
+  if(i)tvLen(i);const sure=tvSure&&tvSure===raw&&Date.now()<tvSureT;g.classList.toggle("sure",!!sure);
+  const t=raw<TVB.min?"Ставка от "+fmtN(TVB.min):raw>TVB.max?"Столько поставить нельзя":poor?"Не хватает золота":sure?"Точно? Нажми ещё раз":tvLbl?tvLbl(raw):"Играть · "+tvG(raw);
   if(g.dataset.t!==t){g.dataset.t=t;g.textContent=t}g.classList.toggle("no",raw<TVB.min||raw>TVB.max||poor);
   const p=document.querySelector('#tv-ct [data-b="prev"]');if(p)p.disabled=!tvLast}
 /* перед игрой: убрать клавиатуру, поправить число, проверить золото */
-function tvReady(){const i=$("tv-bi");if(i&&document.activeElement===i)i.blur();if(csBusy)return 0;if(tvGold()<csBet){hapN("error");toast("Не хватает "+tvG(csBet-tvGold())+". Золото дают бои, Лагерь и Замок");return 0}tvLast=csBet;try{localStorage.setItem("we-tvlast",tvLast)}catch(e){}return csBet}
+function tvReady(){const i=$("tv-bi");if(i&&document.activeElement===i)i.blur();if(csBusy)return 0;if(tvGold()<csBet){hapN("error");toast("Не хватает "+tvG(csBet-tvGold())+". Золото дают бои, Лагерь и Замок");return 0}
+  /* ставка в половину всего золота и больше: спрашиваем второй раз, чтобы не проиграть всё случайным нажатием */
+  if(csBet>5e4&&csBet>=tvGold()/2&&!(tvSure===csBet&&Date.now()<tvSureT)){tvSure=csBet;tvSureT=Date.now()+4000;hapN("warning");tvBetUpd();setTimeout(tvBetUpd,4050);return 0}
+  tvSure=0;tvLast=csBet;try{localStorage.setItem("we-tvlast",tvLast)}catch(e){}return csBet}
 document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("#tv-ct [data-b]");if(!b||csBusy)return;hap("light");const k=b.dataset.b,i=$("tv-bi");if(i&&document.activeElement===i)i.blur();
   tvSetBet(k==="-"?csBet-tvStep(csBet-1):k==="+"?csBet+tvStep(csBet):k==="half"?csBet/2:k==="dbl"?csBet*2:k==="prev"?tvLast||csBet:Math.min(TVB.max,Math.max(TVB.min,tvGold())))});
-document.addEventListener("input",e=>{if(e.target.id!=="tv-bi")return;const v=e.target.value.replace(/\D/g,"").slice(0,7);if(e.target.value!==v)e.target.value=v;tvBetUpd()});
+document.addEventListener("input",e=>{if(e.target.id!=="tv-bi")return;const v=e.target.value.replace(/\D/g,"").slice(0,12);if(e.target.value!==v)e.target.value=v;tvBetUpd()});
 document.addEventListener("focusin",e=>{if(e.target.id!=="tv-bi")return;e.target.value=String(csBet);setTimeout(()=>{try{e.target.select()}catch(x){}},0)});
 document.addEventListener("focusout",e=>{if(e.target.id!=="tv-bi")return;const n=+e.target.value.replace(/\D/g,"")||csBet;csBet=tvClamp(n);e.target.value=fmtN(csBet);try{localStorage.setItem("we-tvbet",csBet)}catch(x){}setTimeout(tvBetUpd,0)});
 document.addEventListener("keydown",e=>{if(e.target.id==="tv-bi"&&e.key==="Enter")e.target.blur()});
@@ -99,12 +106,12 @@ async function csInfo(force){if(!ONLINE||!force&&Date.now()-csiAt<15e3)return;cs
 async function csFeed(){if(!ONLINE||$("sec-cas").hidden||csTab!=="hall"||Date.now()-csFeedAt<15e3)return;csFeedAt=Date.now();const r=await act("cas_feed");if(r){csFeedL=r;if(csTab==="hall")renderCas()}}
 setInterval(()=>{try{if(S&&!$("sec-cas").hidden&&!document.hidden&&csTab==="hall"){csInfo();csFeed()}}catch(e){}},4000);
 const tvIc=(k,s)=>k==="chest"?chestSVG("legend",s):k==="horse"?tvHorse("#d8382a",Math.round(s*1.25)):tvI(k,s);
-const TVF={slot:"в слотах",hl:"в «Больше-меньше»",mn:"в Сапёре",rk:"в Ракетке",bj:"в «21 воин»",hr:"на Скачках",tw:"в Башне дракона",case:"из Сундука удачи"};
+const TVF={s5:"в «Сокровищах дракона»",slot:"в слотах",hl:"в «Больше-меньше»",mn:"в Сапёре",rk:"в Ракетке",bj:"в «21 воин»",hr:"на Скачках",tw:"в Башне дракона",case:"из Сундука удачи"};
 function tvHall(){csInfo();csFeed();try{renderBirthdayCasino();renderComebackCasino()}catch(e){}const H=$("tv-hall"),I=CSI||{},cb=I.cb||{},pl=Object.keys(TVG).filter(k=>tvPlay(k)),L=(csFeedL||[]).slice(0,5);
   const k=JSON.stringify([I.jp,I.jw,cb,pl,L.map(x=>x.at)]);if(H.dataset.k===k)return;H.dataset.k=k;
   H.innerHTML='<button type="button" class="tv-jp" data-g="slot"><span><small>Джекпот таверны</small><b>'+(I.jp?tvG(I.jp):"…")+'</b><em>'+(I.jw?"Последним сорвал "+fnEsc(String(I.jw.name).slice(0,16))+": "+tvG(I.jw.v):"Три алмаза в слотах, и он твой")+'</em></span>'+tvI("gem",38)+tvI("gem",46)+tvI("gem",38)+'</button>'+
    (cb.amt>0&&!cb.taken?'<button type="button" class="tv-cb" id="tv-cb"><span>Кешбэк за вчера</span><b>+'+tvG(cb.amt)+'</b><u>Забрать</u></button>':'')+
-   '<div class="tv-gr">'+["bj","hr","tw","rk","mn","slot","hl","case"].map(g=>{const G=TVG[g],on=pl.includes(g);return '<button type="button" class="tv-t" data-g="'+g+'" style="--a:'+G.c[0]+';--z:'+G.c[1]+'"><b>'+G.n+'</b><small>'+(on?"игра ждёт тебя":G.s)+'</small>'+(on?'<em class="on">Продолжить</em>':G.nw?'<em>Новое</em>':"")+'<i>'+tvIc(G.ic,62)+'</i></button>'}).join("")+'</div>'+
+   '<div class="tv-gr">'+["s5","bj","hr","tw","rk","mn","slot","hl","case"].map(g=>{const G=TVG[g],on=pl.includes(g);return '<button type="button" class="tv-t'+(g==="s5"?" wide":"")+'" data-g="'+g+'" style="--a:'+G.c[0]+';--z:'+G.c[1]+'"><b>'+G.n+'</b><small>'+(on?"игра ждёт тебя":G.s)+'</small>'+(on?'<em class="on">Продолжить</em>':G.nw?'<em>Новое</em>':"")+'<i>'+(g==="s5"?tvI("crown",46)+tvI("dragon",76)+tvI("gem",46):tvIc(G.ic,62))+'</i></button>'}).join("")+'</div>'+
    '<div class="tv-fr"><div><b>За приглашённых друзей</b><small>Без ставок: 1 друг = 1 прокрутка</small></div><button type="button" data-g="pl">Плинко</button><button type="button" data-g="rc">Реф-кейс</button></div>'+
    (L.length?'<div class="tv-fd"><b>Недавно выиграли</b>'+L.map(x=>'<div><span>'+fnEsc(String(x.name||"Игрок").slice(0,16))+'</span><small>'+(TVF[x.g]||"")+(x.m>=1.5?" "+tvX(x.m):"")+'</small><b>+'+tvG(x.win)+'</b></div>').join("")+'</div>':"");
   H.querySelectorAll("[data-g]").forEach(b=>b.onclick=()=>tvGo(b.dataset.g));
@@ -232,13 +239,55 @@ const SLI={"💎":"gem","👑":"crown","⚔️":"swords","🍀":"clover","🔔":
 const slS=x=>'<div>'+tvI(SLI[x],70)+'</div>';
 TVD.slot=function(){csInfo();tvLbl=b=>"Крутить · "+tvG(b);const R=slR,same=R?R.reels.map(x=>R.win&&R.reels.filter(y=>y===x).length>1):[];
   const d=tvDraw(()=>'<div class="tv-tb sl"><div class="sl-jp">Джекпот <b id="sl-jp">'+(CSI?fmtN(CSI.jp):"…")+'</b> 🪙</div><div class="sl-m">'+[0,1,2].map(i=>'<div class="sl-r'+(same[i]?" win":"")+'" id="sl'+i+'"><div class="st">'+slS(R?R.reels[i]:SLOT.sym[i])+'</div></div>').join("")+'</div><div class="sl-pay">'+SLOT.t.map(([p,s,k])=>'<span>'+tvI(SLI[s],22)+"×"+k+'</span>').join("")+'<span>пара ×'+String(SLOT.pair[1]).replace(".",",")+'</span></div></div><div class="tv-res'+(R?R.win?" w":" l":"")+'" id="sl-res" aria-live="polite">'+(R?R.win?(R.jp?"Джекпот! ":"")+"+"+tvG(R.win+(R.jp||0))+" · "+tvX(R.m):"Мимо. Ещё разок?":"Три одинаковых дают большой выигрыш")+'</div>',"sl"+JSON.stringify(R),()=>tvBetBox(),"bet",
-   tvOdds("Выплаты и шансы",'<table>'+SLOT.t.map(([p,s,k])=>'<tr><td>'+tvI(SLI[s],20)+tvI(SLI[s],20)+tvI(SLI[s],20)+' ×'+k+(k===50?" и весь джекпот":"")+'</td><td>'+(p*100).toLocaleString("ru")+'%</td></tr>').join("")+'<tr><td>любая пара ×'+String(SLOT.pair[1]).replace(".",",")+'</td><td>'+SLOT.pair[0]*100+'%</td></tr></table><p>В среднем возвращается около 90% ставок, ещё 1% каждой ставки копится в джекпот.</p>'));
+   tvOdds("Выплаты и шансы",'<table>'+SLOT.t.map(([p,s,k])=>'<tr><td>'+tvI(SLI[s],20)+tvI(SLI[s],20)+tvI(SLI[s],20)+' ×'+k+(k===50?" и весь джекпот":"")+'</td><td>'+(p*100).toLocaleString("ru")+'%</td></tr>').join("")+'<tr><td>любая пара ×'+String(SLOT.pair[1]).replace(".",",")+'</td><td>'+SLOT.pair[0]*100+'%</td></tr></table><p>В среднем возвращается около 90% ставок, ещё 1% каждой ставки (не больше 500 золота) копится в джекпот.</p>'));
   if(d.ct)$("tv-go").onclick=slotGo};
 async function slotGo(){const b=tvReady();if(!b)return;csBusy=true;const g=$("tv-go");g.disabled=true;const res=$("sl-res");res.className="tv-res";res.textContent="Крутим…";[0,1,2].forEach(i=>$("sl"+i).classList.remove("win"));
   const r=await act("cas_slot",{bet:b});if(!r){csBusy=false;g.disabled=false;$("tv-sc").dataset.k="";renderCas();return}csHide=(r.win||0)+(r.jp||0);csBal();updCash();const any=()=>SLOT.sym[Math.floor(Math.random()*SLOT.sym.length)];
   [0,1,2].forEach(i=>{const s=$("sl"+i).querySelector(".st"),old=s.lastElementChild,n=reduce?1:12+i*6,L=[];for(let k=0;k<n;k++)L.push(any());L.push(r.reels[i]);s.style.transition="none";s.style.transform="translateY(0)";s.innerHTML=(old?old.outerHTML:"")+L.map(slS).join("");void s.offsetWidth;const h=s.firstElementChild.offsetHeight,t=reduce?.1:1+i*.42;
     s.style.transition="transform "+t+"s cubic-bezier(.2,.7,.2,1.03)";s.style.transform="translateY(-"+(L.length*h)+"px)";setTimeout(()=>{try{tone(300+i*120,.06,"square",.05);hap("medium")}catch(e){}},t*1000)});
   await tvWait(2050);slR=r;csBusy=false;g.disabled=false;renderCas();if(r.win){tvWin($("sl1"),r.win+(r.jp||0),r.m);if(r.jp){burst(5);csInfo(1)}}else{hap("light");tvShow(0)}}
+
+/* ---------- 🐉 Сокровища дракона: 5 барабанов, 10 линий ---------- */
+const S5I=["dragon","gem","crown","swords","shield2","clover","bell","cherry"],S5C=["#ff4d4d","#4db8ff","#5be36a","#ffd23f","#d06bff","#ff9a3d","#3fe0d0","#ff6bb5","#b4ec3c","#ffffff"];
+const s5Ic=(k,s)=>k===S5.C?chestSVG("legend",Math.round(s*1.06)):tvI(S5I[k],s),s5Cell=k=>'<div class="s5-c'+(k===S5.C?" ch":k===S5.W?" wd":"")+'">'+s5Ic(k,46)+(k===S5.W?"<em>ЛЮБОЙ</em>":"")+'</div>';
+const s5Pts=(i,n)=>S5.lines[i].slice(0,n||5).map((r,c)=>(c*100+50)+","+(r*100+50)).join(" ");
+const S5G0=[7,2,5, 1,0,6, 3,8,4, 6,1,7, 5,2,3];
+let s5R=null,s5Skip=false,s5T=0;
+const s5Mini=i=>'<div class="s5-mn"><b style="background:'+S5C[i]+'">'+(i+1)+'</b><svg viewBox="0 0 500 300" aria-hidden="true">'+S5.lines[i].map((r,c)=>[0,1,2].map(y=>'<rect x="'+(c*100+8)+'" y="'+(y*100+8)+'" width="84" height="84" rx="16" fill="'+(y===r?S5C[i]:"rgba(255,255,255,.13)")+'"/>').join("")).join("")+'</svg></div>';
+const s5Rules=()=>'<h4>Как выиграть</h4><p>Ставка делится поровну на 10 линий, они всегда включены все. Линия выигрывает, если на ней подряд от левого края стоят 3, 4 или 5 одинаковых символов. Выиграть могут сразу несколько линий, их призы складываются.</p>'+
+  '<h4>10 линий</h4><div class="s5-ls">'+S5.lines.map((_,i)=>s5Mini(i)).join("")+'</div>'+
+  '<h4>Сколько платит одна линия</h4><p>Число умножается на ставку линии, то есть на десятую часть твоей ставки.</p><table class="s5-pt"><tr><th></th><th>3 подряд</th><th>4 подряд</th><th>5 подряд</th></tr>'+S5.pay.map((P,k)=>'<tr><td>'+tvI(S5I[k],24)+S5.n[k]+'</td>'+P.map(x=>'<td>×'+fmtN(x)+'</td>').join("")+'</tr>').join("")+'</table>'+
+  '<p>Пример: ставка 10 000, на линию приходится 1 000. Четыре короны подряд дают ×90, это 90 000 золота.</p>'+
+  '<h4>Особые символы</h4><div class="s5-sp">'+tvI("dragon",38)+'<p><b>Дракон</b> заменяет любой символ, кроме сундука. Пять драконов на линии платят больше всего.</p></div><div class="s5-sp">'+chestSVG("legend",40)+'<p><b>Сундук</b> работает в любой клетке, линия не нужна. 3 сундука дают 5 бесплатных прокруток, 4 дают 8, 5 и больше дают 12. Все выигрыши в них удваиваются.</p></div>'+
+  '<p>В среднем возвращается 93% ставок. Бесплатные прокрутки выпадают примерно раз в 24 игры.</p>';
+TVD.s5=function(){tvLbl=b=>"Крутить · "+tvG(b);const R=s5R,g=R?R.g:S5G0;
+  const d=tvDraw(()=>'<div class="tv-tb s5"><div class="s5-hd" id="s5-hd"><span>10 линий</span><b id="s5-ln"></b></div><div class="s5-w" id="s5-w">'+[0,1,2,3,4].map(c=>'<div class="s5-r"><div class="st" id="s5r'+c+'">'+[0,1,2].map(r=>s5Cell(g[c*3+r])).join("")+'</div></div>').join("")+'<svg class="s5-sv" id="s5-sv" viewBox="0 0 500 300" preserveAspectRatio="none" aria-hidden="true"></svg><div class="s5-bn" id="s5-bn" hidden></div></div></div><div class="tv-res'+(R?R.win?" w":" l":"")+'" id="s5-res" aria-live="polite">'+(R?R.win?(R.f.length?"С бонусом ":"")+"+"+tvG(R.win)+" · "+tvX(R.m):"Мимо. Ещё разок?":"Собери 3 одинаковых подряд слева")+'</div>',"s5"+(R?R.id:0),()=>tvBetBox(),"bet",tvOdds("Линии, выплаты и правила",s5Rules()));
+  if(d.sc&&R)s5Lines(R.last||R,R.b,R.last?S5.fx:1,1);if(d.ct)$("tv-go").onclick=s5Go};
+/* подсветить выигравшие линии: сначала все сразу, потом по одной с подписью */
+function s5Lines(E,b,x,loop){clearInterval(s5T);const sv=$("s5-sv"),ln=$("s5-ln"),W=$("s5-w");if(!sv)return;const C=[...W.querySelectorAll(".s5-c")];C.forEach(c=>c.classList.remove("on","off"));sv.innerHTML="";ln.textContent="";
+  const show=L=>{C.forEach(c=>{c.classList.remove("on");c.classList.add("off")});sv.innerHTML=L.map(([i,k,n])=>'<polyline points="'+s5Pts(i)+'" class="bg" /><polyline points="'+s5Pts(i,n)+'" stroke="'+S5C[i]+'"/>').join("");L.forEach(([i,k,n])=>{for(let c=0;c<n;c++){const e=C[c*3+S5.lines[i][c]];if(e){e.classList.remove("off");e.classList.add("on")}}})};
+  if(!E.l.length)return;show(E.l);ln.textContent=E.l.length+" "+plural(E.l.length,"линия выиграла","линии выиграли","линий выиграло");if(!loop)return;let j=0;
+  s5T=setInterval(()=>{if(!sv.isConnected){clearInterval(s5T);return}const L=E.l[j%E.l.length];j++;show([L]);ln.innerHTML='<i style="background:'+S5C[L[0]]+'">'+(L[0]+1)+'</i>'+L[2]+" × "+S5.n[L[1]]+" · +"+fmtN(Math.floor(b*L[3]*x/10))},1500)}
+/* прокрутка барабанов до заданной картинки */
+async function s5Spin(g,fast){clearInterval(s5T);$("s5-sv").innerHTML="";$("s5-ln").textContent="";const any=()=>pick(S5.w);let mx=0,ch=0;
+  for(let c=0;c<5;c++){const s=$("s5r"+c);if(!s)return;const old=[...s.children].slice(-3).map(e=>e.innerHTML&&e.outerHTML.replace(/ (on|off)\b/g,"")).join(""),col=g.slice(c*3,c*3+3),wait=ch>=2&&!fast;if(col.includes(S5.C))ch+=col.filter(k=>k===S5.C).length;
+    const n=reduce?0:(fast?5:7)+c*(fast?2:3)+(wait?8:0),L=[];for(let k=0;k<n;k++)L.push(any());const t=reduce?.05:(fast?.42:.62)+c*(fast?.11:.2)+(wait?.55:0);
+    /* новые символы сверху, старые внизу: барабан едет вниз */
+    s.style.transition="none";s.innerHTML=col.map(s5Cell).join("")+L.map(s5Cell).join("")+old;const h=s.firstElementChild.offsetHeight;s.style.transform="translateY(-"+((n+3)*h)+"px)";void s.offsetWidth;s.style.transition="transform "+t+"s cubic-bezier(.2,.75,.25,1.02)";s.style.transform="translateY(0)";s.parentElement.classList.toggle("wt",wait);
+    mx=Math.max(mx,t);setTimeout(()=>{try{if(!s.isConnected)return;s.parentElement.classList.remove("wt");tone(col.includes(S5.C)?760:260+c*70,.07,"square",.05);hap(col.includes(S5.C)?"heavy":"light")}catch(e){}},t*1000)}
+  await tvWait(mx*1000+90);for(let c=0;c<5;c++){const s=$("s5r"+c);if(!s)return;s.style.transition="none";s.style.transform="";s.innerHTML=g.slice(c*3,c*3+3).map(s5Cell).join("")}}
+const s5Wait=ms=>new Promise(ok=>{const t0=Date.now(),t=setInterval(()=>{if(s5Skip||Date.now()-t0>=ms){clearInterval(t);ok()}},40)});
+let s5N=0;
+async function s5Go(){const b=tvReady();if(!b)return;csBusy=true;s5Skip=false;const go=$("tv-go");go.disabled=true;const res=$("s5-res");res.className="tv-res";res.textContent="Крутим…";
+  const r=await act("cas_s5",{bet:b});if(!r){csBusy=false;$("tv-sc").dataset.k="";renderCas();return}csHide=r.win||0;csBal();updCash();r.id=++s5N;
+  await s5Spin(r.g);let sum=r.bw;if(r.l.length)s5Lines(r,b,1,0);if(r.bw){res.className="tv-res w";res.textContent="+"+tvG(r.bw);try{sfx.coin();hapN("success")}catch(e){}}
+  if(r.f.length){const bn=$("s5-bn"),hd=$("s5-hd").firstElementChild,W=$("s5-w");await tvWait(r.bw?1100:350);[...W.querySelectorAll(".s5-c.ch")].forEach(c=>{c.classList.remove("off");c.classList.add("on")});try{sfx.fanfare();hapN("success")}catch(e){}
+    bn.innerHTML='<b>'+r.f.length+" "+plural(r.f.length,"бесплатная прокрутка","бесплатные прокрутки","бесплатных прокруток")+'</b><span>Все выигрыши ×2</span>';bn.hidden=false;
+    go.disabled=false;go.onclick=()=>{s5Skip=true;go.disabled=true};go.dataset.t="skip";go.classList.remove("no");go.textContent="Пропустить показ";
+    await s5Wait(1900);bn.hidden=true;$("tv-sc").querySelector(".s5").classList.add("s5-free");
+    for(let i=0;i<r.f.length&&!s5Skip;i++){const F=r.f[i];if(!hd.isConnected)break;hd.textContent="Бесплатная "+(i+1)+" из "+r.f.length+" · ×2";await s5Spin(F.g,true);sum+=F.w;res.className="tv-res"+(sum?" w":"");res.textContent=sum?"Собрано "+tvG(sum):"Пока пусто";if(F.l.length){s5Lines(F,b,S5.fx,0);try{sfx.coin();hap("medium")}catch(e){}await s5Wait(950)}else await s5Wait(260);r.last=F}
+    if(s5Skip){r.last=null}else r.g=r.f[r.f.length-1].g}
+  s5R=r;csBusy=false;$("tv-sc").dataset.k="";$("tv-ct").dataset.k="";renderCas();if(r.win>=b){tvWin($("s5-w"),r.win,r.m);if(r.m>=20)burst(5)}else if(r.win){try{hap("medium")}catch(e){}tvShow(r.win)}else{hap("light");tvShow(0)}}
 
 /* ---------- 🃏 Больше-меньше ---------- */
 let hlH=[],hlR=null;

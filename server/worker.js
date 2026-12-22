@@ -1622,18 +1622,31 @@ const CASE={price:1e4,day:1e9,sold:3000,
  p:[[.20,{r:0}],[.07,{sp:1}],[.025,{sp:3}],[.005,{sp:10}],[.27,{r:3000}],   /* 16.12: в кейсе таверны появились прокрутки (вместо части «пусто») */[.20,{r:8000}],[.13,{r:15000}],[.04534,{r:30000}],
   /* 14.12: подарков с ценой в ⭐ в сундуке таверны больше нет — их доля отдана крупным выигрышам золота */
   [.04,{r:40000}],[.01466,{r:110000}]]};
-const SLOT={min:1e3,max:5e4,t:[[.002,"💎",50],[.005,"👑",20],[.02,"⚔️",8],[.06,"🍀",4]],pair:[.2,1.5],sym:["💎","👑","⚔️","🍀","🔔","🍒"]};
-const HL={min:1e3,max:5e4,k:.92,cap:100};
+/* 22.12: верхнего предела ставки нет (решение владельца): можно поставить всё золото. BET_MAX и WIN_MAX — только защита точности чисел */
+const BET_MAX=1e11,WIN_MAX=1e13,cW=x=>Math.min(WIN_MAX,Math.floor(x));
+const SLOT={min:1e3,max:BET_MAX,t:[[.002,"💎",50],[.005,"👑",20],[.02,"⚔️",8],[.06,"🍀",4]],pair:[.2,1.5],sym:["💎","👑","⚔️","🍀","🔔","🍒"]};
+/* 🎰 22.12: «Сокровища дракона» — 5 барабанов по 3 символа, 10 линий. Каждая из 15 клеток выпадает независимо, веса w (сумма 94).
+   Ставка делится на 10 линий. Линия платит слева направо за 3, 4 или 5 одинаковых подряд; дракон заменяет любой символ, кроме сундука.
+   3+ сундука в любых клетках — бесплатные прокрутки, выигрыши в них ×2. Возврат 93% (считает server/tavern-test.mjs) */
+const S5={min:1e3,max:BET_MAX,W:0,C:8,w:[5,5,7,10,12,15,17,18,5],n:["Дракон","Алмаз","Корона","Мечи","Щит","Клевер","Колокол","Вишня","Сундук"],
+ pay:[[50,250,1500],[40,150,600],[25,90,300],[15,50,160],[10,30,100],[6,20,60],[5,14,40],[4,10,30]],
+ lines:[[1,1,1,1,1],[0,0,0,0,0],[2,2,2,2,2],[0,1,2,1,0],[2,1,0,1,2],[0,0,1,2,2],[2,2,1,0,0],[1,0,0,0,1],[1,2,2,2,1],[0,1,1,1,0]],
+ free:n=>n>=5?12:n===4?8:n===3?5:0,fx:2};
+const s5Roll=()=>Array.from({length:15},()=>pick(S5.w));   // клетка = барабан·3 + ряд
+function s5Line(L){let best=null;for(let k=0;k<S5.C;k++){let n=0;while(n<5&&(L[n]===k||L[n]===S5.W))n++;if(n>=3){const p=S5.pay[k][n-3];if(!best||p>best[2])best=[k,n,p]}}return best}
+/* выигравшие линии: [номер линии, символ, сколько подряд, во сколько раз больше ставки на линию] */
+function s5Eval(g){const l=[];let x=0;S5.lines.forEach((R,i)=>{const b=s5Line(R.map((r,c)=>g[c*3+r]));if(b){l.push([i,...b]);x+=b[2]}});return {l,x,c:g.filter(k=>k===S5.C).length}}
+const HL={min:1e3,max:BET_MAX,k:.92,cap:100};
 /* 💣 Сапёр: поле 5×5. Мина или алмаз решается сервером в момент нажатия (шанс = мин / закрытых клеток), поэтому подсмотреть поле нельзя. Множитель: 0,96 · C(25,k)/C(25−мин,k) */
-const MN={min:1e3,max:5e4,n:[1,3,5,10],ret:.96,size:25};
+const MN={min:1e3,max:BET_MAX,n:[1,3,5,10],ret:.96,size:25};
 /* 🐉 22.12: Башня дракона — 8 этажей, на каждом n дверей и один дракон. Множитель: 0,96 · (n/(n−1))^этаж */
-const TWR={min:1e3,max:5e4,floors:8,ret:.96,n:[4,3,2]},twM=(n,k)=>k<1?0:Math.floor(TWR.ret*Math.pow(n/(n-1),k)*100+1e-9)/100;
+const TWR={min:1e3,max:BET_MAX,floors:8,ret:.96,n:[4,3,2]},twM=(n,k)=>k<1?0:Math.floor(TWR.ret*Math.pow(n/(n-1),k)*100+1e-9)/100;
 /* 🃏 22.12: «21 воин» — новая колода 52 карты на каждую раздачу, трактирщик берёт до 17. Победа ×2, сразу 21 — ×2,5, ничья — ставка назад. Карта = ранг·4 + масть, ранг 0 — туз, 10–12 — воин, дама, король */
-const BJ={min:1e3,max:5e4,stand:17,win:2,nat:2.5};
+const BJ={min:1e3,max:BET_MAX,stand:17,win:2,nat:2.5};
 function bjVal(L){let t=0,a=0;for(const c of L){const r=Math.floor(c/4);if(r===0){a++;t+=11}else t+=Math.min(10,r+1)}while(t>21&&a){t-=10;a--}return t}
 function bjDraw(K){const used=new Set([...K.p,...K.d]);let c;do c=Math.floor(Math.random()*52);while(used.has(c));return c}
 /* 🏇 22.12: Скачки — общий заезд на всех. Шансы лошадей 40/30/20/10%, выплата 0,96 / шанс */
-const HRS={min:1e3,max:5e4,bet:25e3,run:12e3,res:5e3,p:[.4,.3,.2,.1],m:[2.4,3.2,4.8,9.6],
+const HRS={min:1e3,max:BET_MAX,bet:25e3,run:12e3,res:5e3,p:[.4,.3,.2,.1],m:[2.4,3.2,4.8,9.6],
  names:["Гром","Буря","Пепел","Призрак","Булат","Вихрь","Искра","Туман","Рассвет","Ворон","Метель","Сокол","Янтарь","Гранит"],col:["#d8382a","#2f7be0","#2fa858","#9a4ae0"]};
 const hrRnd=x=>{x=Math.imul(x^x>>>15,0x2c1b3c6d);x=Math.imul(x^x>>>12,0x297a2d39);return((x^x>>>15)>>>0)/4294967296};
 /* кто бежит в заезде: зависит только от номера заезда, победителя по этому узнать нельзя */
@@ -1641,9 +1654,9 @@ function hrCard(id){const o=[0,1,2,3],nm=HRS.names.slice(),r=k=>hrRnd(id*131+k*7
  return o.map((q,i)=>({n:nm.splice(Math.floor(r(10+i)*nm.length),1)[0],p:HRS.p[q],m:HRS.m[q],c:HRS.col[i]}))}
 const mnM=(mines,k)=>{let m=MN.ret;for(let i=0;i<k;i++)m*=(MN.size-i)/(MN.size-mines-i);return Math.floor(m*100)/100};
 /* 🎰 Джекпот: 1% всех ставок казино копится в общий банк, его срывает тот, кто выбьет 💎💎💎 в слотах. Кешбэк: 10% вчерашнего минуса в таверне (до 50 000 золота) */
-const JP={cut:.01,seed:1e5},CSB={pct:.1,max:5e4};
+const JP={cut:.01,seed:1e5,from:5e4},CSB={pct:.1,max:5e4};
 /* 🚀 Ракетка: множитель растёт e^(k·t), взрыв в случайный момент. P(дожить до ×x)=0.92/x — 92% отдачи */
-const RKT={min:1e3,max:5e4,k:.11,cap:100,ret:.92,bet:8e3,pause:4e3},rkM=ms=>Math.min(RKT.cap,Math.floor(100*Math.exp(RKT.k*Math.max(0,ms)/1e3))/100),rkCr=()=>{const u=Math.random();return Math.max(1,Math.min(RKT.cap,Math.floor(100*RKT.ret/(1-u))/100))};
+const RKT={min:1e3,max:BET_MAX,k:.11,cap:100,ret:.92,bet:8e3,pause:4e3},rkM=ms=>Math.min(RKT.cap,Math.floor(100*Math.exp(RKT.k*Math.max(0,ms)/1e3))/100),rkCr=()=>{const u=Math.random();return Math.max(1,Math.min(RKT.cap,Math.floor(100*RKT.ret/(1-u))/100))};
 function rkEnd(st,ctx,K,take){const R=K.rk,m=rkM(ctx.now-R.t0);let w=0,at=R.cr;if(R.auto&&R.auto<R.cr&&m>=R.auto){w=Math.floor(R.b*R.auto);at=R.auto}else if(take&&m<R.cr){w=Math.floor(R.b*m);at=m}
   K.rk=null;if(w)camp(st,ctx.now).runes+=w;return {end:1,cr:R.cr,at,win:w,b:R.b}}
 /* обмен монет на золото пакетами по 10 000 💠. Цена — процент от монет игрока: 1-й пакет за день 1%, 2-й 2% … 5-й 5% (не меньше 1 000 🪙).
@@ -1654,7 +1667,7 @@ const exMax=st=>EX.day+(vipTier(st)?VIP_T[vipTier(st)].ex:0), exPrice=(cash,k)=>
 function casDay(st,now){const K=st.cas||(st.cas={});const d=mskDay(now);if(K.d!==d){K.d=d;K.n=0;K.cs=0}return K}
 const hlP=(c,dir)=>dir==="up"?(13-c)/13:(c-1)/13, card13=()=>1+Math.floor(Math.random()*13);
 function casBet(st,ctx,b,R){const C=camp(st,ctx.now),K=casDay(st,ctx.now);b=Math.floor(+b||0);
-  if(!(b>=R.min&&b<=R.max))fail("Ставка от "+R.min.toLocaleString("ru")+" до "+R.max.toLocaleString("ru")+" золота");
+  if(!(b>=R.min))fail("Ставка от "+R.min.toLocaleString("ru")+" золота");if(b>R.max)fail("Столько за один раз поставить нельзя");
   if(C.runes<b)fail("Не хватает золота: нужно "+b.toLocaleString("ru"));C.runes-=b;K.n++;return C}
 
 /* ===================== ПОКОРЕНИЕ ЭПОХ: карта мира, 5 глав по 8 точек =====================
@@ -2214,6 +2227,9 @@ const ACTIONS={
     if(!reels&&x<SLOT.pair[0]){const a=any();let c;do c=any();while(c===a);reels=[a,a,a];reels[Math.floor(Math.random()*3)]=c;m=SLOT.pair[1]}
     if(!reels){const o=SLOT.sym.slice().sort(()=>Math.random()-.5);reels=o.slice(0,3)}
     const win=Math.floor(b*m);C.runes+=win;return {reels,m,win,dg:dgCasDrop(st,ctx,"slot")}},
+  cas_s5(G){const {st,ctx}=G,C=casBet(st,ctx,G.p.bet,S5),b=Math.floor(+G.p.bet),ln=S5.lines.length,g=s5Roll(),E=s5Eval(g),bw=Math.floor(b*E.x/ln),f=[];let win=bw;
+    for(let i=0,n=S5.free(E.c);i<n;i++){const q=s5Roll(),e=s5Eval(q),w=Math.floor(b*e.x*S5.fx/ln);win+=w;f.push({g:q,l:e.l,w})}
+    win=Math.min(WIN_MAX,win);C.runes+=win;return {b,g,l:E.l,c:E.c,bw,f,win,m:Math.round(win/b*100)/100,dg:dgCasDrop(st,ctx,"slot")}},
   cas_hl_go(G){const {st,ctx}=G;const K=casDay(st,ctx.now);if(K.hl)fail("Сначала доиграй или забери выигрыш");casBet(st,ctx,G.p.bet,HL);
     K.hl={b:Math.floor(+G.p.bet),c:card13(),m:1,s:0};return {hl:K.hl,dg:dgCasDrop(st,ctx,"hl")}},
   cas_hl(G){const {st,ctx}=G;const K=casDay(st,ctx.now),H=K.hl;if(!H)fail("Игра не начата");const dir=G.p.dir==="up"?"up":"down",p=hlP(H.c,dir);
@@ -2225,18 +2241,18 @@ const ACTIONS={
   cas_mn(G){const {st,ctx}=G;const K=casDay(st,ctx.now),M=K.mn;if(!M)fail("Игра не начата");delete M.m;   /* раньше мины лежали в состоянии игрока, и их можно было подсмотреть */
     const i=G.p.i|0;if(i<0||i>=MN.size||M.o.includes(i))fail("Эта клетка уже открыта");
     if(Math.random()<M.n/(MN.size-M.o.length)){K.mn=null;return {boom:1,i,mines:[i,...mnRest([...M.o,i],M.n-1)],open:M.o,lost:M.b}}M.o.push(i);const m=mnM(M.n,M.o.length);
-    if(M.o.length>=MN.size-M.n){const w=Math.floor(M.b*m);camp(st,ctx.now).runes+=w;K.mn=null;return {i,m,win:w,all:1,mines:mnRest(M.o,M.n),open:M.o}}return {i,m,next:mnM(M.n,M.o.length+1),o:M.o}},
+    if(M.o.length>=MN.size-M.n){const w=cW(M.b*m);camp(st,ctx.now).runes+=w;K.mn=null;return {i,m,win:w,all:1,mines:mnRest(M.o,M.n),open:M.o}}return {i,m,next:mnM(M.n,M.o.length+1),o:M.o}},
   cas_mn_take(G){const {st,ctx}=G;const K=casDay(st,ctx.now),M=K.mn;if(!M)fail("Игра не начата");if(!M.o.length)fail("Открой хотя бы одну клетку");
-    const m=mnM(M.n,M.o.length),w=Math.floor(M.b*m);camp(st,ctx.now).runes+=w;K.mn=null;return {win:w,m,mines:mnRest(M.o,M.n),open:M.o}},
+    const m=mnM(M.n,M.o.length),w=cW(M.b*m);camp(st,ctx.now).runes+=w;K.mn=null;return {win:w,m,mines:mnRest(M.o,M.n),open:M.o}},
   /* 🐉 Башня дракона: где дракон — решается в момент выбора двери */
   cas_tw_go(G){const {st,ctx}=G;const K=casDay(st,ctx.now);if(K.tw)fail("Сначала доиграй или забери выигрыш");const n=G.p.n|0;if(!TWR.n.includes(n))fail("Выбери сложность");casBet(st,ctx,G.p.bet,TWR);
     K.tw={b:Math.floor(+G.p.bet),n,t:[]};return {tw:K.tw,dg:dgCasDrop(st,ctx,"hl")}},
   cas_tw(G){const {st,ctx}=G;const K=casDay(st,ctx.now),W=K.tw;if(!W)fail("Игра не начата");const i=G.p.i|0;if(!(i>=0&&i<W.n))fail("Нет такой двери");
     if(Math.random()<1/W.n){const t=[...W.t,[i,i]];K.tw=null;return {boom:1,i,t,n:W.n,lost:W.b}}
     let d=Math.floor(Math.random()*(W.n-1));if(d>=i)d++;W.t.push([i,d]);const m=twM(W.n,W.t.length);
-    if(W.t.length>=TWR.floors){const w=Math.floor(W.b*m);camp(st,ctx.now).runes+=w;K.tw=null;return {i,m,win:w,top:1,t:W.t,n:W.n}}return {i,m,t:W.t}},
+    if(W.t.length>=TWR.floors){const w=cW(W.b*m);camp(st,ctx.now).runes+=w;K.tw=null;return {i,m,win:w,top:1,t:W.t,n:W.n}}return {i,m,t:W.t}},
   cas_tw_take(G){const {st,ctx}=G;const K=casDay(st,ctx.now),W=K.tw;if(!W)fail("Игра не начата");if(!W.t.length)fail("Пройди хотя бы один этаж");
-    const m=twM(W.n,W.t.length),w=Math.floor(W.b*m);camp(st,ctx.now).runes+=w;K.tw=null;return {win:w,m,t:W.t,n:W.n}},
+    const m=twM(W.n,W.t.length),w=cW(W.b*m);camp(st,ctx.now).runes+=w;K.tw=null;return {win:w,m,t:W.t,n:W.n}},
   /* 🃏 «21 воин»: вторая карта трактирщика берётся из колоды, только когда игрок закончил, — подсмотреть её нельзя */
   cas_bj_go(G){const {st,ctx}=G;const K=casDay(st,ctx.now);if(K.bj)fail("Сначала доиграй раздачу");casBet(st,ctx,G.p.bet,BJ);
     const H=K.bj={b:Math.floor(+G.p.bet),p:[],d:[]},dg=dgCasDrop(st,ctx,"hl");H.p.push(bjDraw(H));H.d.push(bjDraw(H));H.p.push(bjDraw(H));if(bjVal(H.p)===21)return {...bjEnd(st,ctx,K),dg};return {...bjView(H),dg}},
@@ -2249,7 +2265,7 @@ const ACTIONS={
   cas_rk(G){const {st,ctx}=G;const K=casDay(st,ctx.now),R=K.rk;if(!R)return {end:1,none:1};const m=rkM(ctx.now-R.t0);
     if(G.p.take||m>=R.cr||(R.auto&&m>=R.auto))return rkEnd(st,ctx,K,!!G.p.take);return {fly:1,m,el:ctx.now-R.t0}},
   cas_hl_take(G){const {st,ctx}=G;const K=casDay(st,ctx.now),H=K.hl;if(!H)fail("Игра не начата");if(!H.s)fail("Сначала угадай хотя бы одну карту");
-    const C=camp(st,ctx.now),w=Math.floor(H.b*H.m);C.runes+=w;K.hl=null;return {win:w,m:H.m}},
+    const C=camp(st,ctx.now),w=cW(H.b*H.m);C.runes+=w;K.hl=null;return {win:w,m:H.m}},
   camp_collect(G){const {st,ctx}=G;const C=camp(st,ctx.now);if(!C.lv.sq)fail("Сначала найми оруженосца");const g=campSq(C,ctx.now);if(g<1)fail("Оруженосец ещё ничего не натренировал");
     C.runes+=g;C.total+=g;campEarn(C,ctx.now,g);C.sqAt=ctx.now;return {gain:g}},
   wheel(G){const {st,ctx}=G;if(st.wheelDay===today(ctx.now))fail("Колесо уже крутилось сегодня. Приходи завтра");
@@ -2710,7 +2726,7 @@ function runAction0(name,st,cards,ctx,p){const A=ACTIONS[name];if(!A)fail("Не�
     if(name==="wheel")passAdd(st,ctx,"wheel",1);if(name==="sell")passAdd(st,ctx,"sell",1);if(name==="sellmany"||name==="sellcommon")passAdd(st,ctx,"sell",res.n|0||1)}catch(e){}
   try{let sh=null;const acc=(k,n,per)=>{const A=st.gacc||(st.gacc={});A[k]=(A[k]||0)+n;const q=Math.floor(A[k]/per);A[k]-=q*per;return q};if(name==="camp_tap")sh=["e",acc("e",res.n|0,25)];else if(name==="camp_collect")sh=["e",3];else if(name==="dg_tap")sh=["a",acc("a",res.n|0,10)];else if(name==="dg_play")sh=["a",4];
     else if(name==="dg_exp_end"||name==="dg_morning")sh=["a",3];else if(name==="task"||name==="streak")sh=["w",3];else if(name==="pass_note"&&G.p.k==="clan")sh=["f",6];
-    {const Q=dqDay(st,ctx.now),inc=(k,n)=>{if(n>0)Q.c[k]=(Q.c[k]||0)+n};inc("open",Math.max(0,day(st,ctx.now).opened-o0));inc("win",Math.max(0,(st.totalWins||0)-w0));if(name==="camp_tap")inc("tap",res.n|0);if(name==="dg_play"||name==="dg_tap"&&(res.n|0)>0)inc("dg",1);if(name==="gem_roll")inc("gem",1);if((name==="duel"||name==="fduel")&&res.w!=null){if(res.w>res.l){Q.ws=(Q.ws||0)+1;if(Q.ws>=30){Q.wsd=(Q.wsd||0)+1;Q.ws=0}}else Q.ws=0}if(name==="wheel")inc("wheel",1);if(/^cas_(slot|hl_go|mn_go|tw_go|bj_go|rk_go|rk_bet|hr_bet|case)$/.test(name))inc("cas",1);if(name==="pass_note"&&G.p.k==="clan")inc("clan",1);if(name==="sell")inc("sell",1);if(name==="sellmany"||name==="sellcommon")inc("sell",res.n|0)}
+    {const Q=dqDay(st,ctx.now),inc=(k,n)=>{if(n>0)Q.c[k]=(Q.c[k]||0)+n};inc("open",Math.max(0,day(st,ctx.now).opened-o0));inc("win",Math.max(0,(st.totalWins||0)-w0));if(name==="camp_tap")inc("tap",res.n|0);if(name==="dg_play"||name==="dg_tap"&&(res.n|0)>0)inc("dg",1);if(name==="gem_roll")inc("gem",1);if((name==="duel"||name==="fduel")&&res.w!=null){if(res.w>res.l){Q.ws=(Q.ws||0)+1;if(Q.ws>=30){Q.wsd=(Q.wsd||0)+1;Q.ws=0}}else Q.ws=0}if(name==="wheel")inc("wheel",1);if(/^cas_(slot|s5|hl_go|mn_go|tw_go|bj_go|rk_go|rk_bet|hr_bet|case)$/.test(name))inc("cas",1);if(name==="pass_note"&&G.p.k==="clan")inc("clan",1);if(name==="sell")inc("sell",1);if(name==="sellmany"||name==="sellcommon")inc("sell",res.n|0)}
     if(ctx.dcLive!==false){const D=day(st,ctx.now),d=today(ctx.now);if(st.dspD!==d){st.dspD=d;st.dspN=0}const due=Math.min(DSP.cap,Math.floor((D.got||[]).length/DSP.per));if(due>st.dspN){const add=due-st.dspN;st.dspN=due;st.dsp=(st.dsp||0)+add;res.dsp=add}}   // и тем, кто выполнил задания до появления прокрутов
     if(sh&&sh[1]>0){const n=gemShard(st,ctx,sh[0],sh[1]);if(n)res.gsh=[sh[0],n]}}catch(e){}
   try{const S=st.gsock;if(S){const ids=new Set(G.cards.map(c=>String(c.id)));for(const id in S)if(!ids.has(String(id))){for(const g of S[id])gemAdd(st,g);delete S[id]}}}catch(e){}
@@ -9670,7 +9686,7 @@ function hypeCards(res){const out=[],seen=new Set(),add=c=>{if(c&&typeof c==="ob
   if(res&&typeof res==="object")for(const k of Object.keys(res)){const v=res[k];if(Array.isArray(v))v.forEach(add);else add(v)}return out}
 async function jpGet(env){const v=await kvGet(env,"jp");return v&&v.v>0?v:{v:JP.seed,w:null}}
 let jpQ=Promise.resolve();const jpLock=f=>{const r=jpQ.then(f,f);jpQ=r.catch(()=>{});return r};   // банк меняют по очереди, чтобы ставки не затирали друг друга
-const jpAdd=(env,bet)=>bet>0?jpLock(async()=>{const J0=await jpGet(env);J0.v=Math.round(J0.v+bet*JP.cut);await kvSet(env,"jp",J0)}).catch(e=>console.error("jp",e&&e.message)):null;
+const jpAdd=(env,bet)=>bet>0?jpLock(async()=>{const J0=await jpGet(env);J0.v=Math.round(J0.v+Math.min(bet,JP.from)*JP.cut);await kvSet(env,"jp",J0)}).catch(e=>console.error("jp",e&&e.message)):null;
 const jpTake=(env,name)=>jpLock(async()=>{const won=(await jpGet(env)).v;await kvSet(env,"jp",{v:JP.seed,w:{name,v:won,t:Date.now()}});return won});
 const mskDayOf=t=>new Date(t+3*36e5).toISOString().slice(0,10);
 async function cbInfo(env,uid,st){const now=Date.now(),d0=Date.parse(mskDayOf(now)+"T00:00:00Z")-3*36e5,r=await env.DB.prepare("SELECT COALESCE(SUM(bet),0) AS b,COALESCE(SUM(win),0) AS w FROM cas_log WHERE uid=? AND at>=? AND at<?").bind(uid,d0-864e5,d0).first();
@@ -9681,7 +9697,7 @@ async function rocCur(env,now){let R=await env.DB.prepare("SELECT * FROM roc_rou
   if(!R||now>=R.ct+RKT.pause){const id=(R?R.id:0)+1,fs=now+RKT.bet,cr=rkCr(),ct=fs+Math.ceil(rocT(cr));await env.DB.prepare("INSERT OR IGNORE INTO roc_round(id,fs,cr,ct) VALUES(?,?,?,?)").bind(id,fs,cr,ct).run();
     try{await env.DB.prepare("DELETE FROM roc_round WHERE id<?").bind(id-200).run();await env.DB.prepare("DELETE FROM roc_bet WHERE rid<?").bind(id-200).run()}catch(e){}
     R=await env.DB.prepare("SELECT * FROM roc_round WHERE id=?").bind(id).first()}return R}
-async function rocPay(env,uid,rid,m,b,now){const w=Math.floor(b*m),u=await env.DB.prepare("UPDATE roc_bet SET out_m=?,win=? WHERE rid=? AND uid=? AND out_m IS NULL").bind(m,w,rid,uid).run();if(u.meta.changes!==1)return 0;
+async function rocPay(env,uid,rid,m,b,now){const w=cW(b*m),u=await env.DB.prepare("UPDATE roc_bet SET out_m=?,win=? WHERE rid=? AND uid=? AND out_m IS NULL").bind(m,w,rid,uid).run();if(u.meta.changes!==1)return 0;
   try{await doAction(env,{id:uid,name:"Игрок"},"map_grant",{runes:w},{grant:true})}catch(e){await env.DB.prepare("UPDATE roc_bet SET out_m=NULL,win=NULL WHERE rid=? AND uid=?").bind(rid,uid).run();throw e}await casLog(env,uid,"rk",0,w,null,m);if(m>=5&&w>=5000)await hypeAdd(env,uid,"🚀 забрал ракетку на ×"+m+" · +"+w.toLocaleString("ru")+" 🪙",m>=20);return w}
 async function rocSettle(env,R,now){const L=(await env.DB.prepare("SELECT b.uid,b.b,b.auto,b.rid,r.fs FROM roc_bet b JOIN roc_round r ON r.id=b.rid WHERE b.out_m IS NULL AND b.auto>0 AND b.auto<r.cr AND r.fs<? AND b.rid>=? LIMIT 200").bind(now,R.id-50).all()).results;
   for(const x of L)if(now-x.fs>=rocT(x.auto))await rocPay(env,x.uid,x.rid,x.auto,x.b,now)}
@@ -9721,7 +9737,7 @@ async function rocApi(env,me,a,p){const now=Date.now();const R=await rocCur(env,
     const hist=(await env.DB.prepare("SELECT cr FROM roc_round WHERE ct<? ORDER BY id DESC LIMIT 14").bind(now).all()).results.map(x=>x.cr);ROCS.v={bets,n:n.n||0,sum:n.s||0,hist};ROCS.t=now;ROCS.id=R.id}
   const crashed=now>=R.ct,ph=now<R.fs?"bet":crashed?"crash":"fly",my=await env.DB.prepare("SELECT b,auto,out_m,win FROM roc_bet WHERE rid=? AND uid=?").bind(R.id,me.id).first();
   return {id:R.id,ph,now,fs:R.fs,cr:crashed?R.cr:null,next:crashed?R.ct+RKT.pause:null,k:RKT.k,bets:ROCS.v.bets.map(x=>({name:x.name,b:x.b,out:x.out_m,win:x.win,me:x.uid===me.id?1:0,lost:crashed&&x.out_m==null?1:0})),n:ROCS.v.n,sum:ROCS.v.sum,hist:ROCS.v.hist,my:my||null}}
-async function casLog(env,uid,g,bet,win,gift,m){try{await env.DB.prepare("INSERT INTO cas_log(uid,g,bet,win,gift,gno,m,at) VALUES(?,?,?,?,?,?,?,?)").bind(uid,g,bet|0,win|0,gift?gift.k:null,gift?gift.no:null,m||null,Date.now()).run()}catch(e){console.error("caslog",e)}}
+async function casLog(env,uid,g,bet,win,gift,m){try{await env.DB.prepare("INSERT INTO cas_log(uid,g,bet,win,gift,gno,m,at) VALUES(?,?,?,?,?,?,?,?)").bind(uid,g,Math.floor(bet)||0,Math.floor(win)||0,gift?gift.k:null,gift?gift.no:null,m||null,Date.now()).run()}catch(e){console.error("caslog",e)}}
 async function casFeed(env){return cached("casfeed",5e3,async()=>(await env.DB.prepare("SELECT l.g,l.bet,l.win,l.gift,l.gno,l.m,l.at,COALESCE(u.nick,u.name) AS name FROM cas_log l LEFT JOIN users u ON u.id=l.uid WHERE l.win>=50000 OR (l.m>=8 AND l.win>=10000) ORDER BY l.id DESC LIMIT 20").all()).results)}
 async function casStats(env){const now=Date.now(),d0=dayNum(now)*864e5-TZ;
   const agg=async from=>(await env.DB.prepare("SELECT g,COUNT(*) AS n,SUM(bet) AS bet,SUM(win) AS win,COUNT(DISTINCT uid) AS players,SUM(gift IS NOT NULL) AS gifts FROM cas_log WHERE at>=? GROUP BY g").bind(from).all()).results;
@@ -16585,7 +16601,8 @@ async function handle(req,env){{
         if(a==="cas_slot"&&r.res.m>=20&&r.res.m<50)await hypeAdd(env,me.id,"🎰 сорвал ×"+r.res.m+" в слотах · +"+r.res.win.toLocaleString("ru")+" 🪙");}}catch(e){}
       /* 🎲 таверна: банк джекпота, журнал ставок и крупные выигрыши в ленту */
       if(/^cas_/.test(a)&&r.res){const x=r.res,bet=Math.floor(+p.bet||0),R$=n=>n.toLocaleString("ru")+" 🪙",big=(t,m)=>m>=10?hypeAdd(env,me.id,t+" ×"+m+" · +"+R$(x.win)):null;
-        if(/^cas_(slot|hl_go|mn_go|tw_go|bj_go|rk_go)$/.test(a))await jpAdd(env,bet);
+        if(/^cas_(slot|s5|hl_go|mn_go|tw_go|bj_go|rk_go)$/.test(a))await jpAdd(env,bet);
+        if(a==="cas_s5"){await casLog(env,me.id,"s5",bet,x.win||0,null,x.m);if(x.m>=20)await hypeAdd(env,me.id,"🐉 сорвал ×"+x.m+" в «Сокровищах дракона» · +"+R$(x.win),x.m>=100)}
         if(a==="cas_slot"){await casLog(env,me.id,"slot",bet,x.win||0,null,x.m);
           if(x.m>=50){const won=await jpTake(env,me.nick||me.name||"Игрок");await doAction(env,me,"map_grant",{runes:won},{grant:true});x.jp=won;await casLog(env,me.id,"slot",0,won,null,x.m);r.S=await stateFor(env,me);
             await hypeAdd(env,me.id,"💎💎💎 СОРВАЛ ДЖЕКПОТ · +"+R$(won+x.win),1)}}

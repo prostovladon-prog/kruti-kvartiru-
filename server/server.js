@@ -6389,7 +6389,7 @@ function hypeCards(res){const out=[],seen=new Set(),add=c=>{if(c&&typeof c==="ob
   if(res&&typeof res==="object")for(const k of Object.keys(res)){const v=res[k];if(Array.isArray(v))v.forEach(add);else add(v)}return out}
 async function jpGet(env){const v=await kvGet(env,"jp");return v&&v.v>0?v:{v:JP.seed,w:null}}
 let jpQ=Promise.resolve();const jpLock=f=>{const r=jpQ.then(f,f);jpQ=r.catch(()=>{});return r};   // банк меняют по очереди, чтобы ставки не затирали друг друга
-const jpAdd=(env,bet)=>bet>0?jpLock(async()=>{const J0=await jpGet(env);J0.v=Math.round(J0.v+bet*JP.cut);await kvSet(env,"jp",J0)}).catch(e=>console.error("jp",e&&e.message)):null;
+const jpAdd=(env,bet)=>bet>0?jpLock(async()=>{const J0=await jpGet(env);J0.v=Math.round(J0.v+Math.min(bet,JP.from)*JP.cut);await kvSet(env,"jp",J0)}).catch(e=>console.error("jp",e&&e.message)):null;
 const jpTake=(env,name)=>jpLock(async()=>{const won=(await jpGet(env)).v;await kvSet(env,"jp",{v:JP.seed,w:{name,v:won,t:Date.now()}});return won});
 const mskDayOf=t=>new Date(t+3*36e5).toISOString().slice(0,10);
 async function cbInfo(env,uid,st){const now=Date.now(),d0=Date.parse(mskDayOf(now)+"T00:00:00Z")-3*36e5,r=await env.DB.prepare("SELECT COALESCE(SUM(bet),0) AS b,COALESCE(SUM(win),0) AS w FROM cas_log WHERE uid=? AND at>=? AND at<?").bind(uid,d0-864e5,d0).first();
@@ -6400,7 +6400,7 @@ async function rocCur(env,now){let R=await env.DB.prepare("SELECT * FROM roc_rou
   if(!R||now>=R.ct+RKT.pause){const id=(R?R.id:0)+1,fs=now+RKT.bet,cr=rkCr(),ct=fs+Math.ceil(rocT(cr));await env.DB.prepare("INSERT OR IGNORE INTO roc_round(id,fs,cr,ct) VALUES(?,?,?,?)").bind(id,fs,cr,ct).run();
     try{await env.DB.prepare("DELETE FROM roc_round WHERE id<?").bind(id-200).run();await env.DB.prepare("DELETE FROM roc_bet WHERE rid<?").bind(id-200).run()}catch(e){}
     R=await env.DB.prepare("SELECT * FROM roc_round WHERE id=?").bind(id).first()}return R}
-async function rocPay(env,uid,rid,m,b,now){const w=Math.floor(b*m),u=await env.DB.prepare("UPDATE roc_bet SET out_m=?,win=? WHERE rid=? AND uid=? AND out_m IS NULL").bind(m,w,rid,uid).run();if(u.meta.changes!==1)return 0;
+async function rocPay(env,uid,rid,m,b,now){const w=cW(b*m),u=await env.DB.prepare("UPDATE roc_bet SET out_m=?,win=? WHERE rid=? AND uid=? AND out_m IS NULL").bind(m,w,rid,uid).run();if(u.meta.changes!==1)return 0;
   try{await doAction(env,{id:uid,name:"Игрок"},"map_grant",{runes:w},{grant:true})}catch(e){await env.DB.prepare("UPDATE roc_bet SET out_m=NULL,win=NULL WHERE rid=? AND uid=?").bind(rid,uid).run();throw e}await casLog(env,uid,"rk",0,w,null,m);if(m>=5&&w>=5000)await hypeAdd(env,uid,"🚀 забрал ракетку на ×"+m+" · +"+w.toLocaleString("ru")+" 🪙",m>=20);return w}
 async function rocSettle(env,R,now){const L=(await env.DB.prepare("SELECT b.uid,b.b,b.auto,b.rid,r.fs FROM roc_bet b JOIN roc_round r ON r.id=b.rid WHERE b.out_m IS NULL AND b.auto>0 AND b.auto<r.cr AND r.fs<? AND b.rid>=? LIMIT 200").bind(now,R.id-50).all()).results;
   for(const x of L)if(now-x.fs>=rocT(x.auto))await rocPay(env,x.uid,x.rid,x.auto,x.b,now)}
@@ -6440,7 +6440,7 @@ async function rocApi(env,me,a,p){const now=Date.now();const R=await rocCur(env,
     const hist=(await env.DB.prepare("SELECT cr FROM roc_round WHERE ct<? ORDER BY id DESC LIMIT 14").bind(now).all()).results.map(x=>x.cr);ROCS.v={bets,n:n.n||0,sum:n.s||0,hist};ROCS.t=now;ROCS.id=R.id}
   const crashed=now>=R.ct,ph=now<R.fs?"bet":crashed?"crash":"fly",my=await env.DB.prepare("SELECT b,auto,out_m,win FROM roc_bet WHERE rid=? AND uid=?").bind(R.id,me.id).first();
   return {id:R.id,ph,now,fs:R.fs,cr:crashed?R.cr:null,next:crashed?R.ct+RKT.pause:null,k:RKT.k,bets:ROCS.v.bets.map(x=>({name:x.name,b:x.b,out:x.out_m,win:x.win,me:x.uid===me.id?1:0,lost:crashed&&x.out_m==null?1:0})),n:ROCS.v.n,sum:ROCS.v.sum,hist:ROCS.v.hist,my:my||null}}
-async function casLog(env,uid,g,bet,win,gift,m){try{await env.DB.prepare("INSERT INTO cas_log(uid,g,bet,win,gift,gno,m,at) VALUES(?,?,?,?,?,?,?,?)").bind(uid,g,bet|0,win|0,gift?gift.k:null,gift?gift.no:null,m||null,Date.now()).run()}catch(e){console.error("caslog",e)}}
+async function casLog(env,uid,g,bet,win,gift,m){try{await env.DB.prepare("INSERT INTO cas_log(uid,g,bet,win,gift,gno,m,at) VALUES(?,?,?,?,?,?,?,?)").bind(uid,g,Math.floor(bet)||0,Math.floor(win)||0,gift?gift.k:null,gift?gift.no:null,m||null,Date.now()).run()}catch(e){console.error("caslog",e)}}
 async function casFeed(env){return cached("casfeed",5e3,async()=>(await env.DB.prepare("SELECT l.g,l.bet,l.win,l.gift,l.gno,l.m,l.at,COALESCE(u.nick,u.name) AS name FROM cas_log l LEFT JOIN users u ON u.id=l.uid WHERE l.win>=50000 OR (l.m>=8 AND l.win>=10000) ORDER BY l.id DESC LIMIT 20").all()).results)}
 async function casStats(env){const now=Date.now(),d0=dayNum(now)*864e5-TZ;
   const agg=async from=>(await env.DB.prepare("SELECT g,COUNT(*) AS n,SUM(bet) AS bet,SUM(win) AS win,COUNT(DISTINCT uid) AS players,SUM(gift IS NOT NULL) AS gifts FROM cas_log WHERE at>=? GROUP BY g").bind(from).all()).results;
@@ -13304,7 +13304,8 @@ async function handle(req,env){{
         if(a==="cas_slot"&&r.res.m>=20&&r.res.m<50)await hypeAdd(env,me.id,"🎰 сорвал ×"+r.res.m+" в слотах · +"+r.res.win.toLocaleString("ru")+" 🪙");}}catch(e){}
       /* 🎲 таверна: банк джекпота, журнал ставок и крупные выигрыши в ленту */
       if(/^cas_/.test(a)&&r.res){const x=r.res,bet=Math.floor(+p.bet||0),R$=n=>n.toLocaleString("ru")+" 🪙",big=(t,m)=>m>=10?hypeAdd(env,me.id,t+" ×"+m+" · +"+R$(x.win)):null;
-        if(/^cas_(slot|hl_go|mn_go|tw_go|bj_go|rk_go)$/.test(a))await jpAdd(env,bet);
+        if(/^cas_(slot|s5|hl_go|mn_go|tw_go|bj_go|rk_go)$/.test(a))await jpAdd(env,bet);
+        if(a==="cas_s5"){await casLog(env,me.id,"s5",bet,x.win||0,null,x.m);if(x.m>=20)await hypeAdd(env,me.id,"🐉 сорвал ×"+x.m+" в «Сокровищах дракона» · +"+R$(x.win),x.m>=100)}
         if(a==="cas_slot"){await casLog(env,me.id,"slot",bet,x.win||0,null,x.m);
           if(x.m>=50){const won=await jpTake(env,me.nick||me.name||"Игрок");await doAction(env,me,"map_grant",{runes:won},{grant:true});x.jp=won;await casLog(env,me.id,"slot",0,won,null,x.m);r.S=await stateFor(env,me);
             await hypeAdd(env,me.id,"💎💎💎 СОРВАЛ ДЖЕКПОТ · +"+R$(won+x.win),1)}}
