@@ -1695,10 +1695,17 @@ const DG_BREED=[
 const DG_BR_R=["Обычная","Редкая","Эпическая","Легендарная","Мифическая"], DG_BR_P=[70,20,8,1.8,.2], DG_REB_P=[0,60,28,10,2];
 const DG_FOOD={meat:{n:"Мясо",ic:"🍖",runes:2000,sat:30,xp:60},fish:{n:"Рыба",ic:"🐟",cash:200,sat:40,xp:60},apple:{n:"Золотое яблоко",ic:"🍏",sat:100,xp:2500}};
 const DG_SLOT=[{k:"head",n:"Шлем",ic:"⛑"},{k:"body",n:"Броня",ic:"🛡"},{k:"wings",n:"Накрылья",ic:"🪽"},{k:"claws",n:"Когти",ic:"🗡"},{k:"amul",n:"Амулет",ic:"🔮"}];
-const DG_R=[{n:"Обычное",c:"#9aa6bf",p:40,dis:5},{n:"Редкое",c:"#34c759",p:90,dis:15},{n:"Эпическое",c:"#0a84ff",p:180,dis:40},{n:"Легендарное",c:"#bf5af2",p:350,dis:100},{n:"Мифическое",c:"#ff9f0a",p:650,dis:250},{n:"Божественное",c:"#ff2e63",p:1200,dis:600},{n:"Первородное",c:"#00e5ff",p:2000,dis:1200}];
-const DG_SET=[{k:"fire",n:"Пламени",ic:"🔥",c:"#ff6a1a"},{k:"ice",n:"Льда",ic:"❄️",c:"#5ac8fa"},{k:"storm",n:"Бури",ic:"🌩",c:"#7a5aff"},{k:"shadow",n:"Тени",ic:"🌑",c:"#8a5ab8"},{k:"gold",n:"Золота Эпох",ic:"👑",c:"#ffcf33"},{k:"olymp",n:"Олимпа",ic:"⚜️",c:"#ff2e63",div:1},{k:"prime",n:"Первородного пламени",ic:"🌋",c:"#00e5ff",prime:1}];
+const DG_R=[{n:"Обычное",c:"#9aa6bf",p:40,dis:5},{n:"Редкое",c:"#34c759",p:90,dis:15},{n:"Эпическое",c:"#0a84ff",p:180,dis:40},{n:"Легендарное",c:"#bf5af2",p:350,dis:100},{n:"Мифическое",c:"#ff9f0a",p:650,dis:250},{n:"Божественное",c:"#ff2e63",p:1200,dis:600},{n:"Первородное",c:"#00e5ff",p:2000,dis:1200},
+ /* 22.12: высшие редкости — только Королевский сундук; разобрать нельзя */
+ {n:"Звёздное",c:"#7c8cff",p:2300,dis:0,one:800},{n:"Вечное",c:"#ffb347",p:2600,dis:0,one:2000},{n:"Абсолютное",c:"#ff8af0",p:3000,dis:0,one:5000},{n:"Творение",c:"#fff3b0",p:3500,dis:0,one:10000}],DG_TOP=7;
+const DG_SET=[{k:"fire",n:"Пламени",ic:"🔥",c:"#ff6a1a"},{k:"ice",n:"Льда",ic:"❄️",c:"#5ac8fa"},{k:"storm",n:"Бури",ic:"🌩",c:"#7a5aff"},{k:"shadow",n:"Тени",ic:"🌑",c:"#8a5ab8"},{k:"gold",n:"Золота Эпох",ic:"👑",c:"#ffcf33"},{k:"olymp",n:"Олимпа",ic:"⚜️",c:"#ff2e63",div:1},{k:"prime",n:"Первородного пламени",ic:"🌋",c:"#00e5ff",prime:1},
+ {k:"forest",n:"Леса",ic:"🌿",c:"#4fc26a"},{k:"tide",n:"Прилива",ic:"🌊",c:"#2fa8e0"},{k:"sands",n:"Песков",ic:"🏜",c:"#e0a84a"},{k:"bloodm",n:"Кровавой луны",ic:"🌕",c:"#d8203a"},
+ {k:"starsky",n:"Звёздного неба",ic:"✨",c:"#5a6aff",top:7},{k:"aurora",n:"Северного сияния",ic:"🌌",c:"#5affc8",top:7},{k:"dchron",n:"Хроноса",ic:"⏳",c:"#ffb347",top:8},{k:"void",n:"Пустоты",ic:"🕳",c:"#9a4aff",top:8},{k:"dheart",n:"Сердца Эпох",ic:"💖",c:"#ff8af0",top:9},{k:"dgenesis",n:"Первотворца",ic:"☀️",c:"#fff3b0",top:10}];
+const dgReg=x=>!x.div&&!x.prime&&!x.top;   /* обычные комплекты */
+/* комплектов стало 9 вместо 5: треть вещей притягивается к комплекту, которого у игрока больше всего, — собрать полный не дольше, чем раньше */
+const DG_PULL=.35;function dgMainSet(D){const m={};(D.inv||[]).forEach(it=>{if(dgReg(dgSetOf(it.t)))(m[it.t]=m[it.t]||new Set()).add(it.s)});let b=null;for(const k in m)if(m[k].size<5&&(!b||m[k].size>m[b].size))b=k;return b}
 /* 14.12: новое «Первородное» — только в Королевском сундуке, очень редко */
-const DG_CHEST={nest:{n:"Сундук гнезда",sh:120,p:[62,28,8.5,1.4,.1,0,0]},royal:{n:"Королевский сундук",sh:600,p:[0,55,33,10,1.96,0,.04]},
+const DG_CHEST={nest:{n:"Сундук гнезда",sh:120,p:[62,28,8.5,1.4,.1,0,0]},royal:{n:"Королевский сундук",sh:600,p:[0,54.585,33,10,1.96,0,.25,.125,.05,.02,.01]},
  star:{n:"Звёздный сундук",stars:99,p:[0,0,70,25,5,0,0],bonus:100},div:{n:"Божественный сундук",stars:499,p:[0,0,0,60,30,10,0],bonus:500}};
 /* ---------- 💎 гемы: вставляются в дракона, он светится их цветом и получает бонус. 3 одинаковых гема = 1 следующего уровня ---------- */
 const DG_GEM={ruby:{n:"Рубин",c:"#ff2e4d",w:25,b:[.03,.06,.10],d:"мощи"},sapph:{n:"Сапфир",c:"#2f8bff",w:25,b:[.05,.10,.15],d:"опыта"},emer:{n:"Изумруд",c:"#2fe07a",w:25,b:[.15,.25,.35],d:"сытость тает медленнее"},
@@ -1744,7 +1751,7 @@ function dgDay(D,now){const d=mskDay(now);if(D.d!==d){D.d=d;D.tp=0;D.fd=0;D.wx=0
 function dgAddXp(st,ctx,x){const D=st.dg;if(!D||!x)return 0;if(ctx&&hhIs(ctx.now,"drag"))x*=3;if(ctx&&omenIs(ctx.now,"drag"))x*=2;if(D.evo==="storm")x=Math.ceil(x*1.2);x=Math.ceil(x*(1+dgGemB(D,"sapph")+dgGemB(D,"diam")));if(dgSat(D,ctx.now)<DG.hungry)x=Math.ceil(x/2);D.xp+=x;const lv0=D.lv;while(D.lv<DG.max&&D.xp>=dgCum(D.lv+1))D.lv++;
   if(D.lv>lv0&&ctx.events)ctx.events.push({t:"dglv",lv:D.lv,stage:dgStage(dgLvS(D))>dgStage(D.rb?DG.max:lv0)?dgStage(dgLvS(D)):0});return x}
 function dgWin(st,ctx){const D=st.dg;if(!D)return null;dgDay(D,ctx.now);if((D.wx||0)>=DG.winCap)return null;D.wx=(D.wx||0)+1;D.sh=(D.sh||0)+DG.winSh;return {xp:dgAddXp(st,ctx,DG.winXp),sh:DG.winSh}}
-function dgNewItem(D,r,t,s){D.nid=(D.nid||0)+1;const sets=DG_SET.filter(x=>r===5?x.div:!x.div&&!x.prime);return {id:D.nid,s:s||DG_SLOT[Math.floor(Math.random()*DG_SLOT.length)].k,r,t:r===6?"prime":r===5?"olymp":t||sets[Math.floor(Math.random()*sets.length)].k,lv:0}}
+function dgNewItem(D,r,t,s){D.nid=(D.nid||0)+1;const sets=DG_SET.filter(x=>r>=DG_TOP?x.top===r:r===5?x.div:dgReg(x));if(r<5&&!t&&Math.random()<DG_PULL)t=dgMainSet(D);return {id:D.nid,s:s||DG_SLOT[Math.floor(Math.random()*DG_SLOT.length)].k,r,t:r>=DG_TOP?sets[Math.floor(Math.random()*sets.length)].k:r===6?"prime":r===5?"olymp":t||sets[Math.floor(Math.random()*sets.length)].k,lv:0}}
 function dgBreedRoll(P){return (()=>{const r=pick(P),L=DG_BREED.map((B,i)=>i).filter(i=>DG_BREED[i].r===r);return L[Math.floor(Math.random()*L.length)]})()}
 /* казино: у кого есть дракон, очень редко выпадает вещь для него или золотое яблоко */
 const DG_CAS={case:{g:.012,a:.008},slot:{g:.0025,a:.0015},hl:{g:.0025,a:.0015},p:[40,35,18,6,1,0],full:50};
@@ -2553,7 +2560,7 @@ const ACTIONS={
     const up=r0<4&&Math.random()<dgRitUp(D),r=up?r0+1:r0,L=DG_BREED.map((B,i)=>i).filter(i=>DG_BREED[i].r===r&&i!==D.b),b=L.length?L[Math.floor(Math.random()*L.length)]:D.b;
     if(up)D.ritP=0;else D.ritP=(D.ritP|0)+1;D.b=b;return {b,up:up?1:0,next:dgRitUp(D)}},
   dg_shard(G){const D=G.st.dg;if(!D)fail("Сначала нужен дракон");if((D.shd|0)<DG_SHD)fail("Нужно "+DG_SHD+" осколков");if((D.inv||[]).length>=DG.invMax)fail("Сумка дракона полная");
-    const s=String(G.p.s||""),t=String(G.p.t||"");if(!DG_SLOT.some(x=>x.k===s))fail("Выбери слот");const T=DG_SET.find(x=>x.k===t&&!x.div&&!x.prime);if(!T)fail("Выбери комплект");
+    const s=String(G.p.s||""),t=String(G.p.t||"");if(!DG_SLOT.some(x=>x.k===s))fail("Выбери слот");const T=DG_SET.find(x=>x.k===t&&dgReg(x));if(!T)fail("Выбери комплект");
     D.shd-=DG_SHD;const it=dgNewItem(D,4,t,s);D.inv.push(it);return {item:it}},
   dg_gem_set(G){const D=G.st.dg;if(!D)fail("Сначала нужен дракон");const n=dgSockN(D),i=G.p.i|0;if(i<0||i>=n)fail("Это гнездо для гема ещё закрыто");D.sock=D.sock||[];D.gems=D.gems||{};
     const old=D.sock[i]||null,g=G.p.g?String(G.p.g):null;if(g&&!(D.gems[g]>0))fail("Такого гема нет");if(old)dgGemAdd(D,old);if(g){D.gems[g]--;if(!D.gems[g])delete D.gems[g]}D.sock[i]=g;return {sock:D.sock}},
@@ -2622,6 +2629,7 @@ const ACTIONS={
   dun_dis(G){const {st}=G,D=dunSt(st,G.ctx.now),ids=new Set((Array.isArray(G.p.ids)?G.p.ids:[G.p.id]).map(x=>x|0)),on=new Set(Object.values(D.eq||{}).flat());let got=0,n=0;
     D.inv=(D.inv||[]).filter(it=>{if(ids.has(it.id)&&!on.has(it.id)){got+=DUN.R[it.r].dis;n++;return false}return true});if(!n)fail("Нечего разбирать (надетые вещи сначала сними)");earn(st,got);return {got,n}},
   dg_dis(G){const D=G.st.dg;if(!D)fail("Сначала нужен дракон");const ids=new Set((G.p.ids||[]).map(x=>x|0));const eqIds=new Set(Object.values(D.eq||{}));let got=0,n=0;
+    if((D.inv||[]).some(it=>ids.has(it.id)&&it.r>=DG_TOP))fail("Такую редкую вещь разобрать нельзя — её можно надеть, продать, обменять или подарить");
     D.inv=(D.inv||[]).filter(it=>{if(!ids.has(it.id)||eqIds.has(it.id))return true;got+=Math.round(DG_R[it.r].dis*(1+.5*(it.lv||0)));n++;return false});if(!n)fail("Выбери предметы (надетые разбирать нельзя)");
     D.sh=(D.sh||0)+got;return {sh:got,n}},
   /* расширение коллекции: +10 мест за монеты (цена растёт) и +50 за звёзды (выдаёт сервер после оплаты) */
@@ -3070,13 +3078,22 @@ const KN_SLOT_IC=["🪖","🛡","🎽","🦵","🥾","🗡"];
 const KN_SLOT_W=[10,21,21,21,21,6];           // шлем и оружие реже
 const KN_SLOT_M=[1.1,1,1.3,1,.9,1.4];         // вклад слота в силу
 const KN_RAR=[
- {k:"Обычный",c:"#8f9bb3",w:56,base:20,steel:8,craft:30,v:2000},
+ {k:"Обычный",c:"#8f9bb3",w:54,base:20,steel:8,craft:30,v:2000},
  {k:"Редкий",c:"#3a8aff",w:28,base:28,steel:12,craft:60,v:6000},
  {k:"Эпический",c:"#bf5af2",w:12.5,base:36,steel:20,craft:150,v:20000},
- {k:"Мифический",c:"#ff7a00",w:3.2,base:46,steel:32,craft:400,v:80000},
- {k:"Легендарный",c:"#ffd60a",w:.3,base:56,steel:50,craft:0,v:300000},
+ {k:"Мифический",c:"#ff7a00",w:4.8,base:46,steel:32,craft:400,v:80000},
+ {k:"Легендарный",c:"#ffd60a",w:.6,base:56,steel:50,craft:0,v:300000},
  /* 14.12: выше Золотого льва — только из кузни за бесплатные ключи, за звёзды не продаётся */
- {k:"Божественный",c:"#ff2e63",w:.05,base:74,steel:80,craft:0,v:1500000}];
+ {k:"Божественный",c:"#ff2e63",w:.1,base:74,steel:80,craft:0,v:1500000},
+ /* 22.12: высшие редкости — только ковка, части с номером и тиражом cap на каждую часть; без видов ковки, разобрать/продать системе нельзя */
+ {k:"Астральный",c:"#7c8cff",w:100/7000,base:82,steel:0,craft:0,v:8000000,cap:25,one:7000},
+ {k:"Вечный",c:"#ffb347",w:100/25000,base:88,steel:0,craft:0,v:40000000,cap:10,one:25000},
+ {k:"Абсолют",c:"#ff8af0",w:100/100000,base:94,steel:0,craft:0,v:200000000,cap:3,one:100000},
+ {k:"Творение",c:"#fff3b0",w:100/300000,base:100,steel:0,craft:0,v:750000000,cap:1,one:300000}];
+/* новые сеты забрали место только у Обычных (было 56%): шанс Императора, Обсидиана, Льва и Титана не упал */
+KN_RAR[0].w=100-KN_RAR.slice(1).reduce((a,x)=>a+x.w,0);
+const KN_TOP=6,knTop=set=>!!(KN_SETS[set]&&KN_SETS[set].r>=KN_TOP);
+const KN_XG=3000;   /* гарантия: каждые 3 000 ковок с выхода сетов — Астральная часть на выбор, пока есть тираж */
 /* 20.12: 🌱 «Первые 7 дней» — дорожка новичка (день 1 = день регистрации по Минску) и ускоритель на 14 дней: ×2 опыт карт, ×2 золото за победы.
    Для всех, кто зарегистрировался с 13.12 (неделя до запуска) и позже. Дни можно забирать до 10-го дня включительно. */
 const NBW={since:Date.UTC(2026,11,12,21),days:7,grace:10,boost:14*864e5,xp:2,gold:2,
@@ -3105,6 +3122,10 @@ const KN_SETS={
  /* 20.12: сеты уровня «Золотого льва», которые добываются только игрой: Нашествие, Ранговая лига, Династия */
  invasion:{n:"Доспех Нашествия",r:4,src:"award",from:"Нашествие"},league:{n:"Регалии Лиги",r:4,src:"award",from:"Ранговая лига"},dynasty:{n:"Наследие Династии",r:4,src:"award",from:"Династия"},
  titan:{n:"Небесный титан",r:5,src:"forge"},
+ /* 22.12: 10 новых сетов. lw — вес внутри редкости (у прежних 2) */
+ sultan:{n:"Песчаный султан",r:3,src:"forge",lw:1,nw:1},northking:{n:"Король Севера",r:4,src:"forge",lw:1,nw:1},phoenix:{n:"Феникс",r:4,src:"forge",lw:1,nw:1},
+ bloodmoon:{n:"Кровавая луна",r:5,src:"forge",lw:1,nw:1},abyss:{n:"Владыка Бездны",r:5,src:"forge",lw:1,nw:1},
+ astral:{n:"Звездочёт",r:6,src:"forge",nw:1},iceemp:{n:"Ледяной Император",r:6,src:"forge",nw:1},chronos:{n:"Хронос",r:7,src:"forge",nw:1},heart:{n:"Сердце Эпох",r:8,src:"forge",nw:1},genesis:{n:"Первотворец",r:9,src:"forge",nw:1},
  /* Оружейник: за монеты, без случайности, только обычная ковка */
  samurai:{n:"Сёгунат",r:2,src:"smith"},legion:{n:"Легион",r:2,src:"smith"},bogatyr:{n:"Богатырь",r:3,src:"smith"},pharaoh:{n:"Фараон",r:3,src:"smith"},
  /* наградные сеты: не куются и не продаются у Оружейника — только за подвиги в игре (ключ награды) */
@@ -3167,7 +3188,7 @@ const KN_MERGE=3;
 const knSetIds=()=>Object.keys(KN_SETS);
 const knForgeSets=()=>knSetIds().filter(k=>KN_SETS[k].src==="forge");
 const knNight=now=>new Date(now+3*3600e3).getUTCHours()<6;
-const knWeekSet=now=>{const L=knForgeSets().filter(k=>KN_SETS[k].r<4&&!KN_SETS[k].night);return L[Math.floor((now+3*3600e3+3*864e5)/6048e5)%L.length]};
+const knWeekSet=now=>{const L=knForgeSets().filter(k=>KN_SETS[k].r<4&&!KN_SETS[k].night&&!KN_SETS[k].nw);return L[Math.floor((now+3*3600e3+3*864e5)/6048e5)%L.length]};
 /* сила одной части */
 function knPartPow(it){const S=KN_SETS[it.set];if(!S)return 0;return Math.round(KN_RAR[S.r].base*KN_SLOT_M[it.slot]*(it.q/100)*KN_FORGE[it.forge].m*(1+.02*(it.sh||0)))}
 /* сила рыцаря: сумма частей + бонусы за 2/4/6 частей одного сета */
@@ -3175,7 +3196,7 @@ function knPower(items){let s=0;const c={};for(const it of items){if(!it)continu
  let b=0;for(const k in c){const t=KN_SET_BONUS.find(x=>c[k]>=x[0]);if(t)b+=t[1]}return {pow:Math.round(s*(1+b)),bonus:b,counts:c}}
 const knRank=p=>KN_RANKS.find(x=>p>=x[0])[1];
 /* оценка в монетах */
-function knValue(it){const S=KN_SETS[it.set];if(!S)return 0;const sm=it.slot===5?1.5:it.slot===0?1.3:1;const nice=it.no===1?3:(it.no===777||it.no===100||it.no===1000)?1.5:1;
+function knValue(it){const S=KN_SETS[it.set];if(!S)return 0;const sm=it.slot===5?1.5:it.slot===0?1.3:1;const nice=knTop(it.set)?1:it.no===1?3:(it.no===777||it.no===100||it.no===1000)?1.5:1;
  return Math.round(KN_RAR[S.r].v*KN_FORGE[it.forge].pv*(.6+.4*it.q/100)*sm*nice*(1+.1*(it.sh||0)))}
 function knQuickValue(it){return it.forge===4?Math.round(it.v*KN_TRADE.errorQuick):Math.round(knValue(it)*KN_TRADE.quick)}
 /* качество 70–100: чаще 80–90, 99–100 примерно 1 из 100 */
@@ -3183,11 +3204,11 @@ function knRollQ(rnd){if(rnd()<.01)return rnd()<.3?100:99;return Math.min(98,70+
 function knPick(W,rnd){const t=W.reduce((a,b)=>a+b,0);let r=rnd()*t;for(let i=0;i<W.length;i++){r-=W[i];if(r<0)return i}return W.length-1}
 /* одна прокрутка кузни: ctx {now,pe,pm,hour} → {set,slot,forge,q,pity:"e"|"m"|null} */
 function knRoll(rnd,ctx){const now=ctx.now,night=knNight(now),week=knWeekSet(now);let r,pity=null;
- if((ctx.pm|0)+1>=KN_PITY.m){r=3;pity="m"}else if((ctx.pe|0)+1>=KN_PITY.e){r=2+knPick([KN_RAR[2].w,KN_RAR[3].w,KN_RAR[4].w],rnd);pity="e"}else r=knPick(KN_RAR.map(x=>x.w),rnd);
+ if((ctx.pm|0)+1>=KN_PITY.m){r=3;pity="m"}else if((ctx.pe|0)+1>=KN_PITY.e){r=2+knPick([16-KN_RAR[3].w-KN_RAR[4].w,KN_RAR[3].w,KN_RAR[4].w],rnd);pity="e"}else r=knPick(KN_RAR.map(x=>x.w),rnd);
  let L=knForgeSets().filter(k=>KN_SETS[k].r===r&&(!KN_SETS[k].night||night));if(!L.length)L=knForgeSets().filter(k=>KN_SETS[k].r===r);
- const set=L[knPick(L.map(k=>k===week?3:1),rnd)];
+ const set=L[knPick(L.map(k=>(KN_SETS[k].lw||2)*(k===week?3:1)),rnd)];
  const fw=KN_FORGE.map((f,i)=>i&&ctx.hour?f.w*2:f.w);
- return {set,slot:knPick(KN_SLOT_W,rnd),forge:knPick(fw,rnd),q:knRollQ(rnd),pity}}
+ return {set,slot:knPick(KN_SLOT_W,rnd),forge:r>=KN_TOP?0:knPick(fw,rnd),q:knRollQ(rnd),pity}}
 
 /* ⚔️ этап 4: поединки рыцарей, честь, провиант, побратимы, подвиги, рейд ордена */
 /* ходы: s — удар силой, d — защита, c — хитрость. Сила бьёт хитрость, хитрость обходит защиту, защита держит силу */
@@ -3217,4 +3238,4 @@ const KN_RAID={min:5,hpX:14,steel:15};
 /* открыть ключ награды: случайная часть сета, обычные шансы ковки */
 function knAwardRoll(rnd,set){return {set,slot:knPick(KN_SLOT_W,rnd),forge:knPick(KN_FORGE.map(f=>f.w),rnd),q:knRollQ(rnd)}}
 
-if(typeof module!=="undefined")module.exports={KN_MOVES,knBeats,KN_DUEL,KN_HONOR,knHonorT,KN_HONOR_TOP,knMoves,knDuel,KN_FEATS,KN_RAID,knAwardRoll,KN_COS,KN_GCOLS,KN_TRADE,KN_SMITH,knSmithWeek,knSmithPrice,knSharpCost,KN_SLOTS,KN_RAR,KN_FORGE,KN_SETS,KN_PITY,KN_KEYS,knRoll,knPower,knPartPow,knValue,knRank,knWeekSet,knNight,knForgeSets,EV,EV_SOLO,evOpen,evPlayerCap,evPoints,evAccept,evMinActOneDays,evNodeDamage,evKvorumOk,evNodeReward,relicChest,RIFT,RIFT_P,compRun,DQR,dqProg,dqDay,DQ,PROMO_BOX,ESHOP,AVF,CRESTS,eshopCheck,WAR,BIGUPD,empLvP,empLvl,DG_CAS,dgCasDrop,DG,DG_STAGE,dgStage,dgCum,DG_BREED,DG_BR_R,DG_BR_P,DG_REB_P,DG_FOOD,DG_SLOT,DG_R,DG_SET,DG_CHEST,DG_SHOP,dgItemName,dgItemPow,dgUpCost,dgEq,dgSetBonus,dgPower,dgSat,dgBonus,dgDay,dgAddXp,dgWin,dgNewItem,dgView,dgSetOf,dgSlotOf,isBase,BASE,baseNo,DUO,isDuo,DUO_F,DUO_RUN,DUO_PAIRS,rollDuo,SLOT_STEP,SLOT_COIN,SLOT_STAR,VIP_SLOTS,VIP_CAP,capCoinPrice,capParts,capOf,conqLeft,conqBuyPrice,ERA_OF,CONQ,CONQ_CH,conqN,conqStage,conqDay,conqTorch,conqPow,cpow,PASS,PQ,passSeason,passEnd,passTheme,passQuests,passState,passLv,passReward,passAdd,ERAS,CLAN,clanHp,clanDmg,VIP_T,vipTier,exMax,EX,exDay,exPrice,COLLAB,isCollab,GIFTS,GR,GR_C,GR_V,giftVal,SHELF_N,CAS_DAY,CASE,SLOT,HL,hlP,casDay,GOLEM,TITLES,ABIL,abil,rkInit,rkTurn,rkAI,rkGain,rkFighter,wclass,league,LEAGUES,RK_DAY,FAT_N,FAT_MS,craftPrice,CRAFT_MAX,DON,ONE,rollOne,NBASE,COMP,isComp,SHOP,CHESTS,numPrice,checkSn,NFX,NFX_PRICE,HALF_RUN,TRAIN_B,campTrainer,campBonus,mskDay,mskWeek,camp,campMax,campFull,campPow,campCrit,campSq,campSqRate,TARGETS,CAMP_UP,CRIT_X,SQ_HOURS,spinsBought,spinPrice,BUY_MAX,WHEEL,aiPick,rndPick,away,spinCap,VIP_SPINS,checkNick,NICK_COST,STAR_MAX,epithet,HEROES,FIN,HT,NICE,classify,HH_T,HH_LEN,hhDay,hhNow,hhIs,SDAY,DFX,PBG,PRESENT,DG_WISH,DG_WISH_R,DG_WISH_ALL,dgWishes,MN,mnM,JP,CSB,EMP,cardPow,empPower,empRank,THEMES,LUCK,luckPrice,HOF,hofCard,hofSlots,hofColl,hofRate,RKT,rkM,MAP_W,MAP_DG,MAP_AL,MAP_R,MAP_Z,AL0,DGL0,DGL_THRONE,mapInc,MAP,MFLAG,MPASS,mapMon,mapPass,mapLv,mapAtt,DG_PLAY,SUP,LPITY,PITY,ACTIONS,runAction,freshState,touch,GameError,lvl,eff,CAP,MAX_LOTS,FEE,QUICK,TOWER,TOWER_CHAMP_IDS,towerOf,towerChampCard,noTrade,finRun};
+if(typeof module!=="undefined")module.exports={KN_TOP,knTop,KN_XG,DG_TOP,KN_MOVES,knBeats,KN_DUEL,KN_HONOR,knHonorT,KN_HONOR_TOP,knMoves,knDuel,KN_FEATS,KN_RAID,knAwardRoll,KN_COS,KN_GCOLS,KN_TRADE,KN_SMITH,knSmithWeek,knSmithPrice,knSharpCost,KN_SLOTS,KN_RAR,KN_FORGE,KN_SETS,KN_PITY,KN_KEYS,knRoll,knPower,knPartPow,knValue,knRank,knWeekSet,knNight,knForgeSets,EV,EV_SOLO,evOpen,evPlayerCap,evPoints,evAccept,evMinActOneDays,evNodeDamage,evKvorumOk,evNodeReward,relicChest,RIFT,RIFT_P,compRun,DQR,dqProg,dqDay,DQ,PROMO_BOX,ESHOP,AVF,CRESTS,eshopCheck,WAR,BIGUPD,empLvP,empLvl,DG_CAS,dgCasDrop,DG,DG_STAGE,dgStage,dgCum,DG_BREED,DG_BR_R,DG_BR_P,DG_REB_P,DG_FOOD,DG_SLOT,DG_R,DG_SET,DG_CHEST,DG_SHOP,dgItemName,dgItemPow,dgUpCost,dgEq,dgSetBonus,dgPower,dgSat,dgBonus,dgDay,dgAddXp,dgWin,dgNewItem,dgView,dgSetOf,dgSlotOf,isBase,BASE,baseNo,DUO,isDuo,DUO_F,DUO_RUN,DUO_PAIRS,rollDuo,SLOT_STEP,SLOT_COIN,SLOT_STAR,VIP_SLOTS,VIP_CAP,capCoinPrice,capParts,capOf,conqLeft,conqBuyPrice,ERA_OF,CONQ,CONQ_CH,conqN,conqStage,conqDay,conqTorch,conqPow,cpow,PASS,PQ,passSeason,passEnd,passTheme,passQuests,passState,passLv,passReward,passAdd,ERAS,CLAN,clanHp,clanDmg,VIP_T,vipTier,exMax,EX,exDay,exPrice,COLLAB,isCollab,GIFTS,GR,GR_C,GR_V,giftVal,SHELF_N,CAS_DAY,CASE,SLOT,HL,hlP,casDay,GOLEM,TITLES,ABIL,abil,rkInit,rkTurn,rkAI,rkGain,rkFighter,wclass,league,LEAGUES,RK_DAY,FAT_N,FAT_MS,craftPrice,CRAFT_MAX,DON,ONE,rollOne,NBASE,COMP,isComp,SHOP,CHESTS,numPrice,checkSn,NFX,NFX_PRICE,HALF_RUN,TRAIN_B,campTrainer,campBonus,mskDay,mskWeek,camp,campMax,campFull,campPow,campCrit,campSq,campSqRate,TARGETS,CAMP_UP,CRIT_X,SQ_HOURS,spinsBought,spinPrice,BUY_MAX,WHEEL,aiPick,rndPick,away,spinCap,VIP_SPINS,checkNick,NICK_COST,STAR_MAX,epithet,HEROES,FIN,HT,NICE,classify,HH_T,HH_LEN,hhDay,hhNow,hhIs,SDAY,DFX,PBG,PRESENT,DG_WISH,DG_WISH_R,DG_WISH_ALL,dgWishes,MN,mnM,JP,CSB,EMP,cardPow,empPower,empRank,THEMES,LUCK,luckPrice,HOF,hofCard,hofSlots,hofColl,hofRate,RKT,rkM,MAP_W,MAP_DG,MAP_AL,MAP_R,MAP_Z,AL0,DGL0,DGL_THRONE,mapInc,MAP,MFLAG,MPASS,mapMon,mapPass,mapLv,mapAtt,DG_PLAY,SUP,LPITY,PITY,ACTIONS,runAction,freshState,touch,GameError,lvl,eff,CAP,MAX_LOTS,FEE,QUICK,TOWER,TOWER_CHAMP_IDS,towerOf,towerChampCard,noTrade,finRun};

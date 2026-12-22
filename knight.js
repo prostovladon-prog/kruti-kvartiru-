@@ -4,6 +4,17 @@
 if(window.__KN_UI__)return;window.__KN_UI__=1;
 const O="#0d1020";
 const KSETS={
+ titan:{p:{a:"#e8f0ff",ad:"#6a86c8",al:"#ffffff",t:"#ffd23a",td:"#8a6a00",c:"#1a3a8a",cd:"#0a1a4a",pl:"#ffd23a",gem:"#5ad8ff",bl:"#ffffff"},v:{helm:"wings",shoulders:"royal",chest:"sun",legs:"gem",boots:"point",weapon:"royal"}},
+ sultan:{p:{a:"#c8873a",ad:"#7a4a18",al:"#ffe0a8",t:"#2ab8a0",td:"#0e5a4e",c:"#d8b47a",cd:"#8a6a3a",pl:"#2ab8a0",gem:"#2ae0c0",bl:"#ffe0a8"},v:{helm:"crown",shoulders:"plates",chest:"sun",legs:"gem",boots:"point",weapon:"broad"}},
+ northking:{p:{a:"#9ab4d8",ad:"#3a5a8a",al:"#ffffff",t:"#2a6bff",td:"#123a8a",c:"#16306a",cd:"#081a3a",pl:"#2a6bff",gem:"#2a6bff",bl:"#ffffff"},v:{helm:"crown",shoulders:"spikes",chest:"rune",legs:"gem",boots:"point",weapon:"broad"}},
+ phoenix:{p:{a:"#ff7a1a",ad:"#a3260a",al:"#ffd27a",t:"#ffd23a",td:"#8a5a00",c:"#c8201a",cd:"#5a0a08",pl:"#ffd23a",gem:"#ff2e4d",bl:"#ffd27a"},v:{helm:"crest",shoulders:"spikes",chest:"sun",legs:"gem",boots:"point",weapon:"flamb"}},
+ bloodmoon:{p:{a:"#8a1420",ad:"#3a0610",al:"#ff9aa8",t:"#d0d0dc",td:"#5a5a6a",c:"#4a0812",cd:"#1a0206",pl:"#d0d0dc",gem:"#ff2e4d",bl:"#ff9aa8"},v:{helm:"horns",shoulders:"spikes",chest:"rune",legs:"gem",boots:"point",weapon:"dark"}},
+ abyss:{p:{a:"#3a2a5a",ad:"#160c2a",al:"#8a6ac8",t:"#b45aff",td:"#4a1a8a",c:"#1e0b3a",cd:"#0a0418",pl:"#b45aff",gem:"#c86aff",bl:"#8a6ac8"},v:{helm:"horns",shoulders:"spikes",chest:"rune",legs:"gem",boots:"point",weapon:"dark"}},
+ astral:{p:{a:"#e8dcc8",ad:"#8a7a9a",al:"#ffffff",t:"#5a5aff",td:"#24165d",c:"#1a1460",cd:"#0a0830",pl:"#5a5aff",gem:"#8a7aff",bl:"#ffffff"},v:{helm:"wings",shoulders:"royal",chest:"rune",legs:"gem",boots:"point",weapon:"royal"}},
+ iceemp:{p:{a:"#8fdcff",ad:"#2a6ab0",al:"#ffffff",t:"#c8f4ff",td:"#5aa8d8",c:"#bfeaff",cd:"#5a9ac8",pl:"#c8f4ff",gem:"#2ae6ff",bl:"#ffffff"},v:{helm:"crown",shoulders:"spikes",chest:"sun",legs:"gem",boots:"point",weapon:"sword"}},
+ chronos:{p:{a:"#a8762a",ad:"#4a300c",al:"#ffe0a0",t:"#ffc21a",td:"#8a5a00",c:"#141a4a",cd:"#080a22",pl:"#ffc21a",gem:"#2a5aff",bl:"#ffe0a0"},v:{helm:"crown",shoulders:"royal",chest:"sun",legs:"gem",boots:"point",weapon:"royal"}},
+ heart:{p:{a:"#f4f0ff",ad:"#a89ac8",al:"#ffffff",t:"#ff8af0",td:"#8a3a9a",c:"#f0e0ff",cd:"#b8a0d8",pl:"#ff8af0",gem:"#ff3d8b",bl:"#ffffff"},v:{helm:"wings",shoulders:"royal",chest:"sun",legs:"gem",boots:"point",weapon:"royal"}},
+ genesis:{p:{a:"#fff4dc",ad:"#c89a5a",al:"#ffffff",t:"#ffd23a",td:"#a3700a",c:"#2a1450",cd:"#120828",pl:"#ffd23a",gem:"#ffb347",bl:"#ffffff"},v:{helm:"wings",shoulders:"royal",chest:"sun",legs:"gem",boots:"point",weapon:"royal"}},
  invasion:{n:"Доспех Нашествия",r:"Легендарный",p:{a:"#3a2a2a",ad:"#1a0e0e",al:"#8a6a6a",t:"#ff4a1a",td:"#8a1a00",c:"#2a0a0a",cd:"#120404",pl:"#ff7a1a",gem:"#ff2e1a",bl:"#ffe8e0"},v:{helm:"horns",shoulders:"spike1",chest:"scales",legs:"scale",boots:"claw",weapon:"flamb"}},
  league:{n:"Регалии Лиги",r:"Легендарный",p:{a:"#e8ecf4",ad:"#7a86a6",al:"#ffffff",t:"#3a2aa8",td:"#1a1260",c:"#2a1a6a",cd:"#120a30",pl:"#ffd60a",gem:"#7a5aff",bl:"#f4f0ff"},v:{helm:"wings",shoulders:"royal",chest:"crown",legs:"gem",boots:"plain",weapon:"sword"}},
  dynasty:{n:"Наследие Династии",r:"Легендарный",p:{a:"#c9971a",ad:"#7a5a0a",al:"#ffe9a0",t:"#7a1020",td:"#3a0810",c:"#5a0a1a",cd:"#2a040a",pl:"#ffd23a",gem:"#c8102e",bl:"#fff4dc"},v:{helm:"plume",shoulders:"royal",chest:"sun",legs:"gem",boots:"plain",weapon:"broad"}},
@@ -331,7 +342,8 @@ function fxGold(){return Array.from({length:18},(_,i)=>{const x=15+(i*59)%390,d=
 const FXD={fireflies:fireflies,snow:fxSnow,embers:fxEmbers,goldrain:fxGold};
 
 /* Полные сеты используют оригинал, смешанные — независимо отрисованные слои. */
-const KN_ART="assets/kn/",KN_ARTV="2",KN_HAS=new Set(["bronze","iron","steel","moon","sapph","emer","viking","ruby","frost","obsid","imper","gold","samurai","legion","bogatyr","pharaoh","drake","champ","glad","banner","laurel","keeper","flag","titan"]);
+const KN_ART="assets/kn/",KN_ARTV="2",KN_HAS=new Set(["bronze","iron","steel","moon","sapph","emer","viking","ruby","frost","obsid","imper","gold","samurai","legion","bogatyr","pharaoh","drake","champ","glad","banner","laurel","keeper","flag","titan","sultan","northking","phoenix","bloodmoon","abyss","astral","iceemp","chronos","heart","genesis"]);
+const knExt=k=>KN_SETS[k]&&KN_SETS[k].nw?"webp":"png";   /* слои новых сетов — webp, старые png */
 const KN_BG={"":"court",1:"court",citadel:"citadel",ice:"ice",lava:"lava",throne:"throne"};
 /* рамки под карты на стенах каждого фона: центр x, y верхней и нижней, ширина — в % сцены 420×640 */
 const KN_FR={court:[12,87.6,31.8,53.2,17.2],citadel:[9.3,91,28.1,51.9,18.6],ice:[10.5,88.5,28.6,54.1,21],lava:[10,90.3,28.3,52.8,20.5],throne:[9.35,90.4,27.6,47.6,17.7]};
@@ -348,7 +360,7 @@ function knDrawR(eq,opt){const u=opt.u||"k",gA=opt.gA||{t:"none"},gW=opt.gW||{t:
  if(!houseCape&&SLK.every(k=>eq[k]===eq.chest))o+=`<image href="${artUrl(eq.chest)}" ${KN_ART_FRAME}/>`;
  else for(const slot of KN_LAYER_ORDER){
   const file=houseCape&&slot==="cape"?"imper_cape":slot==="base_body"?slot:`${eq[slot==="cape"?"chest":slot]}_${slot}`;
-  o+=`<image href="${KN_ART}layers/${file}.png?v=${slot==="helm"?4:3}" ${KN_ART_FRAME}/>`;
+  o+=`<image href="${KN_ART}layers/${file}.${slot==="base_body"||file==="imper_cape"?"png":knExt(eq[slot==="cape"?"chest":slot])}?v=${slot==="helm"?4:3}" ${KN_ART_FRAME}/>`;
  }
  if(gA.t&&gA.t!=="none")o+=`<g clip-path="url(#ct${u})" opacity=".85"><image href="${artUrl("gr_"+gA.t)}" x="158" y="200" width="104" height="104" filter="url(#gt${u})"/></g>`;
  if(gW.t&&gW.t!=="none")o+=`<g clip-path="url(#cb${u})" opacity=".85"><image href="${artUrl("gr_"+gW.t)}" x="160" y="400" width="100" height="100" filter="url(#gw${u})"/><image href="${artUrl("gr_"+gW.t)}" x="160" y="490" width="100" height="100" filter="url(#gw${u})"/></g>`;
@@ -369,6 +381,8 @@ const partArt=it=>{
 };
 const esc=t=>String(t==null?"":t).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const R=it=>KN_RAR[KN_SETS[it.set]?KN_SETS[it.set].r:0];
+const isTop=it=>knTop(it.set),noT=it=>it.no<0?"Магазин №"+(-it.no):"№"+it.no+(isTop(it)?"/"+R(it).cap:KN_FORGE[it.forge].cap?"/"+KN_FORGE[it.forge].cap:"");
+const wT=x=>x.one?"1 к "+nf(x.one):String(Math.round(x.w*100)/100).replace(".",",")+"%";
 const FCLS=["","kf1","kf2","kf3","kf4"];
 const pw=it=>knPartPow(it);
 const nf=n=>Math.round(n).toLocaleString("ru-RU").replace(/[  ,]/g," ");
@@ -451,7 +465,7 @@ async function load(){const r=await act("kn_get");if(r){K.d=r;show()}}
 async function call(a,p){if(K.busy)return null;K.busy=true;try{const r=await act(a,p||{});if(r&&r.items){K.d=Object.assign(K.d||{},r)}return r}finally{K.busy=false}}
 const eqItems=()=>SLK.map((_,i)=>K.d.items.find(x=>x.id===K.d.eq[i])||null);
 function itLine(it,extra){const S=KN_SETS[it.set]||{n:it.set},Rr=R(it),F=KN_FORGE[it.forge];
- return `<b style="color:${Rr.c}">${esc(S.n)}</b><small>${KN_SLOT_N[it.slot]} · ${it.forge?`<span class="kn-tag" style="background:${["","#16305a","#3a1650","#3a2a00","#4a0a0a"][it.forge]};color:${["","#9fc0ff","#e0b0ff","#ffd60a","#ff8a8a"][it.forge]}">${F.k}</span>`:""}${it.q}% · ${it.no<0?"Магазин №"+(-it.no):"№"+it.no+(F.cap?"/"+F.cap:"")}${extra||""}</small>`}
+ return `<b style="color:${Rr.c}">${esc(S.n)}</b><small>${KN_SLOT_N[it.slot]} · ${it.forge?`<span class="kn-tag" style="background:${["","#16305a","#3a1650","#3a2a00","#4a0a0a"][it.forge]};color:${["","#9fc0ff","#e0b0ff","#ffd60a","#ff8a8a"][it.forge]}">${F.k}</span>`:""}${it.q}% · ${noT(it)}${extra||""}</small>`}
 function drawKnight(){const d=K.d,root=$("kn-root"),E=eqItems(),look=E.map(x=>x?x.set:null),P=knPower(E.filter(Boolean));
  const cnt={};E.forEach(x=>{if(x)cnt[x.set]=(cnt[x.set]||0)+1});
  const bon=Object.entries(cnt).sort((a,b)=>b[1]-a[1]).map(([k,n])=>{const t=[[6,"+15%"],[4,"+8%"],[2,"+3%"]].find(x=>n>=x[0]);return `<span class="kn-chip" style="border-color:${KN_RAR[KN_SETS[k].r].c}">${esc(KN_SETS[k].n)} ${n}/6${t?" · "+t[1]:""}</span>`}).join("");
@@ -467,7 +481,11 @@ function drawKnight(){const d=K.d,root=$("kn-root"),E=eqItems(),look=E.map(x=>x?
 function pick(sl){const L=K.d.items.filter(x=>x.slot===sl).sort((a,b)=>pw(b)-pw(a)),m=$("modal"),sh=$("msheet");m.hidden=false;
  sh.innerHTML=`<button type="button" class="x" id="kn-x">Закрыть</button><div class="box"><h3>${KN_SLOT_IC[sl]} ${KN_SLOT_N[sl]}: выбери часть</h3>${L.map(it=>`<div class="kn-row" data-id="${it.id}" style="${it.id===K.d.eq[sl]?"border-color:#ffd60a":""}"><div class="kn-th ${FCLS[it.forge]}">${partArt(it)}</div><div class="t">${itLine(it)}</div><div class="kn-p">⚔ ${pw(it)}</div></div>`).join("")||"<p>Пока нет частей — крути кузню</p>"}</div>`;
  $("kn-x").onclick=closeModal;sh.querySelectorAll("[data-id]").forEach(r=>r.onclick=async()=>{const x=await call("kn_equip",{id:+r.dataset.id});if(x){closeModal();hap("medium");show()}})}
-function oddsHTML(){return `<table class="kn-odds">${KN_RAR.map(x=>`<tr><td style="color:${x.c}">${x.k}</td><td>${String(x.w).replace(".",",")}%</td></tr>`).join("")}</table><table class="kn-odds" style="margin-top:6px">${KN_FORGE.map(x=>`<tr><td>${x.k}</td><td>${String(x.w).replace(".",",")}%</td><td>${x.cap?"тираж "+x.cap+" на часть":"без лимита"}</td></tr>`).join("")}</table><small style="color:#8e9ac8;font-size:10.5px">Слот: шлем 10%, оружие 6%, остальные по 21%. Качество 70–100%. Тиражи кузни не включают серию «Магазин». Шансы считает сервер.</small>`}
+function oddsHTML(){return `<table class="kn-odds">${KN_RAR.map(x=>`<tr><td style="color:${x.c}">${x.k}</td><td>${wT(x)}</td><td>${x.cap?(x.cap===1?"1 штука":"по "+x.cap+" шт.")+" каждой части":""}</td></tr>`).join("")}</table><table class="kn-odds" style="margin-top:6px">${KN_FORGE.map(x=>`<tr><td>${x.k}</td><td>${String(x.w).replace(".",",")}%</td><td>${x.cap?"тираж "+x.cap+" на часть":"без лимита"}</td></tr>`).join("")}</table><small style="color:#8e9ac8;font-size:10.5px">Слот: шлем 10%, оружие 6%, остальные по 21%. Качество 70–100%. Тиражи кузни не включают серию «Магазин». Высшие четыре редкости — без видов ковки: у каждой части свой номер. Закончился тираж — выпадет другая часть той же редкости, потом редкость ниже. Шансы считает сервер.</small>`}
+/* 22.12: высшие сеты: сколько осталось и гарантия за 3 000 ковок */
+function topHTML(d){const T=knForgeSets().filter(knTop),xf=d.xf||0,ast=T.filter(k=>KN_SETS[k].r===KN_TOP);return `<div class="kn-box"><h4>🌌 ВЫСШИЕ СЕТЫ · ТИРАЖ НА ВЕСЬ МИР</h4><div style="display:grid;grid-template-columns:repeat(5,1fr);gap:5px">${T.map((k,i)=>{const Rr=KN_RAR[KN_SETS[k].r],n=((d.top||{})[k]||[]).reduce((a,b)=>a+b,0);return `<div style="text-align:center;font-size:9.5px;font-weight:900;color:${Rr.c}"><img src="${artUrl(k)}" alt="" loading="lazy" decoding="async" style="width:100%;display:block">${esc(KN_SETS[k].n)}<small style="display:block;color:#aab4dc;font-size:9.5px">${Rr.k}<br>1 к ${nf(Rr.one*T.filter(x=>KN_SETS[x].r===KN_SETS[k].r).length)}<br>найдено ${n}/${Rr.cap*6}</small></div>`}).join("")}</div>
+  <h4 style="margin-top:12px">🎁 ГАРАНТИЯ · ${nf(Math.min(xf,KN_XG))} / ${nf(KN_XG)} КОВОК</h4><div class="kn-sk"><i style="width:${Math.min(100,xf*100/KN_XG)}%"></i></div><small style="color:#8e9ac8;font-size:10.5px">Каждые ${nf(KN_XG)} ковок с выхода новых сетов — Астральная часть на выбор, пока остался тираж. На Вечный, Абсолют и Творение гарантии нет — только удача.</small>
+  ${xf>=KN_XG?`<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"><select id="kn-xs">${ast.map(k=>`<option value="${k}">${esc(KN_SETS[k].n)}</option>`).join("")}</select><select id="kn-xl">${KN_SLOT_N.map((n,i)=>`<option value="${i}">${n}</option>`).join("")}</select><div class="kn-btn" id="kn-xg" style="padding:8px 12px">Забрать</div></div>`:""}</div>`}
 function drawForge(){const d=K.d,root=$("kn-root"),now=Date.now()+((d.now||Date.now())-Date.now());
  const left=d.next?Math.max(0,d.next-Date.now()):0,h=Math.floor(left/36e5),mi=Math.floor(left%36e5/6e4);
  const week=KN_SETS[d.week];const craftable=knForgeSets().filter(k=>KN_SETS[k].r<4);
@@ -481,19 +499,20 @@ function drawForge(){const d=K.d,root=$("kn-root"),now=Date.now()+((d.now||Date.
   <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"><select id="kn-ks">${knForgeSets().filter(k=>KN_SETS[k].r<=KN_SPARK.errMaxR).map(k=>`<option value="${k}">${esc(KN_SETS[k].n)} · ${KN_RAR[KN_SETS[k].r].k}</option>`).join("")}</select><select id="kn-kl">${KN_SLOT_N.map((n,i)=>`<option value="${i}">${n}</option>`).join("")}</select></div>
   <div class="kn-btns"><div class="kn-btn g" id="kn-kg">🔱 Золотая · ${KN_SPARK.gold} ✨</div><div class="kn-btn b" id="kn-ke">💥 Ошибка ковки · ${KN_SPARK.err} ✨</div></div></div>
  <div class="kn-box"><h4>СТАЛЬ 🔩 ${nf(d.steel)} · ВЫКОВАТЬ НУЖНУЮ ЧАСТЬ</h4><div style="display:flex;gap:6px;flex-wrap:wrap"><select id="kn-cs">${craftable.map(k=>`<option value="${k}">${esc(KN_SETS[k].n)} — ${KN_RAR[KN_SETS[k].r].craft} 🔩</option>`).join("")}</select><select id="kn-cl">${KN_SLOT_N.map((n,i)=>`<option value="${i}">${n}</option>`).join("")}</select><div class="kn-btn g" id="kn-cr" style="padding:8px 12px;font-size:12px">Выковать</div></div><small style="color:#8e9ac8;font-size:10.5px">Сталь — из ненужных частей в «Арсенале». Из стали выходит только обычная ковка.</small></div>
- <div class="kn-box"><h4>ШАНСЫ КУЗНИ</h4>${oddsHTML()}</div>`;
+ ${topHTML(d)}<div class="kn-box"><h4>ШАНСЫ КУЗНИ</h4>${oddsHTML()}</div>`;
  const go=n=>async()=>{if(K.d.keys<n)return toast("Нужно "+n+" 🔑. Крути карты: каждые 10 прокруток — ключ");const box=$("kn-rev");box.classList.add("kn-shake");hap("medium");
-  const r=await call("kn_forge",{n});box.classList.remove("kn-shake");if(!r)return;K.reveal=r.got;show();const best=r.got.reduce((a,b)=>(b.forge*10+R(b).w*-0.01)>(a.forge*10+R(a).w*-0.01)?b:a,r.got[0]);
-  if(best.forge>=3||KN_SETS[best.set].r>=3){hap("heavy");toast("🔥 "+KN_FORGE[best.forge].k+" ковка · "+KN_SETS[best.set].n+"!")}};
+  const r=await call("kn_forge",{n});box.classList.remove("kn-shake");if(!r)return;K.reveal=r.got;show();const sc=x=>x.forge*10-R(x).w*.01+(isTop(x)?100+KN_SETS[x.set].r:0),best=r.got.reduce((a,b)=>sc(b)>sc(a)?b:a,r.got[0]);
+  if(best.forge>=3||KN_SETS[best.set].r>=3){hap("heavy");toast(isTop(best)?"🌌 "+R(best).k.toUpperCase()+"! "+KN_SETS[best.set].n+" "+noT(best):"🔥 "+KN_FORGE[best.forge].k+" ковка · "+KN_SETS[best.set].n+"!")}};
+ if($("kn-xg"))$("kn-xg").onclick=async()=>{const set=$("kn-xs").value,slot=+$("kn-xl").value;if(!confirm("Забрать «"+KN_SETS[set].n+"» · "+KN_SLOT_N[slot]+"?"))return;const r=await call("kn_xgift",{set,slot});if(r){K.reveal=r.got;hap("heavy");toast("🌌 Астральная часть твоя!");show()}};
  $("kn-f1").onclick=go(1);$("kn-f10").onclick=go(10);
  const spk=err=>async()=>{const set=$("kn-ks").value,sl=+$("kn-kl").value,S=KN_SETS[set];if(!err&&S.r>KN_SPARK.goldMaxR)return toast("«Золотую» за искры можно взять до Мифического сета");
    if(!confirm((err?"💥 «Ошибка ковки»":"🔱 «Золотая» часть")+" · "+S.n+" · "+KN_SLOT_N[sl]+"\nСписать "+(err?KN_SPARK.err:KN_SPARK.gold)+" ✨?"))return;const r=await call("kn_spark",{set,slot:sl,err:err?1:0});if(r){K.reveal=r.got;hap("heavy");toast("✨ Выковано за искры!");show()}};
  $("kn-kg").onclick=spk(0);$("kn-ke").onclick=spk(1);
  $("kn-cr").onclick=async()=>{const r=await call("kn_craft",{set:$("kn-cs").value,slot:+$("kn-cl").value});if(r){K.reveal=r.got;toast("Выковано из стали");show()}}}
-function revCard(it){return `<div class="kn-card" style="--c:${R(it).c}"><div class="kn-th ${FCLS[it.forge]}">${partArt(it)}</div><b style="color:${R(it).c}">${esc(KN_SETS[it.set].n)}</b><small>${KN_SLOT_N[it.slot]} · ${it.q}%</small><small>${it.forge?KN_FORGE[it.forge].k+" · ":""}${it.no<0?"Магазин №"+(-it.no):"№"+it.no}</small></div>`}
+function revCard(it){return `<div class="kn-card" style="--c:${R(it).c}"><div class="kn-th ${FCLS[it.forge]}">${partArt(it)}</div><b style="color:${R(it).c}">${esc(KN_SETS[it.set].n)}</b><small>${KN_SLOT_N[it.slot]} · ${it.q}%</small><small>${isTop(it)?R(it).k+" · ":it.forge?KN_FORGE[it.forge].k+" · ":""}${noT(it)}</small></div>`}
 function drawArs(){const d=K.d,root=$("kn-root"),worn=new Set(Object.values(d.eq));let L=d.items.slice();if(K.fl>=0)L=L.filter(x=>x.slot===K.fl);
- L.sort((a,b)=>b.forge-a.forge||KN_SETS[b.set].r-KN_SETS[a.set].r||pw(b)-pw(a));
- const groups={};d.items.forEach(x=>{if(worn.has(x.id)||x.forge>=4)return;const k=x.set+"|"+x.slot+"|"+x.forge;(groups[k]=groups[k]||[]).push(x)});const mg=Object.values(groups).filter(g=>g.length>=3);
+ L.sort((a,b)=>isTop(b)-isTop(a)||b.forge-a.forge||KN_SETS[b.set].r-KN_SETS[a.set].r||pw(b)-pw(a));
+ const groups={};d.items.forEach(x=>{if(worn.has(x.id)||x.forge>=4||isTop(x))return;const k=x.set+"|"+x.slot+"|"+x.forge;(groups[k]=groups[k]||[]).push(x)});const mg=Object.values(groups).filter(g=>g.length>=3);
  const total=knForgeSets().length*6,have=new Set(d.items.map(x=>x.set+"|"+x.slot)).size;
  root.innerHTML=`<div class="kn-box"><h4>АРСЕНАЛ · СОБРАНО ${have}/${total} ЧАСТЕЙ · ВСЕГО ${d.items.length}</h4><div class="kn-chips">${[[-1,"Все"]].concat(KN_SLOT_N.map((n,i)=>[i,KN_SLOT_IC[i]+" "+n])).map(([i,n])=>`<button type="button" class="kn-chip" data-fl="${i}" style="${K.fl===i?"border-color:#ffd60a;color:#ffd60a":""}">${n}</button>`).join("")}</div>
  ${mg.length?`<div class="kn-chips" style="margin-top:8px">${mg.slice(0,6).map(g=>`<button type="button" class="kn-chip" data-mg="${g.slice(0,3).map(x=>x.id).join(",")}" style="border-color:#ff7a00;color:#ffb070">♻️ Переплавить 3 → ${KN_FORGE[g[0].forge+1].k}: ${esc(KN_SETS[g[0].set].n)} · ${KN_SLOT_N[g[0].slot]}</button>`).join("")}</div>`:""}
@@ -502,7 +521,7 @@ function drawArs(){const d=K.d,root=$("kn-root"),worn=new Set(Object.values(d.eq
  root.querySelectorAll("[data-fl]").forEach(b=>b.onclick=()=>{K.fl=+b.dataset.fl;show()});
  root.querySelectorAll("[data-mg]").forEach(b=>b.onclick=async()=>{const r=await call("kn_merge",{ids:b.dataset.mg.split(",").map(Number)});if(r){hap("heavy");toast("♻️ Переплавлено: "+KN_FORGE[r.got[0].forge].k+" ковка, №"+r.got[0].no);show()}});
  $("kn-sm").onclick=()=>{K.selMode=K.selMode?"":"scrap";K.sel.clear();show()};if($("kn-sg"))$("kn-sg").onclick=async()=>{if(!K.sel.size)return toast("Выбери части");const r=await call("kn_scrap",{ids:[...K.sel]});if(r){toast("+"+r.steelGot+" стали 🔩");K.sel.clear();K.selMode="";show()}};
- root.querySelectorAll(".kn-row[data-id]").forEach(r=>r.onclick=()=>{const id=+r.dataset.id;if(K.selMode){if(worn.has(id))return toast("Надетую часть разобрать нельзя");K.sel.has(id)?K.sel.delete(id):K.sel.add(id);r.classList.toggle("sel")}else itemMenu(id)})}
+ root.querySelectorAll(".kn-row[data-id]").forEach(r=>r.onclick=()=>{const id=+r.dataset.id;if(K.selMode){if(worn.has(id))return toast("Надетую часть разобрать нельзя");const xi=d.items.find(x=>x.id===id);if(xi&&isTop(xi))return toast("Такую редкую часть разобрать нельзя");K.sel.has(id)?K.sel.delete(id):K.sel.add(id);r.classList.toggle("sel")}else itemMenu(id)})}
 async function drawTop(){const root=$("kn-root"),kd=K.topK||"pow";K.tops=K.tops||{};let T=K.tops[kd];if(!T||Date.now()-T.t>60e3){root.innerHTML='<div class="kn-off">🏆 Загружаю топ…</div>';const r=await act("kn_top",kd==="pow"?{}:{kind:kd});if(!r)return;T=K.tops[kd]={t:Date.now(),r}}
  if(K.sub!=="top")return;const r=T.r,isR=kd==="resp";
  const TK={pow:["⚔ Сила","ТОП РЫЦАРЕЙ ПО СИЛЕ","⚔"],honor:["⚜️ Честь","ЧЕСТЬ ЗА НЕДЕЛЮ · ТОП-10 ПОЛУЧАТ КЛЮЧИ «ГЛАДИАТОР»","⚜️"],resp:["👍 Уважение","САМЫЕ УВАЖАЕМЫЕ ВИТРИНЫ","👍"],clan:["🏴 Ордена","СИЛА РЫЦАРЕЙ КЛАНОВ","⚔"]};
@@ -535,7 +554,7 @@ function itemMenu(id){const it=K.d.items.find(x=>x.id===id);if(!it)return;const 
  <div class="kn-btns" style="grid-template-columns:1fr">
  ${worn?'<div class="kn-chip">Надето — чтобы продать или подарить, надень вместо неё другую часть</div>':it.lp!=null?`<div class="kn-btn g" data-a="unlist">Снять с рынка (${nf(it.lp)} 🪙)</div>`:`<div class="kn-btn" data-a="equip">Надеть</div>
  <div style="display:flex;gap:6px"><input id="kn-pr" type="number" min="1" max="${cap}" placeholder="Цена, до ${nf(cap)}" style="flex:1;min-width:0"><div class="kn-btn b" data-a="list" style="padding:10px">На рынок</div></div>
- <div class="kn-btn g" data-a="sell">Быстро продать системе: +${nf(knQuickValue(it))} 🪙${it.forge===4?" · "+Math.round(KN_TRADE.errorQuick*100)+"% от оценки":""}</div>
+ ${isTop(it)?"":`<div class="kn-btn g" data-a="sell">Быстро продать системе: +${nf(knQuickValue(it))} 🪙${it.forge===4?" · "+Math.round(KN_TRADE.errorQuick*100)+"% от оценки":""}</div>`}
  <div style="display:flex;gap:6px"><input id="kn-to" placeholder="Ник друга" style="flex:1;min-width:0"><div class="kn-btn g" data-a="gift" style="padding:10px">🎁 Подарить</div></div>`}
  ${(it.sh||0)<10?`<div class="kn-btn g" data-a="sharp">🗡 Заточить до +${(it.sh||0)+1}: ${nf(sc)} 🪙 (+2% силы)</div>`:""}
  </div><small style="color:#8e9ac8;font-size:10.5px">Комиссия рынка ${Math.round(KN_TRADE.fee*100)}%. Подарки — до ${KN_TRADE.giftsDay} в день.</small>`);

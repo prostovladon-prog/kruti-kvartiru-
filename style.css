@@ -1989,6 +1989,7 @@ body.drw-on{overflow:hidden}
 .dgi.empty{border:2.5px dashed rgba(255,255,255,.3);background:rgba(255,255,255,.05);display:flex;align-items:center;justify-content:center;box-shadow:none}.dgi.empty i{font-style:normal;font-size:22px;opacity:.45}
 .dgi.r3{box-shadow:2px 2px 0 var(--ink),0 0 10px var(--rc)}.dgi.r4{box-shadow:2px 2px 0 var(--ink),0 0 14px var(--rc)}
 .dgi.r5{border-color:transparent;background:linear-gradient(#1a0a24,#1a0a24) padding-box,linear-gradient(135deg,#ff2e63,#ffd60a,#7cf7ff,#b59bff) border-box;box-shadow:2px 2px 0 var(--ink),0 0 16px #ff2e63}
+.dgi.r7,.dgi.r8,.dgi.r9,.dgi.r10{border-color:transparent;background:linear-gradient(#120a2a,#120a2a) padding-box,linear-gradient(135deg,var(--rc),#fff,var(--rc),#ffd60a) border-box;box-shadow:2px 2px 0 var(--ink),0 0 18px var(--rc)}
 .dgi em{position:absolute;top:-6px;right:-6px;font-style:normal;font-size:10.5px;font-weight:900;padding:1px 5px;border-radius:8px;background:var(--yellow);color:var(--ink);border:2px solid var(--ink)}
 .dgi small{position:absolute;left:0;right:0;bottom:-2px;text-align:center;font-size:9.5px;font-weight:900;text-shadow:1px 1px 0 var(--ink)}
 .dgi.on{outline:3px solid #34c759;outline-offset:1px}.dgi-on{position:absolute;top:-7px;left:-6px;font-style:normal;width:18px;height:18px;border-radius:50%;background:#34c759;border:2px solid var(--ink);font-size:11px;line-height:14px;text-align:center}
