@@ -940,7 +940,7 @@ const UNLOCKS=[{k:"fight",n:"Бой и Лагерь",ic:"⚔️",at:10,tabs:["ta
  {k:"dragon",n:"Дракон",ic:"🐉",at:20,tabs:["tab-dragon"],menu:[],gift:3,d:"Выведи своего дракона из яйца — он растёт и дерётся на арене"},
  {k:"clan",n:"Кланы",ic:"🛡",at:30,tabs:["tab-clan"],menu:[],gift:3,d:"Вступай в клан, бей босса вместе и выполняй задания клана"},
  {k:"map",n:"Карта мира",ic:"🗺",at:40,tabs:["tab-map"],menu:[],gift:5,d:"Захватывай регионы — они приносят монеты каждый час"},
- {k:"cas",n:"Таверна",ic:"🎲",at:50,tabs:["tab-cas"],menu:["cas"],gift:5,d:"Слоты, ракетка, сапёр и кейсы — на золото из игры"}];
+ {k:"cas",n:"Таверна",ic:"🎲",at:50,tabs:["tab-cas"],menu:["cas"],gift:5,d:"21 воин, скачки, башня дракона, ракетка, сапёр и слоты"}];
 /* 🎯 клановое задание недели: весь клан вместе открывает карты — каждый участник забирает сундук за каждый этап */
 const CLAN_GOAL=[{n:300,sp:10,cash:50000,t:"🥉"},{n:800,sp:20,cash:100000,guar:1,t:"🥈"},{n:1500,sp:35,cash:250000,guar:2,t:"🥇"}];
 const ERAS=[{k:"mid",n:"Средневековье",ic:"⚔️",h:[0,1,2,3,6,8,12,13,24,27],sp:15,cash:1000},{k:"ant",n:"Античность",ic:"🏛",h:[4,5,7,10,15,17,19,22],sp:20,cash:2000},
@@ -1622,8 +1622,21 @@ const CASE={price:1e4,day:1e9,sold:3000,
   [.04,{r:40000}],[.01466,{r:110000}]]};
 const SLOT={min:1e3,max:5e4,t:[[.002,"💎",50],[.005,"👑",20],[.02,"⚔️",8],[.06,"🍀",4]],pair:[.2,1.5],sym:["💎","👑","⚔️","🍀","🔔","🍒"]};
 const HL={min:1e3,max:5e4,k:.92,cap:100};
-/* 💣 Сапёр: поле 5×5, мины прячет сервер. Каждая открытая клетка растит множитель: 0,96 · C(25,k)/C(25−мин,k) */
+/* 💣 Сапёр: поле 5×5. Мина или алмаз решается сервером в момент нажатия (шанс = мин / закрытых клеток), поэтому подсмотреть поле нельзя. Множитель: 0,96 · C(25,k)/C(25−мин,k) */
 const MN={min:1e3,max:5e4,n:[1,3,5,10],ret:.96,size:25};
+/* 🐉 22.12: Башня дракона — 8 этажей, на каждом n дверей и один дракон. Множитель: 0,96 · (n/(n−1))^этаж */
+const TWR={min:1e3,max:5e4,floors:8,ret:.96,n:[4,3,2]},twM=(n,k)=>k<1?0:Math.floor(TWR.ret*Math.pow(n/(n-1),k)*100+1e-9)/100;
+/* 🃏 22.12: «21 воин» — новая колода 52 карты на каждую раздачу, трактирщик берёт до 17. Победа ×2, сразу 21 — ×2,5, ничья — ставка назад. Карта = ранг·4 + масть, ранг 0 — туз, 10–12 — воин, дама, король */
+const BJ={min:1e3,max:5e4,stand:17,win:2,nat:2.5};
+function bjVal(L){let t=0,a=0;for(const c of L){const r=Math.floor(c/4);if(r===0){a++;t+=11}else t+=Math.min(10,r+1)}while(t>21&&a){t-=10;a--}return t}
+function bjDraw(K){const used=new Set([...K.p,...K.d]);let c;do c=Math.floor(Math.random()*52);while(used.has(c));return c}
+/* 🏇 22.12: Скачки — общий заезд на всех. Шансы лошадей 40/30/20/10%, выплата 0,96 / шанс */
+const HRS={min:1e3,max:5e4,bet:25e3,run:12e3,res:5e3,p:[.4,.3,.2,.1],m:[2.4,3.2,4.8,9.6],
+ names:["Гром","Буря","Пепел","Призрак","Булат","Вихрь","Искра","Туман","Рассвет","Ворон","Метель","Сокол","Янтарь","Гранит"],col:["#d8382a","#2f7be0","#2fa858","#9a4ae0"]};
+const hrRnd=x=>{x=Math.imul(x^x>>>15,0x2c1b3c6d);x=Math.imul(x^x>>>12,0x297a2d39);return((x^x>>>15)>>>0)/4294967296};
+/* кто бежит в заезде: зависит только от номера заезда, победителя по этому узнать нельзя */
+function hrCard(id){const o=[0,1,2,3],nm=HRS.names.slice(),r=k=>hrRnd(id*131+k*7919+17);for(let i=3;i>0;i--){const j=Math.floor(r(i)*(i+1));[o[i],o[j]]=[o[j],o[i]]}
+ return o.map((q,i)=>({n:nm.splice(Math.floor(r(10+i)*nm.length),1)[0],p:HRS.p[q],m:HRS.m[q],c:HRS.col[i]}))}
 const mnM=(mines,k)=>{let m=MN.ret;for(let i=0;i<k;i++)m*=(MN.size-i)/(MN.size-mines-i);return Math.floor(m*100)/100};
 /* 🎰 Джекпот: 1% всех ставок казино копится в общий банк, его срывает тот, кто выбьет 💎💎💎 в слотах. Кешбэк: 10% вчерашнего минуса в таверне (до 50 000 золота) */
 const JP={cut:.01,seed:1e5},CSB={pct:.1,max:5e4};
@@ -1640,7 +1653,6 @@ function casDay(st,now){const K=st.cas||(st.cas={});const d=mskDay(now);if(K.d!=
 const hlP=(c,dir)=>dir==="up"?(13-c)/13:(c-1)/13, card13=()=>1+Math.floor(Math.random()*13);
 function casBet(st,ctx,b,R){const C=camp(st,ctx.now),K=casDay(st,ctx.now);b=Math.floor(+b||0);
   if(!(b>=R.min&&b<=R.max))fail("Ставка от "+R.min.toLocaleString("ru")+" до "+R.max.toLocaleString("ru")+" золота");
-  
   if(C.runes<b)fail("Не хватает золота: нужно "+b.toLocaleString("ru"));C.runes-=b;K.n++;return C}
 
 /* ===================== ПОКОРЕНИЕ ЭПОХ: карта мира, 5 глав по 8 точек =====================
@@ -1849,6 +1861,13 @@ function gemShard(st,ctx,k,n){if(!(n>0))return 0;const d=today(ctx.now);if(!st.g
   st.gsd[k]=(st.gsd[k]||0)+n;const H=st.gsh||(st.gsh={f:0,w:0,e:0,a:0});H[k]=(H[k]||0)+n;return n}
 function gemAdd(st,g){const I=st.gems||(st.gems={});I[g]=(I[g]||0)+1}
 function gemTake(st,g){const I=st.gems||{};if(!(I[g]>0))fail("Нет такого гема");I[g]--;if(!I[g])delete I[g]}
+/* мины для показа поля после игры */
+function mnRest(skip,n){const L=[];for(let i=0;i<MN.size;i++)if(!skip.includes(i))L.push(i);for(let i=L.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[L[i],L[j]]=[L[j],L[i]]}return L.slice(0,n)}
+const bjView=H=>({p:H.p.slice(),d:H.d.slice(),ps:bjVal(H.p),ds:bjVal(H.d),b:H.b});
+function bjEnd(st,ctx,K){const H=K.bj,ps=bjVal(H.p),nat=H.p.length===2&&ps===21;let res;
+  if(ps>21)res="bust";else{if(nat)H.d.push(bjDraw(H));else while(bjVal(H.d)<BJ.stand)H.d.push(bjDraw(H));const ds=bjVal(H.d),dn=H.d.length===2&&ds===21;
+    if(nat)res=dn?"push":"nat";else if(dn)res="lose";else res=ds>21||ps>ds?"win":ps===ds?"push":"lose"}
+  const m=res==="nat"?BJ.nat:res==="win"?BJ.win:res==="push"?1:0,win=Math.floor(H.b*m);camp(st,ctx.now).runes+=win;K.bj=null;return {...bjView(H),end:1,res,m,win}}
 const ACTIONS={
   ded_pay(G){if(!G.ctx.dm)fail("Неизвестное действие");pay(G.st,G.p.cash|0);return {}},
   dsp_roll(G){const {st,ctx}=G;if(ctx.dcLive===false)fail("Особые прокруты работают только пока идёт карта дня. Накопить заранее нельзя — заходи, когда она выйдет");const Q=dqDay(st,ctx.now);
@@ -2200,19 +2219,35 @@ const ACTIONS={
     if(!win){K.hl=null;return {n,win:0,lost:H.b}}H.m=Math.min(HL.cap,Math.round(H.m*HL.k/p*1000)/1000);H.c=n;H.s++;return {n,win:1,hl:H}},
   cas_cbset(G){if(!G.ctx.grant)fail("Неизвестное действие");const {st,ctx,p}=G;if(st.cbDay===p.d)fail("Кешбэк за вчера уже забран");st.cbDay=p.d;camp(st,ctx.now).runes+=p.runes;return {}},
   cas_mn_go(G){const {st,ctx}=G;const K=casDay(st,ctx.now);if(K.mn)fail("Сначала доиграй или забери выигрыш");const n=G.p.n|0;if(!MN.n.includes(n))fail("Выбери количество мин");casBet(st,ctx,G.p.bet,MN);
-    const cells=[...Array(MN.size).keys()].sort(()=>Math.random()-.5);K.mn={b:Math.floor(+G.p.bet),n,m:cells.slice(0,n),o:[]};return {mn:{b:K.mn.b,n,o:[]},next:mnM(n,1),dg:dgCasDrop(st,ctx,"hl")}},
-  cas_mn(G){const {st,ctx}=G;const K=casDay(st,ctx.now),M=K.mn;if(!M)fail("Игра не начата");const i=G.p.i|0;if(i<0||i>=MN.size||M.o.includes(i))fail("Эта клетка уже открыта");
-    if(M.m.includes(i)){K.mn=null;return {boom:1,i,mines:M.m,lost:M.b}}M.o.push(i);const m=mnM(M.n,M.o.length);
-    if(M.o.length>=MN.size-M.n){const w=Math.floor(M.b*m);camp(st,ctx.now).runes+=w;K.mn=null;return {i,m,win:w,all:1,mines:M.m}}return {i,m,next:mnM(M.n,M.o.length+1),o:M.o}},
+    K.mn={b:Math.floor(+G.p.bet),n,o:[]};return {mn:K.mn,next:mnM(n,1),dg:dgCasDrop(st,ctx,"hl")}},
+  cas_mn(G){const {st,ctx}=G;const K=casDay(st,ctx.now),M=K.mn;if(!M)fail("Игра не начата");delete M.m;   /* раньше мины лежали в состоянии игрока, и их можно было подсмотреть */
+    const i=G.p.i|0;if(i<0||i>=MN.size||M.o.includes(i))fail("Эта клетка уже открыта");
+    if(Math.random()<M.n/(MN.size-M.o.length)){K.mn=null;return {boom:1,i,mines:[i,...mnRest([...M.o,i],M.n-1)],open:M.o,lost:M.b}}M.o.push(i);const m=mnM(M.n,M.o.length);
+    if(M.o.length>=MN.size-M.n){const w=Math.floor(M.b*m);camp(st,ctx.now).runes+=w;K.mn=null;return {i,m,win:w,all:1,mines:mnRest(M.o,M.n),open:M.o}}return {i,m,next:mnM(M.n,M.o.length+1),o:M.o}},
   cas_mn_take(G){const {st,ctx}=G;const K=casDay(st,ctx.now),M=K.mn;if(!M)fail("Игра не начата");if(!M.o.length)fail("Открой хотя бы одну клетку");
-    const m=mnM(M.n,M.o.length),w=Math.floor(M.b*m);camp(st,ctx.now).runes+=w;K.mn=null;return {win:w,m,mines:M.m}},
+    const m=mnM(M.n,M.o.length),w=Math.floor(M.b*m);camp(st,ctx.now).runes+=w;K.mn=null;return {win:w,m,mines:mnRest(M.o,M.n),open:M.o}},
+  /* 🐉 Башня дракона: где дракон — решается в момент выбора двери */
+  cas_tw_go(G){const {st,ctx}=G;const K=casDay(st,ctx.now);if(K.tw)fail("Сначала доиграй или забери выигрыш");const n=G.p.n|0;if(!TWR.n.includes(n))fail("Выбери сложность");casBet(st,ctx,G.p.bet,TWR);
+    K.tw={b:Math.floor(+G.p.bet),n,t:[]};return {tw:K.tw,dg:dgCasDrop(st,ctx,"hl")}},
+  cas_tw(G){const {st,ctx}=G;const K=casDay(st,ctx.now),W=K.tw;if(!W)fail("Игра не начата");const i=G.p.i|0;if(!(i>=0&&i<W.n))fail("Нет такой двери");
+    if(Math.random()<1/W.n){const t=[...W.t,[i,i]];K.tw=null;return {boom:1,i,t,n:W.n,lost:W.b}}
+    let d=Math.floor(Math.random()*(W.n-1));if(d>=i)d++;W.t.push([i,d]);const m=twM(W.n,W.t.length);
+    if(W.t.length>=TWR.floors){const w=Math.floor(W.b*m);camp(st,ctx.now).runes+=w;K.tw=null;return {i,m,win:w,top:1,t:W.t,n:W.n}}return {i,m,t:W.t}},
+  cas_tw_take(G){const {st,ctx}=G;const K=casDay(st,ctx.now),W=K.tw;if(!W)fail("Игра не начата");if(!W.t.length)fail("Пройди хотя бы один этаж");
+    const m=twM(W.n,W.t.length),w=Math.floor(W.b*m);camp(st,ctx.now).runes+=w;K.tw=null;return {win:w,m,t:W.t,n:W.n}},
+  /* 🃏 «21 воин»: вторая карта трактирщика берётся из колоды, только когда игрок закончил, — подсмотреть её нельзя */
+  cas_bj_go(G){const {st,ctx}=G;const K=casDay(st,ctx.now);if(K.bj)fail("Сначала доиграй раздачу");casBet(st,ctx,G.p.bet,BJ);
+    const H=K.bj={b:Math.floor(+G.p.bet),p:[],d:[]},dg=dgCasDrop(st,ctx,"hl");H.p.push(bjDraw(H));H.d.push(bjDraw(H));H.p.push(bjDraw(H));if(bjVal(H.p)===21)return {...bjEnd(st,ctx,K),dg};return {...bjView(H),dg}},
+  cas_bj_hit(G){const {st,ctx}=G;const K=casDay(st,ctx.now),H=K.bj;if(!H)fail("Раздача не начата");H.p.push(bjDraw(H));return bjVal(H.p)>=21?bjEnd(st,ctx,K):bjView(H)},
+  cas_bj_stand(G){const {st,ctx}=G;const K=casDay(st,ctx.now);if(!K.bj)fail("Раздача не начата");return bjEnd(st,ctx,K)},
+  cas_hr_bet(G){if(!G.ctx.grant)fail("Неизвестное действие");casBet(G.st,G.ctx,G.p.bet,HRS);return {dg:dgCasDrop(G.st,G.ctx,"hl")}},
   cas_rk_bet(G){if(!G.ctx.grant)fail("Неизвестное действие");casBet(G.st,G.ctx,G.p.bet,RKT);return {dg:dgCasDrop(G.st,G.ctx,"hl")}},
   cas_rk_go(G){const {st,ctx}=G;const K=casDay(st,ctx.now);let prev=null;if(K.rk)prev=rkEnd(st,ctx,K,0);casBet(st,ctx,G.p.bet,RKT);
     const a=+G.p.auto||0;K.rk={b:Math.floor(+G.p.bet),t0:ctx.now,cr:rkCr(),auto:a>=1.1&&a<=RKT.cap?Math.round(a*100)/100:0};return {t0:ctx.now,k:RKT.k,auto:K.rk.auto,prev,dg:dgCasDrop(st,ctx,"hl")}},
   cas_rk(G){const {st,ctx}=G;const K=casDay(st,ctx.now),R=K.rk;if(!R)return {end:1,none:1};const m=rkM(ctx.now-R.t0);
     if(G.p.take||m>=R.cr||(R.auto&&m>=R.auto))return rkEnd(st,ctx,K,!!G.p.take);return {fly:1,m,el:ctx.now-R.t0}},
   cas_hl_take(G){const {st,ctx}=G;const K=casDay(st,ctx.now),H=K.hl;if(!H)fail("Игра не начата");if(!H.s)fail("Сначала угадай хотя бы одну карту");
-    const C=camp(st,ctx.now),w=Math.floor(H.b*H.m);C.runes+=w;K.hl=null;return {win:w}},
+    const C=camp(st,ctx.now),w=Math.floor(H.b*H.m);C.runes+=w;K.hl=null;return {win:w,m:H.m}},
   camp_collect(G){const {st,ctx}=G;const C=camp(st,ctx.now);if(!C.lv.sq)fail("Сначала найми оруженосца");const g=campSq(C,ctx.now);if(g<1)fail("Оруженосец ещё ничего не натренировал");
     C.runes+=g;C.total+=g;campEarn(C,ctx.now,g);C.sqAt=ctx.now;return {gain:g}},
   wheel(G){const {st,ctx}=G;if(st.wheelDay===today(ctx.now))fail("Колесо уже крутилось сегодня. Приходи завтра");
@@ -2663,6 +2698,7 @@ function runAction(name,st,cards,ctx,p){EOW_NOW=EOW.pve.has(name)?eowEra(ctx.now
 function runAction0(name,st,cards,ctx,p){const A=ACTIONS[name];if(!A)fail("Неизвестное действие");touch(st,ctx.now);capInit(st,cards,ctx.now);if(st.eraAll&&!(st.titles||[]).includes("keeper")){st.titles=st.titles||[];st.titles.push("keeper")}   /* титул «Хранитель эпох» тем, кто собрал эпохи до его появления */const G={st,cards,ctx,p:p||{}};gemAnn(st,cards);dunAnn(st,cards);if(ctx.dcLive===false&&st.dsp)st.dsp=0;   /* особые прокруты живут только пока идёт карта дня: копить заранее нельзя */
   /* 15.12: золото Лагеря = золото. Старые золото один раз переходят в золото 1:1; дальше на время действия золото «зеркалят» золото,
      а всё, что действие добавило или списало в рунах, после него переносится в золото. Математика Лагеря и Таверны не меняется */
+  if(!st.camp&&/^cas_/.test(name))camp(st,ctx.now);   /* 22.12: кто ни разу не был в Лагере, не мог поставить в таверне: золото с баланса не подхватывалось */
   const RG0=st.camp;let rm0=0;if(RG0){if(!RG0.gold){earn(st,Math.max(0,Math.floor(RG0.runes||0)));RG0.gold=1}RG0.runes=rm0=Math.max(0,Math.floor(st.cash||0))}
   const D0=day(st,ctx.now),o0=D0.opened,w0=st.totalWins||0,c0=st.crafted||0;const res=A(G)||{};
   {const C1=st.camp;if(C1){if(!C1.gold&&C1!==RG0)C1.gold=1;const dr=Math.floor(C1.runes||0)-(C1===RG0?rm0:0);if(dr)st.cash=Math.max(0,Math.round(((st.cash||0)+dr)*100)/100);C1.runes=0}}
@@ -2672,7 +2708,7 @@ function runAction0(name,st,cards,ctx,p){const A=ACTIONS[name];if(!A)fail("Не�
     if(name==="wheel")passAdd(st,ctx,"wheel",1);if(name==="sell")passAdd(st,ctx,"sell",1);if(name==="sellmany"||name==="sellcommon")passAdd(st,ctx,"sell",res.n|0||1)}catch(e){}
   try{let sh=null;const acc=(k,n,per)=>{const A=st.gacc||(st.gacc={});A[k]=(A[k]||0)+n;const q=Math.floor(A[k]/per);A[k]-=q*per;return q};if(name==="camp_tap")sh=["e",acc("e",res.n|0,25)];else if(name==="camp_collect")sh=["e",3];else if(name==="dg_tap")sh=["a",acc("a",res.n|0,10)];else if(name==="dg_play")sh=["a",4];
     else if(name==="dg_exp_end"||name==="dg_morning")sh=["a",3];else if(name==="task"||name==="streak")sh=["w",3];else if(name==="pass_note"&&G.p.k==="clan")sh=["f",6];
-    {const Q=dqDay(st,ctx.now),inc=(k,n)=>{if(n>0)Q.c[k]=(Q.c[k]||0)+n};inc("open",Math.max(0,day(st,ctx.now).opened-o0));inc("win",Math.max(0,(st.totalWins||0)-w0));if(name==="camp_tap")inc("tap",res.n|0);if(name==="dg_play"||name==="dg_tap"&&(res.n|0)>0)inc("dg",1);if(name==="gem_roll")inc("gem",1);if((name==="duel"||name==="fduel")&&res.w!=null){if(res.w>res.l){Q.ws=(Q.ws||0)+1;if(Q.ws>=30){Q.wsd=(Q.wsd||0)+1;Q.ws=0}}else Q.ws=0}if(name==="wheel")inc("wheel",1);if(/^cas_(slot|hl_go|mn_go|rk_go|case)$/.test(name))inc("cas",1);if(name==="pass_note"&&G.p.k==="clan")inc("clan",1);if(name==="sell")inc("sell",1);if(name==="sellmany"||name==="sellcommon")inc("sell",res.n|0)}
+    {const Q=dqDay(st,ctx.now),inc=(k,n)=>{if(n>0)Q.c[k]=(Q.c[k]||0)+n};inc("open",Math.max(0,day(st,ctx.now).opened-o0));inc("win",Math.max(0,(st.totalWins||0)-w0));if(name==="camp_tap")inc("tap",res.n|0);if(name==="dg_play"||name==="dg_tap"&&(res.n|0)>0)inc("dg",1);if(name==="gem_roll")inc("gem",1);if((name==="duel"||name==="fduel")&&res.w!=null){if(res.w>res.l){Q.ws=(Q.ws||0)+1;if(Q.ws>=30){Q.wsd=(Q.wsd||0)+1;Q.ws=0}}else Q.ws=0}if(name==="wheel")inc("wheel",1);if(/^cas_(slot|hl_go|mn_go|tw_go|bj_go|rk_go|rk_bet|hr_bet|case)$/.test(name))inc("cas",1);if(name==="pass_note"&&G.p.k==="clan")inc("clan",1);if(name==="sell")inc("sell",1);if(name==="sellmany"||name==="sellcommon")inc("sell",res.n|0)}
     if(ctx.dcLive!==false){const D=day(st,ctx.now),d=today(ctx.now);if(st.dspD!==d){st.dspD=d;st.dspN=0}const due=Math.min(DSP.cap,Math.floor((D.got||[]).length/DSP.per));if(due>st.dspN){const add=due-st.dspN;st.dspN=due;st.dsp=(st.dsp||0)+add;res.dsp=add}}   // и тем, кто выполнил задания до появления прокрутов
     if(sh&&sh[1]>0){const n=gemShard(st,ctx,sh[0],sh[1]);if(n)res.gsh=[sh[0],n]}}catch(e){}
   try{const S=st.gsock;if(S){const ids=new Set(G.cards.map(c=>String(c.id)));for(const id in S)if(!ids.has(String(id))){for(const g of S[id])gemAdd(st,g);delete S[id]}}}catch(e){}
@@ -3238,4 +3274,4 @@ const KN_RAID={min:5,hpX:14,steel:15};
 /* открыть ключ награды: случайная часть сета, обычные шансы ковки */
 function knAwardRoll(rnd,set){return {set,slot:knPick(KN_SLOT_W,rnd),forge:knPick(KN_FORGE.map(f=>f.w),rnd),q:knRollQ(rnd)}}
 
-if(typeof module!=="undefined")module.exports={KN_TOP,knTop,KN_XG,DG_TOP,KN_MOVES,knBeats,KN_DUEL,KN_HONOR,knHonorT,KN_HONOR_TOP,knMoves,knDuel,KN_FEATS,KN_RAID,knAwardRoll,KN_COS,KN_GCOLS,KN_TRADE,KN_SMITH,knSmithWeek,knSmithPrice,knSharpCost,KN_SLOTS,KN_RAR,KN_FORGE,KN_SETS,KN_PITY,KN_KEYS,knRoll,knPower,knPartPow,knValue,knRank,knWeekSet,knNight,knForgeSets,EV,EV_SOLO,evOpen,evPlayerCap,evPoints,evAccept,evMinActOneDays,evNodeDamage,evKvorumOk,evNodeReward,relicChest,RIFT,RIFT_P,compRun,DQR,dqProg,dqDay,DQ,PROMO_BOX,ESHOP,AVF,CRESTS,eshopCheck,WAR,BIGUPD,empLvP,empLvl,DG_CAS,dgCasDrop,DG,DG_STAGE,dgStage,dgCum,DG_BREED,DG_BR_R,DG_BR_P,DG_REB_P,DG_FOOD,DG_SLOT,DG_R,DG_SET,DG_CHEST,DG_SHOP,dgItemName,dgItemPow,dgUpCost,dgEq,dgSetBonus,dgPower,dgSat,dgBonus,dgDay,dgAddXp,dgWin,dgNewItem,dgView,dgSetOf,dgSlotOf,isBase,BASE,baseNo,DUO,isDuo,DUO_F,DUO_RUN,DUO_PAIRS,rollDuo,SLOT_STEP,SLOT_COIN,SLOT_STAR,VIP_SLOTS,VIP_CAP,capCoinPrice,capParts,capOf,conqLeft,conqBuyPrice,ERA_OF,CONQ,CONQ_CH,conqN,conqStage,conqDay,conqTorch,conqPow,cpow,PASS,PQ,passSeason,passEnd,passTheme,passQuests,passState,passLv,passReward,passAdd,ERAS,CLAN,clanHp,clanDmg,VIP_T,vipTier,exMax,EX,exDay,exPrice,COLLAB,isCollab,GIFTS,GR,GR_C,GR_V,giftVal,SHELF_N,CAS_DAY,CASE,SLOT,HL,hlP,casDay,GOLEM,TITLES,ABIL,abil,rkInit,rkTurn,rkAI,rkGain,rkFighter,wclass,league,LEAGUES,RK_DAY,FAT_N,FAT_MS,craftPrice,CRAFT_MAX,DON,ONE,rollOne,NBASE,COMP,isComp,SHOP,CHESTS,numPrice,checkSn,NFX,NFX_PRICE,HALF_RUN,TRAIN_B,campTrainer,campBonus,mskDay,mskWeek,camp,campMax,campFull,campPow,campCrit,campSq,campSqRate,TARGETS,CAMP_UP,CRIT_X,SQ_HOURS,spinsBought,spinPrice,BUY_MAX,WHEEL,aiPick,rndPick,away,spinCap,VIP_SPINS,checkNick,NICK_COST,STAR_MAX,epithet,HEROES,FIN,HT,NICE,classify,HH_T,HH_LEN,hhDay,hhNow,hhIs,SDAY,DFX,PBG,PRESENT,DG_WISH,DG_WISH_R,DG_WISH_ALL,dgWishes,MN,mnM,JP,CSB,EMP,cardPow,empPower,empRank,THEMES,LUCK,luckPrice,HOF,hofCard,hofSlots,hofColl,hofRate,RKT,rkM,MAP_W,MAP_DG,MAP_AL,MAP_R,MAP_Z,AL0,DGL0,DGL_THRONE,mapInc,MAP,MFLAG,MPASS,mapMon,mapPass,mapLv,mapAtt,DG_PLAY,SUP,LPITY,PITY,ACTIONS,runAction,freshState,touch,GameError,lvl,eff,CAP,MAX_LOTS,FEE,QUICK,TOWER,TOWER_CHAMP_IDS,towerOf,towerChampCard,noTrade,finRun};
+if(typeof module!=="undefined")module.exports={KN_TOP,knTop,KN_XG,DG_TOP,KN_MOVES,knBeats,KN_DUEL,KN_HONOR,knHonorT,KN_HONOR_TOP,knMoves,knDuel,KN_FEATS,KN_RAID,knAwardRoll,KN_COS,KN_GCOLS,KN_TRADE,KN_SMITH,knSmithWeek,knSmithPrice,knSharpCost,KN_SLOTS,KN_RAR,KN_FORGE,KN_SETS,KN_PITY,KN_KEYS,knRoll,knPower,knPartPow,knValue,knRank,knWeekSet,knNight,knForgeSets,EV,EV_SOLO,evOpen,evPlayerCap,evPoints,evAccept,evMinActOneDays,evNodeDamage,evKvorumOk,evNodeReward,relicChest,RIFT,RIFT_P,compRun,DQR,dqProg,dqDay,DQ,PROMO_BOX,ESHOP,AVF,CRESTS,eshopCheck,WAR,BIGUPD,empLvP,empLvl,DG_CAS,dgCasDrop,DG,DG_STAGE,dgStage,dgCum,DG_BREED,DG_BR_R,DG_BR_P,DG_REB_P,DG_FOOD,DG_SLOT,DG_R,DG_SET,DG_CHEST,DG_SHOP,dgItemName,dgItemPow,dgUpCost,dgEq,dgSetBonus,dgPower,dgSat,dgBonus,dgDay,dgAddXp,dgWin,dgNewItem,dgView,dgSetOf,dgSlotOf,isBase,BASE,baseNo,DUO,isDuo,DUO_F,DUO_RUN,DUO_PAIRS,rollDuo,SLOT_STEP,SLOT_COIN,SLOT_STAR,VIP_SLOTS,VIP_CAP,capCoinPrice,capParts,capOf,conqLeft,conqBuyPrice,ERA_OF,CONQ,CONQ_CH,conqN,conqStage,conqDay,conqTorch,conqPow,cpow,PASS,PQ,passSeason,passEnd,passTheme,passQuests,passState,passLv,passReward,passAdd,ERAS,CLAN,clanHp,clanDmg,VIP_T,vipTier,exMax,EX,exDay,exPrice,COLLAB,isCollab,GIFTS,GR,GR_C,GR_V,giftVal,SHELF_N,CAS_DAY,CASE,SLOT,HL,hlP,casDay,TWR,twM,BJ,bjVal,HRS,hrCard,RKT,rkCr,GOLEM,TITLES,ABIL,abil,rkInit,rkTurn,rkAI,rkGain,rkFighter,wclass,league,LEAGUES,RK_DAY,FAT_N,FAT_MS,craftPrice,CRAFT_MAX,DON,ONE,rollOne,NBASE,COMP,isComp,SHOP,CHESTS,numPrice,checkSn,NFX,NFX_PRICE,HALF_RUN,TRAIN_B,campTrainer,campBonus,mskDay,mskWeek,camp,campMax,campFull,campPow,campCrit,campSq,campSqRate,TARGETS,CAMP_UP,CRIT_X,SQ_HOURS,spinsBought,spinPrice,BUY_MAX,WHEEL,aiPick,rndPick,away,spinCap,VIP_SPINS,checkNick,NICK_COST,STAR_MAX,epithet,HEROES,FIN,HT,NICE,classify,HH_T,HH_LEN,hhDay,hhNow,hhIs,SDAY,DFX,PBG,PRESENT,DG_WISH,DG_WISH_R,DG_WISH_ALL,dgWishes,MN,mnM,JP,CSB,EMP,cardPow,empPower,empRank,THEMES,LUCK,luckPrice,HOF,hofCard,hofSlots,hofColl,hofRate,rkM,MAP_W,MAP_DG,MAP_AL,MAP_R,MAP_Z,AL0,DGL0,DGL_THRONE,mapInc,MAP,MFLAG,MPASS,mapMon,mapPass,mapLv,mapAtt,DG_PLAY,SUP,LPITY,PITY,ACTIONS,runAction,freshState,touch,GameError,lvl,eff,CAP,MAX_LOTS,FEE,QUICK,TOWER,TOWER_CHAMP_IDS,towerOf,towerChampCard,noTrade,finRun};

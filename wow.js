@@ -255,74 +255,7 @@ openShowcase=function(F){_openShowcase(F);if(!F||F.shelf==null)return;shOther=F;
   box.onclick=e=>{const b=e.target.closest("[data-gid]");if(b){const g=F.shelf.find(x=>x.id===+b.dataset.gid),G=GIFTS[g.k];wSheet('<div style="display:flex;justify-content:center">'+giftSVG(g.k,120)+'</div><h3 style="text-align:center;margin:4px 0">'+G.n+'</h3><p style="text-align:center;font-weight:800;margin:0 0 10px">'+gNo(g)+' · '+GR[G.r].toLowerCase()+(G.luck?" · серия «Удача»":"")+'</p>')}};
   $("ws-give").onclick=()=>giftTo(null)};
 
-/* ---------- казино золота ---------- */
-let csTab="rc",csBet=1000,csBusy=false;
-function openCas(t){if(!ONLINE){toast("Таверна работает в игре через бота");return}if(t)csTab=t;campFlush();setTab("cas");renderCas()}
-function casK(){const K=S.cas||{};return K.d===new Date(Date.now()+3*3600e3).toISOString().slice(0,10)?K:{n:0,cs:0}}
-function csBal(){$("cs-ru").textContent=fmtN(campView().runes);const K=casK();$("cs-day").innerHTML="золото для игры<br>в таверне"}
-const PRZ=CASE.p.map(([p,P])=>P.sp?{sp:P.sp,c:P.sp>=10?"#ffd60a":P.sp>=3?"#ff9f0a":"#34c759",p}:P.g?{g:P.g,c:GR_C[GIFTS[P.g].r],p}:P.r===0?{r:0,e:1,c:"#4a4a5a",p}:{r:P.r,c:P.r>=3e4?"#bf5af2":P.r>=15e3?"#0a84ff":P.r>=8e3?"#34c759":"#8f9bb3",p});
-const csTile=x=>x.sp?'<div class="itc" style="--c:'+x.c+'"><span style="font-size:40px">🎴</span><span class="rn">+'+x.sp+' прокр.</span></div>':x.e?'<div class="itc empty" style="--c:#4a4a5a"><span style="font-size:40px">💨</span><span class="rn">Пусто</span></div>':x.g?'<div class="itc" style="--c:'+x.c+'">'+giftSVG(x.g,64)+'<span>'+GIFTS[x.g].n+'</span></div>':'<div class="itc" style="--c:'+x.c+'"><span style="font-size:40px">🪙</span><span class="rn">+'+fmtN(x.r)+'</span></div>';
-const rollPrz=()=>{let x=Math.random();for(const z of PRZ){if(x<z.p)return z;x-=z.p}return PRZ[0]};
-function renderCas(){if(!S||$("sec-cas").hidden)return;csBal();document.querySelectorAll("#cs-seg button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.c===csTab));const B=$("cs-body"),K=casK();
-  renderBirthdayCasino();renderComebackCasino();
-  const bets='<div class="cs-bets" id="cs-bets">'+[1e3,5e3,1e4,25e3,5e4].map(b=>'<button type="button" data-bet="'+b+'" aria-pressed="'+(b===csBet)+'">'+(b>=1e3?b/1e3+"K":b)+'</button>').join("")+'</div>';
-  if(csTab==="case"){const prev=[];for(let i=0;i<12;i++)prev.push(PRZ[[0,3,1,0,4,2,0,5,1,3,0,6][i]]);
-    B.innerHTML='<div class="cs-box"><h3>📦 КЕЙС «УДАЧА»</h3><div class="sub">Золото до 30 000, редкие подарки с тиражом, а бывает и пусто. Самый мизерный шанс — Корона Эпох</div><div class="cs-chest">'+chestSVG("legend",150)+'</div>'+
-      '<div class="cs-strip" id="cs-strip"><div class="tr" id="cs-tr">'+prev.map(csTile).join("")+'</div><div class="vig"></div><div class="cs-ptr"></div></div>'+
-      '<button type="button" class="cs-go" id="cs-open"'+((K.cs||0)>=CASE.day?" disabled":"")+'>'+((K.cs||0)>=CASE.day?"НА СЕГОДНЯ ВСЁ":"ОТКРЫТЬ · "+fmtN(CASE.price)+" 🪙")+'</button>'+
-      '<details class="cs-odds"><summary>Шансы — всё честно</summary><table>'+PRZ.map(z=>'<tr><td>'+(z.sp?"🎴 +"+z.sp+" прокрутк"+(z.sp===1?"а":z.sp<5?"и":"ок"):z.e?"💨 Пусто":z.g?"🎁 "+GIFTS[z.g].n+" ("+GR[GIFTS[z.g].r].toLowerCase()+", тираж "+GIFTS[z.g].run+")":"🪙 +"+fmtN(z.r)+" золота")+'</td><td>'+(z.p*100).toLocaleString("ru",{maximumFractionDigits:3})+'%</td></tr>').join("")+'</table><p>Если тираж подарка закончился, вместо него +'+fmtN(CASE.sold)+' золота.</p></details></div>';
-    $("cs-open").onclick=caseOpen}
-  if(csTab==="slot"){B.innerHTML='<div class="cs-box"><h3>🎰 СЛОТЫ ЭПОХ</h3><div class="sub">Три в ряд — большой выигрыш. Пара — ×'+String(SLOT.pair[1]).replace(".",",")+'</div>'+
-      '<div class="slm">'+[0,1,2].map(i=>'<div class="slr" id="sl'+i+'"><div class="st"><div>'+["💎","👑","⚔️"][i]+'</div></div></div>').join("")+'</div><div class="slres" id="sl-res"></div>'+bets+
-      '<button type="button" class="cs-go" id="cs-slgo">КРУТИТЬ · '+fmtN(csBet)+' 🪙</button>'+
-      '<details class="cs-odds"><summary>Выплаты и шансы</summary><table>'+SLOT.t.map(([p,s,k])=>'<tr><td>'+s+s+s+' ×'+k+'</td><td>'+(p*100).toLocaleString("ru")+'%</td></tr>').join("")+'<tr><td>любая пара ×'+String(SLOT.pair[1]).replace(".",",")+'</td><td>'+SLOT.pair[0]*100+'%</td></tr></table><p>В среднем возвращается около 90% ставок.</p></details></div>';
-    $("cs-slgo").onclick=slotGo}
-  if(csTab==="hl"){const H=K.hl;
-    B.innerHTML='<div class="cs-box"><h3>🃏 БОЛЬШЕ ИЛИ МЕНЬШЕ</h3><div class="sub">Угадай, следующая карта старше или младше. Каждая угаданная умножает выигрыш. Забирай когда хочешь</div>'+
-      '<div class="hlc"><div class="hcard'+(H?"":" back")+'" id="hl-c">'+(H?hlFace(H.c):"")+'</div><div class="hlm" id="hl-m">'+(H?"ставка "+fmtN(H.b)+"<b>×"+String(H.m).replace(".",",")+"</b>"+(H.s?"угадано: "+H.s:"угадай первую"):"сделай ставку")+'</div></div>'+
-      (H?'<div class="hlb"><button type="button" class="up" data-dir="up"'+(hlP(H.c,"up")<=0?" disabled":"")+'>⬆ БОЛЬШЕ<small>'+hlNext(H,"up")+'</small></button><button type="button" class="dn" data-dir="down"'+(hlP(H.c,"down")<=0?" disabled":"")+'>⬇ МЕНЬШЕ<small>'+hlNext(H,"down")+'</small></button></div>'+
-        '<button type="button" class="cs-go" id="hl-take"'+(H.s?"":" disabled")+'>'+(H.s?"ЗАБРАТЬ "+fmtN(Math.floor(H.b*H.m))+" 🪙":"сначала угадай одну карту")+'</button>'
-       :bets+'<button type="button" class="cs-go" id="hl-go">НАЧАТЬ · '+fmtN(csBet)+' 🪙</button>')+
-      '<details class="cs-odds"><summary>Как считается</summary><p>Чем меньше шанс угадать, тем больше множитель. Одинаковая карта — проигрыш. В среднем возвращается 95% на каждом шаге.</p></details></div>';
-    if(H){B.querySelectorAll("[data-dir]").forEach(b=>b.onclick=()=>hlGo(b.dataset.dir));$("hl-take").onclick=hlTake}else $("hl-go").onclick=hlStart}
-  if(csTab==="rk")qDraw(B,bets);
-  if(csTab==="mn")mnDraw(B,bets);
-  csTopDraw();
-  const bb=$("cs-bets");if(bb)bb.onclick=e=>{const b=e.target.closest("[data-bet]");if(!b)return;csBet=+b.dataset.bet;renderCas()}}
-$("cs-seg").onclick=e=>{const b=e.target.closest("[data-c]");if(!b||csBusy)return;csTab=b.dataset.c;renderCas()};
-$("cs-back").onclick=()=>{if(!csBusy)openCamp()};$("cs-entry").onclick=()=>openCas();
-async function caseOpen(){if(csBusy)return;if(campView().runes<CASE.price){toast("Нужно ещё "+fmtN(CASE.price-campView().runes)+" золота — потренируйся в лагере");return}
-  csBusy=true;$("cs-open").disabled=true;const r=await act("cas_case");if(!r){csBusy=false;renderCas();return}csHide=r.r||0;updCash();csBal();
-  const won=r.sp?PRZ.find(z=>z.sp===r.sp):r.g?PRZ.find(z=>z.g===r.g.k):r.sold?(PRZ.find(z=>z.r===CASE.sold)||PRZ[1]):PRZ.find(z=>!z.g&&z.r===r.r)||PRZ[0];const N=48,W=42,items=[];for(let i=0;i<N;i++)items.push(i===W?won:rollPrz());
-  const tr=$("cs-tr"),st=$("cs-strip");tr.style.transition="none";tr.style.transform="translateX(0)";tr.innerHTML=items.map(csTile).join("");void tr.offsetWidth;
-  const sw=st.getBoundingClientRect().width,tw=106,target=W*tw+50-sw/2+Math.round((Math.random()-.5)*60);
-  tr.style.transition="transform 5.6s cubic-bezier(.08,.6,.12,1)";tr.style.transform="translateX(-"+target+"px)";csLast={html:tr.innerHTML,x:"translateX(-"+target+"px)",w:W};let last=-1;
-  const tick=()=>{if(!csBusy)return;const m=new DOMMatrix(getComputedStyle(tr).transform),i=Math.floor((-m.m41+sw/2)/tw);if(i!==last){last=i;tone(900+Math.random()*200,.025,"square",.03);hap("light")}requestAnimationFrame(tick)};tick();
-  setTimeout(()=>{csBusy=false;csHide=0;updCash();if(r.g){wReveal(r.g,"🎁 "+GIFTS[r.g.k].n,GIFTS[r.g.k].r>=4?"НЕВЕРОЯТНО! Из кейса!":"Выпал из кейса «Удача»!",'<button type="button" class="craftbtn" data-put="'+r.g.id+'">🏛 Поставить на витрину</button>')}
-    else if(r.sp){sfx.coin();hapN("success");toast("🎴 +"+r.sp+" прокрут"+(r.sp===1?"ка":r.sp<5?"ки":"ок")+" из кейса!")}
-    else if(!r.r){hap("light");toast("💨 Пусто. Повезёт в следующий раз!")}
-    else{sfx.coin();hapN("success");toast((r.sold?"Тираж «"+GIFTS[r.sold].n+"» закончился — ":"")+"+"+fmtN(r.r)+" золота 🪙");const R=st.getBoundingClientRect();boom(R.left+R.width/2,R.top+R.height/2,won.c)}renderCas()},5900)}
-let boomFx=null;function boom(x,y,c){if(!boomFx){const cv=document.createElement("canvas");cv.style.cssText="position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:250";document.body.append(cv);boomFx=wFx(cv)}boomFx.fit();boomFx.burst(x,y,60,[c,"#fff","#ffd23f","#7fe7ff"],8,.15,70,5)}
-async function slotGo(){if(csBusy)return;if(campView().runes<csBet){toast("Не хватает золота на ставку");return}csBusy=true;$("cs-slgo").disabled=true;$("sl-res").textContent="";$("sl-res").className="slres";
-  const r=await act("cas_slot",{bet:csBet});if(!r){csBusy=false;renderCas();return}csHide=r.win||0;updCash();csBal();setTimeout(()=>{csHide=0;updCash()},2200);const sym=SLOT.sym,res=$("sl-res");
-  [0,1,2].forEach(i=>{const el=$("sl"+i),s=el.querySelector(".st"),n=16+i*6,list=[];el.classList.remove("win");for(let k=0;k<n;k++)list.push(sym[Math.floor(Math.random()*sym.length)]);list.push(r.reels[i]);
-    s.style.transition="none";s.style.transform="translateY(0)";s.innerHTML=list.map(x=>"<div>"+x+"</div>").join("");void s.offsetWidth;
-    s.style.transition="transform "+(1.1+i*.45)+"s cubic-bezier(.2,.7,.2,1.04)";s.style.transform="translateY(-"+(n*110)+"px)";setTimeout(()=>{tone(300+i*120,.06,"square",.05);hap("medium")},(1.1+i*.45)*1000)});
-  setTimeout(()=>{csBusy=false;if(r.win){res.className="slres w";res.textContent=(r.m>=8?"🔥 ДЖЕКПОТ! ":"")+"+"+fmtN(r.win)+" 🪙 (×"+String(r.m).replace(".",",")+")";
-      const same=r.reels.map((x,i)=>r.reels.filter(y=>y===x).length>1?i:-1).filter(i=>i>=0);same.forEach(i=>$("sl"+i).classList.add("win"));
-      sfx.coin();hapN("success");const R=$("sl1").getBoundingClientRect();boom(R.left+R.width/2,R.top+R.height/2,r.m>=8?"#ff9f0a":"#ffd23f");if(r.m>=8)setTimeout(()=>sfx.fanfare(),200)}
-    else{res.textContent="Мимо. Ещё разок?"}csBal();$("cs-slgo").disabled=false},2200)}
-const HLR=["","A","2","3","4","5","6","7","8","9","10","J","Q","K"],HLS=["♥","♦","♠","♣"];
-function hlFace(c){const s=HLS[(c*7)%4];return '<b>'+HLR[c]+'</b><i>'+s+'</i><b>'+HLR[c]+'</b>'}
-function hlNext(H,dir){const p=hlP(H.c,dir);if(p<=0)return "нельзя";const m=Math.min(HL.cap,H.m*HL.k/p);return "×"+m.toFixed(2).replace(".",",")+" · "+Math.round(p*100)+"%"}
-function hlCard(c){const e=$("hl-c");e.className="hcard flip"+(HLS[(c*7)%4]==="♠"||HLS[(c*7)%4]==="♣"?" bk":"");e.innerHTML=hlFace(c)}
-async function hlStart(){if(csBusy)return;if(campView().runes<csBet){toast("Не хватает золота на ставку");return}csBusy=true;const r=await act("cas_hl_go",{bet:csBet});csBusy=false;if(r){tone(600,.05,"square",.04);renderCas();hlCard(r.hl.c)}else renderCas()}
-async function hlGo(dir){if(csBusy)return;csBusy=true;const r=await act("cas_hl",{dir});csBusy=false;if(!r){renderCas();return}
-  if(r.win){renderCas();hlCard(r.n);sfx.coin();hap("medium");const R=$("hl-c").getBoundingClientRect();boom(R.left+R.width/2,R.top+R.height/2,"#47e891")}
-  else{hlCard(r.n);hapN("error");$("hl-m").innerHTML="Не угадал 😬<b>−"+fmtN(r.lost)+"</b>";B_dis();setTimeout(renderCas,1500)}}
-function B_dis(){document.querySelectorAll("#cs-body .hlb button,#hl-take").forEach(b=>b.disabled=true)}
-async function hlTake(){if(csBusy)return;csBusy=true;const r=await act("cas_hl_take");csBusy=false;if(r){sfx.coin();hapN("success");toast("+"+fmtN(r.win)+" золота 🪙");const R=$("hl-c").getBoundingClientRect();boom(R.left+R.width/2,R.top+R.height/2,"#ffd23f")}renderCas()}
-
+/* 22.12.2026: таверна (казино) целиком переехала в tavern.js */
 /* ---------- голем ---------- */
 const GOLEM_SVG='<svg viewBox="0 0 100 100" width="62" height="62" aria-hidden="true"><defs><radialGradient id="gmg" cx=".35" cy=".3"><stop offset="0" stop-color="#e8edf5"/><stop offset=".6" stop-color="#8f9bb3"/><stop offset="1" stop-color="#3a4258"/></radialGradient></defs><g stroke="#0d1030" stroke-width="3" stroke-linejoin="round"><rect x="26" y="42" width="48" height="42" rx="10" fill="url(#gmg)"/><rect x="30" y="14" width="40" height="30" rx="10" fill="url(#gmg)"/><rect x="36" y="24" width="10" height="8" rx="3" fill="#7fe7ff"/><rect x="54" y="24" width="10" height="8" rx="3" fill="#7fe7ff"/><rect x="10" y="46" width="16" height="28" rx="7" fill="url(#gmg)"/><rect x="74" y="46" width="16" height="28" rx="7" fill="url(#gmg)"/><path d="M50 14 V6"/><circle cx="50" cy="5" r="4" fill="#ff2e63"/><rect x="40" y="54" width="20" height="14" rx="4" fill="#ffd23f"/></g><circle cx="41" cy="28" r="7" fill="#7fe7ff" opacity=".4"/><circle cx="59" cy="28" r="7" fill="#7fe7ff" opacity=".4"/></svg>';
 function drawGolem(){const b=$("cp-golem");if(!b)return;if(!ONLINE||!S.shopOn){b.hidden=true;return}b.hidden=false;const u=S.golemUntil||0,on=u>NOW(),V=campView();b.classList.toggle("on",on);
@@ -414,26 +347,6 @@ const _campShake=campShake;campShake=function(){if(!campLite)_campShake()};
 $("cp-lite").onclick=()=>{campLite=!campLite;try{localStorage.setItem("we-lite",campLite?"1":"0")}catch(e){}liteApply();toast(campLite?"🐢 Лёгкий режим: эффекты выключены":"✨ Эффекты включены")};
 liteApply();
 
-/* ---------- казино: бегущая лента «выпадает прямо сейчас» и статистика для админа ---------- */
-let csFeedAt=0,csFeedK="";
-function csFeedTxt(r){const n=r.name||"Игрок";if(r.gift&&GIFTS[r.gift])return {ic:giftSVG(r.gift,26),t:"<b></b> выбил «"+GIFTS[r.gift].n+"» № "+r.gno+"/"+GIFTS[r.gift].run,n};
-  if(r.g==="slot")return {ic:"🎰",t:"<b></b> поймал ×"+String(r.m).replace(".",",")+" → +"+fmtN(r.win)+" 🪙",n};if(r.g==="hl")return {ic:"🃏",t:"<b></b> забрал +"+fmtN(r.win)+" 🪙",n};return {ic:"📦",t:"<b></b> открыл кейс: +"+fmtN(r.win)+" 🪙",n}}
-async function loadCasFeed(){if(!ONLINE||$("sec-cas").hidden||NOW()-csFeedAt<12000)return;csFeedAt=NOW();const r=await act("cas_feed");if(!r)return;const box=$("cs-feed"),ft=$("cs-ft");
-  if(!r.length){box.hidden=true;return}box.hidden=false;const k=r.map(x=>x.at).join(",");if(k===csFeedK)return;csFeedK=k;
-  const one=r.map(x=>{const T=csFeedTxt(x);return '<span class="cfi"><i>'+T.ic+'</i><em>'+T.t+'</em></span>'}).join("");ft.innerHTML=one+one;
-  ft.querySelectorAll(".cfi b").forEach((b,i)=>b.textContent=r[i%r.length].name||"Игрок");ft.style.animationDuration=Math.max(20,r.length*5)+"s"}
-setInterval(()=>{try{loadCasFeed()}catch(e){}},3000);
-async function loadCasStats(){const B=$("cs-adm-b");B.innerHTML="<p>Загружаю…</p>";const r=await act("cas_stats");if(!r){B.innerHTML="<p>Не получилось</p>";return}
-  const G={case:"📦 Кейс",slot:"🎰 Слоты",hl:"🃏 Больше-меньше"},rtp=(b,w)=>b?Math.round(w/b*1000)/10+"%":"—";
-  const part=(t,X)=>'<h4>'+t+'</h4><div class="csa-row"><div><b>'+fmtN(X.players||0)+'</b>игроков</div><div><b>'+fmtN(X.n||0)+'</b>игр</div><div><b>'+fmtN(X.bet||0)+'</b>поставлено 🪙</div><div><b>'+fmtN(X.win||0)+'</b>выиграно 🪙</div><div><b>'+rtp(X.bet,X.win)+'</b>отдача</div></div>'+
-    '<table class="csa-t"><tr><th></th><th>игр</th><th>ставки</th><th>выигрыш</th><th>отдача</th><th>🎁</th></tr>'+(X.by||[]).map(g=>'<tr><td>'+(G[g.g]||g.g)+'</td><td>'+fmtN(g.n)+'</td><td>'+fmtN(g.bet||0)+'</td><td>'+fmtN(g.win||0)+'</td><td>'+rtp(g.bet,g.win)+'</td><td>'+(g.gifts||0)+'</td></tr>').join("")+'</table>';
-  const ppl=(t,L)=>'<h4>'+t+'</h4>'+(L.length?L.map(x=>'<div class="csa-p"><span></span><b>'+(x.net>0?"+":"")+fmtN(x.net)+' 🪙</b><small>'+x.n+' игр</small></div>').join(""):'<p>—</p>');
-  B.innerHTML=part("Сегодня",r.today)+part("За 7 дней",r.week)+ppl("🏆 Больше всех выиграли сегодня",r.top)+ppl("💸 Больше всех проиграли сегодня",r.lose)+
-   '<h4>🎁 Последние подарки из кейса</h4>'+(r.gifts.length?r.gifts.map(g=>'<div class="csa-p"><span></span><b>'+(GIFTS[g.gift]?GIFTS[g.gift].n:g.gift)+' № '+g.gno+'</b><small>'+new Date(g.at+3*3600e3).toISOString().slice(5,16).replace("T"," ")+'</small></div>').join(""):'<p>—</p>');
-  const sp=B.querySelectorAll(".csa-p span"),names=[...r.top,...r.lose,...r.gifts];sp.forEach((s,i)=>s.textContent=names[i].name||"Игрок")}
-$("cs-adm-go").onclick=loadCasStats;
-const _renderCas2=renderCas;renderCas=function(){_renderCas2();const a=$("cs-adm");if(a)a.hidden=!(S&&S.admin);loadCasFeed()};
-
 /* ---------- красивая золотая монета вместо эмодзи 🪙: во всём интерфейсе значок заменяется нарисованной монетой ---------- */
 (function(){const SKIP=new Set(["SCRIPT","STYLE","TEXTAREA","INPUT","OPTION","TITLE"]);let q=new Set(),raf=0;
   const swap=n=>{const p=n.parentNode;if(!p||SKIP.has(p.nodeName)||p.closest&&p.closest("svg")||n.ownerSVGElement)return;const parts=n.nodeValue.split("🪙");if(parts.length<2)return;
@@ -487,7 +400,7 @@ function drawEx(){const b=$("cs-ex");if(!b||!S)return;b.hidden=true;b.innerHTML=
    '<button type="button" class="craftbtn" id="cx-go"'+(S.cash<pr?" disabled":"")+'>'+(S.cash<pr?"Нужно "+fmtN(pr)+' <i class="gc1"></i>':"Обменять "+fmtN(pr)+' <i class="gc1"></i> → '+fmtN(EX.pack)+" 🪙")+'</button>');
   b.onclick=async e=>{const t=e.target.closest("button");if(!t||t.disabled||t.id!=="cx-go")return;t.disabled=true;const r=await act("ex_runes",{max:pr});
     if(r){sfx.coin();hapN("success");toast("💱 −"+fmtN(r.n)+" монет · +"+fmtN(r.r)+" золота");renderAll();try{renderCas()}catch(x){}}drawEx()}}
-const _renderCas3=renderCas;renderCas=function(){_renderCas3();try{drawEx()}catch(e){}};
+
 
 /* ---------- кланы ---------- */
 let clData=null,clBusy=false;
@@ -595,9 +508,6 @@ function drawEras(){const sec=$("sec-album");if(!sec||sec.hidden||!S)return;let 
   box.onclick=async e=>{const t=e.target.closest("[data-era]");if(!t)return;t.disabled=true;const r=await act("era_claim",{k:t.dataset.era});if(r){sfx.fanfare();burst(4);hapN("success");toast(r.k==="all"?"👑 Все эпохи собраны! Ты — "+ERA_ALL.t:"🗺 Эпоха собрана!"+(r.sp?" +"+r.sp+" прокруток и +"+fmtN(r.cash)+" монет":"")+" + легендарка!");renderAll();if(r.card)try{openCardView(r.card)}catch(e){}}else t.disabled=false}}
 const _renderAlbum=renderAlbum;renderAlbum=function(){_renderAlbum();try{drawEras()}catch(e){}};
 
-/* кейс: после прокрутки лента остаётся на выпавшем призе, а не прыгает в начало */
-let csLast=null;
-const _renderCas4=renderCas;renderCas=function(){_renderCas4();try{if(csTab!=="case"||!csLast||csBusy)return;const tr=$("cs-tr");if(!tr)return;tr.style.transition="none";tr.innerHTML=csLast.html;tr.style.transform=csLast.x;const t=tr.children[csLast.w];if(t)t.classList.add("won")}catch(e){}};
 /* любое действие сразу обновляет золото и монеты в шапке */
 {const _act=act;act=async function(n,p){const r=await _act(n,p);try{updCash()}catch(e){}return r}}
 
@@ -607,10 +517,6 @@ function clBossHTML(B){const lite=campLite||(window.matchMedia&&matchMedia("(pre
    (lite?"":'<i class="cbe" style="--x:18%;--d:0s"></i><i class="cbe" style="--x:74%;--d:1.1s"></i><i class="cbe" style="--x:42%;--d:2.2s"></i><i class="cbe" style="--x:86%;--d:.6s"></i><i class="cbe" style="--x:30%;--d:1.7s"></i>')+
    '<b class="cbt">ERR0R</b></div>'}
 
-/* пока лента/барабан крутятся, выигрыш не «спойлерим» в шапке: показываем баланс уже со списанием, но без приза */
-let csHide=0;
-{const _u=updCash;updCash=function(){_u();if(csHide>0)try{const v=fmtN(Math.max(0,campView().runes-csHide));$("cash-r").textContent=v;const c=$("cs-ru");if(c)c.textContent=v}catch(e){}}}
-{const _b=csBal;csBal=function(){_b();if(csHide>0)try{$("cs-ru").textContent=fmtN(Math.max(0,campView().runes-csHide))}catch(e){}}}
 
 /* ===================== ПОКОРЕНИЕ ЭПОХ (карта мира) =====================
    Анимации только transform/opacity, тяжёлые фильтры статичные. Карта перерисовывается, только когда что-то изменилось. */
@@ -961,7 +867,7 @@ async function birthdayAction(name,roll){
   }
 }
 function renderBirthdayCasino(){
-  const C=chData,body=$("cs-body");
+  const C=chData,body=$("tv-extra");
   if(!body)return;
   let box=$("birthday-casino");
   if(!C?.birthday||!C.finalClaimed||NOW()>=C.end){
@@ -972,7 +878,7 @@ function renderBirthdayCasino(){
     box=document.createElement("div");
     box.id="birthday-casino";
     box.className="cs-box";
-    body.before(box);
+    body.append(box);
   }
   const left=C.attempts-C.rolls.length;
   const key=JSON.stringify([left,C.rolls,birthdayBusy]);
@@ -1209,48 +1115,6 @@ function diacSection(){if(typeof DIAC==="undefined")return "";const X=(goldData&
     v+='<div class="diac dcx-'+S2.c+'">'+miniSlot(c)+'<b>'+HEROES[h][0]+'</b><small>«'+D.n+'»</small><small class="diaq">'+S2.t+'</small><small class="diaq">до '+Math.round(D.cap/1e6)+' млн 🪙</small>'+(()=>{const a=X[h]||[0,0,0],b=[];if(!a[0]&&!a[1])b.push('<button type="button" class="buy sm" data-dbuy="diacl:'+h+'">◧ '+diacLP(h)+' ⭐</button>');if(!a[0]&&!a[1]&&!a[2])b.push('<button type="button" class="buy sm alt" data-dbuy="diacf:'+h+'">👑 '+DIAC_FULL+' ⭐</button>');return b.length?'<div class="dcx-b">'+b.join("")+'</div>':""})()+'</div>'}
   return v+'</div>'}
 
-/* ===================== 🚀 ОНЛАЙН-РАКЕТКА: общие раунды для всех игроков ===================== */
-let qAuto=0,ROQ=null,qOff=0,qTm=0,qRaf=0,qBusy=false,qLastId=0,qBoomId=0;
-const qFmt=m=>"×"+(+m).toFixed(2).replace(".",",");
-let qErr="",qNext=0;
-async function qQ(a,p){if(!ONLINE){qErr="Нет связи с сервером";return null}try{const r=await fetch(API_URL.replace(/\/$/,"")+"/api",{method:"POST",headers:{"Content-Type":"application/json","X-Init-Data":INIT||"","X-Dev-User":DEV_USER||""},body:JSON.stringify({a,p:p||{}})});const j=await r.json();qErr=j.ok?"":(j.err||"Ошибка сервера");return j.ok?j.res:null}catch(e){qErr="Нет связи с сервером";return null}}
-function qOn(){return csTab==="rk"&&$("sec-cas")&&!$("sec-cas").hidden}
-async function qTick(){if(!qOn()){clearInterval(qTm);qTm=0;cancelAnimationFrame(qRaf);qRaf=0;return}const r=await qQ("roc_state");if(!qOn())return;if(!r){if(!ROQ){const m=document.querySelector("#roc-sky .rk-msg");if(m&&qErr)m.innerHTML="⚠️ "+fnEsc(qErr)+"<small>"+(/Неизвестное/.test(qErr)?"Сервер ещё не обновлён — нужен voiny-update":"пробуем снова…")+"</small>"}return}
-  if(qNext&&r.ph==="bet"&&!r.my&&!qBusy){const b=qNext;qNext=0;qBet(b);}qOff=r.now-Date.now();const prev=ROQ;ROQ=r;
-  if(!prev||prev.id!==r.id||prev.ph!==r.ph||!$("roc-sky"))renderCas();else qList();
-  if(r.ph==="crash"&&qBoomId!==r.id){qBoomId=r.id;const sk=$("roc-sky");if(sk){sk.classList.remove("boom");void sk.offsetWidth;sk.classList.add("boom")}const my=r.my;try{if(my&&my.out_m==null){sfx.lose();hapN("error")}else hap("medium")}catch(e){}}}
-function qStart(){if(!qTm){qTm=setInterval(qTick,1000);qTick()}if(!qRaf)qRaf=requestAnimationFrame(qLoop)}
-function qDraw(B,bets){qStart();const r=ROQ;
-  if(!r){B.innerHTML='<div class="cs-box rkbox"><h3>🚀 РАКЕТКА · ОНЛАЙН</h3><div class="rk-sky"><div class="rk-msg" style="top:90px">Подключаемся к раунду…</div></div></div>';return}
-  const my=r.my,ph=r.ph,canBet=ph==="bet"&&!my,inFly=ph==="fly"&&my&&my.out_m==null;
-  B.innerHTML='<div class="cs-box rkbox"><h3>🚀 РАКЕТКА · <span class="rk-live">● ОНЛАЙН</span></h3><div class="sub">Один полёт на всех: ставь, пока идёт отсчёт, и забирай до взрыва</div>'+
-   '<div class="rk-hist">'+(r.hist||[]).slice(0,10).map(x=>'<i class="'+(x>=10?"hi":x>=2?"md":"lo")+'">'+qFmt(x)+'</i>').join("")+'</div>'+
-   '<div class="rk-sky'+(ph==="crash"?" boom crashed":"")+'" id="roc-sky"><div class="rk-stars"></div><svg class="rk-curve" viewBox="0 0 300 180" preserveAspectRatio="none"><defs><linearGradient id="rkg" x1="0" x2="1"><stop offset="0" stop-color="#ffb02e" stop-opacity=".1"/><stop offset="1" stop-color="#ff4d6d"/></linearGradient></defs><path id="roc-path" d="M0 180" fill="none" stroke="url(#rkg)" stroke-width="4" stroke-linecap="round"/></svg>'+
-   '<div class="rk-ship" id="roc-ship"><span>'+(ph==="crash"?"💥":"🚀")+'</span><i></i></div><div class="rk-m'+(ph==="crash"?" lose":"")+'" id="roc-m">'+(ph==="crash"?qFmt(r.cr):ph==="bet"?"":"×1,00")+'</div>'+
-   '<div class="rk-msg" id="roc-msg">'+(ph==="bet"?'<span class="rk-cd">Взлёт через <b id="roc-cd">'+Math.max(0,Math.ceil((r.fs-r.now)/1000))+'</b></span><small>принимаем ставки · '+r.n+' игроков · '+fmtN(r.sum)+' 🪙</small>':ph==="crash"?'💥 ВЗОРВАЛАСЬ<small>новый раунд через пару секунд</small>':'')+'</div>'+(ph==="bet"?'<div class="rk-bar"><i id="roc-bar"></i></div>':'')+'</div>'+
-   (inFly?'<button type="button" class="cs-go rk-take" id="roc-take">💰 ЗАБРАТЬ</button>':
-    my?'<div class="rk-my '+(my.out_m!=null?"w":ph==="crash"?"l":"")+'">'+(my.out_m!=null?'✅ Ты забрал на '+qFmt(my.out_m)+' · +'+fmtN(my.win)+' 🪙':ph==="crash"?'💥 Ставка '+fmtN(my.b)+' 🪙 сгорела':'🎟 Ставка '+fmtN(my.b)+' 🪙 принята'+(my.auto?' · автовывод '+qFmt(my.auto):'')+' — ждём взлёта')+'</div>':
-    bets+'<div class="rk-auto"><span>Автовывод:</span>'+[0,1.5,2,3,5,10].map(a=>'<button type="button" data-auto="'+a+'" aria-pressed="'+(qAuto===a)+'">'+(a?"×"+String(a).replace(".",","):"выкл")+'</button>').join("")+'</div>'+
-    '<button type="button" class="cs-go'+(canBet?"":" rk-wait")+'" id="roc-go">'+(canBet?'🚀 ПОСТАВИТЬ · '+fmtN(csBet)+' 🪙':qNext?'✅ Ставка '+fmtN(qNext)+' 🪙 на следующий раунд · отменить':'⏭ ПОСТАВИТЬ НА СЛЕДУЮЩИЙ · '+fmtN(csBet)+' 🪙')+'</button>')+
-   '<div class="rk-pl"><div class="rk-plh"><b>👥 Игроки раунда</b><small id="roc-n">'+r.n+'</small></div><div id="roc-list"></div></div>'+
-   '<details class="cs-odds"><summary>Как это работает — всё честно</summary><p>Точку взрыва сервер выбирает до начала раунда, одну на всех — изменить её нельзя. Шанс долететь до ×2 — '+Math.round(RKT.ret*50)+'%, до ×5 — '+String(Math.round(RKT.ret*200)/10).replace('.',',')+'%, до ×10 — '+String(Math.round(RKT.ret*100)/10).replace('.',',')+'%. В среднем возвращается '+Math.round(RKT.ret*100)+'% ставок. Автовывод заберёт выигрыш сам, даже если ты закрыл игру.</p></details></div>';
-  if(ph==="crash"&&r.cr){const sc=Math.log(r.cr)/RKT.k,X=Math.min(1,sc/22),Y=Math.min(1,Math.log(r.cr)/Math.log(30)),sh=$("roc-ship"),pp=$("roc-path");if(sh){sh.style.left=(4+X*90)+"%";sh.style.top=(94-Y*83)+"%"}
-    if(pp){let d="M0 178";for(let k=1;k<=20;k++){const ss=sc*k/20,mm=Math.exp(RKT.k*ss);d+=" L"+(12+Math.min(1,ss/22)*270).toFixed(1)+" "+(170-Math.min(1,Math.log(mm)/Math.log(30))*150).toFixed(1)}pp.setAttribute("d",d)}}
-  qList();const t=$("roc-take");if(t)t.onclick=qOut;const g=$("roc-go");if(g)g.onclick=qBet;const au=B.querySelector(".rk-auto");if(au)au.onclick=e=>{const b=e.target.closest("[data-auto]");if(!b)return;qAuto=+b.dataset.auto;renderCas()}}
-function qList(){const L=$("roc-list"),r=ROQ;if(!L||!r)return;const n=$("roc-n");if(n)n.textContent=r.n+" · "+fmtN(r.sum)+" 🪙";
-  L.innerHTML=r.bets.length?r.bets.map(x=>'<div class="rk-pi'+(x.me?" me":"")+(x.out!=null?" w":x.lost?" l":"")+'"><b>'+fnEsc(String(x.name||"Игрок").slice(0,16))+'</b><span>'+fmtN(x.b)+' 🪙</span><em>'+(x.out!=null?qFmt(x.out)+' · +'+fmtN(x.win):x.lost?"💥":"…")+'</em></div>').join(""):'<p class="rk-empty">Пока никто не поставил — будь первым!</p>'}
-function qLoop(){qRaf=0;if(!qOn())return;qRaf=requestAnimationFrame(qLoop);const r=ROQ;if(!r)return;const now=Date.now()+qOff;
-  if(r.ph==="bet"){const c=$("roc-cd");if(c)c.textContent=Math.max(0,Math.ceil((r.fs-now)/1000));const b=$("roc-bar");if(b)b.style.width=Math.max(0,Math.min(100,(r.fs-now)/RKT.bet*100))+"%";
-    if(now>=r.fs&&!r._fly){r._fly=1;r.ph="fly";renderCas();try{sfx.rumble(2);hap("heavy")}catch(e){}}return}
-  if(r.ph!=="fly")return;const s=Math.max(0,(now-r.fs)/1e3),m=Math.min(RKT.cap,Math.exp(RKT.k*s)),el=$("roc-m");
-  if(el){el.textContent=qFmt(Math.floor(m*100)/100);el.className="rk-m"+(m>=10?" hi":m>=2?" md":"")}
-  const X=Math.min(1,s/22),Y=Math.min(1,Math.log(m)/Math.log(30)),ship=$("roc-ship"),p=$("roc-path");
-  if(ship){ship.style.left=(4+X*90)+"%";ship.style.top=(94-Y*83)+"%";ship.style.transform="rotate("+(-25-Y*20)+"deg)"}
-  if(p){let d="M0 178";for(let k=1;k<=20;k++){const ss=s*k/20,mm=Math.exp(RKT.k*ss);d+=" L"+(12+Math.min(1,ss/22)*270).toFixed(1)+" "+(170-Math.min(1,Math.log(mm)/Math.log(30))*150).toFixed(1)}p.setAttribute("d",d)}
-  const tk=$("roc-take");if(tk&&r.my)tk.textContent="💰 ЗАБРАТЬ "+fmtN(Math.floor(r.my.b*Math.floor(m*100)/100))+" 🪙"}
-async function qBet(bv){const bet=typeof bv==="number"?bv:csBet;if(qBusy)return;if(ROQ&&ROQ.ph!=="bet"&&typeof bv!=="number"){if(qNext){qNext=0;toast("Ставка на следующий раунд отменена")}else{if(campView().runes<bet){toast("🪙 Не хватает золота: нужно ещё "+fmtN(bet-campView().runes));return}qNext=bet;toast("✅ Поставим "+fmtN(bet)+" 🪙, как только начнётся новый раунд");hap("light")}renderCas();return}if(campView().runes<bet){toast("🪙 Не хватает золота: нужно ещё "+fmtN(bet-campView().runes)+". Обменяй монеты на золото вверху таверны или выбери ставку меньше");try{const x=document.querySelector("#sec-cas .cs-ex,#sec-cas [id*=ex]");x&&x.scrollIntoView({behavior:"smooth",block:"center"})}catch(e){}return}qBusy=true;
-  const r=await act("roc_bet",{bet,auto:qAuto});qBusy=false;if(r){ROQ=r;qOff=r.now-Date.now();hap("heavy");csBal();renderCas()}}
-async function qOut(){if(qBusy)return;qBusy=true;const b=$("roc-take");if(b)b.disabled=true;const r=await act("roc_out");qBusy=false;if(r){ROQ=r;const my=r.my;if(my&&my.out_m!=null){try{sfx.fanfare();hapN("success");if(my.out_m>=5)burst(3)}catch(e){}toast("💰 +"+fmtN(my.win)+" 🪙 на "+qFmt(my.out_m))}csBal();renderCas()}else if(b)b.disabled=false}
 /* ===================== 🔥 БЕГУЩАЯ СТРОКА + 🎆 ГЛОБАЛЬНЫЕ СОБЫТИЯ: видно всем онлайн ===================== */
 let hypeSig="",hypeLast=-1,hypeAt=0;
 function hypeHTML(L){if(!L.length)return '<em>🔥 LIVE</em><div class="hype-w"><div class="hype-t idle"><span>Здесь бегут крутые выпадения всех игроков: <b>Золото</b>, <b>Ошибки печати</b>, <b>Алмазы</b>, джекпоты и ракетки ×10 — стань первым! 🔥</span></div></div>';
@@ -1267,35 +1131,6 @@ function hypeBoom(x){const b=document.createElement("div");b.className="hboom";b
 async function hypePoll(){if(!S||!ONLINE||document.hidden)return;if(Date.now()-hypeAt<10e3)return;hypeAt=Date.now();
   try{const r=await fetch(API_URL.replace(/\/$/,"")+"/api",{method:"POST",headers:{"Content-Type":"application/json","X-Init-Data":INIT||"","X-Dev-User":DEV_USER||""},body:JSON.stringify({a:"hype",p:{}})});const j=await r.json();if(j.ok&&Array.isArray(j.res)&&S)S.hype=j.res}catch(e){}}
 setInterval(()=>{try{hypePoll();hypeDraw()}catch(e){}},1500);
-
-/* ===================== 💣 САПЁР ===================== */
-let mnN=3,mnRes=null;
-function mnDraw(B,bets){const K=casK(),M=K.mn,o=M?M.o||[]:[],R=mnRes;
-  const cell=i=>{let c="",t="";if(R&&R.mines&&R.mines.includes(i)){c=" mine"+(R.i===i?" hit":"");t="💣"}else if(o.includes(i)||(R&&R.open&&R.open.includes(i))){c=" gem";t="💎"}return '<button type="button" class="mn-c'+c+'" data-i="'+i+'"'+(!M||c?" disabled":"")+'>'+t+'</button>'};
-  const k=o.length,m=M?mnM(M.n,k):0,nx=M?mnM(M.n,k+1):mnM(mnN,1);
-  B.innerHTML='<div class="cs-box mnbox"><h3>💣 САПЁР</h3><div class="sub">Открывай клетки — каждый 💎 растит выигрыш. Наткнёшься на мину — ставка сгорит. Забери вовремя!</div>'+
-   '<div class="mn-st"><div><small>сейчас</small><b>'+(M&&k?"×"+String(m).replace(".",","):"—")+'</b></div><div><small>следующий 💎</small><b>×'+String(nx).replace(".",",")+'</b></div><div><small>мин</small><b>'+(M?M.n:mnN)+'</b></div></div>'+
-   '<div class="mn-g" id="mn-g">'+[...Array(25).keys()].map(cell).join("")+'</div>'+
-   (M?'<button type="button" class="cs-go rk-take" id="mn-take"'+(k?"":" disabled")+'>'+(k?"💰 ЗАБРАТЬ "+fmtN(Math.floor(M.b*m))+" 🪙":"Открой первую клетку")+'</button>':
-    bets+'<div class="rk-auto"><span>Мин на поле:</span>'+MN.n.map(n=>'<button type="button" data-mn="'+n+'" aria-pressed="'+(mnN===n)+'">'+n+'</button>').join("")+'</div><button type="button" class="cs-go" id="mn-go">💣 ИГРАТЬ · '+fmtN(csBet)+' 🪙</button>')+
-   '<details class="cs-odds"><summary>Множители — всё честно</summary><p>Мины расставляет сервер в момент ставки. С 3 минами: '+[1,3,5,10].map(k=>k+'-й 💎 ×'+String(mnM(3,k)).replace('.',',')).join(', ')+'. Больше мин — быстрее растёт множитель. В среднем возвращается 96%.</p></details></div>';
-  if(M){$("mn-g").onclick=e=>{const b=e.target.closest("[data-i]");if(b&&!b.disabled)mnOpen(+b.dataset.i)};$("mn-take").onclick=mnTake}
-  else{$("mn-go").onclick=mnGo;B.querySelector(".rk-auto").onclick=e=>{const b=e.target.closest("[data-mn]");if(!b)return;mnN=+b.dataset.mn;mnRes=null;renderCas()}}}
-async function mnGo(){if(csBusy)return;if(campView().runes<csBet){toast("Нужно ещё "+fmtN(csBet-campView().runes)+" золота");return}csBusy=true;mnRes=null;const r=await act("cas_mn_go",{bet:csBet,n:mnN});csBusy=false;if(r){hap("medium");csBal();renderCas()}}
-async function mnOpen(i){if(csBusy)return;csBusy=true;const b=document.querySelector('.mn-c[data-i="'+i+'"]');if(b)b.classList.add("pend");const r=await act("cas_mn",{i});csBusy=false;if(!r){renderCas();return}
-  if(r.boom){mnRes={mines:r.mines,i,open:(casK().mn||{o:[]}).o};try{sfx.lose();hapN("error")}catch(e){}renderCas();const g=$("mn-g");if(g)g.classList.add("boom");setTimeout(()=>{mnRes=null;if(csTab==="mn")renderCas()},2600);return}
-  try{sfx.coin?sfx.coin():hap("light");hap("light")}catch(e){}if(r.all){mnRes={mines:r.mines,open:[...Array(25).keys()].filter(x=>!r.mines.includes(x))};toast("💎 Всё поле пройдено! +"+fmtN(r.win)+" 🪙");try{sfx.fanfare();burst(4)}catch(e){}setTimeout(()=>{mnRes=null;if(csTab==="mn")renderCas()},2600)}
-  csBal();renderCas()}
-async function mnTake(){if(csBusy)return;csBusy=true;const o=(casK().mn||{o:[]}).o.slice();const r=await act("cas_mn_take");csBusy=false;if(!r)return;mnRes={mines:r.mines,open:o};try{sfx.fanfare();hapN("success");if(r.m>=3)burst(2)}catch(e){}toast("💰 +"+fmtN(r.win)+" 🪙 (×"+String(r.m).replace(".",",")+")");csBal();renderCas();setTimeout(()=>{mnRes=null;if(csTab==="mn")renderCas()},2200)}
-/* ===================== 🎰 ДЖЕКПОТ + 💸 КЕШБЭК ===================== */
-let CSI=null,csiAt=0;
-async function csInfo(force){if(!force&&Date.now()-csiAt<15e3)return;csiAt=Date.now();try{const r=await act("cas_info");if(r){CSI=r;csTopDraw()}}catch(e){}}
-function csTopDraw(){const sec=$("sec-cas");if(!sec||sec.hidden)return;let el=$("cs-jp");const seg=$("cs-seg");if(!seg)return;
-  if(!el){el=document.createElement("div");el.id="cs-jp";el.className="cs-jp";seg.parentNode.insertBefore(el,seg)}
-  if(!CSI){el.innerHTML='<div class="jp"><small>💎 ДЖЕКПОТ</small><b>…</b></div>';csInfo(1);return}csInfo();
-  const cb=CSI.cb||{};el.innerHTML='<div class="jp"><small>💎💎💎 ДЖЕКПОТ · сорви в слотах</small><b>'+fmtN(CSI.jp)+' 🪙</b>'+(CSI.jw?'<em>последний: '+fnEsc(CSI.jw.name)+' +'+fmtN(CSI.jw.v)+'</em>':'<em>1% каждой ставки идёт в банк</em>')+'</div>'+
-   (cb.amt>0&&!cb.taken?'<button type="button" class="cbk" id="cs-cb">💸 Кешбэк за вчера<b>+'+fmtN(cb.amt)+' 🪙</b></button>':'<div class="cbk off">💸 Кешбэк<small>10% вчерашнего минуса — каждое утро</small></div>');
-  const b=$("cs-cb");if(b)b.onclick=async()=>{b.disabled=true;const r=await act("cas_cb");if(r){toast("💸 Кешбэк +"+fmtN(r.got)+" 🪙");try{sfx.coin&&sfx.coin();hapN("success")}catch(e){}csBal();csInfo(1)}else b.disabled=false}}
 
 /* ===================== 👑 Сокровищница → Империя: донаты без силы (стиль, удобство, защита) ===================== */
 let esPick={frame:"fire",crest:"🦅"};
@@ -1322,12 +1157,12 @@ setInterval(()=>{const i=$("st-tg");if(i&&!i.value&&!i.dataset.af){i.dataset.af=
 /* Бонусные попытки после компенсационного промокода. */
 let comebackBusy=false;
 function renderComebackCasino(){
- const body=$("cs-body");if(!body)return;
+ const body=$("tv-extra");if(!body)return;
  let box=$("comeback-casino");const m=S&&S.comeback;
  if(!m||m.id!=="comeback-20261121"||(m.rolls.length>=2&&NOW()>m.claimedAt+7*864e5)){
   if(box)box.remove();return;
  }
- if(!box){box=document.createElement("div");box.id="comeback-casino";box.className="cs-box";body.before(box)}
+ if(!box){box=document.createElement("div");box.id="comeback-casino";box.className="cs-box";body.append(box)}
  const left=Math.max(0,2-m.rolls.length);
  box.innerHTML='<h3>🎁 Бонусные спины</h3>'+
   '<div class="sub">Подарок за возвращение в игру. Бесплатно, без ставки и пополнения. Выигрыш зачисляется звёздами на игровой баланс.</div>'+

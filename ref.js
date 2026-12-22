@@ -8,7 +8,7 @@ const rfTile=(k,pc)=>'<div class="rf-t'+(k==="s500"?" jp":"")+'" style="--c:'+rf
 async function rfLoad(){const r=await act("rf_get");if(r){RFX.d=r;renderCas()}}
 const _renderCasRF=renderCas;
 renderCas=function(){if(!S||$("sec-cas").hidden)return;if(csTab!=="rc"&&csTab!=="pl")return _renderCasRF();
-  csBal();document.querySelectorAll("#cs-seg button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.c===csTab));const B=$("cs-body"),R=RFX.d;
+  tvFrame();const B=$("cs-body"),R=RFX.d;
   if(!R){B.innerHTML='<div class="rd-load">🎁</div>';rfLoad();return}
   const pc={};R.P.forEach(x=>pc[x.k]=x.w);const pl=csTab==="pl";
   const top='<div class="rf-hd"><div class="rf-n"><b>'+R.left+'</b><span>🎟 реф-прокруток</span>'+(R.gift?'<em class="rf-gf">🎁 '+(R.gift>1?R.gift+' бесплатные!':'1 бесплатная!')+'</em>':'')+'</div><div class="rf-fr">👥 Друзья: <b>'+R.ok+'</b> играют'+(R.pend?' · <b>'+R.pend+'</b> ещё не начали':'')+'<small>1 друг = 1 прокрутка, когда он: сделает '+R.op+' открытий карт, подпишется на канал (кнопка «Проверить» в заданиях) и поставит ник. Считаются только новые приглашения.</small></div>'+
