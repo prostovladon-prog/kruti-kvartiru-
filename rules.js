@@ -842,6 +842,20 @@ function presPre(c){const s=c.stars||0;let t=0;const x={xp:0,h:c.h};while(x.xp<M
 /* 15.12 (вариант 3): после сброса оценка карты НЕ падает. Но система (быстрая продажа, крафт, закалка донорами) считает её по «системной» оценке vs —
    оценке без вернувшихся золотом звёзд. Так прокачка → сброс → возврат золота не печатает деньги */
 const sysV=c=>c&&c.vs>0?Math.min(c.v,c.vs):(c?c.v:0);
+/* 22.12: потолок честной цены карты. База из priceOf (верхняя граница разброса) × 1,3 за каждую звезду (n сбросов по 5 звёзд + текущие) × вознесение.
+   null — у карты особая цена (карта дня, оттиски, призы и т. п.), по формуле её судить нельзя. */
+const LEGIT_SKIP=["one","day","collab","fan","bro","relic","towerChamp","ny","firstPrint","imprintCap","zs","vcap","pg","worldThiefCap","sec","fp","sale","hid","dgc","rift"],LEGIT_HOW=new Set(["pair","birthday","dspin","fan","prize","invfin","secret","zs","pass","tower_champ","tower_keeper","ttk_named"]);
+function legitBase(c){const H=HEROES[c.h],F=FIN[c.f];if(!H||!F||c.part||[5,6,7,9,26,27,28].includes(c.f)||c.f===8&&DIAC[c.h]||LEGIT_HOW.has(c.how)||LEGIT_SKIP.some(k=>H[4][k]))return null;
+  let v=HT[H[2]].b[1]*F.m;if(isComp(c.h))v*=5*(c.no===1?3:1);if(F.run!==Infinity&&c.no===1)v*=3;const cl=classify(c.sn);if(cl)v*=cl.m;
+  const sum=(c.stats||[]).reduce((a,b)=>a+b,0),base=isComp(c.h)?440:[60,140,240,330,400][H[2]];if(sum>=(base+90)*5*1.12)v*=2;return v}
+function legitMax(c,n=PRES.max){const b=legitBase(c);return b==null?null:Math.round(b*Math.pow(STAR_V,STAR_MAX*n+(c.stars||0))*Math.pow(ASC.val,c.asc|0))}
+/* сколько сбросов карта точно прошла, судя по цене (меньше быть не могло) */
+function legitResets(c){const b=legitBase(c);if(!(b>0)||!(c.v>0))return 0;const k=Math.log(c.v/(b*Math.pow(ASC.val,c.asc|0)))/Math.log(STAR_V)-(c.stars||0);return Math.max(0,Math.min(PRES.max,Math.ceil(k/STAR_MAX-.02)))}
+const LEGIT_TOL=1.2;
+/* вернуть карте счётчик сбросов и системную цену; clamp — ещё и срезать цену до честного максимума */
+function legitFix(c,clamp){const m=legitMax(c);if(m==null)return false;const n=Math.max(c.pr|0,legitResets(c)),over=c.v>m*LEGIT_TOL;let ch=false;
+  if(over&&clamp){c.v=m;c.pr=PRES.max;c.gs=0;ch=true}else if(n>(c.pr|0)){c.pr=n;ch=true}
+  if(ch){c.vs=Math.round(c.v/Math.pow(STAR_V,(STAR_MAX-1)*c.pr)*100)/100}return ch}
 function presTrack(c,k){if(!(c.gs>0)&&!(c.pr>0))c.gs=presPre(c);c.gs=Math.round((c.gs||0)+k)}
 const EP1=["Гроза","Тень","Сердце","Клинок","Щит","Гнев","Страх","Призрак","Пламя","Буря","Ярость","Зов","Кошмар","Слава","Хозяин","Проклятие","Легенда","Ужас","Молот","Коготь","Рёв","Дух","Голос","Свет"];
 const EP2=["Севера","Пустошей","Бездны","Рассвета","Заката","Гор","Морей","Степей","Пепла","Грома","Крови","Льда","Тьмы","Огня","Ветров","Курганов","Вальхаллы","Империи","Арены","Ночи","Драконов","Королей","Мёртвых","Звёзд"];
@@ -1978,7 +1992,11 @@ const ACTIONS={
       const p2=rndPick([stat]),p3=rndPick([stat,p2]),picks=[stat,p2,p3],R=fight3(me,o,picks,dgBonus(st,ctx.now),false);let gotCard=null;   /* 10.12: 2-й раунд — случайно, как у живых */
       if(R.w>R.l){if(B.fresh){gotCard=makeCard(ctx,K.h,K.f,{stats:K.stats,hue:K.hue,force:1});gotCard.xp=K.xp||0;gotCard.wins=K.wins||0;gotCard.stars=K.stars||0}
         else gotCard={id:ctx.newId(),h:K.h,f:K.f,no:K.no,sn:K.sn,hue:K.hue,stats:K.stats,v:K.v,xp:K.xp||0,wins:K.wins||0,stars:K.stars||0,frame:K.frame||null,away:0,dest:null,listed:0,listPrice:0};
-        gotCard.how="botrv";addCard(G,gotCard)}
+        /* 22.12: карта возвращается ВМЕСТЕ со сбросами, системной ценой и вознесением. Раньше они терялись, а цена оставалась — и карту можно было сбрасывать по кругу без конца */
+        for(const k of ["pr","gs","vs","pt","pc","asc"])gotCard[k]=+K[k]||0;if(K.asb)gotCard.asb=K.asb;
+        if(K.pr==null)legitFix(gotCard,true);   // записи боёв до исправления: сбросы восстанавливаем по цене
+        if(gotCard.vs>gotCard.v)gotCard.vs=gotCard.v;
+        gotCard.how=K.how&&K.pr!=null?K.how:"botrv";addCard(G,gotCard)}
       return {me:bf,opp:o,picks,rounds:R.rounds,w:R.w,l:R.l,reward:0,gotCard,lostCard:false,real:false,botRv:1}}
     const base=real?null:phantom(oh,Math.random()<.2?1:0),before=snap(me);
     /* на карточку против бота: бот подгоняется к сумме моих характеристик ±STK_D (как живой соперник), но выигранная карта — с обычными статами бота */
