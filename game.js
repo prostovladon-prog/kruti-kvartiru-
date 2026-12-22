@@ -1449,6 +1449,7 @@ function skelRows(n){return Array.from({length:n},()=>'<div class="skel"><i clas
 /* 21.12: поиск в альбоме и на рынке по названию карты */
 const srchN=x=>String(x||"").toLowerCase().replace(/ё/g,"е").replace(/[^a-zа-я0-9 ]+/g," ").replace(/\s+/g," ").trim();
 let alQ="";document.addEventListener("input",e=>{if(e.target.id==="al-q"){const v=e.target.value;clearTimeout(window.__alT);window.__alT=setTimeout(()=>{alQ=srchN(v);renderAlbum()},200)}
+  else if(e.target.id==="sl-q"){const v=e.target.value;clearTimeout(window.__slT);window.__slT=setTimeout(()=>{slQ=srchN(v);if(typeof PGV!=="undefined")PGV["sl-pick"]=0;renderSell();$("sl-pick").scrollLeft=0},200)}
   else if(e.target.id==="mk-q"){const v=e.target.value;clearTimeout(window.__mkT);window.__mkT=setTimeout(()=>{mkQ=srchN(v);mkQRes=null;drawMarket();if(mkQ&&ONLINE)act("market",{q:mkQ}).then(r=>{if(r&&srchN(r.q)===mkQ){mkQRes=r;drawMarket()}})},350)}});
 function renderAlbum(){
   const box=$("album");box.innerHTML="";let have=0,shown=0;
@@ -2609,7 +2610,7 @@ $("cr-amu").onchange=()=>{if(!crBusy)renderCraft()};
    С сервером здесь лоты настоящих игроков. Без сервера рынок изображают боты. */
 const SELLERS=["Артём_777","lena.k","Тимур","Max_Rich","Ксюша","Vlad_B","Самурай228","Олег","Шейх_Района","Дима_Казань"];
 const MK_REFRESH=10*60e3, SELL_TICK=20e3;
-let shView="buy",slPick=null,mkCache=null,mkAt=0,mkLoading=false;
+let slQ="",shView="buy",slPick=null,mkCache=null,mkAt=0,mkLoading=false;
 function sellChance(c){const r=c.listPrice/c.v;return Math.max(.03,Math.min(.9,(1.7-r)*.45))}
 /* локальная версия рыночных действий (для игры без сервера) */
 const LOCAL={
@@ -2668,8 +2669,10 @@ function renderSell(){const lots=$("lots");lots.innerHTML="";const mine=S.cards.
   mine.forEach(c=>{const b=document.createElement("button");b.type="button";b.className="mini2";b.textContent="Снять";
     b.onclick=async()=>{if(await act("unlist",{id:c.id})){renderAll();toast("Снято с продажи")}};
     lots.appendChild(lotRow(c,`<b class="num">${fmtC(c.listPrice)}</b><small style="color:#5a5f80">${ONLINE?"ждёт покупателя":"шанс продажи ~"+Math.round(sellChance(c)*100)+"% в минуту"}</small>`,b))});
-  const pk=$("sl-pick");pk.innerHTML="";const free=S.cards.filter(c=>!away(c));
-  if(!free.length)pk.innerHTML='<p style="margin:0;color:#5a5f80">Нет свободных карточек.</p>';
+  const pk=$("sl-pick");pk.innerHTML="";const all=S.cards.filter(c=>!away(c)),qw=slQ?slQ.split(" "):[];$("sl-qw").hidden=!slQ&&all.length<8;
+  /* 22.12: поиск по своим картам — каждое слово ищем в имени героя, отделке, редкости и своём имени карты */
+  const free=qw.length?all.filter(c=>{const t=srchN(HEROES[c.h][0]+" "+FIN[c.f].k+" "+HT[HEROES[c.h][2]].k+" "+(c.nick||""));return qw.every(w=>t.includes(w))}):all;
+  if(!free.length)pk.innerHTML='<p style="margin:0;color:#5a5f80">'+(all.length?"Ничего не нашлось. Проверь имя карты.":"Нет свободных карточек.")+'</p>';
   free.sort((a,b)=>b.v-a.v).forEach(c=>{const H=HEROES[c.h],b=document.createElement("button");b.type="button";b.className="pc";b.style.setProperty("--hc",HT[H[2]].c);b.setAttribute("aria-pressed",c.id===slPick);
     b.innerHTML=`<span class="pv">${miniSlot(c)}</span><span></span><span style="color:#5a5f80">${FIN[c.f].k}</span><b class="num">${isCollab(c)?"бесценная":fmt(c.v)}</b>`;b.children[1].textContent=H[0];
     b.onclick=()=>{slPick=c.id;$("sl-range").value=120;$("sl-price").value=isCollab(c)?1e6:Math.max(1,Math.round(c.v*1.2));renderSell()};pk.appendChild(b)});

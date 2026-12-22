@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ru">
-<head><meta name="app-ver" content="9e44691e18">
+<head><meta name="app-ver" content="b877b3a8c3">
 <meta charset="utf-8">
 <meta http-equiv="Cache-Control" content="no-cache">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
@@ -260,7 +260,7 @@ fetch("https://77-221-147-102.sslip.io/api",{method:"POST",headers:{"Content-Typ
     </div>
     <div id="sh-sell" style="display:none;flex-direction:column;gap:12px">
       <div class="box"><h3>Мои лоты</h3><p>Чем ниже цена относительно оценки, тем быстрее купят. Рынок берёт 5% с каждой продажи.</p><div id="lots" style="display:flex;flex-direction:column;gap:8px"></div></div>
-      <div class="box"><h3>Выставить карточку</h3><div class="pickrow" id="sl-pick"></div>
+      <div class="box"><h3>Выставить карточку</h3><div class="colflt" id="sl-qw" style="margin:0 0 8px"><input type="search" id="sl-q" placeholder="🔎 Найти свою карту: имя или отделка" aria-label="Найти свою карту" autocomplete="off"></div><div class="pickrow" id="sl-pick"></div>
         <div id="sl-form" style="display:none;flex-direction:column;gap:8px">
           <div class="tgtinfo"><span id="sl-name"></span><b class="num" id="sl-val"></b></div>
           <div class="price-in"><input type="range" id="sl-range" min="50" max="300" value="120" aria-label="Цена в процентах от оценки"><input type="number" id="sl-price" min="1" max="100000000000" step="1" aria-label="Цена в монетах"></div>
@@ -374,7 +374,7 @@ fetch("https://77-221-147-102.sslip.io/api",{method:"POST",headers:{"Content-Typ
 <div class="toast" id="toast"></div>
 <div class="modal" id="modal" hidden><div class="sheet" id="msheet"></div></div>
 <script src="rules.js?v=c1c376a5"></script>
-<script src="game.js?v=00ce082d"></script>
+<script src="game.js?v=2eb3b7d6"></script>
 <script src="wow.js?v=aa7c53a4"></script>
 <script src="event.js?v=04289640" async></script>
 <script src="epoch-rift.js?v=ce5c0c6e"></script>
