@@ -89,7 +89,7 @@ if(typeof menuGo==="function"){const _mg=menuGo;menuGo=function(k){if(k==="pc3")
 if(typeof nowItems==="function"){const _ni=nowItems;nowItems=function(){const L=_ni.apply(this,arguments);try{if(D&&live()&&!D.status&&D.ans!=="no")L.unshift({k:"pc3",ic:"🎨",t:"Конкурс аватарок · 1400 ⭐",s:sub(),c:"#c03a8a,#5a1aa0",hot:true,em:"!"})}catch(e){}return L}}
 document.addEventListener("click",e=>{const el=e.target.closest&&e.target.closest('[data-nk="pc3"]');if(el){e.preventDefault();e.stopPropagation();pc3Open()}},true);
 /* вопрос при входе — когда игра загрузилась и нет других окон */
-function maybeAsk(){if(!D||!(D.ask||D.second)||!live()||asked===(D.second?"s":"f"))return;if(typeof S==="undefined"||!S||$("boot")||$("tut")||$("nks")||!$("modal").hidden)return;
+function maybeAsk(){return;if(!D||!(D.ask||D.second)||!live()||asked===(D.second?"s":"f"))return;if(typeof S==="undefined"||!S||$("boot")||$("tut")||$("nks")||!$("modal").hidden)return;
   asked=D.second?"s":"f";askView(!!D.second)}
 setInterval(async()=>{try{if(typeof S==="undefined"||!S||$("boot"))return;await load();paint();maybeAsk()}catch(e){}},15000);
 setTimeout(async()=>{try{await load(true);paint();setTimeout(maybeAsk,2500)}catch(e){}},4500);

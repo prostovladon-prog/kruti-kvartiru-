@@ -245,7 +245,7 @@ function openSubPop(){const m=$("modal"),sh=$("msheet");m.hidden=false;let st=0,
 /* подписка: не по таймеру, а в нужный момент — новичок застрял до 15 открытий (3 мин без прокруток), получил легенду за 15-е, или кончились прокрутки */
 let subpOp=Date.now(),subpWhy=0;
 {const _as=act;act=async function(n,p){const r=await _as(n,p);try{if(n==="open"||n==="open_multi"){subpOp=Date.now();if(r&&r.o15)subpWhy=Date.now()+4500;else if(S&&S.spins<=0)subpWhy=Date.now()+2500}}catch(e){}return r}}
-setInterval(()=>{if(!subpCan()||!S.nick)return;const n=S.nOp||0,now=Date.now();
+setInterval(()=>{return;if(!subpCan()||!S.nick)return;const n=S.nOp||0,now=Date.now();
   if((subpWhy&&now>=subpWhy)||(n<15&&now-subpOp>=3*6e4)){subpWhy=0;subpOp=now;openSubPop()}},5e3);
 /* ===================== ✉️ Личные сообщения: игрок ↔ игрок, администрация → игрок ===================== */
 let dmPeerId=0,dmItems=[],dmTimer=0,dmInfo=null;
@@ -443,7 +443,7 @@ function hhTick(){let b=$("hhbar");const now=NOW(),e=S&&ONLINE?hhNow(now):null;
   b.innerHTML=`<span class="hhb-i">🍀${T.ic}</span><span class="hhb-t"><b>${T.n}</b><small>${T.d}</small></span><span class="hhb-c">${mm}:${ss}</span>`;
   document.querySelectorAll(".hhpop [data-hht]").forEach(x=>x.textContent=mm+":"+ss);
   let seen="";try{seen=localStorage.getItem("we-hh")||""}catch(_){}
-  if(window.CSOK&&seen!==String(e.at)&&!$("onb")&&!document.querySelector(".modal:not([hidden]),.hhpop")){try{localStorage.setItem("we-hh",e.at)}catch(_){}hhPop(e)}}
+  if(0&&window.CSOK&&seen!==String(e.at)&&!$("onb")&&!document.querySelector(".modal:not([hidden]),.hhpop")){try{localStorage.setItem("we-hh",e.at)}catch(_){}hhPop(e)}}
 setInterval(()=>{try{if(!document.hidden)hhTick()}catch(err){}},1000);
 {const _r=renderAll;renderAll=function(){_r.apply(this,arguments);try{hhTick()}catch(e){}}}
 /* ---------- 💎 «почти достиг»: честно показываем, сколько реально осталось до гарантии эпика и до полной эпохи ---------- */
@@ -523,7 +523,7 @@ function sdayDraw(){let el=$("sdaybar");const d=S&&S.sday;if(!d||!ONLINE||!$("se
 document.addEventListener("click",e=>{const b=e.target.closest(".ttlb[data-ttl]");if(!b)return;const T=TITLES[b.dataset.ttl];if(!T||!(T.stars||T.sup))return;e.stopPropagation();hap("light");
   toast(T.ic+" «"+T.n+"» — "+(T.sup?"титул за поддержку проекта":"титул из «Донат и понт»")+". Открываю…");setTimeout(()=>openGold("flex"),700)},true);
 /* один раз рассказать, что донаты есть: тем, кто уже втянулся (30+ прокруток), не новичкам */
-setInterval(()=>{try{if(!window.CSOK||!S||!ONLINE||document.hidden||(S.nOp||0)<40||$("onb")||document.querySelector(".modal:not([hidden]),.hhpop"))return;let seen=0;try{seen=+localStorage.getItem("we-don1")||0}catch(e){}if(seen)return;
+setInterval(()=>{return;try{if(!window.CSOK||!S||!ONLINE||document.hidden||(S.nOp||0)<40||$("onb")||document.querySelector(".modal:not([hidden]),.hhpop"))return;let seen=0;try{seen=+localStorage.getItem("we-don1")||0}catch(e){}if(seen)return;
   try{localStorage.setItem("we-don1",1)}catch(e){}const m=$("modal"),sh=$("msheet");m.hidden=false;
   sh.innerHTML='<div class="box nickbox dnann"><h3>⭐ Новое: Донат и понт</h3><div class="dnprev big">'+ttlTag("author")+' <b>'+escH(S.nick||S.name||"")+'</b></div><ul class="dnul"><li>✍️ <b>Стань Соавтором</b> — твою идею добавим в игру (3 места в месяц)</li><li>🎖 Титулы «Бессмертный» и «Император» рядом с ником</li><li>🌟 <b>Звезда дня</b> — тебя видят все на главной</li><li>❤️ Поддержать проект на любую сумму</li></ul><p class="cln">Только для красоты — на силу и шансы не влияет.</p><button type="button" class="craftbtn" id="dn-go">Посмотреть</button><button type="button" class="ghost" id="dn-x">Позже</button></div>';
   $("dn-go").onclick=()=>{closeModal();openGold("flex")};$("dn-x").onclick=closeModal}catch(e){}},20000);
@@ -576,7 +576,7 @@ setInterval(()=>{try{if(!S||!ONLINE||!(S.prs&&S.prs.length)||document.hidden||$(
   {const tp=$("chal-top");if(tp&&/никто не набрал/.test(tp.textContent))tp.innerHTML='<div class="empty">Пока никого — пригласи первого друга и стань первым участником!</div>'}
   $("chal-rules").textContent="Билет — за каждого нового игрока, который пришёл по твоей ссылке с "+dd(C.start)+" "+hm(C.start)+" до "+dd(C.end)+" "+hm(C.end)+" (по Минску) и открыл хотя бы "+C.need+" карточки. От 1 друга ты участник. В "+hm(C.end)+" бот случайно выбирает трёх разных победителей: чем больше билетов, тем выше шанс. 1 место — $15 на игровой баланс (зачисляется звёздами) и карточка, которую сделаем специально для тебя с твоей подписью. 2 место — $8 на баланс и 10 прокруток. 3 место — 100 ⭐ на баланс и 5 прокруток. Накрутка ботами и пустыми аккаунтами — снятие с розыгрыша."}catch(e){console.error(e)}}}
 /* один раз за розыгрыш — большое окно, чтобы точно увидели */
-setInterval(()=>{try{const C=chData;if(!C||!C.big||C.chest||C.phase==="done"||!S||!ONLINE||(S.nOp||0)<3||document.hidden||$("onb")||document.querySelector(".modal:not([hidden]),.hhpop"))return;const key="we-big-"+C.id+"-"+C.phase;let seen="";try{seen=localStorage.getItem(key)}catch(e){}if(seen)return;try{localStorage.setItem(key,1)}catch(e){}
+setInterval(()=>{return;try{const C=chData;if(!C||!C.big||C.chest||C.phase==="done"||!S||!ONLINE||(S.nOp||0)<3||document.hidden||$("onb")||document.querySelector(".modal:not([hidden]),.hhpop"))return;const key="we-big-"+C.id+"-"+C.phase;let seen="";try{seen=localStorage.getItem(key)}catch(e){}if(seen)return;try{localStorage.setItem(key,1)}catch(e){}
   const m=$("modal"),sh=$("msheet");m.hidden=false;sfx.fanfare();burst(3);
   sh.innerHTML='<div class="box nickbox bigpop"><div class="bigrays"></div><div class="bigk">🎟 РОЗЫГРЫШ</div><div class="bigusd">$15</div><div class="bigsub">+ карточка с твоей подписью</div><div class="bigrow"><div><b>🥈 $8</b><small>+10 прокруток</small></div><div><b>🥉 100 ⭐</b><small>+5 прокруток</small></div></div><small class="bignote">все призы — на баланс в игре</small>'+
     '<div class="bigrule"><b>Каждый приглашённый друг = 1 билет</b><span>Больше друзей — больше билетов — больше шанс!</span></div><button type="button" class="hhbtn" id="big-go">👥 Пригласить друзей</button><button type="button" class="hhx" id="big-x">Позже</button></div>';
@@ -912,7 +912,7 @@ function chestInfo(k){const C=chData,x=C&&C.chests&&C.chests[k];if(!x)return;con
   sh.innerHTML=`<div class="box nickbox chinfo chz${k}"><div class="chi-rays"></div><div class="chi-ic">${x.ic}</div><h3>${fnEsc(x.n)}</h3><div class="chi-usd">≈ ${x.usd}</div><ul>${x.d.map(t=>"<li>"+fnEsc(t)+"</li>").join("")}</ul><p class="cln">${["🥇 1","🥈 2","🥉 3"][k]} место в розыгрыше. Приз будет ждать победителя в игре — откроет сам</p><button type="button" class="craftbtn" id="chi-go">👥 Позвать друзей</button><button type="button" class="ghost" id="chi-x">Закрыть</button></div>`;
   $("chi-x").onclick=closeModal;$("chi-go").onclick=()=>{closeModal();const g=$("chal-go");if(g)g.click()}}
 /* один раз — большое окно про сундуки */
-setInterval(()=>{try{const C=chData;if(!C||!C.chest||C.phase!=="on"||!S||!ONLINE||(S.nOp||0)<3||document.hidden||$("onb")||document.querySelector(".modal:not([hidden]),.hhpop"))return;const key="we-chest-"+C.id;let seen="";try{seen=localStorage.getItem(key)}catch(e){}if(seen)return;try{localStorage.setItem(key,1)}catch(e){}
+setInterval(()=>{return;try{const C=chData;if(!C||!C.chest||C.phase!=="on"||!S||!ONLINE||(S.nOp||0)<3||document.hidden||$("onb")||document.querySelector(".modal:not([hidden]),.hhpop"))return;const key="we-chest-"+C.id;let seen="";try{seen=localStorage.getItem(key)}catch(e){}if(seen)return;try{localStorage.setItem(key,1)}catch(e){}
   const m=$("modal"),sh=$("msheet");m.hidden=false;sfx.fanfare();burst(3);const X=C.chests||[];
   const Q=C.sk==="myst";sh.innerHTML='<div class="box nickbox chpop'+(Q?' sk-myst':'')+'"><div class="chi-rays"></div><div class="bigk">'+(Q?"❓ ТАЙНЫЙ РОЗЫГРЫШ":"💎 РОЗЫГРЫШ")+'</div>'+(Q?'<div class="mq-card big"><span>?</span><i>ОШИБКА ПЕЧАТИ</i></div>':'<div class="chp-ic">💎</div>')+'<div class="chp-n">'+fnEsc(X[0]?X[0].n:"")+'</div><div class="chp-u">на '+(X[0]?X[0].usd:"")+'</div><div class="bigrow">'+X.slice(1).map((x,k)=>'<div><b>'+["🥈","🥉"][k]+" "+x.ic+'</b><small>'+fnEsc(x.n)+" · "+x.usd+'</small></div>').join("")+'</div>'+
     '<div class="bigrule"><b>Каждый друг = 1 билет</b><span>'+(C.ttOn===0?"Больше друзей — больше шанс":"Нет друзей — сними TikTok с игрой: +1 билет")+'</span></div>'+(C.fine?'<div class="chfine">'+fnEsc(C.fine)+'</div>':'')+'<button type="button" class="hhbtn" id="chp-go">🎟 Участвовать</button><button type="button" class="hhx" id="chp-x">Позже</button></div>';
@@ -1007,7 +1007,7 @@ function r3Strip(){let b=$("r3strip");const R=S&&ONLINE?S.ref3:null;if(!R||R.end
     `<i>🔥</i><span><b>${need} друзей → 👑 ${R.gold?"VIP и золотой профиль":"VIP-статус"}</b><small><u>${Array.from({length:need},(_,k)=>`<s class="${k<n?"y":""}"></s>`).join("")}</u> друзья ${n}/${need} · жми, чтобы позвать</small></span><em>${r3Left()}</em>`}
 setInterval(()=>{try{r3Strip()}catch(e){}},1000);
 /* один раз — окно про акцию */
-setInterval(()=>{try{const R=S&&S.ref3;if(!R||R.got||R.end<=NOW()||!ONLINE||(S.nOp||0)<3||document.hidden||$("onb")||document.querySelector(".modal:not([hidden]),.hhpop,#lvscr:not([hidden])"))return;const key="we-r3-"+R.end;let seen="";try{seen=localStorage.getItem(key)}catch(e){}if(seen)return;try{localStorage.setItem(key,1)}catch(e){}
+setInterval(()=>{return;try{const R=S&&S.ref3;if(!R||R.got||R.end<=NOW()||!ONLINE||(S.nOp||0)<3||document.hidden||$("onb")||document.querySelector(".modal:not([hidden]),.hhpop,#lvscr:not([hidden])"))return;const key="we-r3-"+R.end;let seen="";try{seen=localStorage.getItem(key)}catch(e){}if(seen)return;try{localStorage.setItem(key,1)}catch(e){}
   const m=$("modal"),sh=$("msheet");m.hidden=false;sfx.fanfare();burst(3);
   sh.innerHTML=`<div class="box nickbox r3pop"><div class="kg-rays"></div><div class="r3-fire">🔥</div><h3>АКЦИЯ ТОЛЬКО ${Math.max(1,Math.round((R.end-NOW())/36e5))} ${plural(Math.max(1,Math.round((R.end-NOW())/36e5)),"ЧАС","ЧАСА","ЧАСОВ")}</h3><p class="r3-big">Пригласи ${R.need||3} друзей</p>
     <div class="r3-gifts one"><div><b>👑</b><span>VIP-статус</span><small>корона у ника в топах и чате, больше прокруток и места для карточек</small></div>${R.gold?"<div><b>✨</b><span>Золотой профиль</span><small>Золотая плашка и оформление на 7 дней</small></div>":""}</div>
@@ -1021,7 +1021,7 @@ setInterval(()=>{try{const R=S&&S.ref3;if(!R||R.got||R.end<=NOW()||!ONLINE||(S.n
     const g=$("r3-go3");if(g)g.onclick=async()=>{if(!confirm("Запустить акцию до полуночи по Минску? Бот начнёт рассылку."))return;g.disabled=true;const q=await act("ref3_start",{});if(q){toast("🔥 Акция запущена до "+new Date(q.end+3*3600e3).toISOString().slice(11,16));const s2=await act("sync");load()}else g.disabled=false};
     const st=$("r3-stop");if(st)st.onclick=async()=>{if(!confirm("Остановить акцию?"))return;if(await act("ref3_stop")){toast("Акция остановлена");await act("sync");load()}}};load()}catch(e){}}}
 /* ---------- 🔔 «разреши сообщения»: просим в хорошие моменты — после редкой карточки и раз в день при входе ---------- */
-function pmAsk2(why){try{if(!canPmAsk()||!S||!$("modal").hidden||$("onb")||document.querySelector(".hhpop,#lvscr:not([hidden]),.drw:not([hidden])"))return;
+function pmAsk2(why){return;try{if(!canPmAsk()||!S||!$("modal").hidden||$("onb")||document.querySelector(".hhpop,#lvscr:not([hidden]),.drw:not([hidden])"))return;
   let st={n:0,t:0};try{st=JSON.parse(localStorage.getItem("we-pm2")||'{"n":0,"t":0}')}catch(e){}if(st.n>=5||Date.now()-st.t<20*36e5)return;st.n++;st.t=Date.now();try{localStorage.setItem("we-pm2",JSON.stringify(st))}catch(e){}
   const m=$("modal"),sh=$("msheet");m.hidden=false;hap("medium");
   sh.innerHTML=`<div class="box nickbox pmpop"><div class="kg-rays"></div><div class="pm-bell">🔔</div><h3>${why==="drop"?"Вот это выпало! 🔥":"Не пропускай главное"}</h3><p class="pm-sub">Разреши боту писать тебе — и узнавай первым:</p>
@@ -1265,7 +1265,7 @@ function updOpen(){const m=$("modal"),sh=$("msheet");m.hidden=false;const got=S&
   const n=$("upd-next");if(n&&X)n.onclick=()=>{updI++;hap("light");updOpen()};const t=$("upd-try");if(t)t.onclick=()=>{try{localStorage.setItem("we-upd",BIGUPD.id)}catch(e){}X.go()};
   const g=$("upd-gift");if(g&&!got)g.onclick=async()=>{g.disabled=true;const r=await act("upd_gift");if(r){try{localStorage.setItem("we-upd",BIGUPD.id)}catch(e){}hapN("success");try{sfx.fanfare();burst(5)}catch(e){}toast("🎁 +"+r.sp+" прокруток — удачи!");updCash&&updCash();setTimeout(()=>{closeModal();try{renderAll()}catch(e){}},900)}else g.disabled=false}}
 /* показать один раз после загрузки */
-{const t=setInterval(()=>{if(!window.CSOK||!S||!ONLINE||$("boot")||$("onb")||document.querySelector(".hhpop"))return;let seen="";try{seen=localStorage.getItem("we-upd")}catch(e){}if(seen===BIGUPD.id||S.updG===BIGUPD.id||(S.created&&S.created>=Date.UTC(2026,10,16,2,0))){clearInterval(t);return}if(!$("modal").hidden)return;clearInterval(t);updI=0;updOpen()},1200)}
+{const t=setInterval(()=>{clearInterval(t);return;let seen="";try{seen=localStorage.getItem("we-upd")}catch(e){}if(seen===BIGUPD.id||S.updG===BIGUPD.id||(S.created&&S.created>=Date.UTC(2026,10,16,2,0))){clearInterval(t);return}if(!$("modal").hidden)return;clearInterval(t);updI=0;updOpen()},1200)}
 
 if(new URLSearchParams(location.search).get("upd")){const t=setInterval(()=>{if(!S||!ONLINE||$("boot"))return;clearInterval(t);setTimeout(()=>{updI=0;updOpen()},400)},500)}
 
@@ -1346,7 +1346,7 @@ function homeAdd(){try{if(tg&&tg.isVersionAtLeast&&tg.isVersionAtLeast("8.0")&&t
 try{if(tg&&tg.onEvent){tg.onEvent("homeScreenAdded",()=>{toast("📲 Иконка «Воинов Эпох» на экране! Теперь игра открывается одним нажатием");try{localStorage.setItem("we-home","1")}catch(e){}});
   tg.onEvent("homeScreenChecked",e=>{try{if(e&&e.status==="added")localStorage.setItem("we-home","1")}catch(x){}})}}catch(e){}
 /* один раз мягко предложить игрокам, которые играют уже пару дней */
-setTimeout(()=>{try{if(!tg||!tg.isVersionAtLeast||!tg.isVersionAtLeast("8.0")||!tg.checkHomeScreenStatus)return;if(localStorage.getItem("we-home")||localStorage.getItem("we-home-ask"))return;if(!S||(S.nOp||0)<30)return;
+setTimeout(()=>{return;try{if(!tg||!tg.isVersionAtLeast||!tg.isVersionAtLeast("8.0")||!tg.checkHomeScreenStatus)return;if(localStorage.getItem("we-home")||localStorage.getItem("we-home-ask"))return;if(!S||(S.nOp||0)<30)return;
   tg.checkHomeScreenStatus(st=>{if(st!=="missed")return;localStorage.setItem("we-home-ask","1");const m=$("modal"),sh=$("msheet");if(!m.hidden)return;m.hidden=false;
     sh.innerHTML='<div class="box nickbox" style="text-align:center"><div style="font-size:64px">📲</div><h3>Игра — одним нажатием</h3><p class="cln">Добавь иконку «Воинов Эпох» на экран телефона — и открывай игру сразу, без поиска бота.</p><button type="button" class="craftbtn" id="hm-ok">📲 Добавить на экран</button><button type="button" class="ghost" id="hm-x">Не сейчас</button></div>';
     $("hm-x").onclick=closeModal;$("hm-ok").onclick=()=>{closeModal();homeAdd()}})}catch(e){}},25000);

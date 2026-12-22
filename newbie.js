@@ -30,5 +30,5 @@ window.nbOpen=open;
 {const mg=window.menuGo;if(typeof mg==="function")window.menuGo=menuGo=function(k){if(k!=="nbw")return mg.apply(this,arguments);open()}}
 {const mo=window.menuOpen;if(typeof mo==="function")window.menuOpen=menuOpen=function(){const x=mo.apply(this,arguments);try{if(on()&&day()<=NBW.grace){const box=document.querySelector("#drw .drw-b");if(box&&!box.querySelector("[data-go=nbw]")){const got=((S.nbw&&S.nbw.c)||[]).length,b=document.createElement("button");b.type="button";b.className="drw-ban";b.dataset.go="nbw";b.style.background="linear-gradient(135deg,#2f9e44,#14532d)";b.innerHTML='<i>🌱</i><span><b>Путь новичка</b><small>Награды за 7 дней: '+got+'/7 · ускоритель ×2</small></span><em>›</em>';box.insertBefore(b,box.firstChild)}}}catch(e){}return x}}
 let tries=0;const boot=setInterval(()=>{if(++tries>40){clearInterval(boot);return}if(typeof S==="undefined"||!S||!S.cards)return;clearInterval(boot);
-  try{if(on()&&day()<=NBW.grace&&localStorage.getItem("nbtip"+md(now()))!=="1"){localStorage.setItem("nbtip"+md(now()),"1");setTimeout(()=>{try{toast("🌱 «Путь новичка»: награды за 7 дней и ускоритель ×2 — в меню «Ещё»")}catch(e){}},5000)}}catch(e){}},500);
+  try{if(on()&&day()<=NBW.grace&&localStorage.getItem("nbtip"+md(now()))!=="1"){localStorage.setItem("nbtip"+md(now()),"1");0}}catch(e){}},500);
 })();

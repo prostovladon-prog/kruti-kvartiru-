@@ -295,7 +295,7 @@ function n2Open(){const N=S&&S.n2;if(!N)return;$("modal").hidden=false;const sh=
   $("n2-x").onclick=closeModal;if($("n2-go"))$("n2-go").onclick=()=>{try{rfInvite()}catch(e){toast("Открой Таверна → Реф-кейс → «Позвать друга»")}}}
 {const _mg=menuGo;menuGo=function(k){if(k==="n2"){menuClose();return n2Open()}return _mg.apply(this,arguments)}}
 /* показать один раз при входе новичку */
-{const _ra=renderAll;let n2shown=false;renderAll=function(){const r=_ra.apply(this,arguments);try{if(!n2shown&&S&&S.n2&&!S.n2.got&&$("modal").hidden&&(S.nOp||0)>=3){let k=0;try{k=localStorage.getItem("we-n2")}catch(e){}if(!k){n2shown=true;try{localStorage.setItem("we-n2","1")}catch(e){}setTimeout(()=>{if($("modal").hidden)n2Open()},1500)}}}catch(e){}return r}}
+{const _ra=renderAll;let n2shown=false;renderAll=function(){const r=_ra.apply(this,arguments);try{if(0&&!n2shown&&S&&S.n2&&!S.n2.got&&$("modal").hidden&&(S.nOp||0)>=3){let k=0;try{k=localStorage.getItem("we-n2")}catch(e){}if(!k){n2shown=true;try{localStorage.setItem("we-n2","1")}catch(e){}setTimeout(()=>{if($("modal").hidden)n2Open()},1500)}}}catch(e){}return r}}
 /* ===== производительность: кнопку чата пересчитываем раз в кадр, а не после каждой перерисовки (убирает принудительную раскладку) ===== */
 {const _fu=fabUpdate;let q=0;fabUpdate=function(){if(q)return;q=requestAnimationFrame(()=>{q=0;try{_fu()}catch(e){}})}}
 /* ===== Опросы в чате ===== */
@@ -596,7 +596,9 @@ function unlTease(U){const n=S.nOp||0,m=$("modal"),sh=$("msheet");m.hidden=false
 function unlApply(){if(!S)return;const on=unlOn();UNLOCKS.forEach(U=>U.tabs.forEach(id=>{const b=$(id);if(!b)return;const lk=on&&(S.nOp||0)<U.at;b.classList.toggle("lk",lk);
   const nw=on&&!lk&&!(S.unl||{})[U.k];b.classList.toggle("unl-new",nw)}));
  if(!on)return;const R=UNLOCKS.find(U=>(S.nOp||0)>=U.at&&!(S.unl||{})[U.k]);if(R&&$("modal").hidden&&!unlApply.shown&&!$("tut")&&!$("nks")&&!$("sbg")&&!$("chg")){unlApply.shown=R.k;unlParty(R)}}
-function unlParty(U){const m=$("modal"),sh=$("msheet");if(!m.hidden){unlApply.shown=0;return}m.hidden=false;try{sfx.fanfare();burst(4);hapN("success")}catch(e){}
+/* 22.12: без окна — подарок приходит сам, открытый раздел подсвечен внизу */
+async function unlParty(U){const r=await act("unl_claim",{k:U.k});unlApply.shown=0;if(!r)return;try{sfx.coin();hapN("success")}catch(e){}toast("🔓 Открыт раздел «"+U.n+"»! Подарок: +"+r.sp+" "+plural(r.sp,"прокрутка","прокрутки","прокруток"));renderAll();U.tabs.forEach(id=>{const b=$(id);if(b){b.classList.add("unl-new");b.addEventListener("click",()=>b.classList.remove("unl-new"),{once:true})}})}
+function unlPartyOld(U){const m=$("modal"),sh=$("msheet");if(!m.hidden){unlApply.shown=0;return}m.hidden=false;try{sfx.fanfare();burst(4);hapN("success")}catch(e){}
  sh.innerHTML='<div class="box nickbox unlbox party"><div class="unl-ic">🎉'+U.ic+'</div><h3>Открыт новый раздел: '+U.n+'!</h3><p class="cln">'+U.d+'</p><button type="button" class="craftbtn" id="unl-take">🎁 Забрать +'+U.gift+' прокрутки и открыть</button></div>';
  $("unl-take").onclick=async()=>{const r=await act("unl_claim",{k:U.k});unlApply.shown=0;closeModal();if(r){toast("🎁 +"+r.sp+" прокруток!");renderAll()}const t=$(U.tabs[0]);if(t)setTimeout(()=>t.click(),150)}}
 window.addEventListener("click",e=>{if(!S||!unlOn())return;const t=e.target.closest&&e.target.closest("nav.tabs button");if(t){const U=unlOfTab(t.id);if(U&&unlLocked(U.k)){e.preventDefault();e.stopImmediatePropagation();hap("light");unlTease(U)}}},true);
@@ -1112,7 +1114,7 @@ let cwD=null,cwAt=0;async function cwLoad(){if(Date.now()-cwAt<60e3&&cwD)return 
  v.onclick=async e=>{const x=e.target.closest("[data-fu]");if(!x)return;const P=await act("profile",{uid:+x.dataset.fu});if(P)openShowcase(P)}}catch(e){}return o}}
 
 /* 👥 «тебя добавили в друзья» — уведомление в игре, а не в боте */
-let frIncT=0;async function frIncCheck(){if(Date.now()-frIncT<600000||!S||!ONLINE||newbieQuiet()||document.hidden||!$("modal").hidden||$("tut")||$("nks")||$("sbg")||$("chg")||$("frinc"))return;
+let frIncT=0;async function frIncCheck(){if(performance.now()<3e5||Date.now()-frIncT<600000||!S||!ONLINE||newbieQuiet()||document.hidden||!$("modal").hidden||$("tut")||$("nks")||$("sbg")||$("chg")||$("frinc"))return;
   frIncT=Date.now();let r=null;const _t=toast;toast=()=>{};try{r=await act("fr_list")}catch(e){}finally{toast=_t}if(!r||!r.inc)return;
   let seen=[];try{seen=JSON.parse(localStorage.getItem("we-frinc")||"[]")}catch(e){}const nw=r.inc.filter(x=>!seen.includes(x.uid));
   try{localStorage.setItem("we-frinc",JSON.stringify(r.inc.map(x=>x.uid).concat(seen).slice(0,300)))}catch(e){}if(!nw.length)return;
@@ -1124,7 +1126,7 @@ setTimeout(()=>setInterval(()=>{try{frIncCheck()}catch(e){}},20000),5000);
 {let tries=0;const t=setInterval(async()=>{if(++tries>40){clearInterval(t);return}if(!S||!ONLINE)return;clearInterval(t);
   if(S.adb||(S.created&&NOW()-S.created>2*864e5))return;try{if(localStorage.getItem("we-adb"))return}catch(e){}
   let r=null;const _t=toast;toast=()=>{};try{r=await act("ad_bonus")}finally{toast=_t}try{localStorage.setItem("we-adb","1")}catch(e){}
-  if(!r||!r.card)return;const go=()=>{if(!$("modal").hidden||$("tut")||$("nks")){setTimeout(go,3000);return}
+  if(!r||!r.card)return;renderAll();sfx.fanfare();burst(4);toast("🎁 Подарок "+(r.from||"от друзей")+": легендарный «"+HEROES[r.card.h][0]+"» уже в коллекции и +"+r.sp+" прокруток!");return;const go=()=>{if(!$("modal").hidden||$("tut")||$("nks")){setTimeout(go,3000);return}
     const m=$("modal"),sh=$("msheet");m.hidden=false;const H=HEROES[r.card.h];
     sh.innerHTML='<div class="box nickbox"><h3>🎁 Подарок '+escH(r.from||"от друзей")+'!</h3><p>Ты пришёл от наших друзей — держи <b>легендарную карточку «'+escH(H[0])+'»</b> и <b>+'+r.sp+' 🎴 прокруток</b>!</p><button type="button" class="craftbtn" id="adb-go">⚔️ Посмотреть карточку</button></div>';
     sfx.fanfare();burst(6);hapN("success");renderAll();$("adb-go").onclick=()=>{closeModal();openCardView(r.card)}};go()},1500)}

@@ -385,7 +385,7 @@ function drawCb(){const b=$("cb-box");if(!b)return;if(!S||!ONLINE||!S.cb||S.cb.c
 setInterval(()=>{try{if(S&&!$("sec-spin").hidden)drawCb()}catch(e){}},1000);
 const _renderFree=renderFree;renderFree=function(){_renderFree();try{drawCb()}catch(e){}};
 /* после ника и соглашения один раз предлагаем напоминания с подарком */
-function pmBonusAsk(){if(!S||!ONLINE||!S.nick||S.pm||S.pmBonus||termsNeed()||typeof canPmAsk!=="function"||!canPmAsk()||!$("modal").hidden||document.querySelector(".terms,.wrev,.onb-hl,#onb"))return;
+function pmBonusAsk(){return;if(!S||!ONLINE||!S.nick||S.pm||S.pmBonus||termsNeed()||typeof canPmAsk!=="function"||!canPmAsk()||!$("modal").hidden||document.querySelector(".terms,.wrev,.onb-hl,#onb"))return;
   try{if(localStorage.getItem("we-pm-ask2"))return;localStorage.setItem("we-pm-ask2","1")}catch(e){return}
   const m=$("modal"),sh=$("msheet");m.hidden=false;sh.innerHTML='<div class="box nickbox"><h3>🔔 +3 прокрутки за напоминания</h3><p>Разреши боту писать — и сразу получишь <b>3 прокрутки</b>. Бот напомнит, когда готовы новые прокрутки, позовёт за сундуком и скажет, если купят твою карточку. Ночью не пишет.</p><button type="button" class="craftbtn" id="pmb-yes">Включить и забрать +3</button><button type="button" class="ghost" id="pmb-no">Не сейчас</button></div>';
   $("pmb-yes").onclick=()=>{closeModal();enablePm()};$("pmb-no").onclick=closeModal}
@@ -654,7 +654,7 @@ function drawPassStrip(){if(!S)return;let el=$("ps-strip");const fb=$("free-box"
 
 /* «что нового» — только тем, кто был в игре до обновления. Новички видят только обучение */
 const NEWS4_CUT=Date.UTC(2026,9,25,17,45);
-function newsUpd4(){if(!S||!ONLINE||!$("modal").hidden||document.querySelector(".wrev,.onb-hl,.terms,.cqbt"))return false;if(!S.created||S.created>=NEWS4_CUT)return true;
+function newsUpd4(){return true;if(!S||!ONLINE||!$("modal").hidden||document.querySelector(".wrev,.onb-hl,.terms,.cqbt"))return false;if(!S.created||S.created>=NEWS4_CUT)return true;
   try{if(localStorage.getItem("we-news-upd4"))return true;if(termsNeed())return false;localStorage.setItem("we-news-upd4","1")}catch(e){return true}
   const m=$("modal"),sh=$("msheet");m.hidden=false;const T=passTheme(passSeason(NOW()));
   sh.innerHTML='<div class="box nickbox newsb"><h3>⚔️ Большое обновление!</h3><ul>'+
@@ -1040,7 +1040,7 @@ pmBonusAsk=popWrap(pmBonusAsk,"we-pm-ask2",{newbieSkip:0});
 newsUpd4=popWrap(newsUpd4,"we-news-upd4",{});
 /* объявление о конкурсе историй — всем, кто заходит во время конкурса (один раз) */
 function storyAnnOk(){const C=chData;return !!(S&&ONLINE&&C&&C.story&&C.phase==="on"&&!C.me&&S.nick&&!termsNeed())}
-function storyAnnWaiting(){if(!storyAnnOk())return false;try{return !localStorage.getItem("we-story-"+chData.id+"-"+mskDay(NOW()))}catch(e){return false}}
+function storyAnnWaiting(){return false;if(!storyAnnOk())return false;try{return !localStorage.getItem("we-story-"+chData.id+"-"+mskDay(NOW()))}catch(e){return false}}
 function storyAnn(){if(!storyAnnWaiting()||newbieQuiet()||popShown||!$("modal").hidden||document.querySelector(".wsheet,.wrev,.terms,#onb,.onb-hl,.cqbt"))return;const C=chData;
   try{localStorage.setItem("we-story-"+C.id+"-"+mskDay(NOW()),"1")}catch(e){return}popShown=true;const m=$("modal"),sh=$("msheet");m.hidden=false;
   sh.innerHTML=C.nk?'<div class="box nickbox newsb"><h3>🎁 Конкурс: 3 сундука!</h3><img src="'+C.post+'" alt="" style="width:100%;border-radius:14px;border:3px solid var(--ink);margin:4px 0 8px" onerror="this.remove()"><ul>'+C.prizes.map((p,k)=>'<li>'+["🥇","🥈","🥉"][k]+' <b>'+esc(p)+'</b></li>').join("")+'</ul><p>Выложи историю с фото конкурса и впиши <b>@VoinyEpohBot</b> в ник или описание. До '+new Date(C.end+3*3600e3).toISOString().slice(8,10)+'.'+new Date(C.end+3*3600e3).toISOString().slice(5,7)+' '+new Date(C.end+3*3600e3).toISOString().slice(11,16)+'</p><button type="button" class="craftbtn" id="sa-go">📸 Участвовать</button><button type="button" class="ghost" id="sa-x">Позже</button></div>':'<div class="box nickbox newsb"><h3>'+(C.gift?"🐉 Розыгрыш NFT-подарка":"📸 Конкурс историй")+' — '+(new Date(C.end+3*3600e3).toISOString().slice(0,10)!==mskDay(NOW())?"2 дня!":"последний день!")+'</h3><img src="'+(C.post||C.img.replace("story-contest","post-story"))+'" alt="" style="width:100%;border-radius:14px;border:3px solid var(--ink);margin:4px 0 8px" onerror="this.remove()"><ul><li>🥇 <b>'+esc(C.prizes[0])+'</b></li><li>🥈 <b>'+esc(C.prizes[1])+'</b> на игровой баланс</li><li>🥉 <b>'+esc(C.prizes[2])+'</b> на игровой баланс</li></ul><p>'+(C.fr?'Пригласи <b>'+C.fr+' друзей</b> и в':'В')+'ыложи историю с игрой в Telegram или Instagram до '+new Date(C.end+3*3600e3).toISOString().slice(8,10)+'.'+new Date(C.end+3*3600e3).toISOString().slice(5,7)+' 22:00 — фото и твою ссылку на бота уже приготовили. Не удаляй историю 24 часа. Итоги — '+new Date(C.resAt+3*3600e3).toISOString().slice(8,10)+'.'+new Date(C.resAt+3*3600e3).toISOString().slice(5,7)+' в 22:00.</p><button type="button" class="craftbtn" id="sa-go">📸 Участвовать</button><button type="button" class="ghost" id="sa-x">Позже</button></div>';

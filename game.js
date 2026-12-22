@@ -2511,14 +2511,15 @@ const canPmAsk=()=>ONLINE&&!S.pm&&tg&&tg.requestWriteAccess&&(!tg.isVersionAtLea
 function renderPm(){const row=$("pm-row");if(row)row.hidden=!canPmAsk()}
 function enablePm(){if(!canPmAsk())return;try{tg.requestWriteAccess(ok=>{if(ok){act("pm_on").then(r=>{S.pm=1;renderAll();renderPm();if(r&&r.bonus){sfx.reveal(2);burst(3);hapN("success");toast("🔔 Уведомления включены! +"+r.bonus+" прокруток"+(r.stars?" и +"+r.stars+" ⭐ на баланс":"")+" 🎁")}else toast("🔔 Напоминания включены! Бот напишет, когда прокрутки будут готовы")})}else toast("Без разрешения бот не сможет напомнить о прокрутках")})}catch(e){}}
 $("pm-go").onclick=enablePm;
-function askPm(){if(!canPmAsk()||!$("modal").hidden)return;const k="we-pm-ask-"+mskDay(NOW());let asked=null;try{asked=localStorage.getItem(k)}catch(e){}if(asked)return;try{localStorage.setItem(k,"1")}catch(e){}
+/* 22.12: на старте ничего не просим. Окно про уведомления — не раньше 15 минут за заход, после подписок и не чаще раза в 3 дня */
+function askPm(){if(!canPmAsk()||!$("modal").hidden||performance.now()<9e5||S.community&&!(S.community.channel&&S.community.chat))return;let at=0;try{at=+localStorage.getItem("we-pm-ask3")||0}catch(e){}if(Date.now()-at<3*864e5)return;try{localStorage.setItem("we-pm-ask3",String(Date.now()))}catch(e){}
   const m=$("modal"),sh=$("msheet");sh.innerHTML="";m.hidden=false;
   const nb=!S.pmB;sh.innerHTML='<div class="box nickbox"><h3>🔔 Включи уведомления'+(nb?' — +20 🎴 и +30 ⭐':'')+'</h3><p>Новые '+SPINS_MAX+' прокруток будут через 2 часа. Бот напишет, когда они будут готовы, а ещё если кто-то нападёт на твоих воинов или купит твою карточку. Ночью не пишет.</p>'+(nb?'<p class="pc3-warn">🎁 Сразу +20 прокруток и +30 ⭐ на игровой баланс. ⚠️ Если потом заблокируешь бота или выключишь уведомления, бонус спишется.</p>':'')+'<button type="button" class="craftbtn" id="pm-yes">Да, напоминать</button><button type="button" class="ghost" id="pm-no">Не надо</button></div>';
   $("pm-yes").onclick=()=>{closeModal();enablePm()};$("pm-no").onclick=closeModal}
 
 /* ---------- подсказка про закалку ---------- */
 const canForge=c=>!(FIN[c.f].excl||c.part)&&(c.stars||0)<STAR_MAX&&lvl(c)>=STAR_LVL[c.stars||0];
-function forgeHint(){if(!S||onbStep>=0||!$("modal").hidden||$("onb"))return;let shown=null;try{shown=localStorage.getItem("we-forge-hint")}catch(e){}if(shown)return;
+function forgeHint(){return;if(!S||onbStep>=0||!$("modal").hidden||$("onb"))return;let shown=null;try{shown=localStorage.getItem("we-forge-hint")}catch(e){}if(shown)return;
   if(S.cards.some(c=>c.stars))return;const c=S.cards.find(canForge);if(!c)return;try{localStorage.setItem("we-forge-hint","1")}catch(e){}
   const el=$("tab-cards");el.classList.add("onb-hl");const b=document.createElement("div");b.id="onb";b.className="onb";
   b.innerHTML='<div class="onb-n">Новое</div><p></p><div class="onb-b"><button type="button" class="mini2" id="fh-go">Показать</button><button type="button" class="ghost" id="fh-no">Потом</button></div>';

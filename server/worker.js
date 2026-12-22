@@ -3310,7 +3310,7 @@ async function checkInit(initData,token){
 let schemaOk=false;
 /* Миграции базы. На бесплатном тарифе Cloudflare одно обращение может сделать не больше 50 запросов к базе,
    поэтому сначала смотрим, что уже есть (2 запроса), и выполняем только недостающее. Номер версии хранится в kv. */
-const SCHEMA_V=127;const NEWB_MS=3*864e5;
+const SCHEMA_V=128;const NEWB_MS=3*864e5;
 const MIGRATIONS=["CREATE TABLE IF NOT EXISTS fp_log (l INTEGER PRIMARY KEY, r INTEGER NOT NULL, uid INTEGER NOT NULL, h INTEGER NOT NULL, f INTEGER NOT NULL, pts INTEGER NOT NULL DEFAULT 0, helper INTEGER NOT NULL DEFAULT 0, t INTEGER NOT NULL, done INTEGER NOT NULL DEFAULT 0)","CREATE INDEX IF NOT EXISTS cards_part ON cards(part) WHERE part>0","CREATE TABLE IF NOT EXISTS bg_s (uid INTEGER PRIMARY KEY, s INTEGER NOT NULL DEFAULT 0, c INTEGER NOT NULL DEFAULT 0, t INTEGER NOT NULL DEFAULT 0, m TEXT NOT NULL DEFAULT '', p TEXT NOT NULL DEFAULT '')","CREATE TABLE IF NOT EXISTS sup (id INTEGER PRIMARY KEY AUTOINCREMENT, uid INTEGER NOT NULL, k TEXT NOT NULL, w TEXT, t TEXT NOT NULL, st TEXT NOT NULL DEFAULT 'new', a TEXT, r INTEGER NOT NULL DEFAULT 0, img INTEGER NOT NULL DEFAULT 0, vid TEXT, amsg INTEGER, created INTEGER NOT NULL, upd INTEGER)","CREATE INDEX IF NOT EXISTS sup_uid ON sup(uid,id)","CREATE TABLE IF NOT EXISTS sg_pm (uid INTEGER PRIMARY KEY, clan INTEGER NOT NULL)","CREATE TABLE IF NOT EXISTS sg_pc (clan INTEGER PRIMARY KEY, act INTEGER NOT NULL, t INTEGER)","CREATE TABLE IF NOT EXISTS sg_pt (clan INTEGER NOT NULL, task INTEGER NOT NULL, t INTEGER, PRIMARY KEY(clan,task))","CREATE INDEX IF NOT EXISTS tk_events_cgt ON tk_events(cid,g,t)","CREATE TABLE IF NOT EXISTS sg_sc (uid INTEGER PRIMARY KEY, clan INTEGER, n INTEGER NOT NULL DEFAULT 0, t INTEGER)","CREATE TABLE IF NOT EXISTS sg_cell (clan INTEGER NOT NULL, cell INTEGER NOT NULL, uid INTEGER, res INTEGER, t INTEGER, PRIMARY KEY(clan,cell))","CREATE TABLE IF NOT EXISTS sg_clan (clan INTEGER PRIMARY KEY, bonus INTEGER NOT NULL DEFAULT 0, by INTEGER, t INTEGER)","CREATE TABLE IF NOT EXISTS sg_vote (clan INTEGER NOT NULL, part INTEGER NOT NULL, uid INTEGER NOT NULL, tac TEXT NOT NULL, t INTEGER, PRIMARY KEY(clan,part,uid))","CREATE TABLE IF NOT EXISTS sg_dmg (day TEXT NOT NULL, uid INTEGER NOT NULL, clan INTEGER NOT NULL DEFAULT 0, part INTEGER NOT NULL, n INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(day,uid))","CREATE INDEX IF NOT EXISTS sg_dmg_cp ON sg_dmg(clan,part)","CREATE INDEX IF NOT EXISTS sg_dmg_u ON sg_dmg(uid)","CREATE TABLE IF NOT EXISTS sg_part (clan INTEGER NOT NULL, part INTEGER NOT NULL, hp INTEGER NOT NULL, broke INTEGER, PRIMARY KEY(clan,part))","CREATE TABLE IF NOT EXISTS sg_king (uid INTEGER PRIMARY KEY, clan INTEGER, hits INTEGER NOT NULL DEFAULT 0, dmg INTEGER NOT NULL DEFAULT 0, last INTEGER NOT NULL DEFAULT 0)","CREATE TABLE IF NOT EXISTS sg_pay (k TEXT PRIMARY KEY, uid INTEGER, t INTEGER)","CREATE TABLE IF NOT EXISTS fr_ans (ev TEXT NOT NULL, r INTEGER NOT NULL, uid INTEGER NOT NULL, ok INTEGER NOT NULL DEFAULT 0, tries INTEGER NOT NULL DEFAULT 0, pts INTEGER NOT NULL DEFAULT 0, t INTEGER, PRIMARY KEY(ev,r,uid))","CREATE INDEX IF NOT EXISTS fr_ans_uid ON fr_ans(ev,uid)","CREATE TABLE IF NOT EXISTS fr_lot (ev TEXT NOT NULL, id INTEGER NOT NULL, buyer INTEGER, t INTEGER, h INTEGER, f INTEGER, PRIMARY KEY(ev,id))","CREATE TABLE IF NOT EXISTS dev_log (uid INTEGER NOT NULL, ip TEXT NOT NULL, ua TEXT NOT NULL, scr TEXT NOT NULL DEFAULT '', dev TEXT, first INTEGER, last INTEGER, n INTEGER NOT NULL DEFAULT 1, PRIMARY KEY(uid,ip,ua,scr))","CREATE INDEX IF NOT EXISTS dev_log_ip ON dev_log(ip)","CREATE INDEX IF NOT EXISTS dev_log_ua ON dev_log(ua,scr)","CREATE TABLE IF NOT EXISTS dev_watch (uid INTEGER PRIMARY KEY, t INTEGER)","CREATE TABLE IF NOT EXISTS dev_raw (id INTEGER PRIMARY KEY AUTOINCREMENT, uid INTEGER NOT NULL, t INTEGER NOT NULL, ip TEXT, ua TEXT, scr TEXT, dev TEXT)","CREATE INDEX IF NOT EXISTS dev_raw_uid ON dev_raw(uid,t)",
     /* 15.12: сброс карты (престиж): pr — сколько раз сброшена (0–5), gs — золото, вложенное в прокачку с прошлого сброса (возвращается при сбросе) */
     /* 15.12: рынок вещей дракона */
@@ -3483,6 +3483,7 @@ const MIGRATIONS=["CREATE TABLE IF NOT EXISTS fp_log (l INTEGER PRIMARY KEY, r I
  "CREATE TABLE IF NOT EXISTS hr_round (id INTEGER PRIMARY KEY, fs INTEGER NOT NULL, ct INTEGER NOT NULL, win INTEGER NOT NULL)",
  "CREATE TABLE IF NOT EXISTS hr_bet (rid INTEGER NOT NULL, uid INTEGER NOT NULL, name TEXT, h INTEGER NOT NULL, b INTEGER NOT NULL, win INTEGER, t INTEGER NOT NULL, PRIMARY KEY(rid,uid))",
  "CREATE INDEX IF NOT EXISTS hr_bet_open ON hr_bet(win,rid)",
+ "ALTER TABLE users ADD COLUMN play_ms INTEGER NOT NULL DEFAULT 0",   /* 22.12: сколько всего играл — окно подписки только после 15 минут */
  "ALTER TABLE kn_users ADD COLUMN xf INTEGER NOT NULL DEFAULT 0",   /* 22.12: ковки с выхода новых сетов — гарантия Астральной части */
  "ALTER TABLE users ADD COLUMN dyn INTEGER NOT NULL DEFAULT 0",   /* 20.12: 👑 ступень Династии */
  "CREATE TABLE IF NOT EXISTS lh (d TEXT NOT NULL, uid INTEGER NOT NULL, cid INTEGER, h INTEGER, f INTEGER, pow INTEGER NOT NULL DEFAULT 0, name TEXT, alive INTEGER NOT NULL DEFAULT 1, r INTEGER NOT NULL DEFAULT 0, w INTEGER NOT NULL DEFAULT 0, lost INTEGER NOT NULL DEFAULT 0, rev INTEGER NOT NULL DEFAULT 0, last TEXT, PRIMARY KEY(d,uid))",   /* 18.12: сколько сбросов в текущем 7-дневном окне (окно — от cards.pt) */
@@ -3924,7 +3925,7 @@ async function stateFor(env,me){
     await env.DB.prepare("UPDATE users SET worth=?,album=?,wins=?,emp=? WHERE id=?").bind(worth,album,wins,emp,me.id).run();
     const r0=empRank(u.emp||0),r1=empRank(emp);if(r1>r0&&r1>=3&&(u.emp||0)>0)try{await hypeAdd(env,me.id,EMP.R[r1].ic+" поднял Империю до ранга «"+EMP.R[r1].n+"»!",r1>=4)}catch(e){}}
   S.quiz=null;
-  S.community={required:!(S.subGot2&&S.chatGot)&&(S.nOp||0)>=COMM_FREE,channel:!!S.subGot2,chat:!!S.chatGot};
+  S.community={required:commNeed(me.id,S),channel:!!S.subGot2,chat:!!S.chatGot};
   S.recruit=await recruitSummary(env,me.id);
   try{S.tower=towerView(S,Date.now())}catch(e){S.tower=null}
   return S;
@@ -7023,7 +7024,14 @@ async function adBonus(env,me){await adEnsure(env);const codes=Object.keys(AD_BO
   if(!r)return {none:1};return doAction(env,me,"ad_bonus",{},{adBon:AD_BONUS[r.code]})}
 
 /* чат игроков: бот должен быть участником (лучше админом) группы */
-const CHAT="@voinyepohchat",COMM_FREE=15;
+const CHAT="@voinyepohchat";
+/* 22.12: подписка на канал и чат обязательна только после 15 минут в игре. Время считает сервер по запросам игрока: между двумя запросами засчитывается не больше минуты.
+   Кто уже подтвердил подписки, того не считаем. Раз в 20 секунд время пишется в users.play_ms, поэтому перезапуск сервера его не сбрасывает */
+const PLAY_NEED=15*6e4,PLAYT=new Map();
+async function playTick(env,uid){const now=Date.now();let L=PLAYT.get(uid);if(L&&L.ok)return;
+  if(!L){if(PLAYT.size>2e4)PLAYT.clear();const r=await env.DB.prepare("SELECT play_ms FROM users WHERE id=?").bind(uid).first();if(!PLAYT.has(uid))PLAYT.set(uid,{ms:r&&r.play_ms||0,sv:r&&r.play_ms||0,t:now});return}
+  L.ms+=Math.min(6e4,Math.max(0,now-L.t));L.t=now;if(L.ms-L.sv>=2e4){L.sv=L.ms;await env.DB.prepare("UPDATE users SET play_ms=MAX(play_ms,?) WHERE id=?").bind(Math.round(L.ms),uid).run()}}
+function commNeed(uid,st){const L=PLAYT.get(uid);if(st.subGot2&&st.chatGot){if(L)L.ok=1;else PLAYT.set(uid,{ok:1,ms:0});return false}return !!L&&!L.ok&&L.ms>=PLAY_NEED}
 async function chatCheck(env,me){
   if(me.dev)return doAction(env,me,"chat_reward",{},{chatOk:true});
   const j=await tgApi(env,"getChatMember",{chat_id:env.CHAT||CHAT,user_id:me.id}).catch(()=>({}));
@@ -16240,7 +16248,7 @@ async function handle(req,env){{
     let body;try{body=await req.json()}catch(e){return J({ok:false,err:"Плохой запрос"},400)}
     const a=String(body.a||""),p=body.p||{};
     if(a==="open"||a==="open_multi")CLREQ.set(req,{uid:me.id,n:a==="open"?1:Math.max(1,Math.min(50,+p.n||1))});
-    devLog(env,req,me).catch(()=>{});
+    devLog(env,req,me).catch(()=>{});await playTick(env,me.id).catch(e=>console.error("play",e&&e.message));
     if(a&&!ACT_SKIP.test(a))env.DB.prepare("INSERT INTO act_u(d,k,uid,n) VALUES(?,?,?,1) ON CONFLICT(d,k,uid) DO UPDATE SET n=n+1").bind(dayOf(Date.now()),a.slice(0,32),me.id).run().catch(()=>{});
 
     if(/^b3_(get|cr|setup|rep|find|attack)$/.test(a)){try{const res=await b3Api(env,me,a,p);return J(a==="b3_attack"?{ok:true,res,S:await stateFor(env,me)}:{ok:true,res})}catch(e){if(e instanceof GameError)return J({ok:false,err:e.message});throw e}}
@@ -16336,7 +16344,7 @@ async function handle(req,env){{
       if(a==="seal_get"||a==="seal_answer")return J({ok:true,res:await (a==="seal_get"?sealState(env,me.id):sealAnswer(env,me.id,p))});
       if(a==="recruit_get")return J({ok:true,res:await recruitView(env,me.id)});
       if(a==="community_reward")fail("Неизвестное действие");
-      if(a==="open"||a==="open_multi"){const {u}=await loadUser(env,me),st=JSON.parse(u.state||"{}");if(!(st.subGot2&&st.chatGot)&&(st.nOp||0)>=COMM_FREE){   /* 09.12: первые 15 карт — без подписок, чтобы новичок сначала втянулся */
+      if(a==="open"||a==="open_multi"){const {u}=await loadUser(env,me),st=JSON.parse(u.state||"{}");if(commNeed(me.id,st)){   /* первые 15 минут в игре — без подписок, чтобы новичок сначала втянулся */
         const proof=me.dev?{known:true,channel:true,chat:true}:await cached("open-community:"+me.id,10000,()=>communityMembership(env,me.id));
         if(!((st.subGot2||proof.channel)&&(st.chatGot||proof.chat)))fail("Сначала подтверди подписки на канал и чат кнопкой «Проверить обе подписки»");
         await doAction(env,me,"community_reward",{},{communityProof:proof});
