@@ -8,7 +8,13 @@ const ART_ON=[1,2,3,4];
 const V="1",P="assets/art/";
 let off=false;try{off=/[?&]noart=1/.test(location.search)||localStorage.getItem("we-noart")==="1";if(/[?&]noart=0/.test(location.search))localStorage.removeItem("we-noart");else if(/[?&]noart=1/.test(location.search))localStorage.setItem("we-noart","1")}catch(e){}
 if(off)return;
-const url=n=>P+n+".png?v="+V;
+/* 23.12: все иконки лежат в одном файле pack.json и держатся прямо в памяти: раньше каждая качалась отдельно, и меню «Ещё» открывалось с пустыми плитками.
+   Сохраняем их и в телефоне, со второго входа сеть не нужна. Нет файла — работаем по-старому, отдельными картинками. Собирает tools/art_pack.py */
+const PACK_V="d40a7825",PK="we-artp";let PACK={};
+const url=n=>PACK[n]?"data:image/webp;base64,"+PACK[n]:P+n+".png?v="+V;
+const getPack=async()=>{try{const x=localStorage.getItem(PK);if(x&&x.startsWith(PACK_V+"|"))return JSON.parse(x.slice(PACK_V.length+1))}catch(e){}
+ try{const r=await fetch(P+"pack.json?v="+PACK_V);if(!r.ok)return {};const x=await r.text(),o=JSON.parse(x);try{localStorage.setItem(PK,PACK_V+"|"+x)}catch(e){}return o}catch(e){return {}}};
+const start=()=>{
 const STAGES={
  /* Этап 1 — шапка: +3, помощь, чат, звук, монета, руна, звезда в «Донат» */
  1:{img:["ui_bonus","ui_help","ui_chat","ui_sound_on","ui_sound_off","cur_coin","cur_rune","cur_star"],css:`
@@ -71,4 +77,6 @@ const ART_PREVIEW=[];const want=new Set(((location.search.match(/[?&]art=([\d,]+
 const prev=k=>{const S2=STAGES[k];if(!S2||ART_ON.includes(k))return;Promise.all(S2.img.map(load)).then(ok=>{if(ok.every(Boolean)){st.textContent+=S2.css;document.documentElement.classList.add("art"+k);if(S2.run)try{S2.run(S2)}catch(e){}}})};
 want.forEach(prev);
 {const t=setInterval(()=>{if(typeof S==="undefined"||!S)return;clearInterval(t);if(S.admin)ART_PREVIEW.forEach(k=>{if(!want.has(k))prev(k)})},1000)}
+};
+getPack().then(o=>{PACK=o||{};start()});
 })();
