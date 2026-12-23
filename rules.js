@@ -1774,7 +1774,7 @@ const XS={from:Date.UTC(2026,11,24,6),end:Date.UTC(2026,11,25,15),show:Date.UTC(
  gifts:{sp:{n:"20 прокруток",r:{sp:20}},cash:{n:"200 000 золота",r:{cash:2e5}},chest:{n:"Малый сундук",r:{chest:"small"}}},
  wishes:["С Новым годом, воин!","Пусть выпадет ошибка печати!","Удачи в каждой прокрутке!","Побед тебе и крепкого клана!","Пусть дракон растёт большим!","Тепла, снега и мандаринов!"]};
 /* 24.12.2026, 15:00–21:30: ❄️ Снежная битва, Красные против Синих. Снежки только бесплатные, всем поровну. Укрытие соперника клиенту до броска не отдавать */
-const SB={from:Date.UTC(2026,11,24,12),end:Date.UTC(2026,11,24,18,30),show:Date.UTC(2026,11,24,21),max:10,refill:5*6e4,need:10,hit:2,combo:2,dodge:1,spots:["Ёлка","Снеговик","Крепость"],teams:["Красные","Синие"],
+const SB={from:Date.UTC(2026,11,24,12),end:Date.UTC(2026,11,24,18,30),show:Date.UTC(2026,11,24,21),max:10,refill:5*6e4,need:10,hit:2,combo:2,dodge:1,heroes:[11,12,14,19,20,22,23,26,17,10],spots:["Пещера","Башня","Хижина"],teams:["Красные","Синие"],
  win:{sp:20,cash:1e5},lose:{sp:10,cash:5e4},top:[50,30,20]};
 const sbBalls=(b,bt,now)=>{const k=Math.max(0,Math.floor((now-bt)/SB.refill)),n=Math.min(SB.max,b+k);return {n,bt:n>=SB.max?now:bt+k*SB.refill}};
 const DGA_DAY=[{k:"n",need:3,sp:3,t:"Проведи 3 боя"},{k:"w",need:3,sh:40,t:"Победи 3 раза"},{k:"w",need:5,gem:1,t:"Победи 5 раз"}];

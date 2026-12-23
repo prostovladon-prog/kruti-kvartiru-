@@ -41,7 +41,7 @@ const U = []; for (let i = 0; i < 9; i++) { U.push(7100 + i); await call(7100 + 
 /* ===== Снежная битва ===== */
 let sbFoe;
 async function snow() { at(24, 14, 50); r = await call(U[0], "sb_join"); ok(!r.ok && /15:00/.test(r.err), "снежки: до 15:00 нельзя"); at(24, 15, 3); await tick(2); ok(cap(/СНЕЖНАЯ БИТВА НАЧАЛАСЬ/).length === 1, "пост о Снежной битве");
-  r = await call(U[0], "sb_join"); ok(r.ok && r.res.me.b === 10 && r.res.me.tg.name === "Снежный голем", "первый игрок кидает в голема", r); for (let i = 1; i < 6; i++) await call(U[i], "sb_join"); await call(U[1], "sb_join");
+  r = await call(U[0], "sb_join"); ok(r.ok && r.res.me.b === 10 && r.res.me.tg.name === "Наёмник" && r.res.me.tg.h >= 0, "первый игрок кидает в наёмника", r); for (let i = 1; i < 6; i++) await call(U[i], "sb_join"); await call(U[1], "sb_join");
   const TT = db.prepare("SELECT tm,COUNT(*) n FROM sb GROUP BY tm").all(); ok(TT.length === 2 && TT.every(x => x.n === 3), "команды равные: 3 и 3", TT);
   r = await call(U[0], "sb_get"); ok(r.res.me.tg.no >= 0 && !/"sp"/.test(JSON.stringify(r.res)), "укрытие цели до броска не видно", r.res.me);
   const row = u => db.prepare("SELECT * FROM sb WHERE uid=?").get(u), aim = u => JSON.parse(row(u).tg), th = async (u, hit) => { const g = aim(u); return call(u, "sb_throw", { p: hit ? g.sp : 3 - g.sp - g.no, n: row(u).th }); };
