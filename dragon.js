@@ -301,6 +301,7 @@ function dgSubDraw(){const el=$("dg-sub"),D=dgOf();if(!el||!D)return;document.qu
       '<figure><img src="assets/dragon/dragons/'+b.k+'.webp" alt="" loading="lazy" decoding="async"><figcaption>'+b.n+'</figcaption></figure>').join("")+'</div>';
   }
   else if(dgSub==="gem"){el.innerHTML=dgGemHTML()}
+  else if(dgSub==="arena"&&ONLINE&&!window.DGA_OLD){el.innerHTML='<button type="button" class="ar-ent" data-aropen="1"><img src="assets/dragon/dragons/fire.webp" alt="" width="64" height="64" loading="lazy"><span><b>Арена драконов</b><small>Бои по ходам, лиги и сундук недели</small></span><u>Войти</u></button>'}
   else if(dgSub==="arena"){el.innerHTML='<div id="dga-root">'+(dgaD?dgaHTML():'<p class="cln">Загружаю арену…</p>')+'</div>';dgaLoad()}
   else if(dgSub==="top"){el.innerHTML='<div class="dgtop" id="dg-top">'+(dgTopD?dgTopHTML():'<p class="cln">Загружаю…</p>')+'</div>';if(ONLINE)act("dg_top").then(r=>{if(!r)return;dgTopD=r;const t=$("dg-top");if(t&&dgSub==="top"){t.innerHTML=dgTopHTML();hydrateDgTop()}});else{dgTopD={list:[{uid:S.uid,name:S.name,pow:dgPower(D),lv:D.lv,b:D.b,dn:D.name,me:1,eq:[]}],place:1,total:1};el.querySelector("#dg-top").innerHTML=dgTopHTML()}}
   else{el.innerHTML='<div class="dghow"><h4>Стадии</h4>'+DG_STAGE.map((T,i)=>'<div class="dgstg'+(dgStage(dgLvS(D))>=i?" on":"")+'"><b>'+T.n+'</b><span>с '+T.lv+' ур.</span><em>'+(T.gift?"🎴 +"+T.gift+" в день":"—")+'</em></div>').join("")+

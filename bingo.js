@@ -61,8 +61,8 @@ const st=document.createElement("style");st.textContent=css;document.head.append
 /* куда ведёт клетка */
 const tabGo=t=>()=>{if(typeof goSub==="function"&&["col","craft","duel","conq","camp"].includes(t))return goSub(t);setTab(t)};
 const GO={spin:()=>setTab("spin"),fight:tabGo("duel"),rk:tabGo("duel"),tower:()=>menuGo("tower"),conq:tabGo("conq"),dun:()=>window.dunOpen?dunOpen():menuGo("dun"),camp:tabGo("camp"),
- knd:()=>$("tab-dragon").click(),forge:()=>$("tab-dragon").click(),dragon:()=>menuGo("dragon"),dga:()=>menuGo("dragon"),craft:tabGo("craft"),train:tabGo("col"),xpd:()=>window.xpdOpen?xpdOpen():menuGo("xpd"),gem:()=>menuGo("gems"),boss:()=>window.wbossOpen?wbossOpen():menuGo("wboss")};
-const WHERE={rk:"Вкладка «Бой» → рейтинговый бой",knd:"Вкладка «Рыцарь» → Поединки",forge:"Вкладка «Рыцарь» → Кузня",dragon:"Вкладка «Рыцарь» → Дракон",dga:"«Рыцарь» → Дракон → Арена",train:"Открой любую свою карту → Тренировать"};
+ knd:()=>$("tab-dragon").click(),forge:()=>$("tab-dragon").click(),dragon:()=>menuGo("dragon"),dga:()=>menuGo("dga"),craft:tabGo("craft"),train:tabGo("col"),xpd:()=>window.xpdOpen?xpdOpen():menuGo("xpd"),gem:()=>menuGo("gems"),boss:()=>window.wbossOpen?wbossOpen():menuGo("wboss")};
+const WHERE={rk:"Вкладка «Бой» → рейтинговый бой",knd:"Вкладка «Рыцарь» → Поединки",forge:"Вкладка «Рыцарь» → Кузня",dragon:"Вкладка «Рыцарь» → Дракон",dga:"«Ещё» → Арена драконов",train:"Открой любую свою карту → Тренировать"};
 const gold=k=>R&&R.gold.find(g=>g.ks.includes(k));const isX=k=>{const g=gold(k),n=now();return !!(g&&n>=g.f&&n<g.t)};
 
 function info(){const c=R.cells[sel];if(!c)return `<div class="bi"><p style="margin:0">👆 Нажми на клетку — увидишь задание, свой прогресс и кнопку, которая сразу ведёт в нужный режим.</p></div>`;const g=gold(c.k);

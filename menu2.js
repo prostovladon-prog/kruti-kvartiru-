@@ -4,7 +4,7 @@
    Убраны: «Нам 2 месяца», Голосование. Подключается последним в index.html — оборачивает уже готовый menuOpen. */
 (function(){
 const G=[
- ["fight","⚔️ Сражения",["dun","pw","today","tower","wboss","conq","b3","duel","lg","xpd","wheel","camp","quest","dcard","top","hof"]],
+ ["fight","⚔️ Сражения",["dga","dun","pw","today","tower","wboss","conq","b3","duel","lg","xpd","wheel","camp","quest","dcard","top","hof"]],
  ["coll","🗂 Коллекция",["shop","trade","craft","copy","forge","dyn","sec","hach","ach","gems","enc","best","odds","find"]],
  ["don","⭐ Донат",["dws","gold","don","topup","pass","luck","promo"]],
  ["soc","💬 Сообщество",["cit","clan","friends","chat","dm","dedm","sdlive"]],

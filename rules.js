@@ -1756,7 +1756,28 @@ const DG_SKIN={constellation:{n:"Корона созвездий",ic:"🌌",c:["
  abyss:{n:"Бездна",ic:"🌑",stars:249,c:["#2a1a3e","#ff4fd8","#0a0414"],eye:"shadow",acc:"horns",d:"Тёмный, с неоновыми рогами"},
  emperor:{n:"Император",ic:"👑",stars:399,c:["#ffcf2e","#fff7d0","#8a5a00"],eye:"gold",acc:"crown",d:"Золото и корона"}};
 /* арена драконов: бой против драконов других игроков. Лёд бьёт огонь, огонь — бурю, буря — лёд (+20%) */
-const DGA={day:7,vipDay:3,k:32,start:1000,win:{sh:12,xp:40},lose:{sh:4,xp:10},adv:1.2,prize:[200,100,50]};
+const DGA={day:7,vipDay:3,k:32,start:1000,win:{sh:18,xp:80},lose:{sh:6,xp:25},adv:1.2,prize:[200,100,50],need:5,rvH:48};
+/* 23.12: 🏟 Арена драконов 2.0. Лига считается по ЛУЧШЕМУ рейтингу недели, сундук лиги получает каждый, кто провёл за неделю DGA.need боёв. Всё бесплатно */
+const DGA_LG=[{k:"bronze",n:"Бронза",r:0,sp:3,sh:60,c:["#f0b482","#8a4a22"]},{k:"silver",n:"Серебро",r:1040,sp:5,sh:120,c:["#f1f5fb","#7f8ca3"]},{k:"gold",n:"Золото",r:1110,sp:8,sh:200,c:["#ffe88a","#c98308"]},
+ {k:"plat",n:"Платина",r:1200,sp:12,sh:320,gem:1,c:["#b8fff0","#1c8f8a"]},{k:"diam",n:"Алмаз",r:1320,sp:16,sh:480,gem:1,c:["#c9e4ff","#2f5fd8"]},{k:"legend",n:"Легенда",r:1450,sp:25,sh:700,gem:1,ap:1,c:["#ffb3a0","#c01f4a"]}];
+const dgaLg=r=>{let i=0;DGA_LG.forEach((L,k)=>{if(r>=L.r)i=k});return i};
+const DGA_TIER=[{n:"Слабее тебя",x:1},{n:"Равный",x:1.25},{n:"Сильнее тебя",x:1.6}],dgaTier=q=>q<.9?0:q<=1.12?1:2;
+/* сколько рейтинга даст победа и заберёт поражение: q = мощь соперника к моей. Дикие драконы дают меньше */
+const dgaDelta=(q,wild)=>({w:Math.round(Math.max(6,Math.min(28,16*Math.pow(q,1.5)))*(wild?.7:1)),l:-Math.max(5,Math.min(18,Math.round(12/q)))});
+const DGA_DAY=[{k:"n",need:3,sp:3,t:"Проведи 3 боя"},{k:"w",need:3,sh:40,t:"Победи 3 раза"},{k:"w",need:5,gem:1,t:"Победи 5 раз"}];
+/* бой по ходам. Приём нельзя повторить два раза подряд: ни тебе, ни сопернику. Искры копятся каждый ход, три искры — Дыхание, которое гасит только Оборона */
+const DGF={hp:100,sp:3,max:14,win:25,tie:13,lose:5,fire:30,fireG:12,rnd:.12};
+const dgfLegal=(last,sp)=>["rush","trick","guard"].filter(k=>k!==last).concat(sp>=DGF.sp?["fire"]:[]);
+function dgfRound(F,a,b,R){R=R||Math.random;const q=Math.max(.72,Math.min(1.39,Math.pow(F.pa/Math.max(1,F.pb),.55))),ka=q*(F.ea&&DGA_BEAT[F.ea]===F.eb?DGA.adv:1),kb=1/q*(F.eb&&DGA_BEAT[F.eb]===F.ea?DGA.adv:1);
+  const w=a==="fire"||b==="fire"?0:DGA_TBEAT[a]===b?1:DGA_TBEAT[b]===a?-1:0,hit=(x,y,v)=>x==="fire"?(y==="guard"?DGF.fireG:DGF.fire):y==="fire"?(x==="guard"?DGF.lose:DGF.tie):v>0?DGF.win:v<0?DGF.lose:x==="guard"?DGF.lose:DGF.tie,j=()=>1+(R()*2-1)*DGF.rnd;
+  const da=Math.max(1,Math.round(hit(a,b,w)*ka*j())),db=Math.max(1,Math.round(hit(b,a,-w)*kb*j()));F.n++;F.hb=Math.max(0,F.hb-da);F.ha=Math.max(0,F.ha-db);
+  /* оба упали разом: выстоял тот, кто ударил сильнее */
+  if(!F.ha&&!F.hb){if(da>=db)F.ha=1;else F.hb=1}
+  F.sa=a==="fire"?0:Math.min(DGF.sp,F.sa+(w>0?2:1));F.sb=b==="fire"?0:Math.min(DGF.sp,F.sb+(w<0?2:1));F.la=a;F.lb=b;
+  const end=!F.ha||!F.hb||F.n>=DGF.max?(F.ha>=F.hb?1:-1):0;return {a,b,da,db,w,end}}
+/* ход соперника. Он видит только то же, что и игрок: прошлый приём и искры. Текущий ход игрока ему не известен. ch — любимый приём, iq — как часто думает */
+function dgfAI(F,R){R=R||Math.random;const L=dgfLegal(F.lb,F.sb);if(L.includes("fire")&&R()<(F.la==="guard"?.8:F.sb&&F.hb<35?.6:.35))return "fire";const M=L.filter(k=>k!=="fire");
+  const best=DGA_TBEAT[F.la];if(best&&M.includes(best)&&R()<F.iq)return best;let W=M.map(k=>k===F.ch?2.2:1),x=R()*W.reduce((p,c)=>p+c,0);for(let i=0;i<M.length;i++){x-=W[i];if(x<=0)return M[i]}return M[M.length-1]}
 const DGA_BEAT={ice:"fire",fire:"storm",storm:"ice"};
 /* тактика боя: Натиск бьёт Хитрость, Хитрость — Оборону, Оборона — Натиск (+15%) */
 const DGA_TAC={rush:{n:"Натиск",ic:"💥",d:"бьёт Хитрость"},trick:{n:"Хитрость",ic:"🌀",d:"бьёт Оборону"},guard:{n:"Оборона",ic:"🛡",d:"бьёт Натиск"}},DGA_TBEAT={rush:"trick",trick:"guard",guard:"rush"},DGA_TK=1.15;
@@ -2627,8 +2648,16 @@ const ACTIONS={
   dg_skin(G){const D=G.st.dg;if(!D)fail("Сначала нужен дракон");const k=G.p.k?String(G.p.k):null;if(k&&!(D.skins||[]).includes(k))fail("Этот облик ещё не куплен");D.skin=k;return {skin:k}},
   dg_skin_grant(G){if(!G.ctx.grant)fail("Неизвестное действие");const D=G.st.dg;if(!D)fail("Сначала нужен дракон");const k=String(G.p.k||"");if(!DG_SKIN[k])fail("Нет такого облика");D.skins=D.skins||[];if(!D.skins.includes(k))D.skins.push(k);D.skin=k;return {skin:k}},
   dga_apply(G){const A=G.ctx.dga;if(!A)fail("Неизвестное действие");const st=G.st,D=st.dg;if(!D)fail("Сначала нужен дракон");const d=today(G.ctx.now);st.dgA=st.dgA&&st.dgA.d===d?st.dgA:{d,n:0};
-    if(dgAway(D,G.ctx.now))fail("Дракон в походе — арена после возвращения");const lim=DGA.day+(vipTier(st)?DGA.vipDay:0);if(st.dgA.n>=lim)fail("Бои на арене на сегодня закончились ("+lim+"). Завтра — новые!");if(A.check)return {left:lim-st.dgA.n};
-    st.dgA.n++;const R=A.win?DGA.win:DGA.lose;D.sh=(D.sh||0)+R.sh;dgAddXp(st,G.ctx,R.xp);let gem=null;if(A.win&&Math.random()<.08){gem=dgGemRoll(0);dgGemAdd(D,gem)}return {sh:R.sh,xp:R.xp,left:lim-st.dgA.n,gem}},
+    const lim=DGA.day+(vipTier(st)?DGA.vipDay:0);
+    /* начатый бой доигрывается всегда, даже если дракон ушёл в поход или наступил новый день */
+    if(!A.done){if(dgAway(D,G.ctx.now))fail("Дракон в походе — арена после возвращения");if(st.dgA.n>=lim)fail("Бои на арене на сегодня закончились ("+lim+"). Завтра — новые!")}if(A.check)return {left:lim-st.dgA.n,lim};
+    const o={day:[]},T=st.dgA;T.n++;if(A.win)T.w=(T.w|0)+1;st.dgSt=A.win?(st.dgSt|0)+1:0;const R=A.win?DGA.win:DGA.lose,ser=A.win?Math.min(5,Math.max(0,st.dgSt-1))*3:0;
+    o.sh=Math.round(R.sh*(A.win?(DGA_TIER[A.tier]||DGA_TIER[0]).x*(A.rv?2:1):1))+ser;o.ser=ser;o.st=st.dgSt;o.xp=dgAddXp(st,G.ctx,R.xp);D.sh=(D.sh||0)+o.sh;
+    if(A.win&&Math.random()<.08){o.gem=dgGemRoll(0);dgGemAdd(D,o.gem)}
+    DGA_DAY.forEach((Q,i)=>{if((T[Q.k]|0)<Q.need||(T.g|0)&(1<<i))return;T.g=(T.g|0)|(1<<i);const x={i};if(Q.sp){st.spins+=Q.sp;x.sp=Q.sp}if(Q.sh){D.sh+=Q.sh;x.sh=Q.sh}if(Q.gem){x.gem=dgGemRoll(0);dgGemAdd(D,x.gem)}o.day.push(x)});
+    o.left=Math.max(0,lim-T.n);return o},
+  /* сундук лиги за прошлую неделю: выдаёт сервер, один раз */
+  dga_gift(G){const A=G.ctx.dga;if(!A||A.chest==null)fail("Неизвестное действие");const st=G.st,D=st.dg,L=DGA_LG[A.chest];if(!D||!L)fail("Сначала нужен дракон");st.spins+=L.sp;D.sh=(D.sh||0)+L.sh;const o={lg:A.chest,sp:L.sp,sh:L.sh};if(L.gem){o.gem=dgGemRoll(1);dgGemAdd(D,o.gem)}if(L.ap){D.ap=(D.ap||0)+L.ap;o.ap=L.ap}return o},
   dg_grant(G){if(!G.ctx.grant)fail("Неизвестное действие");const {st,ctx,p}=G;const D=st.dg;if(!D)fail("Сначала нужен дракон");st.pays=st.pays||[];if(st.pays.includes(p.pid))return {dup:1};
     let out={k:p.k};const K=DG_CHEST[p.k];
     if(K&&K.stars){const it=dgNewItem(D,pick(K.p));D.inv.push(it);D.sh=(D.sh||0)+K.bonus;out.item=it;out.sh=K.bonus;D.shd=(D.shd|0)+(p.k==="div"?5:2)}
