@@ -28,7 +28,7 @@
 7. После пуша сказать владельцу: «клиент обновится сам; для сервера выполни `voiny-update`» (если трогал rules.js/server.js/worker.js).
 
 Новый клиентский JS-файл: добавить `<script>` в `index.html` **и** имя в список в `tools/bump.py`.
-Новая таблица/колонка БД: добавить SQL в массив `MIGRATIONS` в `server/server.js` и **увеличить `SCHEMA_V`** (сейчас 131). `ALTER TABLE ... ADD COLUMN` и `CREATE TABLE IF NOT EXISTS` применяются автоматически при старте. `server/schema.sql` — только базовые таблицы.
+Новая таблица/колонка БД: добавить SQL в массив `MIGRATIONS` в `server/server.js` и **увеличить `SCHEMA_V`** (сейчас 132). `ALTER TABLE ... ADD COLUMN` и `CREATE TABLE IF NOT EXISTS` применяются автоматически при старте. `server/schema.sql` — только базовые таблицы.
 
 ## Ключевая архитектура (коротко)
 
@@ -68,6 +68,7 @@
 
 - Санта: `XS` в rules.js, `xs_get/xs_join/xs_guess`, `xsTick` (в 18:00 25.12 замыкает участников в круг и выдаёт подарки), таблица `xs`, клиент `xmas.js` (`santaOpen()`, `?startapp=santa`). Имя Санты клиенту до ответа не отдавать.
 - Кубок: `DGK`, `dgkPts`, `dgaLim` в rules.js, таблица `dgk`, `dgkTick`, экран — в `dgarena.js` (`cupH`, `cupT`). В зачёт первые 10 боёв у всех, VIP преимущества не даёт — так и оставить. Повторить Кубок: новые даты в `DGK`, очистить `dgk`, новые ключи наград вместо `dgk…`/`dgktop` и постов `dir-cup-*`.
+- Снежная битва (24.12, 15:00–21:30): `SB` в rules.js, `sb_*`, `sbTick`, таблица `sb`, клиент `snowfight.js` (`sfOpen()`, `?startapp=sfight`; имя `snowOpen` и `?startapp=snow` заняты Снегурочкой). Укрытие цели клиенту до броска не отдавать. Снежки не продавать.
 - Посты двух дней — `dirTick`, личка — `DIR_DM`. Тест `server/xmas-test.mjs` (в check.mjs).
 
 ## Окна на старте (с 22.12.2026)

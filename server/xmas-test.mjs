@@ -36,10 +36,24 @@ const setLive = (u, f) => { const F = JSON.parse(db.prepare("SELECT live FROM dg
 async function play(u, i, win) { await call(u, "dga_home"); let q = await call(u, "dga_go", { i }); if (!q.ok) return q; setLive(u, F => { if (win) { F.hb = 1; F.pa *= 1; } else F.ha = 1; }); let v = q.res.v;
   for (let k = 0; k < 20; k++) { setLive(u, F => { if (win) { F.hb = 1; F.ha = 90; F.ea = F.eb = null; } else { F.ha = 1; F.hb = 90; } }); const m = await call(u, "dga_mv", { m: G.dgfLegal(v.me.last, 0)[0], n: v.n }); if (!m.ok) return m; v = m.res.v; if (m.res.end) return m; } }
 
-/* ===== Санта ===== */
+let r;
 const U = []; for (let i = 0; i < 9; i++) { U.push(7100 + i); await call(7100 + i, "sync"); db.prepare("UPDATE users SET nick=?,created=1700000000000,pm=1 WHERE id=?").run("Санта" + i, 7100 + i); }
+/* ===== Снежная битва ===== */
+let sbFoe;
+async function snow() { at(24, 14, 50); r = await call(U[0], "sb_join"); ok(!r.ok && /15:00/.test(r.err), "снежки: до 15:00 нельзя"); at(24, 15, 3); await tick(2); ok(cap(/СНЕЖНАЯ БИТВА НАЧАЛАСЬ/).length === 1, "пост о Снежной битве");
+  r = await call(U[0], "sb_join"); ok(r.ok && r.res.me.b === 10 && r.res.me.tg.name === "Снежный голем", "первый игрок кидает в голема", r); for (let i = 1; i < 6; i++) await call(U[i], "sb_join"); await call(U[1], "sb_join");
+  const TT = db.prepare("SELECT tm,COUNT(*) n FROM sb GROUP BY tm").all(); ok(TT.length === 2 && TT.every(x => x.n === 3), "команды равные: 3 и 3", TT);
+  r = await call(U[0], "sb_get"); ok(r.res.me.tg.no >= 0 && !/"sp"/.test(JSON.stringify(r.res)), "укрытие цели до броска не видно", r.res.me);
+  const row = u => db.prepare("SELECT * FROM sb WHERE uid=?").get(u), aim = u => JSON.parse(row(u).tg), th = async (u, hit) => { const g = aim(u); return call(u, "sb_throw", { p: hit ? g.sp : 3 - g.sp - g.no, n: row(u).th }); };
+  r = await call(U[0], "sb_throw", { p: aim(U[0]).no, n: 0 }); ok(!r.ok && row(U[0]).b === 10, "в пустое укрытие не кинуть, снежок цел");
+  r = await th(U[0], 1); ok(r.ok && r.res.r.hit === 1 && r.res.r.pt === 2 && r.res.me.b === 9, "попал: 2 очка", r); const g2 = aim(U[0]); ok(g2.uid && row(g2.uid).tm !== row(U[0]).tm, "следующая цель — живой соперник"); r = await th(U[0], 1); const r3 = await th(U[0], 1), r4 = await th(U[0], 1); ok(r.res.r.pt === 3 && r3.res.r.pt === 4 && r4.res.r.pt === 4, "серия: 3, 4, 4");
+  const g5 = aim(U[0]), d0 = row(g5.uid); r = await th(U[0], 0); ok(r.res.r.hit === 0 && r.res.r.pt === 0 && row(U[0]).st === 0 && row(g5.uid).s === d0.s + 1, "промах: очко получает увернувшийся");
+  const n0 = row(U[0]).th, gg = aim(U[0]), dbl = await Promise.all([call(U[0], "sb_throw", { p: gg.sp, n: n0 }), call(U[0], "sb_throw", { p: gg.sp, n: n0 })]); ok(dbl.filter(x => x.ok).length === 1 && row(U[0]).th === n0 + 1, "два запроса разом: один бросок");
+  for (let i = 0; i < 4; i++) await th(U[0], 1); r = await th(U[0], 1); ok(!r.ok && /закончились/.test(r.err), "10 снежков и стоп"); NOW += 11 * 6e4; r = await call(U[0], "sb_get"); ok(r.res.me.b === 2, "через 11 минут два новых", r.res.me); r = await call(U[0], "sb_hide", { p: 2 }); ok(r.res.me.spot === 2, "укрытие меняется"); r = await call(U[0], "sb_throw", { p: 9, n: 10 }); ok(!r.ok, "неверное укрытие отклонено");
+  const foe = U.slice(1, 6).find(u => row(u).tm !== row(U[0]).tm), mate = U.slice(1, 6).find(u => row(u).tm === row(U[0]).tm); for (let i = 0; i < 10; i++) await th(foe, 0); sbFoe = { me: U[0], foe, mate }; }
+/* ===== Санта ===== */
 db.exec("UPDATE users SET created=1700000000000 WHERE id<7100");
-let r = await call(U[0], "xs_join", { g: "sp", w: 0 }); ok(!r.ok && /9:00/.test(r.err), "до 9:00 вступить нельзя", r);
+r = await call(U[0], "xs_join", { g: "sp", w: 0 }); ok(!r.ok && /9:00/.test(r.err), "до 9:00 вступить нельзя", r);
 at(24, 13); r = await call(U[0], "xs_get"); ok(r.ok && !r.res.me && r.res.n === 0, "экран Санты открывается", r);
 r = await call(U[0], "xs_join", { g: "__proto__", w: 0 }); ok(!r.ok, "чужой подарок подставить нельзя"); r = await call(U[0], "xs_join", { g: "sp", w: 99 }); ok(!r.ok, "чужое пожелание подставить нельзя");
 db.prepare("UPDATE users SET created=? WHERE id=?").run(NOW - 864e5, U[8]); r = await call(U[8], "xs_join", { g: "sp", w: 0 }); ok(!r.ok && /3 дня/.test(r.err), "аккаунту меньше 3 дней нельзя", r);
@@ -47,9 +61,12 @@ const gs = ["sp", "cash", "chest"]; for (let i = 0; i < 7; i++) { r = await call
 r = await call(U[0], "xs_join", { g: "chest", w: 2 }); ok(r.ok && r.res.n === 7 && r.res.me.g === "chest", "подарок можно поменять, участник один", r); await call(U[0], "xs_join", { g: "sp", w: 0 });
 r = await call(U[0], "xs_guess", { i: 0 }); ok(!r.ok, "угадывать раньше времени нельзя");
 await tick(2); ok(cap(/ТАЙНЫЙ САНТА/).length === 1 && cap(/набор в Тайные/).length === 1, "пост о Санте: канал и чат, по одному разу", cap(/САНТ/i).map(x => x[1].chat_id));
-at(24, 14, 5); await tick(2); ok(cap(/КТО ЭТО/).length === 1, "загадка 24.12 вышла"); at(24, 18, 5); await tick(2); ok(cap(/ЗАВТРА — КУБОК/).length === 1, "анонс Кубка"); at(24, 20, 35); await tick(2); ok(cap(/КОД ДЛЯ ЧАТА/).length === 1, "код для чата 24.12");
+at(24, 14, 5); await tick(2); ok(cap(/КТО ЭТО/).length === 1, "загадка 24.12 вышла"); await snow(); at(24, 18, 5); await tick(2); ok(cap(/ЗАВТРА — КУБОК/).length === 1, "анонс Кубка"); at(24, 20, 5); await tick(2); ok(cap(/ПОЛТОРА ЧАСА/).length === 1, "середина Снежной битвы"); at(24, 20, 35); await tick(2); ok(cap(/КОД ДЛЯ ЧАТА/).length === 1, "код для чата 24.12");
 { const code = cap(/КОД ДЛЯ ЧАТА/)[0][1].text.match(/🎟 (\S+)/)[1], s0 = st(U[1]).spins; r = await call(U[1], "promo_use", { code }); ok(r.ok, "код для чата работает", r); }
 
+/* итоги Снежной битвы */
+{ db.exec("UPDATE users SET gift_spins=0"); at(24, 21, 29); const w = sbFoe.me, l = sbFoe.foe, S0 = [st(w).spins, st(l).spins, db.prepare("SELECT star_bal s FROM users WHERE id=?").get(w).s]; at(24, 21, 33); r = await call(w, "sb_throw", { p: 0, n: 10 }); ok(!r.ok && /закончилась/.test(r.err), "после 21:30 не кинуть"); await tick(4);
+  ok(st(w).spins === S0[0] + 20 && st(l).spins === S0[1] + 10, "победителям 20 прокруток, проигравшим 10, один раз", [S0, st(w).spins, st(l).spins]); ok(db.prepare("SELECT star_bal s FROM users WHERE id=?").get(w).s === S0[2] + 50, "лучший в команде: +50 ⭐ один раз"); ok(cap(/БИТВА — ИТОГИ/).length === 1, "пост с итогами битвы"); ok(!db.prepare("SELECT 1 FROM sg_pay WHERE k LIKE ?").get("bg:sbw:" + sbFoe.mate + "%"), "меньше 10 бросков: командной награды нет"); }
 /* ===== Кубок ===== */
 put(A, DRG(0, 30)); put(B, DRG(0, 30)); put(C, DRG(1, 30)); for (const u of [A, B, C]) db.prepare("UPDATE users SET pm=1 WHERE id=?").run(u);
 r = await play(A, 1, 1); ok(r.ok && !r.res.end.cup, "24.12 бой в Кубок не идёт", r); at(24, 23, 30); r = await call(A, "dga_home"); ok(r.res.lim === 7 && !r.res.cup, "24.12 обычные 7 боёв");
@@ -82,5 +99,5 @@ const long = sent.filter(x => (x[1].caption || "").length > 1024); ok(!long.leng
 const N = 5000, smart = F => { const L = G.dgfLegal(F.la, F.sa); if (L.includes("fire") && F.lb === "guard") return "fire"; const b = G.DGA_TBEAT[F.lb]; return b && b !== F.la ? b : L[Math.floor(Math.random() * L.length)]; };
 const ev = (q, iq) => { let s = 0; for (let i = 0; i < N; i++) { const F = { pa: 1000, pb: 1000 * q, ea: null, eb: null, ha: 100, hb: 100, sa: 0, sb: 0, la: null, lb: null, n: 0, ch: ["rush", "trick", "guard"][i % 3], iq }; let x; do { x = G.dgfRound(F, smart(F), G.dgfAI(F)); } while (!x.end); s += G.dgkPts(q, x.end > 0, F.ha); } return s / N; };
 const E = [ev(.8, .05), ev(1, .15), ev(1.25, .3)]; console.log("  очков за бой в среднем: слабый " + E.map(x => x.toFixed(1)).join(", равный ").replace(/, равный ([\d.]+)$/, ", сильный $1")); ok(Math.max(...E) - Math.min(...E) < 9, "ни один выбор соперника не выгоднее в разы", E);
-console.log(bad ? "❌ СОБЫТИЯ 24–25.12: ошибок " + bad : "✅ СОБЫТИЯ 24–25.12 РАБОТАЮТ: Тайный Санта, Кубок драконов, посты, коды");
+console.log(bad ? "❌ СОБЫТИЯ 24–25.12: ошибок " + bad : "✅ СОБЫТИЯ 24–25.12 РАБОТАЮТ: Тайный Санта, Снежная битва, Кубок драконов, посты, коды");
 process.exit(bad ? 1 : 0);
