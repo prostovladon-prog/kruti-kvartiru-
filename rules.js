@@ -1764,6 +1764,15 @@ const dgaLg=r=>{let i=0;DGA_LG.forEach((L,k)=>{if(r>=L.r)i=k});return i};
 const DGA_TIER=[{n:"Слабее тебя",x:1},{n:"Равный",x:1.25},{n:"Сильнее тебя",x:1.6}],dgaTier=q=>q<.9?0:q<=1.12?1:2;
 /* сколько рейтинга даст победа и заберёт поражение: q = мощь соперника к моей. Дикие драконы дают меньше */
 const dgaDelta=(q,wild)=>({w:Math.round(Math.max(6,Math.min(28,16*Math.pow(q,1.5)))*(wild?.7:1)),l:-Math.max(5,Math.min(18,Math.round(12/q)))});
+/* 25.12.2026: 🏆 Кубок драконов — турнир одного дня. В зачёт первые cap боёв каждого (у VIP столько же), очки от силы соперника относительно ТВОЕГО дракона */
+const DGK={day:"2026-12-25",from:Date.UTC(2026,11,24,21),end:Date.UTC(2026,11,25,19),cap:10,extra:3,lose:5,prizes:[250,150,100,60,60,40,40,40,30,30],
+ marks:[{k:"n3",t:"Проведи 3 боя",f:"n",need:3,r:{sp:5}},{k:"w5",t:"Победи 5 раз",f:"w",need:5,r:{sp:15,cash:5e4}},{k:"s220",t:"Набери 220 очков",f:"s",need:220,r:{chest:"warrior"}}]};
+const dgaLim=(now,vip)=>DGA.day+(vip?DGA.vipDay:0)+(today(now)===DGK.day?DGK.extra:0);
+const dgkWin=q=>Math.round(30*Math.pow(Math.max(.6,Math.min(1.6,q)),1.6)),dgkPts=(q,win,hp)=>win?dgkWin(q)+Math.round(Math.max(0,hp)/5):DGK.lose;
+/* 24–25.12.2026: 🎅 Тайный Санта — подарок другому игроку выбирает даритель, выдаёт игра. Бесплатно */
+const XS={from:Date.UTC(2026,11,24,6),end:Date.UTC(2026,11,25,15),show:Date.UTC(2026,11,26,21),age:3,raffle:3,guess:10,
+ gifts:{sp:{n:"20 прокруток",r:{sp:20}},cash:{n:"200 000 золота",r:{cash:2e5}},chest:{n:"Малый сундук",r:{chest:"small"}}},
+ wishes:["С Новым годом, воин!","Пусть выпадет ошибка печати!","Удачи в каждой прокрутке!","Побед тебе и крепкого клана!","Пусть дракон растёт большим!","Тепла, снега и мандаринов!"]};
 const DGA_DAY=[{k:"n",need:3,sp:3,t:"Проведи 3 боя"},{k:"w",need:3,sh:40,t:"Победи 3 раза"},{k:"w",need:5,gem:1,t:"Победи 5 раз"}];
 /* бой по ходам. Приём нельзя повторить два раза подряд: ни тебе, ни сопернику. Искры копятся каждый ход, три искры — Дыхание, которое гасит только Оборона */
 const DGF={hp:100,sp:3,max:14,win:25,tie:13,lose:5,fire:30,fireG:12,rnd:.12};
@@ -2648,7 +2657,7 @@ const ACTIONS={
   dg_skin(G){const D=G.st.dg;if(!D)fail("Сначала нужен дракон");const k=G.p.k?String(G.p.k):null;if(k&&!(D.skins||[]).includes(k))fail("Этот облик ещё не куплен");D.skin=k;return {skin:k}},
   dg_skin_grant(G){if(!G.ctx.grant)fail("Неизвестное действие");const D=G.st.dg;if(!D)fail("Сначала нужен дракон");const k=String(G.p.k||"");if(!DG_SKIN[k])fail("Нет такого облика");D.skins=D.skins||[];if(!D.skins.includes(k))D.skins.push(k);D.skin=k;return {skin:k}},
   dga_apply(G){const A=G.ctx.dga;if(!A)fail("Неизвестное действие");const st=G.st,D=st.dg;if(!D)fail("Сначала нужен дракон");const d=today(G.ctx.now);st.dgA=st.dgA&&st.dgA.d===d?st.dgA:{d,n:0};
-    const lim=DGA.day+(vipTier(st)?DGA.vipDay:0);
+    const lim=dgaLim(G.ctx.now,vipTier(st));
     /* начатый бой доигрывается всегда, даже если дракон ушёл в поход или наступил новый день */
     if(!A.done){if(dgAway(D,G.ctx.now))fail("Дракон в походе — арена после возвращения");if(st.dgA.n>=lim)fail("Бои на арене на сегодня закончились ("+lim+"). Завтра — новые!")}if(A.check)return {left:lim-st.dgA.n,lim};
     const o={day:[]},T=st.dgA;T.n++;if(A.win)T.w=(T.w|0)+1;st.dgSt=A.win?(st.dgSt|0)+1:0;const R=A.win?DGA.win:DGA.lose,ser=A.win?Math.min(5,Math.max(0,st.dgSt-1))*3:0;
