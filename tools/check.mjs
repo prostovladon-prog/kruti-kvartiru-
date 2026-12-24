@@ -165,6 +165,15 @@ if (existsSync(path.join(root, 'server/banner-test.mjs'))) {
     fails.push('тест знамён провален:\n' + out.split('\n').filter(l => l.includes('✗')).slice(0, 6).join('\n'));
   }
 }
+if (existsSync(path.join(root, 'server/emperor-test.mjs'))) {
+  try {
+    const out = execFileSync(process.execPath, ['server/emperor-test.mjs'], { cwd: root, stdio: 'pipe', encoding: 'utf8', timeout: 120000 });
+    oks.push('карта дня: ' + (out.trim().split('\n').filter(Boolean).pop() || 'ok').replace(/^✅\s*/, ''));
+  } catch (e) {
+    const out = String(e.stdout || '') + String(e.stderr || '');
+    fails.push('тест карты дня провален:\n' + out.split('\n').filter(l => l.includes('✗')).slice(0, 6).join('\n'));
+  }
+}
 if (existsSync(path.join(root, 'server/speed-test.mjs'))) {
   try {
     const out = execFileSync(process.execPath, ['server/speed-test.mjs'], { cwd: root, stdio: 'pipe', encoding: 'utf8', timeout: 120000 });
