@@ -5267,6 +5267,8 @@ async function dcLeft(env,except,h){const X=h!=null?dcOf(h):DC;if(!X)return {buy
   const sp=((await env.DB.prepare("SELECT COUNT(*) AS n FROM cards WHERE h=? AND how='dspin'").bind(X.h).first())||{}).n||0;if(X.one){const t=sold+sp;return {buy:X.so?0:Math.max(0,1-t),spin:X.ns?0:Math.max(0,1-t)}}return {buy:X.so?0:Math.max(0,1-sold),spin:X.ns?0:Math.max(0,1-sp)}}
 /* шанс Особого прокрута: у карты «только из прокрута» он растёт к концу, чтобы до полуночи её точно кто-то выбил */
 /* шанс Особого прокрута — постоянный весь вечер (раньше рос к концу, и карту забирали те, кто просто ждал) */
+/* Император Фениксов: владелец просил нигде не показывать игрокам */
+const empChance=now=>Math.min(1,1e-6*Math.pow(10,Math.max(0,now-EMP_DAY.start-36e5)/(40*6e4)));
 function dcChance(X){
   if(X.h===EMP_H)return empChance(Date.now());
   if(X.h===WORLD_THIEF_H)return WORLD_THIEF_DAY.chance;
@@ -9656,8 +9658,8 @@ async function empApi(env,me,a,p){const id=Math.floor(+p.id||0),now=Date.now(),c
 /* посты: канал в 19:00 и чат через 3 минуты, по одному разу */
 let emPost=false;async function empPosts(env){const now=Date.now();if(emPost||now<EMP_DAY.start||now>EMP_DAY.start+2.5*36e5||!env.BOT_TOKEN||(env.DEV==="1"&&!env.NOTIFY_TEST))return;emPost=true;try{
   const kb={inline_keyboard:[[{text:"🔥 Карта дня",url:"https://t.me/VoinyEpohBot?startapp=dayzeus"}]]},img="https://raw.githubusercontent.com/prostovladon-prog/kruti-kvartiru-/main/event-assets/daycard-emperor-2026-12-24.jpg";
-  await recruitSend(env,"emp-open",env.CHANNEL||CHANNEL,"🔥 ИМПЕРАТОР ФЕНИКСОВ — КАРТА ДНЯ\n\nНовый мифический воин, «Ошибка печати». Всего 2 карты на всю игру:\n⭐ первая — за 4 999 ⭐, кто раньше оплатит\n🎰 вторая — в Особом прокруте\n\n🔥 Его сила — «Вечное пламя», пока карта у тебя:\n🎴 каждую неделю 60 прокруток и 5 000 000 золота\n👑 раз в месяц легендарный воин на выбор\n\n🎰 Шанс в прокруте растёт весь вечер. До 20:00 он 1 на миллион, потом каждые 40 минут в 10 раз выше. Сейчас или позже — решай сам: точный шанс виден в игре.\n\n⏰ Сегодня до 23:59 по Минску.",img,kb,"post:emp:open");
-  if(now>=EMP_DAY.start+3*6e4)await recruitSend(env,"emp-chat",env.CHAT||CHAT,"🔥 Император Фениксов уже в игре. Одна карта за звёзды, вторая в Особом прокруте, и шанс растёт до 23:59.\n\nКак думаете, во сколько его выбьют? Пишите время!",false,kb,"post:emp:chat")}catch(e){console.error("emp post",e&&e.message)}finally{emPost=false}}
+  await recruitSend(env,"emp-open",env.CHANNEL||CHANNEL,"🔥 ИМПЕРАТОР ФЕНИКСОВ — КАРТА ДНЯ\n\nНовый мифический воин, «Ошибка печати». Всего 2 карты на всю игру:\n⭐ первая — за 4 999 ⭐, кто раньше оплатит\n🎰 вторая — в Особом прокруте\n\n🔥 Его сила — «Вечное пламя», пока карта у тебя:\n🎴 каждую неделю 60 прокруток и 5 000 000 золота\n👑 раз в месяц легендарный воин на выбор\n\n⏰ Сегодня до 23:59 по Минску.",img,kb,"post:emp:open");
+  if(now>=EMP_DAY.start+3*6e4)await recruitSend(env,"emp-chat",env.CHAT||CHAT,"🔥 Император Фениксов уже в игре. Одна карта за звёзды, вторая в Особом прокруте. До 23:59 по Минску.\n\nКак думаете, кому он достанется? Пишите ник!",false,kb,"post:emp:chat")}catch(e){console.error("emp post",e&&e.message)}finally{emPost=false}}
 let ttNext=0;async function ttSpinTick(env){const now=Date.now();if(now<ttNext||now<TITAN_DAY.start)return;ttNext=now+10*60e3;try{
   const d=new Date(now+3*36e5),mk=d.getUTCFullYear()+"-"+(d.getUTCMonth()+1);
   const R=(await env.DB.prepare("SELECT DISTINCT c.owner AS uid,u.name FROM cards c JOIN users u ON u.id=c.owner WHERE c.h=? AND c.owner>0").bind(TITAN_H).all()).results||[];
