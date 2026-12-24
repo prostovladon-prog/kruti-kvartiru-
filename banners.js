@@ -71,6 +71,9 @@ window.banOpen=open;
 window.empBox=async function(g,id){const r=await act("emp_get",{id});if(!r||!g.isConnected)return;const d=t=>new Date(t+3*36e5).toISOString().slice(5,10).split("-").reverse().join(".");
  g.className="box";g.innerHTML='<h3>🔥 Вечное пламя</h3><p>Следующие 60 прокруток и 5 000 000 золота: <b>'+d(r.wAt)+'</b>. Приходят сами.</p>'+(r.ready?'<button type="button" class="craftbtn" data-go>Выбрать легендарного воина</button>':'<p>Легендарный воин на выбор: снова с <b>'+d(r.mAt)+'</b>.</p>');
  const b=g.querySelector("[data-go]");if(b)b.onclick=()=>{open({k:"emp",id})}};
+/* ⏳ Властелин Времени: блок в карточке хозяина */
+window.chrBox=async function(g,id){const r=await act("chr_get",{id});if(!r||!g.isConnected)return;const t=new Date(r.dAt+3*36e5).toISOString(),d=new Date(r.wAt+3*36e5).toISOString().slice(5,10).split("-").reverse().join(".");
+ g.className="box";g.innerHTML='<h3>⏳ Время — моё</h3><p>Каждый день 10 прокруток, следующие в <b>'+t.slice(11,16)+'</b> по Минску. Каждую неделю 3 000 000 золота, следующие <b>'+d+'</b>. Приходят сами.</p><p>Экспедиции в 2 раза быстрее, в Подземелье +3 забега в день.</p>'};
 /* полоса на «Крутке»: только тем, кому уже есть что поднять, или у кого осталось добрать одного-двух воинов */
 function slide(){const id="bn-slide";let b=$(id);const L=on()&&!banAll(S)?ERAS.map(e=>[e,info(e)]).filter(x=>!x[1].up):[],r=L.find(x=>x[1].r),q=r||L.filter(x=>x[1].all-x[1].n<=2).sort((a,c)=>(a[1].all-a[1].n)-(c[1].all-c[1].n))[0];if(!q){if(b)b.remove();return}const sp=$("sec-spin");if(!sp)return;
  if(!b){try{if(!EVENT_BARS.includes(id))EVENT_BARS.unshift(id)}catch(e){}b=document.createElement("button");b.type="button";b.id=id;b.className="lot-bar";b.onclick=()=>open({k:"one",e:b.dataset.e});sp.appendChild(b);if(typeof evCar==="function")evCar()}

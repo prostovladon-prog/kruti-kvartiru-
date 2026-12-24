@@ -4709,4 +4709,5 @@ html.tgfs #ar{padding-top:max(92px,var(--st,0px),calc(var(--tg-safe-area-inset-t
 
 /* 24.12: карта дня «Император Фениксов» — феникс дышит только на большой карте */
 .emp-card .slash{display:none}.empf{overflow:visible}.cardview .empf-p,.dc-mc .empf-p{transform-box:fill-box;transform-origin:50% 60%;animation:empw 3.4s ease-in-out infinite alternate}@keyframes empw{from{transform:scale(.965,1) translateY(1.2%)}to{transform:scale(1.02,1.015) translateY(-.6%)}}
-@media (prefers-reduced-motion:reduce){.empf-p{animation:none!important}}
+.cardview .chrf-p,.dc-mc .chrf-p{transform-box:fill-box;transform-origin:50% 50%;animation:chrw 4s ease-in-out infinite alternate}@keyframes chrw{from{transform:rotate(-2.4deg) scale(.985)}to{transform:rotate(2.4deg) scale(1.01)}}
+@media (prefers-reduced-motion:reduce){.empf-p,.chrf-p{animation:none!important}}

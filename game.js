@@ -888,6 +888,7 @@ function portrait(h,c,mini){
     return '<svg class="pt fp-portrait" viewBox="'+x+' '+y+' 255 161" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><image href="event-assets/first-print-art-'+(1+Math.floor(print.art/10))+'.png" width="1573" height="1000"/></svg>';
   }
   if(print.zs)return '<img class="pt" src="assets/zs/ZS-'+String(print.zs).padStart(3,"0")+'.webp" style="object-fit:cover;width:100%;height:100%" alt="">';
+  if(h===CHR_H)return '<svg viewBox="0 0 1200 1082" class="pt empf" preserveAspectRatio="xMidYMax meet" aria-hidden="true"><image class="chrf-p" href="assets/chronos-clock.webp" width="1200" height="1082"/><image href="assets/chronos.webp" width="1200" height="1082"/></svg>';
   if(h===EMP_H)return '<svg viewBox="0 0 1200 1082" class="pt empf" preserveAspectRatio="xMidYMax meet" aria-hidden="true"><image class="empf-p" href="assets/emperor-phoenix.webp" width="1200" height="1082"/><image href="assets/emperor.webp" width="1200" height="1082"/></svg>';
   if(h===TREAS_H)return '<img class="pt" src="assets/treasure-keeper.webp" style="object-fit:contain" alt="">';
   if(h===TITAN_H)return '<img class="pt" src="assets/titan-conqueror.webp" style="object-fit:contain" alt="">';
@@ -1205,7 +1206,7 @@ const THIEF_SCENE=`<path d="M12 123 Q104 34 289 76 M3 144 Q139 57 295 107" fill=
 function faceV2(root,c){const q=s=>root.querySelector(s),H=HEROES[c.h],t=H[2],art=q(".art");
   root.classList.add("t"+t);
   root.classList.toggle("north-gate-card",c.h===GATE_H);
-  root.classList.toggle("thief-card",c.h===THIEF_H);root.classList.toggle("emp-card",c.h===EMP_H);
+  root.classList.toggle("thief-card",c.h===THIEF_H);root.classList.toggle("emp-card",c.h===EMP_H||c.h===CHR_H);
   root.classList.toggle("dia-dec5",c.f===DIA_F&&Object.hasOwn(DIA_DEC5,c.h));
   if(H[4].fp)root.dataset.fpInk=String(H[4].fpInk);else delete root.dataset.fpInk;
   if(!root.querySelector(":scope>.gm"))root.insertAdjacentHTML("afterbegin",'<i class="gm g1"></i><i class="gm g2"></i><i class="gm g3"></i><i class="gm g4"></i>');
@@ -1316,7 +1317,7 @@ function fillFace(root,c){
   const pw=q(".power");pw.textContent=H[3];if(st>=3){const eb=document.createElement("b");eb.textContent="«"+epithet(c)+"» ";pw.prepend(eb)}
   q(".stats").innerHTML=["Атака","Броня","Скорость","Выносливость","Боевой дух"].map((n,i)=>`<span>${n}</span><span class="num">${c.stats?eff(c,i):"?"}</span>`).join("");
   const lb=q(".lvl");lb.hidden=lvl(c)<=1;lb.textContent="Ур. "+lvl(c);
-  q(".finish").textContent=c.dest==="won"&&c.away>NOW()?"🔒 Ждёт реванша · ещё "+tleft(c.away-NOW()):c.dest==="frost"?"🧊 Заморожена · тает через "+tleft(c.away-NOW()):H[4].fp?"Ошибка печати "+c.no+"/"+H[4].fp:(c.h===SMITH_H||c.h===GATE_H||c.h===THIEF_H||c.h===QUEEN_H||c.h===SNOW_H||c.h===WORLD_THIEF_H||c.h===EMP_H)?"Ошибка печати "+c.no+"/2":(diamondTwin?"Алмазная ошибка · "+c.no+"/2":compFin(c))||(c.f===COPY_F?"📠 Копия ошибки "+c.no+"/"+copyRun(c.h):F.dia&&DIA[c.h]?"💎 "+DIA[c.h].n+" "+c.no+"/"+DIA[c.h].run:(HEROES[c.h]&&!HEROES[c.h][4].sale&&F.run!==Infinity&&c.no>F.run?F.k+" "+c.no+"/"+F.run+" · 🐞 БАГ":F.k+(HEROES[c.h]&&HEROES[c.h][4].sale?" · № "+c.no:F.run===Infinity?"":" "+c.no+"/"+F.run)));
+  q(".finish").textContent=c.dest==="won"&&c.away>NOW()?"🔒 Ждёт реванша · ещё "+tleft(c.away-NOW()):c.dest==="frost"?"🧊 Заморожена · тает через "+tleft(c.away-NOW()):H[4].fp?"Ошибка печати "+c.no+"/"+H[4].fp:(c.h===SMITH_H||c.h===GATE_H||c.h===THIEF_H||c.h===QUEEN_H||c.h===SNOW_H||c.h===WORLD_THIEF_H||c.h===EMP_H||c.h===CHR_H)?"Ошибка печати "+c.no+"/2":(diamondTwin?"Алмазная ошибка · "+c.no+"/2":compFin(c))||(c.f===COPY_F?"📠 Копия ошибки "+c.no+"/"+copyRun(c.h):F.dia&&DIA[c.h]?"💎 "+DIA[c.h].n+" "+c.no+"/"+DIA[c.h].run:(HEROES[c.h]&&!HEROES[c.h][4].sale&&F.run!==Infinity&&c.no>F.run?F.k+" "+c.no+"/"+F.run+" · 🐞 БАГ":F.k+(HEROES[c.h]&&HEROES[c.h][4].sale?" · № "+c.no:F.run===Infinity?"":" "+c.no+"/"+F.run)));
   const sn=c.sn||"482913",cl=classify(sn),se=q(".foot .sn");
   se.innerHTML="<small>№</small>"+(H[4].fp||H[4].firstPrint||H[4].imprintCap?escH(sn):fmtSn(sn));se.classList.toggle("nice",!!cl);
   const rb=q(".ribbon");rb.hidden=!cl&&!c.cust;if(c.cust)rb.textContent=c.nick==="Хранитель Башни"?"🏰 Хранитель Башни":"✍️ Именной номер";else if(cl)rb.textContent=cl.k+", ×"+cl.m;
@@ -1572,6 +1573,7 @@ function openCardView(c,o){o=o||{};const m=$("modal"),sh=$("msheet");sh.innerHTM
   const cv=document.createElement("div");cv.className="cardview";const face=document.createElement("div");face.innerHTML=FACE_TPL;cv.appendChild(face);sh.appendChild(cv);
   const info=document.createElement("div");info.className="cv-info";sh.appendChild(info);
   if(c.h===QUEEN_H&&o.mine&&ONLINE){const g=document.createElement("section");sh.appendChild(g);drawQueenGifts(g,c.id)}
+  if(c.h===CHR_H&&o.mine&&ONLINE&&window.chrBox){const g=document.createElement("section");sh.appendChild(g);chrBox(g,c.id)}
   if(c.h===EMP_H&&o.mine&&ONLINE&&window.empBox){const g=document.createElement("section");sh.appendChild(g);empBox(g,c.id)}
   if(c.h===SNOW_H&&o.mine&&ONLINE){const g=document.createElement("section");sh.appendChild(g);drawSnowGifts(g,c.id)}
   if(c.h===NUT_H&&o.mine&&ONLINE){const g=document.createElement("section");sh.appendChild(g);drawNutGifts(g,c.id)}
