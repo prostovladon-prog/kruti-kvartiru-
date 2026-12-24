@@ -3,7 +3,7 @@
 const esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const online=()=>typeof ONLINE!=="undefined"&&ONLINE;
 function draw(R){const m=document.getElementById("modal"),sh=document.getElementById("msheet");if(!m||!sh)return;m.hidden=false;const found=R.list.filter(x=>x.name).length;
-  let h='<div class="box sec"><h3>❓ Тайные герои</h3><p class="sec-p">Где-то в мире Эпох спрятаны герои, которых нет в прокрутках. Каждый открывается особым условием — первый, кто его выполнит, получит героя в «Ошибке печати» 1 из 1, а его имя останется здесь навсегда. Сколько их всего — неизвестно.</p><p class="sec-p">Открыто: <b>'+found+'</b></p><div class="sec-g">';
+  let h='<div class="box sec"><h3>❓ Тайные герои</h3><p class="sec-p">Где-то в мире Эпох спрятаны герои, которых нет в прокрутках. Каждый открывается особым условием — первый, кто его выполнит, получит героя в «Ошибке печати» 1 из 1, а его имя останется здесь навсегда. Всего тайных героев пять.</p><p class="sec-p">Открыто: <b>'+found+' из 5</b></p><div class="sec-g">';
   for(const x of R.list)h+=x.name?'<div class="sec-c open"><i>'+esc(HEROES[x.h][0])+'</i><small>Первооткрыватель: <b>'+esc(x.name)+'</b><br>'+new Date(x.t+3*36e5).toISOString().slice(0,10).split("-").reverse().join(".")+'</small><em>'+esc(x.c)+'</em></div>':'<div class="sec-c"><i>❔</i><em>«'+esc(x.hint)+'»</em>'+(x.vh?'<small>✍️ Влад: '+esc(x.vh)+'</small>':'')+'</div>';
   h+='<div class="sec-c"><i>❔</i><em>…</em></div></div><button type="button" class="ghost" id="sec-x">Закрыть</button></div>';sh.innerHTML=h;
   document.getElementById("sec-x").onclick=()=>{try{closeModal()}catch(e){m.hidden=true}}}

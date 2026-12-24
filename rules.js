@@ -2178,7 +2178,7 @@ const ACTIONS={
     for(let j=0;j<n;j++){const c=makeCard(ctx,pick,0);addCard(G,c);got.push(c)}
     for(const id of R.ids){const c=G.cards.find(x=>x.id===id);if(c&&String(c.dest||"").startsWith("xp:")){c.away=0;c.dest=null;addXp(ctx,c,20*R.h)}}
     earn(st,gold);st.ess=st.ess||{};st.ess[R.era]=(st.ess[R.era]||0)+ess;X.run.splice(k,1);if(R.d===X.d&&!X.done.includes(R.i))X.done.push(R.i);
-    return {cards:got,gold,ess,era:R.era,n,stars:R.stars,h:R.h}},
+    return {cards:got,gold,ess,era:R.era,n,stars:R.stars,h:R.h,wk:R.era===eowEra(R.end)?1:0}},
   card_asc(G){const {st,ctx,p}=G,c=notHalf(own(G,p.id));if(!canAsc(c))fail("Эту карточку вознести нельзя");if((c.pr|0)<PRES.max)fail("Вознесение открывается после "+PRES.max+"-го сброса карты");
     if(c.listed)fail("Карточка на рынке");if(c.away)fail("Карточка в походе или заблокирована");const k=(c.asc|0)+1;if(k>ascMax(c))fail(c.f===4?"Это высшая ступень — X":"Обычная карта возносится до V. Выше — только «Ошибка печати»");
     const era=HEROES[c.h][1],need=ASC.copies[k-1],ess=ASC.ess[k-1],gold=ASC.gold[k-1];st.ess=st.ess||{};
