@@ -1229,7 +1229,7 @@ function genNumber(ctx,f,plain=false){
     const w=ctx.luck?NICE.map((x,i)=>i<3?8:i<6?5:1):NICE.map((x,i)=>i<3?(f>=3?6:f===2?1.5:.3):i<6?(f>=2?4:1.2):3);
     for(let t=0;t<6;t++){const c=NICE[pick(w)],opts=c.gen().filter(free);if(opts.length){const n=opts[Math.floor(Math.random()*opts.length)];ctx.takeSn(n);return n}}
   }
-  for(let t=0;t<1000;t++){const n=String(Math.floor(Math.random()*1e6)).padStart(6,"0");if(!classify(n)&&free(n)){ctx.takeSn(n);return n}}
+  for(let t=0;t<1000;t++){const n=(ctx.snPlain&&ctx.snPlain())||String(Math.floor(Math.random()*1e6)).padStart(6,"0");if(!classify(n)&&free(n)){ctx.takeSn(n);return n}}
   fail("Номера закончились");
 }
 function cardBody(h,f,preset){

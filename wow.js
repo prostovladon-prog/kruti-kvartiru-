@@ -681,7 +681,7 @@ function drawStatsX(){const R=stData&&stData.x,b=$("st-body");if(!R||!b||R.err&&
     ${tile(fmtN(S0.all.s)+" ⭐","потрачено всего",S0.all.n+" покупок · "+S0.all.u+" донатеров")}
     ${tile(fmtN(S0.today.s)+" ⭐","сегодня",S0.today.n+" покупок · "+S0.today.u+" чел.")}
     ${tile(fmtN(S0.week.s)+" ⭐","за 7 дней",S0.week.n+" покупок · "+S0.week.u+" чел.")}
-    ${tile(fmtN(S0.refund.s)+" ⭐","возвраты",S0.refund.n+" шт.")}${R.bal?tile(fmtN(R.bal.left)+" ⭐","на игровых балансах",R.bal.users+" игроков · потрачено с баланса "+fmtN(R.bal.spent)+" ⭐ ("+R.bal.buys+" пок.)"):""}</div>
+    ${tile(fmtN(S0.refund.s)+" ⭐","возвраты через Telegram",S0.refund.n+" шт. · списаны с бота")}${S0.refundBal?tile(fmtN(S0.refundBal.s)+" ⭐","вернули на игровой баланс",S0.refundBal.n+" шт. · с бота не списаны"):""}${R.bal?tile(fmtN(R.bal.left)+" ⭐","на игровых балансах",R.bal.users+" игроков · потрачено с баланса "+fmtN(R.bal.spent)+" ⭐ ("+R.bal.buys+" пок.)"):""}</div>
     <svg viewBox="0 0 ${W} ${H}" class="stch">${bars}</svg>
     <div class="stl"><b>По товарам</b>${S0.items.map(i=>`<div class="str"><span>${ITEM_N[i.item]||i.item}</span><i>${i.n} шт.${i.t?" · сегодня "+i.t:""}</i><b>${fmtN(i.s)} ⭐</b></div>`).join("")||"<p class=cln>Покупок пока нет</p>"}</div>
     <div class="stl"><b>Кто сколько потратил</b>${S0.top.map((u,i)=>`<div class="str"><span>${i+1}. <q data-n="${i}"></q></span><i>${u.n} пок. · ${dt(u.last)}</i><b>${fmtN(u.s)} ⭐</b></div>`).join("")||"<p class=cln>Пока никто</p>"}</div>
