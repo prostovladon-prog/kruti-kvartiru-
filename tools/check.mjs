@@ -183,6 +183,15 @@ if (existsSync(path.join(root, 'server/koster-test.mjs'))) {
     fails.push('тест костра провален:\n' + out.split('\n').filter(l => l.includes('✗')).slice(0, 6).join('\n'));
   }
 }
+if (existsSync(path.join(root, 'server/numbers-test.mjs'))) {
+  try {
+    const out = execFileSync(process.execPath, ['server/numbers-test.mjs'], { cwd: root, stdio: 'pipe', encoding: 'utf8', timeout: 120000 });
+    oks.push('номера и возвраты: ' + (out.trim().split('\n').filter(Boolean).pop() || 'ok').replace(/^✅\s*/, ''));
+  } catch (e) {
+    const out = String(e.stdout || '') + String(e.stderr || '');
+    fails.push('тест номеров и возвратов провален:\n' + out.split('\n').filter(l => l.includes('✗')).slice(0, 6).join('\n'));
+  }
+}
 if (existsSync(path.join(root, 'server/back-test.mjs'))) {
   try {
     const out = execFileSync(process.execPath, ['server/back-test.mjs'], { cwd: root, stdio: 'pipe', encoding: 'utf8', timeout: 120000 });
