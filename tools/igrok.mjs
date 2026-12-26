@@ -51,6 +51,18 @@ for (const id of ids) {
     console.log(pad(dm(d), 7) + lp(n(act(id, "spin", d)), 8) + lp(n(sum(T[d])), 7) + lp(n(act(id, "q:forge", d)), 7) + lp(n(act(id, "cas_case", d)), 8) + lp(n(act(id, "cas_rk_go", d)), 9) + lp(hrs.size, 7) + lp(n(mx), 9) + "   " + Object.entries(T[d] || {}).sort((x, y) => y[1] - x[1]).slice(0, 4).map(([g, x]) => (NAME[g] || g) + " " + n(x)).join(", "));
     if (hrs.size >= 19) flags.push(dm(d) + ": крутил в " + hrs.size + " разных часах из 24, похоже на автокликер"); if (tot > 200 && best / tot > .5) flags.push(dm(d) + ": " + Math.round(100 * best / tot) + "% прокруток с одинаковой паузой, похоже на автокликер"); if (act(id, "cas_case", d) > 17280) flags.push(dm(d) + ": " + n(act(id, "cas_case", d)) + " кейсов за день, а кнопкой в одном окне больше 17 280 не открыть")
   }
+  /* паузы между кейсами: кнопка ждёт 5 с, поэтому всё, что быстрее 4 с, сделано не ею (или в нескольких окнах сразу) */
+  const CA = all("SELECT at FROM cas_log WHERE uid=? AND g='case' AND at>=? ORDER BY at", id, t0).map(x => x.at);
+  if (CA.length) {
+    console.log("\nПаузы между кейсами:\n" + pad("день", 7) + lp("кейсов", 8) + lp("до 1 с", 8) + lp("1-4 с", 8) + lp("4-7 с", 8) + lp("7-30 с", 8) + lp("дольше", 8) + lp("обычная", 10) + lp("в минуту", 10) + lp("часов", 7) + lp("подряд без отдыха", 19));
+    for (const d of days) {
+      const A = CA.filter(t => day(t) === d); if (!A.length) continue; const g = A.slice(1).map((t, i) => t - A[i]), c = (x, y) => g.filter(v => v >= x && v < y).length, pc = v => g.length ? Math.round(100 * v / g.length) + "%" : "-", mn = {};
+      let run = 0, best = 0, s0 = A[0]; A.forEach((t, i) => { const m = Math.floor(t / 6e4); mn[m] = (mn[m] || 0) + 1; if (i && t - A[i - 1] > 12e4) s0 = t; run = t - s0; if (run > best) best = run });
+      const md = g.slice().sort((x, y) => x - y)[g.length >> 1] || 0, fast = c(0, 4000);
+      console.log(pad(dm(d), 7) + lp(n(A.length), 8) + lp(pc(c(0, 1000)), 8) + lp(pc(c(1000, 4000)), 8) + lp(pc(c(4000, 7000)), 8) + lp(pc(c(7000, 3e4)), 8) + lp(pc(c(3e4, 1e15)), 8) + lp((md / 1000).toFixed(1).replace(".", ",") + " с", 10) + lp(n(Math.max(...Object.values(mn))), 10) + lp(new Set(A.map(t => Math.floor(t / H))).size, 7) + lp(Math.floor(best / H) + " ч " + Math.round(best % H / 6e4) + " мин", 19));
+      if (g.length >= 50 && fast / g.length > .2) flags.push(dm(d) + ": " + Math.round(100 * fast / g.length) + "% кейсов открыты быстрее, чем позволяет кнопка")
+    }
+  }
   console.log("\nТаверна за 5 дней (игра · ставок и выигрышей · поставил · выиграл · итог):");
   const cg = all("SELECT g,COUNT(*) AS c,SUM(bet) AS b,SUM(win) AS w FROM cas_log WHERE uid=? AND at>=? GROUP BY g ORDER BY SUM(win)-SUM(bet) DESC", id, t0); console.log(cg.length ? cg.map(r => "  " + pad(GAME[r.g] || r.g, 18) + lp(n(r.c), 8) + lp(n(r.b), 17) + lp(n(r.w), 17) + lp((r.w > r.b ? "+" : "") + n(r.w - r.b), 17)).join("\n") : "  не играл");
   const L = all("SELECT k,SUM(n) AS n FROM act_u WHERE uid=? AND d>=? GROUP BY k ORDER BY n DESC", id, days[3]).filter(r => !/:/.test(r.k)); console.log("\nЧто делал чаще всего за 2 дня: " + L.slice(0, 22).map(r => r.k + " " + n(r.n)).join(", "));
