@@ -4711,3 +4711,5 @@ html.tgfs #ar{padding-top:max(92px,var(--st,0px),calc(var(--tg-safe-area-inset-t
 .emp-card .slash{display:none}.empf{overflow:visible}.cardview .empf-p,.dc-mc .empf-p{transform-box:fill-box;transform-origin:50% 60%;animation:empw 3.4s ease-in-out infinite alternate}@keyframes empw{from{transform:scale(.965,1) translateY(1.2%)}to{transform:scale(1.02,1.015) translateY(-.6%)}}
 .cardview .chrf-p,.dc-mc .chrf-p{transform-box:fill-box;transform-origin:50% 50%;animation:chrw 4s ease-in-out infinite alternate}@keyframes chrw{from{transform:rotate(-2.4deg) scale(.985)}to{transform:rotate(2.4deg) scale(1.01)}}
 @media (prefers-reduced-motion:reduce){.empf-p,.chrf-p{animation:none!important}}
+
+.prtk.ok~.prrw{display:grid;grid-template-columns:minmax(74px,auto) minmax(0,1fr);gap:10px 14px;align-items:center;text-align:left}.prtk.ok~.prrw b{text-align:right;white-space:nowrap;font-size:26px;line-height:1.1}.prtk.ok~.prrw span{font-size:14px;line-height:1.3;opacity:.85}
