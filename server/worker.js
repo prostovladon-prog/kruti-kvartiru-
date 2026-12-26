@@ -7852,7 +7852,7 @@ async function tkFriend(env,uid,known=null){
  await tkAct(env,u.ref,"ref",TK.act.ref,"ref:"+uid,Date.now(),uid,[TK]);
  }}
 const CLREQ=new WeakMap();
-async function tkAfter(req,env,resp){const c=CLREQ.get(req);if(!c||resp.status!==200)return;const j=await resp.clone().json();if(!j?.ok)return;
+async function tkAfter(req,env,resp){const c=CLREQ.get(req);if(!c||resp.status!==200)return;const j=await resp.clone().json();if(!j?.ok)return;c.n=Math.min(c.n,j.res&&j.res.cards?j.res.cards.length:1);   // клану — ровно столько, сколько карт открыто
  const u=await env.DB.prepare("SELECT clan FROM users WHERE id=?").bind(c.uid).first();if(u?.clan){await env.DB.prepare("INSERT INTO clan_wk(clan,wk,n) VALUES(?,?,?) ON CONFLICT(clan,wk) DO UPDATE SET n=n+excluded.n").bind(u.clan,mskWeek(Date.now()),c.n).run();
  const W=cwWin(Date.now());if(W.on)await env.DB.prepare("INSERT INTO clan_ww(clan,wk,n) VALUES(?,?,?) ON CONFLICT(clan,wk) DO UPDATE SET n=n+excluded.n").bind(u.clan,W.wk,c.n).run();}}
 async function tkTop(env,TK){const now=Date.now(),cache=TKC[TK.id];if(cache&&now-cache.t<5000)return cache.v;const v=(await env.DB.prepare("SELECT t.uid,t.n,COALESCE(u.nick,u.name) AS name,json_extract(u.state,'$.ava') AS ava FROM tk t JOIN users u ON u.id=t.uid WHERE t.cid=? AND t.n>0 AND u.banned=0 ORDER BY t.n DESC,t.t ASC,t.uid ASC LIMIT 20").bind(TK.id).all()).results;TKC[TK.id]={t:now,v};return v;}
@@ -16995,7 +16995,7 @@ async function handle(req,env){{
       if(a==="sub_check"){const r=await subCheck(env,me);return J({ok:true,...r})}
       if(a==="chat_check"){const r=await chatCheck(env,me);return J({ok:true,...r})}
       if(a==="ad_bonus"){const r=await adBonus(env,me);return J({ok:true,...(r.none?{res:{none:1}}:r)})}
-      if(a==="sub_reward"||a==="pvp_result"||a==="tour_prize"||a==="grant"||a==="season_prize"||a==="trader_take"||a==="trader_give"||a==="auc_win"||a==="queen_freeze"||a==="cas_comp")fail("Неизвестное действие");
+      if(a==="cas_rk_go"||a==="cas_rk"||a==="sub_reward"||a==="pvp_result"||a==="tour_prize"||a==="grant"||a==="season_prize"||a==="trader_take"||a==="trader_give"||a==="auc_win"||a==="queen_freeze"||a==="cas_comp")fail("Неизвестное действие");
       if(a==="shop"){try{const n=Date.now();await env.DB.prepare("INSERT OR IGNORE INTO don_visit(day,uid,t) VALUES(?,?,?)").bind(dayOf(n),me.id,n).run()}catch(e){}return J({ok:true,res:await shopInfo(env,me)})}
       if(a==="adm_sales"){if(!isAdmin(env,me.id))fail("Только для админа");return J({ok:true,res:await admSales(env,Math.max(1,Math.min(90,p.days|0||7)))})}
       if(a==="fp_get")return J({ok:true,res:await fpState(env)});
