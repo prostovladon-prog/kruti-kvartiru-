@@ -25,11 +25,11 @@ for (const r of all("SELECT uid,n FROM tk WHERE cid=? ORDER BY n DESC LIMIT 12",
 const hid = all("SELECT uid,SUM(n) AS n FROM act_u WHERE k='cas_rk_go' AND d>='2026-12-23' GROUP BY uid ORDER BY n DESC LIMIT 15");
 console.log("\n=== КТО ЗАПУСКАЛ СКРЫТУЮ РАКЕТКУ с 23.12 (кнопки в игре для неё нет) ===\n" + (hid.length ? hid.map(r => "🔴 " + name(r.uid) + " (id " + r.uid + "): " + n(r.n) + " раз, вся ракетка за 5 дней: " + n(net(r.uid, "rk")) + " золота").join("\n") : "никто"));
 
-/* кнопка в игре ждёт 5 с после каждого кейса: быстрее — значит, не кнопкой (или в нескольких окнах сразу) */
-console.log("\n=== КЕЙСЫ БЫСТРЕЕ КНОПКИ, 5 дней (кнопка: не чаще раза в 5 секунд, до 17 280 в сутки) ===\n" + pad("ник", 15) + lp("кейсов", 9) + lp("быстрее 4 с", 13) + lp("обычная пауза", 15) + lp("макс. за минуту", 17) + lp("рекорд за сутки", 17));
+/* до 26.12 с включённым в телефоне «Уменьшением движения» кнопка почти не ждала: быстрые кейсы сами по себе НЕ доказательство программы */
+console.log("\n=== БЫСТРЫЕ КЕЙСЫ, 5 дней (до 26.12 так позволяла сама кнопка при «Уменьшении движения») ===\n" + pad("ник", 15) + lp("кейсов", 9) + lp("быстрее 4 с", 13) + lp("обычная пауза", 15) + lp("макс. за минуту", 17) + lp("рекорд за сутки", 17));
 for (const r of all("SELECT uid,COUNT(*) AS n FROM cas_log WHERE g='case' AND at>=? GROUP BY uid HAVING n>=300 ORDER BY n DESC LIMIT 20", t0)) {
   const A = all("SELECT at FROM cas_log WHERE uid=? AND g='case' AND at>=? ORDER BY at", r.uid, t0).map(x => x.at), g = [], mn = {}, dd = {}; A.forEach((t, i) => { if (i) g.push(t - A[i - 1]); const m = Math.floor(t / 6e4), d = day(t); mn[m] = (mn[m] || 0) + 1; dd[d] = (dd[d] || 0) + 1 });
-  const fast = g.filter(x => x < 4000).length, md = g.sort((x, y) => x - y)[g.length >> 1] || 0; console.log(pad((fast / g.length > .2 ? "🔴 " : "") + name(r.uid), 15) + lp(n(r.n), 9) + lp(Math.round(100 * fast / g.length) + "%", 13) + lp((md / 1000).toFixed(1).replace(".", ",") + " с", 15) + lp(n(Math.max(...Object.values(mn))), 17) + lp(n(Math.max(...Object.values(dd))), 17))
+  const fast = g.filter(x => x < 4000).length, md = g.sort((x, y) => x - y)[g.length >> 1] || 0; console.log(pad((fast / g.length > .2 ? "🟡 " : "") + name(r.uid), 15) + lp(n(r.n), 9) + lp(Math.round(100 * fast / g.length) + "%", 13) + lp((md / 1000).toFixed(1).replace(".", ",") + " с", 15) + lp(n(Math.max(...Object.values(mn))), 17) + lp(n(Math.max(...Object.values(dd))), 17))
 }
 const users = all("SELECT id,name,nick FROM users"), ids = [];
 for (const q of process.argv.slice(2)) {
@@ -49,9 +49,9 @@ for (const id of ids) {
     for (const e of ev) { hrs.add(Math.floor(e.t / H)); const m = Math.floor(e.t / 6e4); mn[m] = (mn[m] || 0) + e.n / mul } const mx = Math.max(0, ...Object.values(mn));
     const gap = {}; for (let i = 1; i < ev.length; i++) { const g = Math.round((ev[i].t - ev[i - 1].t) / 100); if (g < 300) gap[g] = (gap[g] || 0) + 1 } const gs = Object.values(gap), tot = gs.reduce((x, y) => x + y, 0), best = Math.max(0, ...gs);
     console.log(pad(dm(d), 7) + lp(n(act(id, "spin", d)), 8) + lp(n(sum(T[d])), 7) + lp(n(act(id, "q:forge", d)), 7) + lp(n(act(id, "cas_case", d)), 8) + lp(n(act(id, "cas_rk_go", d)), 9) + lp(hrs.size, 7) + lp(n(mx), 9) + "   " + Object.entries(T[d] || {}).sort((x, y) => y[1] - x[1]).slice(0, 4).map(([g, x]) => (NAME[g] || g) + " " + n(x)).join(", "));
-    if (hrs.size >= 19) flags.push(dm(d) + ": крутил в " + hrs.size + " разных часах из 24, похоже на автокликер"); if (tot > 200 && best / tot > .5) flags.push(dm(d) + ": " + Math.round(100 * best / tot) + "% прокруток с одинаковой паузой, похоже на автокликер"); if (act(id, "cas_case", d) > 17280) flags.push(dm(d) + ": " + n(act(id, "cas_case", d)) + " кейсов за день, а кнопкой в одном окне больше 17 280 не открыть")
+    if (hrs.size >= 19) flags.push(dm(d) + ": крутил в " + hrs.size + " разных часах из 24, похоже на автокликер"); if (tot > 200 && best / tot > .5) flags.push(dm(d) + ": " + Math.round(100 * best / tot) + "% прокруток с одинаковой паузой, похоже на автокликер");
   }
-  /* паузы между кейсами: кнопка ждёт 5 с, поэтому всё, что быстрее 4 с, сделано не ею (или в нескольких окнах сразу) */
+  /* паузы между кейсами. Быстро — не обман (см. выше); след автокликера — много часов быстрых нажатий без отдыха */
   const CA = all("SELECT at FROM cas_log WHERE uid=? AND g='case' AND at>=? ORDER BY at", id, t0).map(x => x.at);
   if (CA.length) {
     console.log("\nПаузы между кейсами:\n" + pad("день", 7) + lp("кейсов", 8) + lp("до 1 с", 8) + lp("1-4 с", 8) + lp("4-7 с", 8) + lp("7-30 с", 8) + lp("дольше", 8) + lp("обычная", 10) + lp("в минуту", 10) + lp("часов", 7) + lp("подряд без отдыха", 19));
@@ -60,7 +60,7 @@ for (const id of ids) {
       let run = 0, best = 0, s0 = A[0]; A.forEach((t, i) => { const m = Math.floor(t / 6e4); mn[m] = (mn[m] || 0) + 1; if (i && t - A[i - 1] > 12e4) s0 = t; run = t - s0; if (run > best) best = run });
       const md = g.slice().sort((x, y) => x - y)[g.length >> 1] || 0, fast = c(0, 4000);
       console.log(pad(dm(d), 7) + lp(n(A.length), 8) + lp(pc(c(0, 1000)), 8) + lp(pc(c(1000, 4000)), 8) + lp(pc(c(4000, 7000)), 8) + lp(pc(c(7000, 3e4)), 8) + lp(pc(c(3e4, 1e15)), 8) + lp((md / 1000).toFixed(1).replace(".", ",") + " с", 10) + lp(n(Math.max(...Object.values(mn))), 10) + lp(new Set(A.map(t => Math.floor(t / H))).size, 7) + lp(Math.floor(best / H) + " ч " + Math.round(best % H / 6e4) + " мин", 19));
-      if (g.length >= 50 && fast / g.length > .2) flags.push(dm(d) + ": " + Math.round(100 * fast / g.length) + "% кейсов открыты быстрее, чем позволяет кнопка")
+      if (best >= 3 * H && fast / g.length > .5) flags.push(dm(d) + ": " + Math.floor(best / H) + " ч " + Math.round(best % H / 6e4) + " мин быстрых нажатий без отдыха, похоже на автокликер")
     }
   }
   console.log("\nТаверна за 5 дней (игра · ставок и выигрышей · поставил · выиграл · итог):");
