@@ -12,4 +12,8 @@ let r = await call("roc_state"); ok(r.ok && r.res.cr === null, "общая ра�
 r = await call("open_multi", { n: 50 }); await new Promise(s => setTimeout(s, 50)); const c = db.prepare("SELECT SUM(n) AS n FROM clan_wk WHERE clan=77").get().n;
 ok(r.ok && r.res.cards.length === c, "клану очки ровно за открытые карты", [r.res && r.res.cards.length, c]);
 r = await call("cas_slot", { bet: 1000 }); ok(r.ok, "слоты работают", r);
+const real = Date.now.bind(Date); let off = 0; Date.now = () => real() + off; const c0 = db.prepare("SELECT COUNT(*) AS n FROM cas_log WHERE g='case'").get().n; const L = await Promise.all(Array.from({ length: 10 }, () => call("cas_case")));
+ok(L.filter(x => x.ok).length === 1 && L.filter(x => /ещё открывается/.test(x.err || "")).length === 9, "10 кейсов сразу: открылся один", L.map(x => x.err || "ok"));
+let n = 0; for (let i = 0; i < 5; i++) { off += 5000; if ((await call("cas_case")).ok) n++ } ok(n === 5, "с паузой в 5 секунд, как в игре, открываются все", n); await new Promise(s => setTimeout(s, 30));
+ok(db.prepare("SELECT COUNT(*) AS n FROM cas_log WHERE g='case'").get().n - c0 === 6, "в журнале ровно 6");
 console.log(bad ? "✗ ошибок: " + bad : "✅ Закрытые действия закрыты"); process.exit(bad ? 1 : 0);

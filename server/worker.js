@@ -10112,6 +10112,8 @@ async function hrApi(env,me,a,p){const now=Date.now(),R=await hrCur(env,now);awa
   const HH=hrCard(R.id),wn=x=>ph!=="res"?null:x.h===R.win?Math.floor(x.b*HH[x.h].m):0;   // итог считаем по победителю, а не по факту выплаты: выплата может идти в эту же секунду
   const out={id:R.id,ph,now,fs:R.fs,ct:R.ct,next:R.ct+HRS.res,horses:HH,win:ph==="bet"?null:R.win,n:HRC.v.n,hist:HRC.v.hist,bets:HRC.v.bets.slice(0,30).map(x=>({name:x.name||"Игрок",h:x.h,b:x.b,win:wn(x),me:x.uid===me.id?1:0})),my:my?{h:my.h,b:my.b,win:wn(my)}:null};
   if(HRC.dg&&HRC.dg.uid===me.id){out.dg=HRC.dg.dg;delete HRC.dg}return out}
+/* 26.12: сундук Таверны открывается не чаще, чем его крутит сама игра (кнопка ждёт 5 с). Раньше паузу держал только телефон, и программой открывали по 50 000 в день */
+const CASE_GAP=4500,CASE_AT=new Map();function caseGate(uid){const now=Date.now(),t=CASE_AT.get(uid)||0;if(now-t<CASE_GAP)fail("Сундук ещё открывается, подожди пару секунд");CASE_AT.set(uid,now);if(CASE_AT.size>5000)for(const [k,v] of CASE_AT)if(now-v>6e4)CASE_AT.delete(k)}
 const ROCS={};
 async function rocApi(env,me,a,p){const now=Date.now();const R=await rocCur(env,now);await rocSettle(env,R,now);
   if(a==="roc_bet"){if(now>=R.fs)fail("Ракета уже в полёте — ставь на следующий раунд");if(await env.DB.prepare("SELECT 1 FROM roc_bet WHERE rid=? AND uid=?").bind(R.id,me.id).first())fail("Ставка уже сделана");
@@ -17081,7 +17083,7 @@ async function handle(req,env){{
       if(/^al_/.test(a))return J({ok:true,res:await alApi(env,me,a,p)});
       if(/^map_|^mph_/.test(a)){const res=await mapApi(env,me,a,p);return J({ok:true,res,S:a==="map_get"||a==="mph_list"||a==="map_stats"?undefined:await stateFor(env,me)})}
       if(/^gift_/.test(a)){const res=await giftApi(env,me,a,p);return J({ok:true,res,S:a==="gift_top"?undefined:await stateFor(env,me)})}
-      if(a==="cas_case"){const r=await doAction(env,me,a,p,{giftLeft:{}});   /* 14.12: в сундуке таверны больше нет подарков с ценой в ⭐ — только руны */
+      if(a==="cas_case"){caseGate(me.id);const r=await doAction(env,me,a,p,{giftLeft:{}});   /* 14.12: в сундуке таверны больше нет подарков с ценой в ⭐ — только руны */
         if(r.res.gift){const g=await giftMint(env,me.id,r.res.gift,"case");
           if(g){r.res.g=g;await hypeAdd(env,me.id,"🎁 достал подарок «"+((GIFTS[r.res.gift]||{}).n||"редкий")+"» из кейса")}else{await doAction(env,me,"cas_comp",{},{grant:true});r.res={r:CASE.sold,sold:r.res.gift,i:r.res.i,dg:r.res.dg}}
           r.S=await stateFor(env,me)}
