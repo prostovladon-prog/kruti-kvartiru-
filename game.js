@@ -78,8 +78,8 @@ async function act(name,p,timeoutMs){
 /* новости: кто купил твои карточки на рынке */
 let noticeShown="";
 function showNotice(){if(!S||!S.notice||noticeShown===S.notice||!$("modal").hidden)return;noticeShown=S.notice;const m=$("modal"),sh=$("msheet");sh.innerHTML="";m.hidden=false;
-  sh.innerHTML='<div class="box nickbox"><h3>Сообщение от команды игры</h3><p class="ntc"></p><button type="button" class="craftbtn" id="ntc-ok">Понятно, спасибо!</button></div>';
-  sh.querySelector(".ntc").textContent=S.notice;$("ntc-ok").onclick=async()=>{closeModal();await act("notice_ok");renderAll()}}
+  sh.innerHTML='<div class="box nickbox"><h3>'+(/^⚠️/.test(S.notice)?"⚠️ Предупреждение":"Сообщение от команды игры")+'</h3><p class="ntc"></p><button type="button" class="craftbtn" id="ntc-ok">'+(/^⚠️/.test(S.notice)?"Понятно":"Понятно, спасибо!")+'</button></div>';
+  sh.querySelector(".ntc").textContent=S.notice.replace(/^⚠️ /,"");$("ntc-ok").onclick=async()=>{closeModal();await act("notice_ok");renderAll()}}
 function news(){const n=(S&&S.news)||[];if(!n.length)return;n.forEach(x=>toast("Продано! "+HEROES[x.h][0]+" ушёл к "+x.buyer+" за "+fmt(x.price)+", тебе "+fmt(x.got)));S.news=[];sfx.coin();hapN("success");save()}
 
 

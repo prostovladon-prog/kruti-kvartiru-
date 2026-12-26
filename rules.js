@@ -1638,8 +1638,8 @@ function pathOk(st,ctx,i){const k=(PATH[i]||{}).k;
 const giftVal=k=>GIFTS[k]?GIFTS[k].stars||GR_V[GIFTS[k].r]:0, SHELF_N=9;
 /* ---------- казино за золото лагеря. Возврат игроку около 90%, есть лимит в день ---------- */
 const CAS_DAY=30;
-/* кейс 10 000 золота без дневного лимита: бывает пусто, золото, а иногда подарок (их много, но каждый редкий). Отдача золотом ~57% + подарки */
-const CASE={price:1e4,day:1e9,sold:3000,
+/* кейс 10 000 золота: бывает пусто, золото, а иногда подарок (их много, но каждый редкий). Отдача золотом ~57% + подарки */
+const CASE={price:1e4,day:300,   /* 26.12: не больше 300 в день на игрока (решение владельца) */sold:3000,
  p:[[.20,{r:0}],[.07,{sp:1}],[.025,{sp:3}],[.005,{sp:10}],[.27,{r:3000}],   /* 16.12: в кейсе таверны появились прокрутки (вместо части «пусто») */[.20,{r:8000}],[.13,{r:15000}],[.04534,{r:30000}],
   /* 14.12: подарков с ценой в ⭐ в сундуке таверны больше нет — их доля отдана крупным выигрышам золота */
   [.04,{r:40000}],[.01466,{r:110000}]]};
@@ -2269,7 +2269,9 @@ const ACTIONS={
     const price=spinPrice(st,ctx.now);if(C.runes<price)fail("Не хватает золота: нужно "+price+", у тебя "+Math.floor(C.runes));
     C.runes-=price;if(C.buyDay!==today(ctx.now)){C.buyDay=today(ctx.now);C.buyN=0}C.buyN++;st.spins+=1;return {price}},
   /* удары по мишени пачкой: игра присылает число тапов раз в секунду */
-  notice_ok(G){delete G.st.notice;return {}},
+  notice_ok(G){const st=G.st;if(st.warn&&!st.warn.ok&&/^⚠️/.test(st.notice||""))st.warn.ok=G.ctx.now;delete st.notice;return {}},
+  /* предупреждение игроку: окно при входе, пока не нажмёт «Понятно». Сколько их было и когда прочитал — в st.warn */
+  warn_set(G){if(!G.ctx.grant)fail("Неизвестное действие");const {st,ctx,p}=G;st.warn={n:((st.warn&&st.warn.n)|0)+1,t:ctx.now,k:String(p.k||"").slice(0,20)};st.notice="⚠️ "+String(p.text||"").slice(0,900);return {n:st.warn.n}},
   camp_tap(G){const {st,ctx}=G;const C=camp(st,ctx.now);let n=Math.max(0,Math.min(400,Math.floor(+G.p.n||0)));
     const room=C.tapAt?Math.floor((ctx.now-C.tapAt)/1000*TAP_RATE)+20:60;n=Math.min(n,Math.floor(C.en),room);C.tapAt=ctx.now;
     let gain=0,crits=0,chests=0,chestR=0;const pw=campPow(C,G.cards),cc=campCrit(C);
@@ -2289,6 +2291,7 @@ const ACTIONS={
   camp_target(G){const {st,ctx}=G;const C=camp(st,ctx.now);if(C.t>=TARGETS.length-1)fail("Это самая сильная мишень");
     const T=TARGETS[C.t+1];if(C.runes<T.cost)fail("Не хватает золота: нужно "+T.cost);if(C.lv.sq){const g=campSq(C,ctx.now);C.runes+=g;campEarn(C,ctx.now,g)}C.sqAt=ctx.now;C.runes-=T.cost;C.t++;C.hp=T.hp;return {t:C.t}},
   cas_case(G){const {st,ctx}=G;const C=camp(st,ctx.now),K=casDay(st,ctx.now);
+    if((K.cs|0)>=CASE.day)fail("Сегодня открыто "+CASE.day+" сундуков, это максимум на день. Новые будут в полночь по Минску");
     if(C.runes<CASE.price)fail("Не хватает золота: кейс стоит "+CASE.price.toLocaleString("ru"));
     C.runes-=CASE.price;K.cs++;const L=ctx.giftLeft||{},P=CASE.p[pick(CASE.p.map(x=>x[0]))][1];
     const dg=dgCasDrop(st,ctx,"case");

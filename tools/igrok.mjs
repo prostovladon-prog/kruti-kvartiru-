@@ -42,6 +42,7 @@ for (const id of ids) {
   console.log("\n\n########## " + name(id) + " · id " + id + " ##########");
   console.log("В игре с " + (u.created ? dm(day(u.created)) : "?") + " · золото " + n(u.cash) + " · прокруток " + n((st.spins || 0) + (u.gift_spins || 0)) + " · открыл всего " + n(st.nOp) + " · ⭐ " + n(u.star_bal) + " · пополнил " + n(pay.s) + " ⭐ (" + n(pay.c) + ") · друзей " + n(u.refs));
   console.log("Кузня: ключей " + n(kn.keys) + ", ковок всего " + n(kn.forged) + ", сталь " + n(kn.steel));
+  if (st.warn) console.log("⚠️ Предупреждений: " + st.warn.n + ", последнее " + dm(day(st.warn.t)) + (st.warn.ok ? ", прочитал " + dm(day(st.warn.ok)) : ", ещё не прочитал"));
   console.log("\nПо дням:\n" + pad("день", 7) + lp("прокр.", 8) + lp("❄", 7) + lp("ковок", 7) + lp("кейсов", 8) + lp("скр.рак.", 9) + lp("часов", 7) + lp("макс/мин", 9) + "   откуда ❄");
   const T = tk(id), flags = [];
   for (const d of days) {

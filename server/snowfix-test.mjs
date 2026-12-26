@@ -1,0 +1,25 @@
+// Тест 26.12: снежинки за быстрые сундуки снимаются один раз и только у троих, мировая цель не падает, предупреждение видно при входе; лимит 300 сундуков в день. Запуск: node server/snowfix-test.mjs
+import { openDB, loadWorker } from "./node-server.mjs";
+const real = Date.now.bind(Date), base = Date.UTC(2026, 11, 26, 18, 30), t00 = real(); let off = 0; Date.now = () => base + (real() - t00) + off;
+const sent = []; globalThis.fetch = async (u, o) => { try { sent.push(JSON.parse(o.body)) } catch (e) { } return new Response(JSON.stringify({ ok: true, result: { message_id: 1 } })) };
+const DB = openDB(":memory:"), db = DB.raw, w = await loadWorker(), env = { DB, DEV: "1", NOTIFY_TEST: "1", BOT_TOKEN: "1:T" }; let bad = 0;
+const ok = (c, t, x) => { console.log((c ? "✓ " : "✗ ") + t + (c ? "" : " → " + JSON.stringify(x))); if (!c) bad++ };
+const call = async (u, a, p = {}) => (await w.fetch(new Request("https://x/api", { method: "POST", headers: { "Content-Type": "application/json", "X-Dev-User": String(u) }, body: JSON.stringify({ a, p }) }), env)).json();
+const tick = async n => { for (let i = 0; i < n; i++) { await w.tick(env); await new Promise(r => setTimeout(r, 60)) } };
+off = -5 * 36e5; const P = { 9001: ["КЛЕВЕР", 25871, [[847, 1915], [10089, 53452], [8120, 33653], [814, 36981], [11445, 22907]]], 9002: ["латяо", 21693, [[460, 599], [8648, 64969], [12374, 37865], [1815, 56197], [14352, 27314]]], 9003: ["авава", 14653, [[788, 1602], [5739, 43937], [7854, 24373], [6052, 52578], [3529, 0]]], 9004: ["Fantom", 19652, [[793, 722], [2850, 10183], [1636, 3304], [631, 537], [6227, 25223]]], 9005: ["Честный", 5000, [[100, 0], [100, 10], [100, 0], [100, 0], [100, 0]]] };
+for (const u in P) await call(u, "sync"); await tick(2); db.exec("DELETE FROM kv WHERE k LIKE 'snowfix%'"); db.exec("DELETE FROM tk; DELETE FROM tk_k"); off = 0;
+const ins = db.prepare("INSERT INTO cas_log(uid,g,bet,win,at) VALUES(?,'case',10000,0,?)"); db.exec("BEGIN");
+for (const [u, [nick, n, D]] of Object.entries(P)) { db.prepare("UPDATE users SET nick=?,cash=50000000,state=json_set(state,'$.nOp',3000) WHERE id=?").run(nick, u); db.prepare("INSERT INTO tk(cid,uid,n,lp,t) VALUES('wb2026',?,?,0,1)").run(u, n);
+  D.forEach(([o, c], i) => { db.prepare("INSERT INTO tk_k(cid,uid,k,n) VALUES('wb2026',?,?,?)").run(u, "spin@2026-12-" + (22 + i), o * 2); const a = Date.UTC(2026, 11, 22 + i, 6); for (let j = 0; j < c; j++) ins.run(u, a + j * 500) }) } db.exec("COMMIT");
+const N = u => db.prepare("SELECT n FROM tk WHERE cid='wb2026' AND uid=?").get(u).n, w0 = () => db.prepare("SELECT SUM(n) AS s FROM tk WHERE cid='wb2026'").get().s + (+(db.prepare("SELECT v FROM kv WHERE k='snowfix1226:sum'").get() || { v: 0 }).v);
+const W0 = w0(); sent.length = 0; await tick(3);
+console.log("   стало:", [9001, 9002, 9003, 9004, 9005].map(u => P[u][0] + " " + P[u][1] + " → " + N(u)).join(", "));
+ok(N(9001) > 10500 && N(9001) < 12500, "КЛЕВЕР около 11 500", N(9001)); ok(N(9002) > 3000 && N(9002) < 4500, "латяо около 3 700", N(9002)); ok(N(9003) > 2000 && N(9003) < 4000, "авава около 2 900", N(9003));
+ok(N(9004) === 19652 && N(9005) === 5000, "остальных не трогаем"); ok(w0() === W0, "мировая цель не уменьшилась", [w0(), W0]);
+const rep = sent.filter(x => /Снежинки за быстрые/.test(x.text || "")); ok(rep.length === 1 && /КЛЕВЕР: было/.test(rep[0].text), "отчёт админу", rep.length); if (process.env.SHOW) console.log(rep[0].text);
+ok(!sent.some(x => [9001, 9002, 9003].includes(x.chat_id) && /предупреждени|сняты/.test(x.text || x.caption || "")), "в личку игрокам ничего не ушло");
+let r = await call(9001, "sync"); const nt = (r.S || r.state || r).notice; ok(/^⚠️ /.test(nt || "") && /первое предупреждение/.test(nt) && nt.includes("без уведомления"), "предупреждение видно при входе", nt); if (process.env.SHOW) console.log(nt);
+ok(!(await call(9004, "sync")).S?.notice, "Fantom без предупреждения"); await call(9001, "notice_ok"); const st = JSON.parse(db.prepare("SELECT state FROM users WHERE id=9001").get().state); ok(!st.notice && st.warn.n === 1 && st.warn.ok > 0, "прочитано и записано", st.warn);
+const a = N(9001); await tick(3); ok(N(9001) === a && sent.filter(x => /Снежинки за быстрые/.test(x.text || "")).length === 1, "повторно не снимается"); ok(!(await call(9001, "warn_set", { text: "x" })).ok, "игрок сам предупреждение не выдаст");
+db.prepare("UPDATE users SET state=json_set(state,'$.cas',json('{\"d\":\"2026-12-26\",\"n\":0,\"cs\":299}')) WHERE id=9005").run(); off += 6000; r = await call(9005, "cas_case"); ok(r.ok, "300-й сундук открывается", r); off += 6000; r = await call(9005, "cas_case"); ok(!r.ok && /300/.test(r.err), "301-й — нет", r); off += 3 * 36e5; r = await call(9005, "cas_case"); ok(r.ok, "после полуночи снова можно", r);
+console.log(bad ? "✗ ошибок: " + bad : "✅ Снежинки, предупреждение и лимит сундуков верны"); process.exit(bad ? 1 : 0);

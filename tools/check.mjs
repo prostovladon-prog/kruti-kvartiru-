@@ -228,6 +228,15 @@ if (existsSync(path.join(root, 'server/closed-test.mjs'))) {
     fails.push('тест снятых действий провален:\n' + out.split('\n').filter(l => l.includes('✗')).slice(0, 6).join('\n'));
   }
 }
+if (existsSync(path.join(root, 'server/snowfix-test.mjs'))) {
+  try {
+    const out = execFileSync(process.execPath, ['server/snowfix-test.mjs'], { cwd: root, stdio: 'pipe', encoding: 'utf8', timeout: 120000 });
+    oks.push('код ×2 снежинки и лимит сундуков: ' + (out.trim().split('\n').filter(Boolean).pop() || 'ok').replace(/^✅\s*/, ''));
+  } catch (e) {
+    const out = String(e.stdout || '') + String(e.stderr || '');
+    fails.push('тест снежинок и лимита провален:\n' + out.split('\n').filter(l => l.includes('✗')).slice(0, 6).join('\n'));
+  }
+}
 if (existsSync(path.join(root, 'server/chronos-test.mjs'))) {
   try {
     const out = execFileSync(process.execPath, ['server/chronos-test.mjs'], { cwd: root, stdio: 'pipe', encoding: 'utf8', timeout: 120000 });
