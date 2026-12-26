@@ -201,14 +201,18 @@
       '<small>' + esc((HEROES[c.h] || ["?"])[0]) + '</small></div>';
   }
 
+  /* 26.12: карты стоят по силе (раньше по цене, и сильные, но дешёвые не попадали в список) */
+  let twMore = 90;
   function twStart(T) {
-    const pool = (S.cards || []).filter(c => !c.away && !c.listed && !c.lock && !c.part).sort((a, b) => (b.v || 0) - (a.v || 0));
+    const pw = new Map(), pow = c => pw.get(c.id) || 0;
+    const pool = (S.cards || []).filter(c => !c.away && !c.listed && !c.lock && !c.part); pool.forEach(c => pw.set(c.id, towerCardPow(c)));
+    pool.sort((a, b) => pow(b) - pow(a) || (b.v || 0) - (a.v || 0));
     twSel = twSel.filter(id => pool.some(c => String(c.id) === String(id))).slice(0, 3);
     const slots = [0, 1, 2].map(i => {
       const c = pool.find(x => String(x.id) === String(twSel[i]));
       return c ? '<div class="tw-slot on">' + miniSlot(c) + '<span class="tw-pw">' + towerCardPow(c) + '</span></div>' : '<div class="tw-slot">' + (i + 1) + '<br>карта</div>';
     }).join("");
-    const list = pool.slice(0, 90).map(c => twCard(c, twSel.includes(String(c.id)), towerCardPow(c))).join("");
+    const list = pool.slice(0, twMore).map(c => twCard(c, twSel.includes(String(c.id)), pow(c))).join("");
     $("tw-body").innerHTML =
       '<div class="tw-stats">' + twStat(T.free, "бесплатных") + twStat(T.keys, "ключей") + twStat(T.sig, "печатей") + twStat(T.wBest, "лучший этаж") + '</div>' +
       '<div class="tw-note">Собери отряд из <b>3 своих карт</b>. Карты не теряются, прокрутки не тратятся. Победа открывает следующий этаж.</div>' +
@@ -218,8 +222,8 @@
         return '<div class="tw-note">🤝 Связки: ' + (Y.list.length ? Y.list.map(k => { const s = SYN.find(x => x.k === k); return "<b>" + s.n + "</b> +" + Math.round(s.x * 100) + "%" }).join(" · ") : "нет") + ' <small style="opacity:.7">· открыто ' + SYN.filter(s => !s.hid || seen.includes(s.k)).length + ' из ' + SYN.length + ': ' + SYN.filter(s => !s.hid || seen.includes(s.k)).map(s => s.n + " (" + s.d + ")").join(", ") + ', остальные — найди сам</small></div>' } catch (e) { return "" } })() +
       '<button type="button" class="tw-btn" id="tw-go"' + (twSel.length !== 3 || (T.free <= 0 && T.keys <= 0) ? " disabled" : "") + '>⚔️ Начать забег</button>' +
       (T.free <= 0 && T.keys <= 0 ? '<div class="tw-note" style="text-align:center">Попытки на сегодня закончились. Ключ — в магазине.</div>' : '') +
-      '<div class="tw-h">Твои карты</div>' +
-      (list ? '<div class="tw-cards">' + list + '</div>' : '<p class="tw-note">Нет подходящих карт. Карты с рынка, из похода и арены не берутся.</p>') +
+      '<div class="tw-h">Твои карты <span style="color:#aeb8e0;font-size:11px">сначала сильные</span></div>' +
+      (list ? '<div class="tw-cards">' + list + '</div>' + (pool.length > twMore ? '<button type="button" class="tw-btn blue" id="tw-more">Показать ещё · осталось ' + (pool.length - twMore) + '</button>' : "") : '<p class="tw-note">Нет подходящих карт. Карты с рынка, из похода и арены не берутся.</p>') +
       '<div class="tw-h">Попытки</div>' +
       '<div class="tw-note">Бесплатных: <b>' + T.free + '</b> · Ключей: <b>' + T.keys + '</b> · Платных сегодня: <b>' + T.paid + '/' + T.paidMax + '</b>' +
       (T.pass ? ' · 👑 Пропуск до ' + new Date(T.passUntil).toLocaleDateString("ru-RU") : "") + '</div>';
@@ -230,6 +234,7 @@
         try { hap("light"); } catch (e) {} twRender();
       };
     });
+    if ($("tw-more")) $("tw-more").onclick = () => { twMore += 90; twRender(); };
     $("tw-go").onclick = () => twStartRun();
   }
 
