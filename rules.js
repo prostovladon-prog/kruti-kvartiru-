@@ -1805,8 +1805,12 @@ const koHeat=c=>HEROES[c.h][2]===1?3:1,koOk=c=>!!c&&!c.part&&c.f===0&&!!HEROES[c
 /* сюрприз: золото, прокрутки, изредка побольше. В среднем одна прокрутка за 10 карт, накрутить на этом нельзя */
 const koGift=r=>r<.5?{cash:1000+Math.floor(r*8000)}:r<.9?{sp:1+Math.floor((r-.5)/.4*3)}:r<.98?{cash:25000}:{sp:10};
 /* ⚔️ «Мелочь решает»: 26.12 12:00–21:30. Бой обычными картами: 5 раундов, у каждого своя характеристика, у каждой стороны один рывок. Прокачка карт не считается */
-const MLC={from:Date.UTC(2026,11,26,9),end:Date.UTC(2026,11,26,18,30),show:Date.UTC(2026,11,26,21),cap:15,win:10,draw:5,rd:2,need:3,wins:5,dash:1.25,prizes:[130,90,60,50,40,30,30,25,25,20],few:{sp:10},won:{chest:"warrior"},
- st:["Атака","Броня","Скорость","Выносливость","Боевой дух"]};
+/* Выпуски повторяемых событий. on — с какого времени действует выпуск, k — его метка: она входит в ключи наград и итогов, поэтому за новый выпуск награда выдаётся заново.
+   Повторить событие = дописать строку с новыми датами и новой k: таблицу прошлого выпуска сервер очистит сам (edTick) */
+const evOf=(o,L)=>{const cur=()=>{const n=Date.now();let e=L[0];for(const x of L)if(n>=(x.on||0))e=x;return e};for(const k of ["from","end","show","at","k"])if(L[0][k]!==undefined)Object.defineProperty(o,k,{enumerable:true,get:()=>cur()[k]});return o};
+const MLC=evOf({cap:15,win:10,draw:5,rd:2,need:3,wins:5,dash:1.25,prizes:[130,90,60,50,40,30,30,25,25,20],few:{sp:10},won:{chest:"warrior"},
+ st:["Атака","Броня","Скорость","Выносливость","Боевой дух"]},
+ [{k:"",from:Date.UTC(2026,11,26,9),end:Date.UTC(2026,11,26,18,30),show:Date.UTC(2026,11,26,21)},{k:"28",on:Date.UTC(2026,11,26,21),from:Date.UTC(2026,11,28,9),end:Date.UTC(2026,11,28,18,30),show:Date.UTC(2026,11,28,21)}]);
 const mlOk=h=>isBase(h)&&HEROES[h][2]===0,mlVal=(c,i,x)=>Math.round(c.s[i]*(x?MLC.dash:1)),mlPts=(a,b)=>(a>b?MLC.win:a===b?MLC.draw:0)+a*MLC.rd;
 /* соперник не знает, что поставил игрок: чаще ставит сильную карту на эту характеристику, иногда ошибается */
 function mlAI(op,i,x,left,rnd=Math.random){const F=op.map((c,k)=>k).filter(k=>!op[k].u);const best=F.reduce((a,k)=>op[k].s[i]>op[a].s[i]?k:a,F[0]);return {k:rnd()<.6?best:F[Math.floor(rnd()*F.length)],x:!x&&rnd()<1/Math.max(1,left)*.8?1:0}}
@@ -1819,8 +1823,9 @@ const H12={from:Date.UTC(2026,11,26,6),end:Date.UTC(2026,11,26,20),show:Date.UTC
   {k:"ko",need:10,t:"Брось 10 карт в Большой костёр",go:"koster",to:"до 21:00"},{k:"dun",need:1,t:"Победи в Подземелье",go:"dun"},{k:"dga",need:2,t:"Проведи 2 боя на Арене драконов",go:"dga"},
   {k:"tower",need:1,t:"Пройди этаж Башни",go:"tower"},{k:"boss",need:3,t:"Ударь босса 3 раза",go:"wboss"},{k:"spin",need:50,t:"Финал: сделай 50 прокруток",go:"spin"}]};
 const h12At=i=>H12.from+i*H12.hour;
-const SB={from:Date.UTC(2026,11,24,12),end:Date.UTC(2026,11,24,18,30),show:Date.UTC(2026,11,24,21),max:10,refill:5*6e4,need:10,hit:2,combo:2,dodge:1,heroes:[11,12,14,19,20,22,23,26,17,10],spots:["Пещера","Башня","Хижина"],teams:["Красные","Синие"],
- win:{sp:20,cash:1e5},lose:{sp:10,cash:5e4},top:[50,30,20]};
+const SB=evOf({max:10,refill:5*6e4,need:10,hit:2,combo:2,dodge:1,heroes:[11,12,14,19,20,22,23,26,17,10],spots:["Пещера","Башня","Хижина"],teams:["Красные","Синие"],
+ win:{sp:20,cash:1e5},lose:{sp:10,cash:5e4},top:[50,30,20]},
+ [{k:"",from:Date.UTC(2026,11,24,12),end:Date.UTC(2026,11,24,18,30),show:Date.UTC(2026,11,24,21)},{k:"28",on:Date.UTC(2026,11,26,21),from:Date.UTC(2026,11,28,12),end:Date.UTC(2026,11,28,18,30),show:Date.UTC(2026,11,28,21)}]);
 const sbBalls=(b,bt,now)=>{const k=Math.max(0,Math.floor((now-bt)/SB.refill)),n=Math.min(SB.max,b+k);return {n,bt:n>=SB.max?now:bt+k*SB.refill}};
 const DGA_DAY=[{k:"n",need:3,sp:3,t:"Проведи 3 боя"},{k:"w",need:3,sh:40,t:"Победи 3 раза"},{k:"w",need:5,gem:1,t:"Победи 5 раз"}];
 /* бой по ходам. Приём нельзя повторить два раза подряд: ни тебе, ни сопернику. Искры копятся каждый ход, три искры — Дыхание, которое гасит только Оборона */

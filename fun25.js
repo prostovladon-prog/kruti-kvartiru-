@@ -77,7 +77,7 @@ window.kosterOpen=()=>{if(!on())return;shell("ks","Большой костёр",
 let M=null,mw=false,dash=0,res=null,done=null;const SW='<svg viewBox="0 0 40 40" aria-hidden="true"><g stroke="#0d1030" stroke-width="8" stroke-linecap="round"><path d="M8 6L30 30M32 6L10 30"/></g><g stroke="#eef3ff" stroke-width="4" stroke-linecap="round"><path d="M8 6L30 30M32 6L10 30"/></g><g stroke="#ffd60a" stroke-width="4.5" stroke-linecap="round"><path d="M23 33L33 25M17 33L7 25"/></g></svg>';
 const kc=(c,v,cl,at)=>'<'+(at?"button type=\"button\" "+at:"div")+' class="m-k '+(cl||"")+'"><span class="m-p">'+art(c.h)+'</span><span class="m-x">'+v+'</span><span class="m-n">'+E(HEROES[c.h][0])+'</span></'+(at?"button":"div")+'>';
 function mdraw(){const B=$("ml25");if(!B)return;const w=B.querySelector(".f-w"),y=B.scrollTop,n=now();if(!M){w.innerHTML=head("Мелочь решает","")+'<p class="f-t" style="text-align:center;padding:90px 0">Собираем отряд…</p>';return}
- const pre=n<MLC.from,end=n>=MLC.end,c=M.cur||(res&&res.c),ttl=pre?"Старт 26 декабря в 12:00 по Минску":end?"Завершено":"До конца "+left(MLC.end-n);
+ const pre=n<MLC.from,end=n>=MLC.end,c=M.cur||(res&&res.c),ttl=pre?"Старт "+new Date(MLC.from+3*36e5).getUTCDate()+" декабря в 12:00 по Минску":end?"Завершено":"До конца "+left(MLC.end-n);
  if(c&&(M.cur||res)){const k=res?res.k:c.k,si=c.o[Math.min(k,4)],LG=c.log;
   w.innerHTML=head("Мелочь решает","Раунд "+Math.min(k+1,5)+" из 5")+'<div class="m-o"><span>'+E(c.on)+'<small>'+(c.ox?"Рывок уже потратил":"Рывок ещё в запасе")+'</small></span>'+Array.from({length:Math.max(0,5-LG.length)},()=>'<i></i>').join("")+'</div>'
   +'<div class="m-c">'+c.o.map((s,i)=>{const L=LG[i];return '<div class="'+(L?(L.w>0?"w":L.w<0?"l":"d"):i===k?"cur":"")+'">'+MLC.st[s].replace("Выносливость","Вынос\u00ADливость")+'</div>'}).join("")+'</div>'
@@ -107,7 +107,7 @@ let AK=null,akT=0;function akSlide(n){if(n<Date.UTC(2026,11,26,14)||n>=Date.UTC(
 function slides(){if(!on())return;const n=now();akSlide(n);slide("ks-slide",K&&n>=KO.from&&n<KO.end,mini,"Большой костёр","Брось лишние карты",()=>kosterOpen());slide("ml-slide",M&&n>=MLC.from&&n<MLC.end,SW,"Мелочь решает",M&&M.me.pl?"Твоё место: "+M.me.pl:"Бой обычными картами",()=>melOpen())}
 let nx=0;setInterval(()=>{if(!on()||document.hidden||$("boot"))return;const n=now();if(Date.now()>nx){nx=Date.now()+4*6e4;if(n>=KO.from&&n<KO.end&&!$("ks"))kload(true);if(n>=MLC.from&&n<MLC.end&&!$("ml25"))mload(true)}slides()},6000);
 setInterval(()=>{if($("ks")&&!kw&&!document.hidden&&!sure)kload(true)},20000);
-try{const G=MENU_GROUPS[0][1];if(Date.now()<MLC.show&&!G.some(x=>x.k==="koster"))G.unshift({k:"koster",ic:"🔥",n:"Большой костёр",c:["#ffb02a","#c5162f"]},{k:"meloch",ic:"⚔️",n:"Мелочь решает",c:["#6a3cf0","#1c56d8"]})}catch(e){}
+try{const G=MENU_GROUPS[0][1];if(Date.now()<KO.show&&!G.some(x=>x.k==="koster"))G.unshift({k:"koster",ic:"🔥",n:"Большой костёр",c:["#ffb02a","#c5162f"]});if(Date.now()<MLC.show&&!G.some(x=>x.k==="meloch"))G.unshift({k:"meloch",ic:"⚔️",n:"Мелочь решает",c:["#6a3cf0","#1c56d8"]})}catch(e){}
 {const g=window.menuGo;window.menuGo=function(k){if(k==="koster"||k==="meloch"){try{hap("light")}catch(e){}return k==="koster"?kosterOpen():melOpen()}return g.apply(this,arguments)}}
 {let s="";try{s=new URLSearchParams(location.search).get("startapp")||window.Telegram?.WebApp?.initDataUnsafe?.start_param||""}catch(e){}if(s==="koster"||s==="meloch"){const tm=setInterval(()=>{if(!on()||$("boot"))return;clearInterval(tm);s==="koster"?kosterOpen():melOpen()},500)}}
 })();
