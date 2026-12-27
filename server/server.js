@@ -990,31 +990,54 @@ async function towerChampFix1213(env){if(Date.now()>Date.UTC(2026,11,20))return;
   for(const r of rows){try{const res=(await doAction(env,{id:r.owner,name:"Чемпион"},"tower_champ_grant",{wk:"fix1213"},{grant:true})).res;const c=res&&res.card;
     if(c&&c.f===4)await notify(env,r.owner,"👑 Исправили ошибку: за победу в турнире Башни тебе положена «Ошибка печати» — «"+(HEROES[c.h]?HEROES[c.h][0]:"карта")+"» уже в коллекции! Обычная карта остаётся у тебя в подарок.","🏰 Открыть").catch(()=>{});
     for(const a of ADMINS)notify(env,a,"✅ Чемпиону Башни (id "+r.owner+") доплачена «Ошибка печати»: "+(c?HEROES[c.h][0]+" f="+c.f:"—"),"🏰 Проверить").catch(()=>{})}catch(e){console.error("towerfix",e&&e.message)}}}
+/* 🏆 Карта чемпиона недели. Выдача отмечается по НЕДЕЛЕ (kv towerchamp:<неделя> = {t,id}): выиграл снова — получил новую карту.
+   До 28.12 проверяли «есть ли у игрока хоть одна карта чемпиона», поэтому повторному чемпиону показывали его старую карту и новую не давали.
+   Возвращает {c,fresh}: fresh — карта выдана именно сейчас; null — выдаёт соседний запрос, повторим на следующем шаге */
+async function towerChampCardGive(env,wk,p){
+  const key="towerchamp:"+wk,byId=async id=>{const r=await env.DB.prepare("SELECT * FROM cards WHERE id=?").bind(id).first();return r?rowToCard(r):null};
+  const old=await kvGet(env,key);
+  if(old&&old.id)return {c:old.c||await byId(old.id),fresh:0};
+  if(old){   /* начали и не дописали: сервер перезапустили посреди выдачи. Карта успела появиться — берём её, нет — выдаём */
+    if(Date.now()-(old.t||0)<6e4)return null;
+    const r=await env.DB.prepare("SELECT * FROM cards WHERE owner=? AND how='tower_champ' AND created>=? ORDER BY created DESC LIMIT 1").bind(p.uid,(old.t||0)-5e3).first();
+    if(r){const c=rowToCard(r);await kvSet(env,key,{t:old.t,id:r.id,uid:p.uid,c});return {c,fresh:1}}
+    await env.DB.prepare("DELETE FROM kv WHERE k=?").bind(key).run()}
+  const sn=wk==="2026-11-23"?"900001":wk==="2026-11-30"?"900002":null;
+  if(sn){const r=await env.DB.prepare("SELECT * FROM cards WHERE owner=? AND sn=?").bind(p.uid,sn).first();if(r)return {c:rowToCard(r),fresh:0}}
+  if(!(await kvClaim(env,key)))return null;
+  try{const r=await doAction(env,{id:p.uid,name:p.name},"tower_champ_grant",{wk},{grant:true}),g=r.res&&r.res.card;if(!g)throw new Error("карта не создана");
+    const row=await env.DB.prepare("SELECT * FROM cards WHERE sn=?").bind(String(g.sn)).first(),c=row?rowToCard(row):g;
+    await kvSet(env,key,{t:Date.now(),id:row?row.id:g.id,uid:p.uid,c});return {c,fresh:1}
+  }catch(e){await env.DB.prepare("DELETE FROM kv WHERE k=? AND json_extract(v,'$.id') IS NULL").bind(key).run();throw e}
+}
+async function towerChampFail(env,wk,p,e){console.error("tower champion card",e&&e.message);if(!(await kvClaim(env,"towerchamp:err:"+wk)))return;   /* админу один раз, а не каждые 5 секунд */
+  for(const a of ADMINS)try{await notify(env,a,"⚠️ Не удалось выдать карту чемпиону Башни "+p.name+" (id "+p.uid+"): "+(e&&e.message||e)+". Игра повторит сама.","🏰 Проверить")}catch(x){}}
 async function towerTourChampion(env,T){
   if(!T||!T.champion||T.granted)return;
   const p=towerTourPlayer(T,T.champion);
   if(!p)return;
-  let c=null;
-  try{
-    const sn=T.wk==="2026-11-23"?"900001":T.wk==="2026-11-30"?"900002":null;
-    const existing=sn
-      ?await env.DB.prepare("SELECT * FROM cards WHERE owner=? AND sn=?").bind(p.uid,sn).first()
-      :await env.DB.prepare("SELECT * FROM cards WHERE owner=? AND how='tower_champ' ORDER BY created DESC LIMIT 1").bind(p.uid).first();
-    if(existing)c=rowToCard(existing);
-    else{
-      const r=await doAction(env,{id:p.uid,name:p.name},"tower_champ_grant",{wk:T.wk},{grant:true});
-      c=r.res&&r.res.card||null;
-    }
-  }catch(e){
-    console.error("tower champion card",e&&e.message);
-    for(const a of ADMINS)try{await notify(env,a,"⚠️ Не удалось выдать карту чемпиону Башни "+p.name+" (id "+p.uid+"): "+(e.message||e),"🏰 Проверить")}catch(x){}
-    return;
-  }
-  if(!c){for(const a of ADMINS)try{await notify(env,a,"⚠️ Карта чемпиону Башни не найдена/не создана: "+p.name+" (id "+p.uid+"). Проверь тираж и свободное место.","🏰 Проверить")}catch(e){}return}
-  T.card=c;T.granted=1;T.t=Date.now();
-  try{await notify(env,p.uid,"👑 Ты чемпион Башни недели!\n\nКарта «Ошибка печати» уже в коллекции.\n\n🏆 Титул и рамка — в профиле.","🏰 Башня",PAGE+"?tower=1")}catch(e){}
-  if(T.card)try{await tgApi(env,"sendMessage",{chat_id:CHANNEL,text:"🏆 ЧЕМПИОН БАШНИ НЕДЕЛИ — "+p.name+"!\n\nПобедитель турнира топ-6 забирает карту «Ошибка печати» 1 из 1. Поздравляем!",reply_markup:{inline_keyboard:[[{text:"🏰 Башня",url:PAGE+"?tower=1"}]]}})}catch(e){}
+  let G=null;
+  try{G=await towerChampCardGive(env,T.wk,p)}catch(e){return towerChampFail(env,T.wk,p,e)}
+  if(!G||!G.c)return;
+  T.card=G.c;T.granted=1;T.t=Date.now();if(!G.fresh)return;
+  try{await notify(env,p.uid,"👑 Ты чемпион Башни недели!\n\nКарта «Ошибка печати» уже в коллекции: «"+(HEROES[G.c.h]?HEROES[G.c.h][0]:"карта")+"».\n\n🏆 Титул и рамка — в профиле.","🏰 Башня",PAGE+"?tower=1")}catch(e){}
+  try{await tgApi(env,"sendMessage",{chat_id:CHANNEL,text:"🏆 ЧЕМПИОН БАШНИ НЕДЕЛИ — "+p.name+"!\n\nПобедитель турнира топ-6 забирает карту «Ошибка печати» 1 из 1. Поздравляем!",reply_markup:{inline_keyboard:[[{text:"🏰 Башня",url:PAGE+"?tower=1"}]]}})}catch(e){}
 }
+/* 28.12: доплата повторным чемпионам. Если в сохранённом турнире стоит карта, которая появилась РАНЬШЕ этого турнира (или уже стояла у прошлой недели), новую игрок не получил — выдаём.
+   Смотрим все прошлые недели один раз; что не вышло, повторяем раз в 10 минут */
+let twFixNext=0;async function towerChampRepay(env){const now=Date.now();if(now<twFixNext)return;twFixNext=now+6e5;
+  try{if(await kvGet(env,"towerfix:2812"))return;let left=0;const seen=new Set();
+    for(const r of (await env.DB.prepare("SELECT k,v FROM kv WHERE k>='tower_tour:' AND k<'tower_tour;' ORDER BY k").all()).results||[]){
+      let T=null;try{T=JSON.parse(r.v)}catch(e){}if(!T||!T.champion||!T.granted||!T.card)continue;
+      const wk=r.k.slice(11),cid=T.card.id,dup=seen.has(cid);seen.add(cid);if(wk==="2026-11-23"||wk==="2026-11-30")continue;
+      const row=await env.DB.prepare("SELECT created FROM cards WHERE id=?").bind(cid).first();if(!dup&&!(row&&row.created&&row.created<towerTourT0(wk)-36e5))continue;
+      const p=towerTourPlayer(T,T.champion);if(!p)continue;let G=null;
+      try{G=await towerChampCardGive(env,wk,p)}catch(e){left++;await towerChampFail(env,wk,p,e);continue}
+      if(!G||!G.c){left++;continue}
+      const was=HEROES[T.card.h]?HEROES[T.card.h][0]:"карта",is=HEROES[G.c.h]?HEROES[G.c.h][0]:"карта";T.card=G.c;T.t=now;await kvSet(env,r.k,T);if(!G.fresh)continue;
+      await notify(env,p.uid,"👑 Исправили ошибку Башни!\n\nЗа победу в турнире тебе показали твою старую карту «"+was+"», а новую не выдали. Теперь она твоя: «"+is+"», «Ошибка печати». Старая карта тоже остаётся у тебя. Прости за путаницу!","🎴 Открыть игру").catch(()=>{});
+      for(const a of ADMINS)notify(env,a,"✅ Башня, неделя с "+wk+": чемпиону "+p.name+" (id "+p.uid+") доплачена новая карта «"+is+"», «Ошибка печати». Раньше ему показали старую «"+was+"».","⚔️ Открыть").catch(()=>{})}
+    if(!left)await kvSet(env,"towerfix:2812",{t:now})}catch(e){console.error("towerfix2812",e&&e.message)}}
 async function towerTourAdvance(env,T,now){
   let changed=0;
   const M=T.matches||{};
@@ -9791,7 +9814,7 @@ let qz10Busy=false;async function qz10Tick(env){const now=Date.now(),Q=QZ10;if(q
   if(W){notify(env,W.id,"🏆 Ты выиграл викторину в чате! «Ошибка печати» «"+cn+"» уже в твоей коллекции 🎉","🎴 Открыть").catch(()=>{});
    await recruitSend(env,"qz1210:res",ch,txt+"\n\n👉 @VoinyEpohBot",false)}
  }catch(e){console.error("qz1210",e&&e.message)}finally{qz10Busy=false}}
-let snowPostBusy=false;async function snowPostTick(env){const now=Date.now();if(snowPostBusy)return;snowPostBusy=true;try{await tp5Tick(env);await qz10Tick(env);await playDollar(env);await adBonusTick(env);await ttSpinTick(env);await treasTick(env);await drmTick(env);await ph14Tick(env);if(Date.now()<Date.UTC(2026,11,14,15))await blastRun(env,SETP);if(Date.now()<Date.UTC(2026,11,14,20,30)&&(await kvGet(env,"blast:sets_1214")||{}).ch)await blastRun(env,FXP);await zsTick(env);await wtTick(env);await towerChampFix1213(env);await wbsTick(env);await provinceTick(env);for(const P of SNOW_POSTS)if(now>=P.at&&now<P.at+P.window)await blastRun(env,P);for(const P of TITAN_POSTS)if(now>=P.at&&now<P.at+P.window)await blastRun(env,P);for(const P of TREAS_POSTS)if(now>=P.at&&now<P.at+P.window)await blastRun(env,P);for(const P of CQ15_POSTS)if(now>=P.at&&now<P.at+P.window)await blastRun(env,P);await cq15Tick(env);await s2PollTick(env);await fxOffTick(env);{const B=R30_REACTIONS.find(R=>R.id==="react-1215-day");if(B&&Date.now()<Date.UTC(2026,11,15,21)&&await kvClaim(env,"react_force:react-1215-day")){const st=await kvGet(env,"blast:"+B.id);if(st&&st.mid&&st.rev!==1){st.rc=Math.max(st.rc||0,B.goal);await kvSet(env,"blast:"+B.id,st);const ok=await reactionCodePost(env,B,st);for(const a of ADMINS)await notify(env,a,ok?"✅ Код ДЕНЬ1512 выложен под дневной раздачей (принудительно).":"⚠️ Не удалось выложить ДЕНЬ1512 — проверь пост.","⚔️ Открыть")}}}await p70Tick(env);await upd1215Tick(env);await duncTick(env);await goldcTick(env);await d17Tick(env);await d18Tick(env);await d19Tick(env);await nshTick(env);await lgTick(env);await dynTick(env);await lhTick(env);await rotTick(env);await conqCompTick(env);await bday2Tick(env);await vladHintTick(env);await pr2mTick(env);await frTick(env);await eowTick(env);await pos18Tick(env);await citWeekTick(env);await s2vTick(env);if(env.BOT_TOKEN&&!(env.DEV==="1"&&!env.NOTIFY_TEST)&&await kvClaim(env,"bottext:1215")){await tgApi(env,"setMyShortDescription",{short_description:BOT_TEXT.short});await tgApi(env,"setMyDescription",{description:BOT_TEXT.desc})}await cwarTick(env);await dec15Posts(env);await rt15Tick(env);for(const P of NUT_POSTS)if(now>=P.at&&now<P.at+P.window)await blastRun(env,P);await snowRaffleTick(env)}catch(e){console.error("snow",e)}finally{snowPostBusy=false}}
+let snowPostBusy=false;async function snowPostTick(env){const now=Date.now();if(snowPostBusy)return;snowPostBusy=true;try{await tp5Tick(env);await qz10Tick(env);await playDollar(env);await adBonusTick(env);await ttSpinTick(env);await treasTick(env);await drmTick(env);await ph14Tick(env);if(Date.now()<Date.UTC(2026,11,14,15))await blastRun(env,SETP);if(Date.now()<Date.UTC(2026,11,14,20,30)&&(await kvGet(env,"blast:sets_1214")||{}).ch)await blastRun(env,FXP);await zsTick(env);await wtTick(env);await towerChampFix1213(env);await towerChampRepay(env);await wbsTick(env);await provinceTick(env);for(const P of SNOW_POSTS)if(now>=P.at&&now<P.at+P.window)await blastRun(env,P);for(const P of TITAN_POSTS)if(now>=P.at&&now<P.at+P.window)await blastRun(env,P);for(const P of TREAS_POSTS)if(now>=P.at&&now<P.at+P.window)await blastRun(env,P);for(const P of CQ15_POSTS)if(now>=P.at&&now<P.at+P.window)await blastRun(env,P);await cq15Tick(env);await s2PollTick(env);await fxOffTick(env);{const B=R30_REACTIONS.find(R=>R.id==="react-1215-day");if(B&&Date.now()<Date.UTC(2026,11,15,21)&&await kvClaim(env,"react_force:react-1215-day")){const st=await kvGet(env,"blast:"+B.id);if(st&&st.mid&&st.rev!==1){st.rc=Math.max(st.rc||0,B.goal);await kvSet(env,"blast:"+B.id,st);const ok=await reactionCodePost(env,B,st);for(const a of ADMINS)await notify(env,a,ok?"✅ Код ДЕНЬ1512 выложен под дневной раздачей (принудительно).":"⚠️ Не удалось выложить ДЕНЬ1512 — проверь пост.","⚔️ Открыть")}}}await p70Tick(env);await upd1215Tick(env);await duncTick(env);await goldcTick(env);await d17Tick(env);await d18Tick(env);await d19Tick(env);await nshTick(env);await lgTick(env);await dynTick(env);await lhTick(env);await rotTick(env);await conqCompTick(env);await bday2Tick(env);await vladHintTick(env);await pr2mTick(env);await frTick(env);await eowTick(env);await pos18Tick(env);await citWeekTick(env);await s2vTick(env);if(env.BOT_TOKEN&&!(env.DEV==="1"&&!env.NOTIFY_TEST)&&await kvClaim(env,"bottext:1215")){await tgApi(env,"setMyShortDescription",{short_description:BOT_TEXT.short});await tgApi(env,"setMyDescription",{description:BOT_TEXT.desc})}await cwarTick(env);await dec15Posts(env);await rt15Tick(env);for(const P of NUT_POSTS)if(now>=P.at&&now<P.at+P.window)await blastRun(env,P);await snowRaffleTick(env)}catch(e){console.error("snow",e)}finally{snowPostBusy=false}}
 /* 🥜 ЩЕЛКУНЧИК — «Волшебный орех»: игроки шлют орехи с желанием, хозяин каждый день до Нового года раскалывает три
    (с каждого экземпляра): игроку 30 прокруток, хозяину +10 за орех. Одному игроку — не чаще раза в 2 дня. */
 async function nutOwners(env){return (await env.DB.prepare("SELECT c.id,c.no,c.owner AS uid,COALESCE(NULLIF(u.nick,''),u.name,'Игрок') AS name FROM cards c JOIN users u ON u.id=c.owner WHERE c.h=? ORDER BY c.no").bind(NUT_H).all()).results}
