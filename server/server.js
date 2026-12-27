@@ -203,7 +203,7 @@ const MIGRATIONS=["CREATE TABLE IF NOT EXISTS fp_log (l INTEGER PRIMARY KEY, r I
  "CREATE TABLE IF NOT EXISTS hr_round (id INTEGER PRIMARY KEY, fs INTEGER NOT NULL, ct INTEGER NOT NULL, win INTEGER NOT NULL)",
  "CREATE TABLE IF NOT EXISTS hr_bet (rid INTEGER NOT NULL, uid INTEGER NOT NULL, name TEXT, h INTEGER NOT NULL, b INTEGER NOT NULL, win INTEGER, t INTEGER NOT NULL, PRIMARY KEY(rid,uid))",
  "CREATE INDEX IF NOT EXISTS hr_bet_open ON hr_bet(win,rid)",
- "ALTER TABLE users ADD COLUMN play_ms INTEGER NOT NULL DEFAULT 0",   /* 22.12: сколько всего играл — окно подписки только после 15 минут */
+ "ALTER TABLE users ADD COLUMN play_ms INTEGER NOT NULL DEFAULT 0",   /* 22.12: сколько всего играл; с 27.12 не используется */
  "ALTER TABLE kn_users ADD COLUMN xf INTEGER NOT NULL DEFAULT 0",   /* 22.12: ковки с выхода новых сетов — гарантия Астральной части */
  "ALTER TABLE users ADD COLUMN dyn INTEGER NOT NULL DEFAULT 0",   /* 20.12: 👑 ступень Династии */
  "CREATE TABLE IF NOT EXISTS lh (d TEXT NOT NULL, uid INTEGER NOT NULL, cid INTEGER, h INTEGER, f INTEGER, pow INTEGER NOT NULL DEFAULT 0, name TEXT, alive INTEGER NOT NULL DEFAULT 1, r INTEGER NOT NULL DEFAULT 0, w INTEGER NOT NULL DEFAULT 0, lost INTEGER NOT NULL DEFAULT 0, rev INTEGER NOT NULL DEFAULT 0, last TEXT, PRIMARY KEY(d,uid))",   /* 18.12: сколько сбросов в текущем 7-дневном окне (окно — от cards.pt) */
@@ -924,7 +924,7 @@ async function stateFor(env,me){
     await env.DB.prepare("UPDATE users SET worth=?,album=?,wins=?,emp=? WHERE id=?").bind(worth,album,wins,emp,me.id).run();
     const r0=empRank(u.emp||0),r1=empRank(emp);if(r1>r0&&r1>=3&&(u.emp||0)>0)try{await hypeAdd(env,me.id,EMP.R[r1].ic+" поднял Империю до ранга «"+EMP.R[r1].n+"»!",r1>=4)}catch(e){}}
   S.quiz=null;
-  S.community={required:commNeed(me.id,S),channel:!!S.subGot2,chat:!!S.chatGot};
+  S.community={required:commNeed(S),channel:!!S.subGot2,chat:!!S.chatGot};
   S.recruit=await recruitSummary(env,me.id);
   try{S.tower=towerView(S,Date.now())}catch(e){S.tower=null}
   return S;
@@ -4038,13 +4038,10 @@ async function adBonus(env,me){await adEnsure(env);const codes=Object.keys(AD_BO
 
 /* чат игроков: бот должен быть участником (лучше админом) группы */
 const CHAT="@voinyepohchat";
-/* 22.12: подписка на канал и чат обязательна только после 15 минут в игре. Время считает сервер по запросам игрока: между двумя запросами засчитывается не больше минуты.
-   Кто уже подтвердил подписки, того не считаем. Раз в 20 секунд время пишется в users.play_ms, поэтому перезапуск сервера его не сбрасывает */
-const PLAY_NEED=15*6e4,PLAYT=new Map();
-async function playTick(env,uid){const now=Date.now();let L=PLAYT.get(uid);if(L&&L.ok)return;
-  if(!L){if(PLAYT.size>2e4)PLAYT.clear();const r=await env.DB.prepare("SELECT play_ms FROM users WHERE id=?").bind(uid).first();if(!PLAYT.has(uid))PLAYT.set(uid,{ms:r&&r.play_ms||0,sv:r&&r.play_ms||0,t:now});return}
-  L.ms+=Math.min(6e4,Math.max(0,now-L.t));L.t=now;if(L.ms-L.sv>=2e4){L.sv=L.ms;await env.DB.prepare("UPDATE users SET play_ms=MAX(play_ms,?) WHERE id=?").bind(Math.round(L.ms),uid).run()}}
-function commNeed(uid,st){const L=PLAYT.get(uid);if(st.subGot2&&st.chatGot){if(L)L.ok=1;else PLAYT.set(uid,{ok:1,ms:0});return false}return !!L&&!L.ok&&L.ms>=PLAY_NEED}
+/* Подписка на канал и чат обязательна после 15 открытых карт. Решение владельца 27.12: вернули, как было 9 декабря (с 22 по 27.12 просили после 15 минут игры).
+   Колонка users.play_ms осталась в базе с того времени и больше не используется */
+const COMM_FREE=15;
+function commNeed(st){return !(st.subGot2&&st.chatGot)&&(st.nOp||0)>=COMM_FREE}
 async function chatCheck(env,me){
   if(me.dev)return doAction(env,me,"chat_reward",{},{chatOk:true});
   const j=await tgApi(env,"getChatMember",{chat_id:env.CHAT||CHAT,user_id:me.id}).catch(()=>({}));
@@ -13550,7 +13547,7 @@ async function handle(req,env){{
     let body;try{body=await req.json()}catch(e){return J({ok:false,err:"Плохой запрос"},400)}
     const a=String(body.a||""),p=body.p||{};
     if(a==="open"||a==="open_multi")CLREQ.set(req,{uid:me.id,n:a==="open"?1:Math.max(1,Math.min(50,+p.n||1))});
-    devLog(env,req,me).catch(()=>{});await playTick(env,me.id).catch(e=>console.error("play",e&&e.message));
+    devLog(env,req,me).catch(()=>{});
     if(a&&!ACT_SKIP.test(a))env.DB.prepare("INSERT INTO act_u(d,k,uid,n) VALUES(?,?,?,1) ON CONFLICT(d,k,uid) DO UPDATE SET n=n+1").bind(dayOf(Date.now()),a.slice(0,32),me.id).run().catch(()=>{});
 
     if(/^b3_(get|cr|setup|rep|find|attack)$/.test(a)){try{const res=await b3Api(env,me,a,p);return J(a==="b3_attack"?{ok:true,res,S:await stateFor(env,me)}:{ok:true,res})}catch(e){if(e instanceof GameError)return J({ok:false,err:e.message});throw e}}
@@ -13654,7 +13651,7 @@ async function handle(req,env){{
       if(a==="seal_get"||a==="seal_answer")return J({ok:true,res:await (a==="seal_get"?sealState(env,me.id):sealAnswer(env,me.id,p))});
       if(a==="recruit_get")return J({ok:true,res:await recruitView(env,me.id)});
       if(a==="community_reward")fail("Неизвестное действие");
-      if(a==="open"||a==="open_multi"){const {u}=await loadUser(env,me),st=JSON.parse(u.state||"{}");if(commNeed(me.id,st)){   /* первые 15 минут в игре — без подписок, чтобы новичок сначала втянулся */
+      if(a==="open"||a==="open_multi"){const {u}=await loadUser(env,me),st=JSON.parse(u.state||"{}");if(commNeed(st)){   /* первые 15 карт — без подписок, чтобы новичок сначала втянулся */
         const proof=me.dev?{known:true,channel:true,chat:true}:await cached("open-community:"+me.id,10000,()=>communityMembership(env,me.id));
         if(!((st.subGot2||proof.channel)&&(st.chatGot||proof.chat)))fail("Сначала подтверди подписки на канал и чат кнопкой «Проверить обе подписки»");
         await doAction(env,me,"community_reward",{},{communityProof:proof});
