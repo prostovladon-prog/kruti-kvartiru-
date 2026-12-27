@@ -1142,6 +1142,14 @@ function przCheck(){if(!S||!(S.prz&&S.prz.length)||!$("modal").hidden||$("tut")|
   $("prz-go").onclick=async()=>{const b=$("prz-go");b.disabled=true;const r=await act("prize_open",{i:0});if(!r){b.disabled=false;return}closeModal();payShow({status:"paid",item:r.item||x.k,res:r})}}
 setInterval(()=>{try{przCheck()}catch(e){}},2500);
 
+/* 🎁 подарок по ссылке из рассылки (AD_GIFT на сервере): звёзды и VIP уже начислены, здесь только показываем, один раз */
+function adGiftCheck(){const G=S&&S.adGift;if(!G||!$("modal").hidden||$("tut")||$("nks")||$("sbg")||$("chg")||document.querySelector(".wrev,.onb-hl,.terms"))return;
+  const k="we-adgift-"+S.uid;if(adGiftCheck.t===G.t)return;try{if(localStorage.getItem(k)===String(G.t))return;localStorage.setItem(k,String(G.t))}catch(e){}adGiftCheck.t=G.t;
+  const m=$("modal"),V=VIP_T[G.vip]||VIP_T[1];m.hidden=false;
+  $("msheet").innerHTML='<div class="box nickbox przbox"><div class="kg-rays"></div><h3>🎁 Подарок за переход!</h3><div class="prz-ic"><span>⭐</span></div><b class="prz-n">+'+G.st+' ⭐ на игровой баланс</b><b class="prz-n">'+V.ic+' '+V.n+' на '+G.days+' дней</b><p class="cln">Всё уже начислено. Звёзды трать в «Донате».</p><button type="button" class="craftbtn" id="agf-go">⚔️ Играть</button></div>';
+  try{sfx.fanfare();hapN("success")}catch(e){}$("agf-go").onclick=()=>{closeModal();renderAll()}}
+setInterval(()=>{try{adGiftCheck()}catch(e){}},2500);
+
 /* 🔎 охота за промокодом: код спрятан в одной из вкладок (S.hunt.sec), первые 10 вводят */
 function huntCheck(){const H=S&&S.hunt,old=$("hunt-x");if(!H||!H.code){if(old)old.remove();return}const sec=$("sec-"+H.sec);if(!sec||sec.hidden){return}if(old&&sec.contains(old))return;if(old)old.remove();
   const b=document.createElement("button");b.type="button";b.id="hunt-x";b.className="hunt-x";b.innerHTML="📜";b.setAttribute("aria-label","Свиток");
