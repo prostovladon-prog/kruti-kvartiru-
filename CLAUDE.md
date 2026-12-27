@@ -95,6 +95,12 @@
 - `CHR_H` (индекс 489), `CHR_DAY`, `CHR_PERK`, `chr(st)` в rules.js; `chrTick`, `chrApi` (`chr_get`), `chrPosts` в server.js; рисунок `assets/chronos-clock.webp` + `assets/chronos.webp`, блок хозяина — `chrBox` в banners.js. Условия продажи и правило «про шанс нигде не писать» — как у Императора (`empChance(now,CHR_DAY)`). Тест `server/chronos-test.mjs`.
 - «Время — моё», пока карта у хозяина: 10 прокруток в день, 3 млн золота в неделю, экспедиции вдвое быстрее (`xpdMs`), +3 забега в Подземелье (`dunTries`). Отметку `st.chr` ставит `runAction0` по картам игрока. Обещано: не отключать.
 
+## Укротитель Драконов — карта дня 27–28.12.2026
+
+- Одна карта на два дня: 27.12 19:00 — 28.12 23:59 (решение владельца). `DGT_H` (индекс 490), `DGT_DAY`, `DGT_PERK`, `dgt(st)` в rules.js; `dgtTick`, `dgtApi` (`dgt_get`), `dgtPosts` в server.js; блок хозяина — `dgtBox` в banners.js. Условия продажи и правило «про шанс нигде не писать» — как у Императора; рост считается от второго вечера. Тест `server/dragontamer-test.mjs`.
+- «Кровь дракона», пока карта у хозяина: раз в неделю 50 прокруток, 4 млн золота и Королевский сундук (отметка по id карты, при продаже не удваивается), опыт дракона ×1,5 (`dgAddXp`). Отметку `st.dgt` ставит `runAction0`. Обещано: не отключать.
+- Рисунок `assets/dragon-tamer-dragon.webp` + `assets/dragon-tamer.webp` собран из картинок игры (сет «emer», дракон «swamp»). Пришлёт владелец свой — заменить оба файла (1200×1082, прозрачные) и пересобрать постер.
+
 ## Костёр, «Мелочь решает», «Угадай цену» (25–26.12.2026)
 
 - Согласовано с владельцем 25.12. Правила `KO`, `MLC` в rules.js; сервер `ko_*`, `ml_*`, `koTick`, `mlTick`, `gpTick`/`gpChat`; таблицы `ko`, `ml`, `gp`; клиент `fun25.js` (`kosterOpen()`, `melOpen()`, `?startapp=koster`, `?startapp=meloch`). Тест `server/koster-test.mjs` (в check.mjs; `SHOW=1` печатает все посты).
