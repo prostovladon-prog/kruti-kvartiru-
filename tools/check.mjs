@@ -183,6 +183,15 @@ if (existsSync(path.join(root, 'server/program-test.mjs'))) {
     fails.push('тест костра провален:\n' + out.split('\n').filter(l => l.includes('✗')).slice(0, 6).join('\n'));
   }
 }
+if (existsSync(path.join(root, 'server/prikol-test.mjs'))) {
+  try {
+    const out = execFileSync(process.execPath, ['server/prikol-test.mjs'], { cwd: root, stdio: 'pipe', encoding: 'utf8', timeout: 180000 });
+    oks.push('приколы дня: ' + (out.trim().split('\n').filter(Boolean).pop() || 'ok').replace(/^✓\s*/, ''));
+  } catch (e) {
+    const out = String(e.stdout || '') + String(e.stderr || '');
+    fails.push('тест приколов дня провален:\n' + out.split('\n').filter(l => l.includes('✗')).slice(0, 6).join('\n'));
+  }
+}
 if (existsSync(path.join(root, 'server/klad-test.mjs'))) {
   try {
     const out = execFileSync(process.execPath, ['server/klad-test.mjs'], { cwd: root, stdio: 'pipe', encoding: 'utf8', timeout: 180000 });
