@@ -1,0 +1,40 @@
+// Тест кода ПОДАРОК2027 30–31.12: ×3 к каждому пополнению от 500 ⭐, один заход 30.12 и три 31.12.
+// Запуск: python3 tools/build_worker.py && node server/x3-test.mjs   (SHOW=1 — посты)
+import { DatabaseSync } from "node:sqlite";
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import path from "node:path";
+const dir = path.dirname(fileURLToPath(import.meta.url));
+let NOW = Date.UTC(2026, 11, 30, 15, 0); Date.now = () => NOW;
+const worker = (await import("data:text/javascript;base64," + Buffer.from(readFileSync(path.join(dir, "worker.js"))).toString("base64"))).default;
+const db = new DatabaseSync(":memory:"); db.exec(readFileSync(path.join(dir, "schema.sql"), "utf8"));
+class Stmt { constructor(sql, args = []) { this.sql = sql; this.args = args; }
+  bind(...a) { return new Stmt(this.sql, a.map(x => x === undefined ? null : typeof x === "boolean" ? +x : x)); }
+  async first() { return db.prepare(this.sql).get(...this.args) ?? null; } async all() { return { results: db.prepare(this.sql).all(...this.args) }; }
+  async run() { const r = db.prepare(this.sql).run(...this.args); return { results: [], meta: { changes: Number(r.changes) } }; } }
+const DB = { prepare: s => new Stmt(s), async batch(l) { db.exec("BEGIN"); try { const o = l.map(s => { if (/^\s*(select|with)/i.test(s.sql) || /returning/i.test(s.sql)) return { results: db.prepare(s.sql).all(...s.args), meta: { changes: 0 } }; const r = db.prepare(s.sql).run(...s.args); return { results: [], meta: { changes: Number(r.changes) } }; }); db.exec("COMMIT"); return o; } catch (e) { db.exec("ROLLBACK"); throw e; } } };
+const env = { DB, DEV: "1", TEST: "1", BOT_TOKEN: "123:TEST", NO_RARE: "1", NOTIFY_TEST: "1" };
+db.exec("CREATE TABLE IF NOT EXISTS kv (k TEXT PRIMARY KEY, v TEXT)");
+db.prepare("INSERT OR REPLACE INTO kv(k,v) VALUES('chal',?)").run(JSON.stringify({ id: "off", start: 0, end: 0, prizes: [], slots: [] }));
+const sent = []; globalThis.fetch = async (u, o) => { let b = {}; try { b = JSON.parse(o.body); } catch (e) {} const q = String(u).split("/").pop(); sent.push([q, b]); return new Response(JSON.stringify({ ok: true, result: q === "createInvoiceLink" ? "https://t.me/$x" : { message_id: sent.length, chat: { id: 1 }, url: "" } })); };
+const call = async (uid, a, p = {}) => (await worker.fetch(new Request("https://x/api", { method: "POST", headers: { "Content-Type": "application/json", "X-Dev-User": String(uid) }, body: JSON.stringify({ a, p }) }), env)).json();
+let bad = 0; const ok = (c, t, x) => { console.log((c ? "✓ " : "✗ ") + t + (c || x == null ? "" : " → " + JSON.stringify(x).slice(0, 300))); if (!c) { bad++; process.exitCode = 1; } }, wait = ms => new Promise(r => setTimeout(r, ms));
+const at = (d, hh, mm = 0) => { NOW = Date.UTC(2026, 11, d, hh - 3, mm); }, bal = u => db.prepare("SELECT star_bal s FROM users WHERE id=?").get(u).s, spins = u => JSON.parse(db.prepare("SELECT state FROM users WHERE id=?").get(u).state).spins;
+for (let u = 7001; u < 7008; u++) { await call(u, "sync"); db.prepare("UPDATE users SET pm=1,gift_spins=0,created=1700000000000 WHERE id=?").run(u); }
+const tick = async n => { for (let i = 0; i < n; i++) { await worker.tick(env); await wait(250); NOW += 6000; } }, text = x => x[1].caption || x[1].text || "", SEC = [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode("hook:" + env.BOT_TOKEN)))].map(x => x.toString(16).padStart(2, "0")).join("").slice(0, 48);
+let up = 1; const tg = b => worker.fetch(new Request("https://x/tg", { method: "POST", headers: { "Content-Type": "application/json", "X-Telegram-Bot-Api-Secret-Token": SEC }, body: JSON.stringify({ update_id: up++, ...b }) }), env);
+const pay = async (u, n) => { sent.length = 0; const r = await call(u, "invoice", { item: "bal", n }); const inv = sent.find(x => x[0] === "createInvoiceLink"); if (!r.ok || !inv) { ok(false, "счёт", r); return 0; } const was = bal(u); await tg({ message: { message_id: up, date: Math.floor(NOW / 1000), chat: { id: u, type: "private" }, from: { id: u, first_name: "И" }, successful_payment: { currency: "XTR", total_amount: n, invoice_payload: inv[1].payload, telegram_payment_charge_id: "c" + up, provider_payment_charge_id: "" } } }); await wait(150); return bal(u) - was; };
+import { existsSync } from "node:fs";
+const C = "ПОДАРОК2027", use = u => call(u, "promo_use", { code: C }), P = () => sent.filter(x => text(x).includes(C)), gc = () => db.prepare("SELECT COUNT(*) n FROM chat WHERE uid=0 AND text LIKE '%'||?||'%'").get(C).n;
+let r; at(30, 18, 50); await tick(2); ok(!P().length && !(await use(7001)).ok, "до 19:00 тихо, код не вводится");
+const round = async (d, hh, mm, k, name) => { sent.length = 0; const g = gc(); at(d, hh, mm); await tick(4); const p = P(); ok(p.length === 2 && p.every(x => /^(@|-)/.test(String(x[1].chat_id)) && x[1].photo && x[1].photo.endsWith("podarok-2027-" + k + ".jpg") && text(x).length <= 1024 && /[Вв] честь Нового года мы делаем вам подарок/.test(text(x))) && gc() === g + 1, name + ": канал, чат и чат в игре, с фото", p.map(x => [x[1].chat_id, x[1].photo, text(x).length])); ok(existsSync(path.join(dir, "..", "event-assets", "podarok-2027-" + k + ".jpg")), "картинка на месте"); if (process.env.SHOW) p.forEach(x => console.log("\n" + x[1].chat_id + "\n" + text(x) + "\n")); };
+await round(30, 20, 40, 1, "30.12 сразу после обновления"); sent.length = 0; at(30, 22); await tick(3); ok(!P().length, "сегодня только один раз");
+r = await call(7001, "ny3_get"); ok(r.res.on === 1 && r.res.used === 0 && r.res.code === C, "плашка в игре", r); ok(await pay(7001, 600) === 600, "без кода ×3 нет");
+r = await use(7001); ok(r.ok && r.res.xmul === 3 && r.res.ny === 500 && !r.res.sp, "код принят", r); ok(!(await use(7001)).ok, "второй раз вводить нельзя и не нужно"); r = await call(7001, "promo_x2"); ok(r.res.multipliers.length === 1 && r.res.multipliers[0].mul === 3 && r.res.multipliers[0].min === 500, "окно пополнения знает ×3 от 500", r.res);
+for (const [n, want] of [[500, 1500], [5000, 15000], [1000, 3000], [10000, 30000], [499, 499], [100, 100], [500, 1500]]) ok(await pay(7001, n) === want, n + " ⭐ → " + want + " ⭐", bal(7001)); r = await call(7001, "ny3_get"); ok(r.res.used === 1, "код остаётся действующим");
+sent.length = 0; await call(7001, "invoice", { item: "bal", n: 500 }); ok(sent.some(x => /1000 ⭐ бонусом по промокоду \(×3\)/.test(x[1].description || "")), "в счёте написано про ×3", sent.map(x => x[1].description)); sent.length = 0; await call(7001, "invoice", { item: "bal", n: 400 }); ok(!sent.some(x => /бонусом/.test(x[1].description || "")), "в счёте на 400 про ×3 не написано");
+// старый одноразовый ×2 не сгорает, пока работает ×3
+db.prepare("INSERT INTO promo_uses(code,uid,t,x2,x2d,xmul) VALUES('СТАРЫЙХ2',7002,?,400,0,2)").run(NOW); await use(7002); ok(await pay(7002, 500) === 1500 && db.prepare("SELECT x2d FROM promo_uses WHERE code='СТАРЫЙХ2'").get().x2d === 0, "при ×3 прежний ×2 не тратится"); ok(await pay(7002, 100) === 200 && db.prepare("SELECT x2d FROM promo_uses WHERE code='СТАРЫЙХ2'").get().x2d === 1, "на 100 ⭐ сработал прежний ×2");
+await round(31, 10, 31, 2, "31.12 10:30"); sent.length = 0; at(31, 13, 5); await tick(2); ok(!P().length, "между рассылками тихо"); await round(31, 15, 31, 3, "31.12 15:30"); await round(31, 20, 31, 4, "31.12 20:30");
+sent.length = 0; at(31, 21, 30); await tick(3); ok(!P().length && gc() === 4, "всего четыре захода"); at(31, 23, 57); ok((await use(7003)).ok, "за три минуты до полуночи код ещё работает"); NOW += 6 * 6e4; ok(await pay(7003, 500) === 1500, "оплата в 00:03 ещё засчитана"); NOW += 9 * 6e4; ok(await pay(7003, 500) === 500, "в 00:12 ×3 уже нет"); ok(!(await use(7004)).ok, "после полуночи код не вводится"); r = await call(7001, "promo_x2"); ok(!r.res.multipliers.length && !(await call(7001, "ny3_get")).res.on, "в игре всё погасло", r.res);
+console.log(bad ? "✗ ошибок: " + bad : "✅ Код ПОДАРОК2027 верен: ×3 к каждому пополнению от 500 ⭐"); process.exit(bad ? 1 : 0);
