@@ -1127,7 +1127,8 @@ sec("12 декабря — 30 заданий, Маршрут дня и фото 
    now=Date.UTC(2026,11,d,h,m);
    await Promise.all([mod.dec14Posts(E),mod.dec14Posts(E)]);
   }
-  ok(sent.length===7&&sent.every(([url,x])=>url.endsWith("/sendPhoto")&&x.caption.length<=1024),"14.12: семь постов дня с фото, без дублей",sent.length);
+  // четыре поста призыва 14.12 больше не выходят: сам призыв с 02.01.2027 живёт под меткой inv270102 (его посты — jan02-test)
+  ok(sent.length===3&&sent.every(([url,x])=>url.endsWith("/sendPhoto")&&x.caption.length<=1024),"14.12: посты дня с фото, без дублей, призыв не выходит",sent.length);
  }finally{globalThis.fetch=org}
  now=Date.UTC(2026,11,12,17,30);
  const put=db.prepare("INSERT INTO tk_events(cid,uid,ev,g,t,n,token) VALUES(?,?,?,?,?,?,?)");

@@ -6,7 +6,7 @@ let TKS=null,tkActT=Date.now(),tkPingAt=0;const $$=id=>document.getElementById(i
 const E=t=>String(t==null?"":t).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const tkT=ms=>{ms=Math.max(0,ms);const d=Math.floor(ms/864e5),h=Math.floor(ms%864e5/36e5),m=Math.floor(ms%36e5/6e4),s=Math.floor(ms%6e4/1e3);return (d?d+" д ":"")+(d||h?h+" ч ":"")+(d?"":m+" мин ")+(d||h?"":s+" с")};
 const NOW=()=>Date.now()+(TKS?TKS.off:0);
-const tkDay=()=>{try{return new Date(TKS.end+3*36e5).getUTCDate()+" декабря"}catch(e){return "сегодня"}};
+const tkDay=()=>{try{return new Date(TKS.end+3*36e5).getUTCDate()+[" января"," февраля"," марта"," апреля"," мая"," июня"," июля"," августа"," сентября"," октября"," ноября"," декабря"][new Date(TKS.end+3*36e5).getUTCMonth()]}catch(e){return "сегодня"}};
 const phase=()=>{if(!TKS)return -1;const n=NOW();return n<TKS.start?0:n<TKS.end?1:2};
 const shown=()=>TKS&&!TKS.wb&&NOW()<TKS.end+864e5;
 async function ping(force){if(typeof S==="undefined"||!S||!ONLINE||document.hidden)return;const now=Date.now();if(!force&&now-tkPingAt<30e3)return;tkPingAt=now;
@@ -17,7 +17,7 @@ const medal=["🥇","🥈","🥉"];
 const rateTxt=r=>r===1?"×1":r===.5?"×½":r===.25?"×¼":"лимит дня";
 function open(){const T=TKS;if(!T)return;const m=$$("modal"),sh=$$("msheet");m.hidden=false;const now=NOW(),st=phase();
   const ava=x=>{try{return typeof avaHTML==="function"&&x.ava?avaHTML(x.ava,"xs"):""}catch(e){return ""}};
-  sh.innerHTML='<div class="box nickbox tkbox" id="tkbox"><small class="tk-k">🎟 11 ДЕКАБРЯ · ДО 22:00 ПО МИНСКУ</small><h3>Гонка билетов</h3>'+
+  sh.innerHTML='<div class="box nickbox tkbox" id="tkbox"><small class="tk-k">🎟 '+tkDay().toUpperCase()+' · ДО 22:00 ПО МИНСКУ</small><h3>Гонка билетов</h3>'+
    '<div class="tk-tm">'+(st===0?'Старт через <b>'+tkT(T.start-now)+'</b>':st===1?'До финиша <b>'+tkT(T.end-now)+'</b>':'<b>Гонка завершена</b>')+'</div>'+
    '<button type="button" class="craftbtn" id="tk-rules" style="margin:6px 0">📖 Правила — как получать билеты</button>'+
    '<div class="tk-me"><div><b>'+T.n+'</b><small>твоих билетов</small></div><div><b>'+(T.rank?'#'+T.rank:'—')+'</b><small>место из '+T.cnt+'</small></div></div>'+
