@@ -20,7 +20,7 @@ function view(){const d=D;if(!d||!d.tasks)return;const sh=$("msheet"),n=done();
     n>=d.fin?'<button type="button" class="craftbtn" data-dqc="fin">👑 Забрать '+esc(d.finCh)+'</button>':'<div class="dq-fin">👑 '+(d.fin<d.tasks.length?'Любые '+d.fin+' из '+d.tasks.length:'Все '+d.fin+' заданий')+' → '+esc(d.finCh)+'<br><small>забрано '+n+' из '+d.fin+'</small><u><s style="width:'+Math.round(100*n/d.fin)+'%"></s></u></div>';
   const route=d.milestones?.length?'<div class="dq-fin"><b>🧭 Маршрут дня</b><br><small>Забрано наград за задания: '+n+'</small>'+d.milestones.map(m=>'<div style="margin-top:8px">'+(m.got?'✅ ':n>=m.need?'<button type="button" class="buy sm" data-dqc="'+m.k+'">Забрать</button> ':'🔒 ')+m.need+' заданий · +'+m.sp+' прокруток</div>').join('')+'</div>':'';
   sh.innerHTML='<div class="box dq-box"><h3>🎯 Испытания дня</h3><p class="cln">'+(d.on?"⏳ До полуночи: <b>"+left(d.end-Date.now())+"</b>":"Испытания закончились")+'</p>'+route+fin+rows+
-    '<p class="cln">Прогресс обновляется сам. Бои и поединки считаются те же, что и в Зимней битве — без ставок и не чаще раза в 20 секунд.</p><button type="button" class="ghost" id="dq-x">Закрыть</button></div>';
+    '<p class="cln">Прогресс обновляется сам. Обычные бои засчитываются любые, кроме боёв на карту. Друг засчитывается, когда сделает 15 прокруток.</p><button type="button" class="ghost" id="dq-x">Закрыть</button></div>';
   $("dq-x").onclick=closeModal;
   sh.querySelectorAll("[data-dqg]").forEach(b=>b.onclick=()=>go(b.dataset.dqg));
   sh.querySelectorAll("[data-dqc]").forEach(b=>b.onclick=async()=>{b.disabled=true;const k=b.dataset.dqc;const r=await act("dt7_claim",{k});if(!r){b.disabled=false;return}D=r;last=Date.now();

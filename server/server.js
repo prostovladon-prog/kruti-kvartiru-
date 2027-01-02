@@ -2519,7 +2519,7 @@ async function roomFinish(env,r){
     await env.DB.prepare("UPDATE cards SET owner=? WHERE id=? AND owner=? AND list_price IS NULL").bind(win,card,lose).run()}
   for(const [uid,id,res] of [[r.host,hc.id,hres],[r.guest,gc.id,gres]])
     {try{await doAction(env,{id:uid,name:await nameOf(env,uid)},"pvp_result",{id,res},{pvp:true});dtopLast.delete(uid);await dtopAdd(env,"fight",uid,1)}catch(e){console.error("pvp_result",e)}
-     try{await tkAct(env,uid,"duel",r.mode?3:2)}catch(e){}}
+     if(!r.mode)try{const now=Date.now();if(tkLive(now,JR))await tkAct(env,uid,"duel",JR.act.duel,"room:"+r.id,now,null,[JR])}catch(e){console.error("room jr",e)}}
   topCache={};
 }
 function roomView(r,uid){
@@ -3129,7 +3129,7 @@ async function dq8Prog(env,uid,Q=DQ8){const D=Q.day,t0=Q.from,t1=Q.end,P={},one=
   P.daySpin=g("spin","spm");P.dayFight=g("fight","pm");P.dayRank=g("rk","pm");P.dayDragon=g("play","pm");P.dayCamp=g("camp","spm");
   P.fight=g("fight");P.fightEve=g("fight","ev");for(const k of ["rk","kn","conq","dga","tower","exp","login","morning","nest","dgexp"])P[k]=g(k);P.dg=g("pet",Q.day>="2026-12-11"?"s":"n")+g("play");
   P.b3=await one("SELECT COUNT(*) AS n FROM b3_log WHERE a=? AND t>=? AND t<?",uid,t0,t1);
-  P.chat=await one("SELECT COUNT(*) AS n FROM chat WHERE uid=? AND t>=? AND t<? AND length(text)>=4",uid,t0,t1);
+  P.chat=await one("SELECT COUNT(*) AS n FROM chat WHERE uid=? AND t>=? AND t<? AND length(trim(text))>=2",uid,t0,t1);
   P.market=await one("SELECT COUNT(*) AS n FROM sales WHERE buyer=? AND seller<>? AND t>=? AND t<?",uid,uid,t0,t1);
   if(D>=DQ_NEW)for(const x of (await env.DB.prepare("SELECT k,n FROM act_u WHERE d=? AND uid=? AND k>='q:' AND k<'q;'").bind(D,uid).all()).results||[])P[x.k.slice(2)]=x.n;
   /* день запуска журнала: сделанное до него. Утренние задания тоже засчитываются */
@@ -3166,7 +3166,7 @@ const DQ_NEW="2026-12-23",DQN_CORE=[
  {k:"chat",ic:"💬",t:"Напиши 3 сообщения в общий чат игры",need:3,rw:{sp:3},go:"chat"},{k:"friend",ic:"👥",t:"Приведи живого друга (15 прокруток)",need:1,rw:{chest:"warrior"},go:"invite"}],
 DQN_POOL=[
  {k:"dun",ic:"⛏",t:"Победи 2 раза в Подземелье",need:2,go:"dun"},{k:"fight",ic:"⚔️",t:"Проведи 15 обычных боёв",need:15,go:"duel"},{k:"dg",ic:"🐉",t:"Погладь или поиграй с драконом 10 раз",need:10,go:"dragon"},
- {k:"craft",ic:"⚒",t:"Мастерская: скрафти, слей или закали 2 карты",need:2,go:"craft"},{k:"spinAm",ic:"🎴",t:"Утро: сделай 20 прокруток до 12:00",need:20,go:"spin"},{k:"tower",ic:"🏰",t:"Пройди 2 этажа Башни в бесплатных забегах",need:2,go:"tower"},
+ {k:"craft",ic:"⚒",t:"Мастерская: скрафти, слей или закали 2 карты",need:2,go:"craft"},{k:"spinAm",ic:"🎴",t:"Утро: сделай 20 прокруток до 12:00",need:20,go:"spin"},{k:"tower",ic:"🏰",t:"Пройди 2 этажа Башни",need:2,go:"tower"},
  {k:"kn",ic:"🛡",t:"Проведи 5 поединков рыцаря",need:5,go:"knight"},{k:"gem",ic:"💎",t:"Создай, улучши или вставь 2 гема",need:2,go:"gems"},{k:"dayRank",ic:"🏆",t:"День: сыграй 2 рейтинговых боя с 12:00 до 18:00",need:2,go:"duel"},
  {k:"xpd",ic:"🧭",t:"Отправь 2 отряда в экспедицию или поход",need:2,go:"xpd"},{k:"nest",ic:"🪺",t:"Собери гнездо дракона",need:1,go:"dragon"},{k:"camp",ic:"🏕",t:"Натапай 500 в лагере",need:500,go:"camp"},
  {k:"boss",ic:"👹",t:"Ударь босса 3 раза (Босс недели или Мировой)",need:3,go:"wboss"},{k:"fightEve",ic:"🗡",t:"Вечер: 5 обычных боёв после 18:00",need:5,go:"duel"},{k:"conq",ic:"🔥",t:"Проведи 3 боя в Покорении",need:3,go:"conq"},
@@ -3174,7 +3174,7 @@ DQN_POOL=[
  {k:"forge",ic:"🔨",t:"Выкуй 3 части доспеха рыцаря",need:3,go:"knight"},{k:"b3",ic:"👑",t:"Атакуй 3 раза в «Битве Трёх»",need:3,go:"b3"},{k:"dgexp",ic:"🧳",t:"Встреть дракона из похода",need:1,go:"dragon"},
  {k:"wheel",ic:"🎡",t:"Крутани колесо фортуны",need:1,go:"wheel"},{k:"rk",ic:"🏆",t:"Сыграй 5 рейтинговых боёв",need:5,go:"duel"},{k:"dayCamp",ic:"🏕",t:"День: сделай 200 тапов в лагере с 12:00 до 18:00",need:200,go:"camp"},
  {k:"market",ic:"🏪",t:"Купи карточку на рынке",need:1,go:"shop"},{k:"morning",ic:"☀️",t:"Скажи дракону «Доброе утро» (с 7:00 до 12:00)",need:1,go:"dragon"},{k:"dayFight",ic:"⚔️",t:"День: сыграй 5 обычных боёв с 12:00 до 18:00",need:5,go:"duel"},
- {k:"exp",ic:"🧭",t:"Забери награду из похода воинов 2 раза",need:2,go:"xpd"},{k:"daySpin",ic:"🎴",t:"День: открой 25 карт с 12:00 до 18:00",need:25,go:"spin"},{k:"dayDragon",ic:"🐉",t:"День: поиграй с драконом 2 раза с 12:00 до 18:00",need:2,go:"dragon"}];
+ {k:"exp",ic:"🧭",t:"Забери награду из похода или экспедиции 2 раза",need:2,go:"xpd"},{k:"daySpin",ic:"🎴",t:"День: открой 25 карт с 12:00 до 18:00",need:25,go:"spin"},{k:"dayDragon",ic:"🐉",t:"День: поиграй с драконом 2 раза с 12:00 до 18:00",need:2,go:"dragon"}];
 const dqNewDay=day=>{const i=Math.max(0,Math.round((Date.parse(day)-Date.parse(DQ_NEW))/864e5)),o=i*13%DQN_POOL.length,L=[];for(let j=0;j<16;j++)L.push({...DQN_POOL[(o+j)%DQN_POOL.length],rw:{sp:8}});
  return {tasks:[...DQN_CORE.slice(0,7),...L,DQN_CORE[7]],fin:20,milestones:[{k:"route10",need:8,sp:10},{k:"route20",need:15,sp:20}]}};
 const DQ_CNT=["dun","craft","train","xpd","gem","boss","wheel"];   // forge считается в маршруте kn_forge
@@ -4405,7 +4405,9 @@ const TK17={...TK_OLD,id:"tk20261217",start:Infinity,end:Date.UTC(2026,11,17,19)
  prizes:[{stars:500,chest:"mythic",n:"Мифический сундук + 500 ⭐"},{stars:300,chest:"empire",n:"Сундук Империи + 300 ⭐"},{stars:200,chest:"legend",n:"Легендарный сундук + 200 ⭐"}]};
 /* 📓 02.01.2027: постоянный журнал действий. До 31.12 его вела «Зимняя битва» (WBE), после неё бои, время, рыцарь и ещё половина «Испытаний дня» перестали засчитываться.
    Теперь JR пишет всегда. Сделанное с 00:00 до запуска восстанавливается по счётчикам действий act_u (k='jr:<группа>'), время в игре — оценкой по числу действий */
-const JR={...WBE,id:"jr",wb:0,mul:null,start:Infinity,end:Infinity};
+/* У журнала нет правил гонки: ни паузы 20 секунд между боями, ни потолков, ни лимита на соперника — иначе сделанное молча не попадало в «Испытания дня» */
+const JR={...WBE,id:"jr",wb:0,mul:null,start:Infinity,end:Infinity,act:{...WBE.act,fduel:2,xpd_claim:3,dg_exp_fast:5},grp:{...WBE.grp,fduel:"fight",xpd_claim:"exp",dg_exp_fast:"dgexp"},
+ cap:Object.fromEntries(Object.keys(WBE.cap).map(k=>[k,1e9])),cooldown:{time:170000},sameOpponent:1e9};
 /* 🎟 02.01.2027: Гонка билетов, всё с 00:00 по Минску засчитано (jrInit). Финиш 22:00 */
 const TK02={...TK_OLD,id:"tk20270102",day0:Date.UTC(2027,0,1,21),start:Infinity,end:Date.UTC(2027,0,2,19),
  prizes:[{stars:300,chest:"mythic",n:"Мифический сундук + 300 ⭐"},{stars:200,chest:"empire",n:"Сундук Империи + 200 ⭐"},{stars:100,chest:"legend",n:"Легендарный сундук + 100 ⭐"}]};
@@ -4420,6 +4422,17 @@ async function jrCounts(env,now){const D=mskDayOf(now),t0=Date.parse(D+"T00:00:0
  for(const x of await q("SELECT id AS uid,CASE WHEN json_extract(state,'$.dg.d')=? THEN json_extract(state,'$.dg.tp') END AS pet,CASE WHEN json_extract(state,'$.dg.pl.d')=? THEN json_extract(state,'$.dg.pl.n') END AS play FROM users WHERE updated>=? AND banned=0",D,D,t0)){add(x.uid,"pet",x.pet);add(x.uid,"play",x.play)}
  return {D,t0,M}}
 const JR_ACT={fight:"duel",rk:"rk",kn:"kn_duel",conq:"conq_fight",dga:"dga_fight",login:"streak",camp:"camp_tap",pet:"dg_tap",play:"dg_play",morning:"dg_morning",nest:"dg_nest",dgexp:"dg_exp_end",exp:"exp_claim",tower:"tower_fight",time:"min"};
+/* 02.01 днём: бои чаще раза в 20 секунд, бои с картой друга, экспедиции, 6-й и дальше бой с одним соперником и платные поединки в журнал не попадали.
+   Один раз после обновления добираем их за сегодня в «Испытания дня» (билетов гонки это не касается) */
+async function jrFix(env){const now=Date.now(),D=mskDayOf(now),t0=Date.parse(D+"T00:00:00Z")-3*36e5;if(now<TK02.day0||!await kvClaim(env,"jr:fix2"))return;
+ const q=async(sql,...a)=>(await env.DB.prepare(sql).bind(...a).all()).results||[],M={fight:new Map(),exp:new Map(),kn:new Map(),rk:new Map()},add=(g,u,n)=>{if(u&&n)M[g].set(u,(M[g].get(u)||0)+n)};
+ for(const x of await q("SELECT uid,k,n FROM act_u WHERE d=? AND k IN('duel','fduel','exp_claim','xpd_claim')",D))add(/duel/.test(x.k)?"fight":"exp",x.uid,x.n);
+ for(const x of await q("SELECT att AS uid,COUNT(*) AS n FROM fights WHERE id>(SELECT COALESCE(MAX(id),0)-30000 FROM fights) AND t>=? AND stake=1 GROUP BY att",t0))if(M.fight.has(x.uid))add("fight",x.uid,-Math.min(x.n,M.fight.get(x.uid)));
+ for(const x of await q("SELECT a AS uid,COUNT(*) AS n FROM kn_duels WHERE day=? GROUP BY a",D))add("kn",x.uid,x.n);
+ for(const x of await q("SELECT a,b,ghost FROM rm WHERE id>(SELECT COALESCE(MAX(id),0)-30000 FROM rm) AND created>=? AND phase='done'",t0)){add("rk",x.a,1);if(!x.ghost)add("rk",x.b,1)}
+ const S=[];for(const g in M){const L=new Map((await q("SELECT uid,COUNT(*) AS n FROM tk_events WHERE cid=? AND g=? AND n>0 GROUP BY uid",JR.id,g+"@"+D)).map(x=>[x.uid,x.n]));
+  for(const [u,n] of M[g]){const r=n-(L.get(u)||0);if(r>0)S.push(env.DB.prepare("INSERT INTO act_u(d,k,uid,n) VALUES(?,?,?,?) ON CONFLICT(d,k,uid) DO UPDATE SET n=MAX(n,excluded.n)").bind(D,"jr:"+g,u,r))}}
+ for(let i=0;i<S.length;i+=200)await env.DB.batch(S.slice(i,i+200));console.log("jr: добрано строк за сегодня "+S.length)}
 let jrBusy=null;async function jrInit(env){const now=Date.now();if(now<Date.UTC(2026,11,31,21)||Number.isFinite(JR.start)&&(now>=TK02.end+864e5||Number.isFinite(TK02.start)))return;
  if(!jrBusy)jrBusy=(async()=>{if(!(await kvGet(env,"start:jr"))){const {D,M}=await jrCounts(env,now),race=now>=TK02.day0&&now<TK02.end,S=[],tier=(g,x)=>{const [a,b]=TK02.tier[g]||[1e9,1e9];return Math.floor((Math.min(x,a)+Math.max(0,Math.min(x,b)-a)*.5+Math.max(0,x-b)*.25)/(TK02.unit[g]||1))};
    for(const [u,o] of M){let sum=0;for(const [g,c] of Object.entries(o)){if(!(c>0))continue;S.push(env.DB.prepare("INSERT INTO act_u(d,k,uid,n) VALUES(?,?,?,?) ON CONFLICT(d,k,uid) DO UPDATE SET n=excluded.n").bind(D,"jr:"+g,u,c));
@@ -4428,7 +4441,7 @@ let jrBusy=null;async function jrInit(env){const now=Date.now();if(now<Date.UTC(
     if(sum>0)S.push(env.DB.prepare("INSERT INTO tk(cid,uid,n,lp,t) SELECT ?,id,?,0,? FROM users WHERE id=? AND banned=0 ON CONFLICT(cid,uid) DO UPDATE SET n=excluded.n").bind(TK02.id,sum,now,u))}
    for(let i=0;i<S.length;i+=200)await env.DB.batch(S.slice(i,i+200));
    await env.DB.batch([env.DB.prepare("INSERT OR IGNORE INTO kv(k,v) VALUES('start:jr',?)").bind(String(now)),...(race?[env.DB.prepare("INSERT OR IGNORE INTO kv(k,v) VALUES(?,?)").bind("start:"+TK02.id,String(now))]:[])]);console.log("jr: журнал запущен, игроков с начала дня",M.size)}
-  JR.start=+(await kvGet(env,"start:jr"))||now;TK02.start=+(await kvGet(env,"start:"+TK02.id))||Infinity})().finally(()=>{jrBusy=null});
+  JR.start=+(await kvGet(env,"start:jr"))||now;TK02.start=+(await kvGet(env,"start:"+TK02.id))||Infinity;try{await jrFix(env)}catch(e){console.error("jr fix",e&&e.message)}})().finally(()=>{jrBusy=null});
  await jrBusy}
 /* друзья, которые пришли сегодня до запуска гонки: 15 карт и подписки проверяет обычный tkFriend */
 let tk02F=0;async function tk02Friends(env){const now=Date.now();if(!tkLive(now,TK02)||now<tk02F)return;tk02F=now+6e4;for(const x of (await env.DB.prepare("SELECT c.id FROM users c WHERE c.created>=? AND c.ref IS NOT NULL AND c.ref<>c.id AND c.banned=0 AND COALESCE(json_extract(c.state,'$.nOp'),0)>=15 AND NOT EXISTS(SELECT 1 FROM tk_events e WHERE e.cid=? AND e.uid=c.ref AND e.ev='ref:'||c.id) ORDER BY RANDOM() LIMIT 8").bind(TK02.day0,TK02.id).all()).results||[])await tkFriend(env,x.id)}
@@ -4624,13 +4637,13 @@ let snfBusy=false;async function snowFixTick(env){if(snfBusy||Date.now()>SNF.to+
 const tkLive=(t,event)=>t>=event.start&&t<event.end,TKC={};
 function tkProof(a,p,r,st,ctx,TK){
  if(!tkLive(ctx.now,TK)||ctx.test||!r||r.dup)return null;
- if(a==="duel"&&p.mode)return null;
- if(a==="conq_fight"&&(!(st.conq?.t>0)||st.conq.t>CONQ.torch))return null;
- if(a==="dga_apply"){if(!ctx.dga||ctx.dga.check||!(st.dgA?.n>0)||st.dgA.n>DGA.day)return null;a="dga_fight";}
+ if((a==="duel"||a==="fduel")&&p.mode)return null;
+ if(TK!==JR&&a==="conq_fight"&&(!(st.conq?.t>0)||st.conq.t>CONQ.torch))return null;
+ if(a==="dga_apply"){if(!ctx.dga||ctx.dga.check||TK!==JR&&(!(st.dgA?.n>0)||st.dgA.n>DGA.day))return null;a="dga_fight";}
  if(a==="open_multi")a="open";
  if(!TK.act[a]||a==="rk"||a==="ref"||a==="dga_fight"&&!ctx.dga)return null;
- if(a==="dg_play"&&!(r.hits>0))return null;
- if(a==="tower_fight"&&!(r.win&&r.tkFree))return null;
+ if(TK!==JR&&a==="dg_play"&&!(r.hits>0))return null;
+ if(a==="tower_fight"&&!(r.win&&(r.tkFree||TK===JR)))return null;
  let n=a==="camp_tap"||a==="dg_tap"?Math.max(0,Math.floor(+r.n||0)):a==="open"?(r.cards?r.cards.length:r.card?1:0):TK.act[a];
  return n>0?{a,n}:null;
 }
@@ -13667,7 +13680,7 @@ async function knApi(env,me,a,p){const uid=me.id,now=Date.now();
    env.DB.prepare("INSERT INTO kn_duels(a,b,win,ha,hb,combo,day,t,r) VALUES(?,?,?,?,?,?,?,?,?)").bind(uid,opp,R.win?1:0,h,hb,R.combo?1:0,day,now,JSON.stringify(R.rounds)),
    ...(R.win?[...sealMarks(env,uid,now,"kn",{opp}),...gateWinSql(env,uid,now,"kn",opp)]:[])
   ]);
-  if((A.dn|0)<KN_DUEL.free)try{await tkAct(env,uid,"kn_duel",TK_OLD.act.kn_duel,"kn:"+uid+":"+day+":"+(A.dn|0),now)}catch(e){}
+  try{const ev="kn:"+uid+":"+day+":"+(A.dn|0);if((A.dn|0)<KN_DUEL.free)await tkAct(env,uid,"kn_duel",TK_OLD.act.kn_duel,ev,now);else if(tkLive(now,JR))await tkAct(env,uid,"kn_duel",JR.act.kn_duel,ev,now,null,[JR])}catch(e){}
   if(R.win&&R.combo&&B.pow>A.pow*1.3)try{await hypeAdd(env,uid,"⚔️ разгадал защиту рыцаря «"+(await knNm(env,opp))+"» и победил сильнейшего!",false)}catch(e){}
   return knDuelView(env,uid,{res:{bpa:R.bpa,bpb:R.bpb,capT:R.capT,win:R.win,rounds:R.rounds,combo:R.combo,h,paid,bro:broB,steel:R.win?2:0,name:await knNm(env,opp),look:JSON.parse(B.look||"[]"),mlook:JSON.parse(A.look||"[]"),pow:B.pow,mpow:A.pow}})}
  if(a==="kn_food"){const to=Math.floor(+p.uid||0),day=mskDay(now);if(!to||to===uid)fail("Кому отправить провиант?");const T=await env.DB.prepare("SELECT uid FROM kn_users WHERE uid=?").bind(to).first();if(!T)fail("У этого игрока ещё нет рыцаря");await knUser(env,uid);
