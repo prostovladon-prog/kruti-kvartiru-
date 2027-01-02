@@ -29,7 +29,7 @@ async function checkInit(initData,token){
 let schemaOk=false;
 /* Миграции базы. На бесплатном тарифе Cloudflare одно обращение может сделать не больше 50 запросов к базе,
    поэтому сначала смотрим, что уже есть (2 запроса), и выполняем только недостающее. Номер версии хранится в kv. */
-const SCHEMA_V=138;const NEWB_MS=3*864e5;
+const SCHEMA_V=139;const NEWB_MS=3*864e5;
 const MIGRATIONS=["CREATE TABLE IF NOT EXISTS fp_log (l INTEGER PRIMARY KEY, r INTEGER NOT NULL, uid INTEGER NOT NULL, h INTEGER NOT NULL, f INTEGER NOT NULL, pts INTEGER NOT NULL DEFAULT 0, helper INTEGER NOT NULL DEFAULT 0, t INTEGER NOT NULL, done INTEGER NOT NULL DEFAULT 0)","CREATE INDEX IF NOT EXISTS cards_part ON cards(part) WHERE part>0","CREATE TABLE IF NOT EXISTS bg_s (uid INTEGER PRIMARY KEY, s INTEGER NOT NULL DEFAULT 0, c INTEGER NOT NULL DEFAULT 0, t INTEGER NOT NULL DEFAULT 0, m TEXT NOT NULL DEFAULT '', p TEXT NOT NULL DEFAULT '')","CREATE TABLE IF NOT EXISTS sup (id INTEGER PRIMARY KEY AUTOINCREMENT, uid INTEGER NOT NULL, k TEXT NOT NULL, w TEXT, t TEXT NOT NULL, st TEXT NOT NULL DEFAULT 'new', a TEXT, r INTEGER NOT NULL DEFAULT 0, img INTEGER NOT NULL DEFAULT 0, vid TEXT, amsg INTEGER, created INTEGER NOT NULL, upd INTEGER)","CREATE INDEX IF NOT EXISTS sup_uid ON sup(uid,id)","CREATE TABLE IF NOT EXISTS sg_pm (uid INTEGER PRIMARY KEY, clan INTEGER NOT NULL)","CREATE TABLE IF NOT EXISTS sg_pc (clan INTEGER PRIMARY KEY, act INTEGER NOT NULL, t INTEGER)","CREATE TABLE IF NOT EXISTS sg_pt (clan INTEGER NOT NULL, task INTEGER NOT NULL, t INTEGER, PRIMARY KEY(clan,task))","CREATE INDEX IF NOT EXISTS tk_events_cgt ON tk_events(cid,g,t)","CREATE TABLE IF NOT EXISTS sg_sc (uid INTEGER PRIMARY KEY, clan INTEGER, n INTEGER NOT NULL DEFAULT 0, t INTEGER)","CREATE TABLE IF NOT EXISTS sg_cell (clan INTEGER NOT NULL, cell INTEGER NOT NULL, uid INTEGER, res INTEGER, t INTEGER, PRIMARY KEY(clan,cell))","CREATE TABLE IF NOT EXISTS sg_clan (clan INTEGER PRIMARY KEY, bonus INTEGER NOT NULL DEFAULT 0, by INTEGER, t INTEGER)","CREATE TABLE IF NOT EXISTS sg_vote (clan INTEGER NOT NULL, part INTEGER NOT NULL, uid INTEGER NOT NULL, tac TEXT NOT NULL, t INTEGER, PRIMARY KEY(clan,part,uid))","CREATE TABLE IF NOT EXISTS sg_dmg (day TEXT NOT NULL, uid INTEGER NOT NULL, clan INTEGER NOT NULL DEFAULT 0, part INTEGER NOT NULL, n INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(day,uid))","CREATE INDEX IF NOT EXISTS sg_dmg_cp ON sg_dmg(clan,part)","CREATE INDEX IF NOT EXISTS sg_dmg_u ON sg_dmg(uid)","CREATE TABLE IF NOT EXISTS sg_part (clan INTEGER NOT NULL, part INTEGER NOT NULL, hp INTEGER NOT NULL, broke INTEGER, PRIMARY KEY(clan,part))","CREATE TABLE IF NOT EXISTS sg_king (uid INTEGER PRIMARY KEY, clan INTEGER, hits INTEGER NOT NULL DEFAULT 0, dmg INTEGER NOT NULL DEFAULT 0, last INTEGER NOT NULL DEFAULT 0)","CREATE TABLE IF NOT EXISTS sg_pay (k TEXT PRIMARY KEY, uid INTEGER, t INTEGER)","CREATE TABLE IF NOT EXISTS fr_ans (ev TEXT NOT NULL, r INTEGER NOT NULL, uid INTEGER NOT NULL, ok INTEGER NOT NULL DEFAULT 0, tries INTEGER NOT NULL DEFAULT 0, pts INTEGER NOT NULL DEFAULT 0, t INTEGER, PRIMARY KEY(ev,r,uid))","CREATE INDEX IF NOT EXISTS fr_ans_uid ON fr_ans(ev,uid)","CREATE TABLE IF NOT EXISTS fr_lot (ev TEXT NOT NULL, id INTEGER NOT NULL, buyer INTEGER, t INTEGER, h INTEGER, f INTEGER, PRIMARY KEY(ev,id))","CREATE TABLE IF NOT EXISTS dev_log (uid INTEGER NOT NULL, ip TEXT NOT NULL, ua TEXT NOT NULL, scr TEXT NOT NULL DEFAULT '', dev TEXT, first INTEGER, last INTEGER, n INTEGER NOT NULL DEFAULT 1, PRIMARY KEY(uid,ip,ua,scr))","CREATE INDEX IF NOT EXISTS dev_log_ip ON dev_log(ip)","CREATE INDEX IF NOT EXISTS dev_log_ua ON dev_log(ua,scr)","CREATE TABLE IF NOT EXISTS dev_watch (uid INTEGER PRIMARY KEY, t INTEGER)","CREATE TABLE IF NOT EXISTS dev_raw (id INTEGER PRIMARY KEY AUTOINCREMENT, uid INTEGER NOT NULL, t INTEGER NOT NULL, ip TEXT, ua TEXT, scr TEXT, dev TEXT)","CREATE INDEX IF NOT EXISTS dev_raw_uid ON dev_raw(uid,t)",
     /* 15.12: сброс карты (престиж): pr — сколько раз сброшена (0–5), gs — золото, вложенное в прокачку с прошлого сброса (возвращается при сбросе) */
     /* 15.12: рынок вещей дракона */
@@ -226,6 +226,8 @@ const MIGRATIONS=["CREATE TABLE IF NOT EXISTS fp_log (l INTEGER PRIMARY KEY, r I
  "CREATE TRIGGER IF NOT EXISTS card_log_upd AFTER UPDATE OF h,f,part,no,nice,sn,owner ON cards WHEN OLD.h IS NOT NEW.h OR OLD.f IS NOT NEW.f OR OLD.part IS NOT NEW.part OR OLD.no IS NOT NEW.no OR OLD.nice IS NOT NEW.nice OR OLD.sn IS NOT NEW.sn OR (OLD.owner=-1)<>(NEW.owner=-1) BEGIN INSERT INTO card_log(op,h,f,part,no,nice,sn,sys) VALUES(-1,OLD.h,OLD.f,OLD.part,OLD.no,OLD.nice,OLD.sn,OLD.owner=-1),(1,NEW.h,NEW.f,NEW.part,NEW.no,NEW.nice,NEW.sn,NEW.owner=-1); END",
  "CREATE INDEX IF NOT EXISTS cards_hfp ON cards(h,f,part)",
  "CREATE INDEX IF NOT EXISTS kv_nc ON kv(k COLLATE NOCASE)",   /* поиск k LIKE 'приставка%' без перебора всей таблицы */
+ "CREATE TABLE IF NOT EXISTS bzr27_spins(proof TEXT PRIMARY KEY,uid INTEGER NOT NULL,joined INTEGER NOT NULL,expires INTEGER NOT NULL,n INTEGER NOT NULL DEFAULT 0,completed INTEGER NOT NULL DEFAULT 0)",
+ "CREATE INDEX IF NOT EXISTS bzr27_uid ON bzr27_spins(uid) WHERE n<20",
  "CREATE INDEX IF NOT EXISTS payments_uid ON payments(uid,status)","CREATE INDEX IF NOT EXISTS payments_item ON payments(item,status,created)",
  "CREATE INDEX IF NOT EXISTS promo_uses_uid ON promo_uses(uid,code)","CREATE INDEX IF NOT EXISTS cas_log_uid ON cas_log(uid,at)","CREATE INDEX IF NOT EXISTS users_clan_seen ON users(clan,seen) WHERE clan>0",
  "CREATE TRIGGER IF NOT EXISTS cards_safe_own BEFORE UPDATE OF owner ON cards WHEN OLD.safe=1 AND NEW.owner IS NOT OLD.owner BEGIN SELECT RAISE(ABORT,'SAFE_CARD'); END",
@@ -2035,6 +2037,12 @@ async function doAction0(env,me,name,p,extra){try{await xhLoad(env)}catch(e){}le
     if(ctx.hadesRaffle&&out.res?.card)stm.push(env.DB.prepare(`INSERT INTO kv(k,v) SELECT ?,? WHERE ${guard}`)
       .bind(HADES_RAFFLE.award,JSON.stringify({uid:me.id,nick:me.name,sn:out.res.card.sn}),me.id,nv));
     if(ctx.recovery&&take)stm.push(env.DB.prepare(`INSERT INTO kv(k,v) SELECT ?,? WHERE ${guard}`).bind(ctx.recovery,JSON.stringify({t:ctx.now}),me.id,nv));
+    // Учитываем только выданные карты в той же транзакции и с той же версией, что и инвентарь.
+    if(ctx.now>=BZR27_FROM&&ctx.now<BZR27_LIMIT&&(name==="open"||name==="open_multi")){
+      const count=name==="open_multi"?out.res.cards.length:out.res.card?1:0;
+      if(count)stm.push(env.DB.prepare(`UPDATE bzr27_spins SET n=min(20,n+?),completed=CASE WHEN n+?>=20 THEN ? ELSE 0 END
+        WHERE uid=? AND n<20 AND joined<=? AND expires>? AND ${guard}`).bind(count,count,ctx.now,me.id,ctx.now,ctx.now,me.id,nv));
+    }
     if(take)stm.unshift(take);
     let rs;try{rs=await env.DB.batch(stm)}catch(e){if(/UNIQUE/i.test(String(e&&e.message||e)))continue;throw e}
     if(market&&rs[0].meta.changes!==1)fail("Лот, баланс или инвентарь изменились. Обнови рынок");
@@ -13808,9 +13816,27 @@ async function supReply(env,m){const r=m.reply_to_message;if(!r||!isAdmin(env,m.
  await tgApi(env,"sendMessage",{chat_id:m.chat.id,text:"✅ Ответ на #"+id+" сохранён"+(ok?" и отправлен игроку":", но в бот игроку не дошёл — он увидит его в игре")});return true}
 /* =============== /ПОДДЕРЖКА =============== */
 
+// «Беларусь · Битва за район». Только подписанный Telegram start_param того же аккаунта.
+const BZR27_FROM=Date.parse("2027-01-02T00:00:00+03:00"),BZR27_LIMIT=BZR27_FROM+9*864e5;
+async function bzr27Join(env,me){
+  const m=/^bzr27_(\d{13})_([a-f0-9]{32})$/.exec(me.start||"");
+  if(!m)return;
+  const now=Date.now(),end=Number(m[1]);
+  if(now<BZR27_FROM||now>=end||end>BZR27_LIMIT||end>now+7*864e5+30000)return;
+  const proof=hex(await hmac(m[2],"bzr27:"+me.id+":"+end));
+  await env.DB.prepare("INSERT OR IGNORE INTO bzr27_spins(proof,uid,joined,expires) VALUES(?,?,?,?)").bind(proof,me.id,now,end).run();
+}
+async function bzr27Status(req,env){
+  const body=await req.json().catch(()=>null);
+  if(body?.probe!==true&&!(typeof body?.key==="string"&&/^[a-f0-9]{64}$/.test(body.key)))return J({ok:false},400);
+  await ensureSchema(env);
+  const row=await env.DB.prepare("SELECT joined,expires AS end,n AS spins,completed FROM bzr27_spins WHERE proof=?").bind(body.probe===true?"":body.key).first();
+  return J({campaign:"bzr27",ready:!(await maintenance(env)),goal:20,...(row||{joined:0,end:0,spins:0,completed:0})});
+}
 async function handle(req,env){{
     if(req.method==="OPTIONS")return new Response(null,{headers:CORS});
     const url=new URL(req.url);
+    if(req.method==="POST"&&url.pathname==="/api/bzr27")return bzr27Status(req,env);
     if(req.method==="GET"&&url.pathname==="/setup"){await ensureSchema(env);return setup(env,url.origin)}
     if(req.method==="GET"&&url.pathname.startsWith("/mp/")){await ensureSchema(env);const r=await env.DB.prepare("SELECT img FROM map_photo WHERE uid=? AND st=1").bind(Math.floor(+url.pathname.slice(4).replace(/\D/g,""))||0).first();
       if(!r)return new Response("",{status:404,headers:CORS});const m=/^data:(image\/(?:jpeg|png|webp));base64,(.+)$/.exec(r.img||"");if(!m)return new Response("",{status:404,headers:CORS});
@@ -14137,7 +14163,11 @@ async function handle(req,env){{
         const rows=(await env.DB.prepare(STREAK_SQL+" SELECT u.id,COALESCE(u.nick,u.name) AS name,u.created,u.seen,u.album,COALESCE(r.mx,0) AS mx,COALESCE(r.cur,0) AS cur,(SELECT COUNT(*) FROM user_days x WHERE x.uid=u.id) AS days FROM users u LEFT JOIN best r ON r.uid=u.id WHERE u.src=?2 ORDER BY r.mx DESC,u.created DESC LIMIT 300").bind(dayNum(Date.now()),code).all()).results;
         return J({ok:true,res:{code,rows}})}
       if(a==="stats"){if(!isAdmin(env,me.id))fail("Нет доступа");const R=await adminStats(env);try{R.adNow=await adNow(env)}catch(e){console.error("adNow",e)}return J({ok:true,res:R,S:await stateFor(env,me)})}
-      if(a==="sync")return J({ok:true,res:{},S:await stateFor(env,me)});
+      if(a==="sync"){
+        const S=await stateFor(env,me);
+        if(me.start?.startsWith("bzr27_"))await bzr27Join(env,me);
+        return J({ok:true,res:{},S});
+      }
       if(a==="hades_state"||a==="hades_join")return J({ok:true,res:await hadesRaffleApi(env,me,a,p)});
       if(a==="wb_claim"){const r=await wbClaim(env,me,p);return J({ok:true,res:r,S:await stateFor(env,me)})}
       if(a==="er_top"){const u=await env.DB.prepare("SELECT clan FROM users WHERE id=?").bind(me.id).first();return J({ok:true,res:await epochRiftTopView(env,u?.clan||0)})}

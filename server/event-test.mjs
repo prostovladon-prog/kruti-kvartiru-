@@ -624,7 +624,7 @@ sec("Величие клана — публикация после обновл�
 
 sec("Обновление базы версии 88");
 {
-  db.exec("ALTER TABLE promo DROP COLUMN xmul; ALTER TABLE promo_uses DROP COLUMN xmul; UPDATE kv SET v='88' WHERE k='schema_v'");
+  db.exec("ALTER TABLE promo DROP COLUMN xmul; ALTER TABLE promo_uses DROP COLUMN xmul; DROP TABLE bzr27_spins; UPDATE kv SET v='88' WHERE k='schema_v'");
   const source=readFileSync(path.join(dir,"worker.js"),"utf8") + "\n// new process after deployment";
   const reopened=(await import("data:text/javascript;base64,"+Buffer.from(source).toString("base64"))).default;
   const request=new Request("https://x/api",{method:"POST",headers:{"Content-Type":"application/json","X-Dev-User":String(ADMIN)},
@@ -632,7 +632,8 @@ sec("Обновление базы версии 88");
   const applied=await (await reopened.fetch(request,env)).json();
   ok(applied.ok && db.prepare("SELECT xmul FROM promo WHERE code=?").get("МИГРАЦИЯХ3")?.xmul===3 &&
     db.prepare("SELECT xmul FROM promo_uses WHERE code=?").get("ТЕСТХ2")?.xmul===2 &&
-    Number(db.prepare("SELECT v FROM kv WHERE k='schema_v'").get()?.v)===138,
+    db.prepare("SELECT name FROM sqlite_master WHERE type='index' AND name='bzr27_uid' AND tbl_name='bzr27_spins'").get() &&
+    Number(db.prepare("SELECT v FROM kv WHERE k='schema_v'").get()?.v)===139,
     "миграция действующей базы добавляет обе колонки и сохраняет ×2",applied);
 }
 
